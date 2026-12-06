@@ -6,17 +6,22 @@ import { site } from "@/lib/site";
 
 export function Header() {
   return (
-    <header className="flex items-center justify-between border-b border-rule pb-5">
+    <header className="flex flex-col gap-4 border-b border-rule pb-5 sm:flex-row sm:items-baseline sm:justify-between">
       <Link
         href="/"
         className="font-display text-lg font-semibold tracking-tight !text-fg no-underline transition-colors hover:!text-accent"
       >
         {site.brand}
       </Link>
-      <nav className="flex items-center gap-6 font-sans text-sm">
-        <NavLink href="/posts">Writing</NavLink>
-        <NavLink href="/targets">Targets</NavLink>
-        <NavLink href="/analytics">Analytics</NavLink>
+      <nav
+        aria-label="Primary"
+        className="flex flex-wrap items-center gap-x-5 gap-y-2 font-sans text-sm"
+      >
+        {site.nav.map((item) => (
+          <NavLink key={item.href} href={item.href}>
+            {item.label}
+          </NavLink>
+        ))}
         {process.env.NODE_ENV === "development" ? (
           <NavLink href="/admin">Admin</NavLink>
         ) : null}
@@ -31,8 +36,11 @@ function NavLink({ href, children }: { href: string; children: React.ReactNode }
   return (
     <Link
       href={href}
-      className={`no-underline transition-colors hover:!text-accent ${
-        active ? "!text-accent" : "!text-fg"
+      aria-current={active ? "page" : undefined}
+      className={`no-underline underline-offset-4 transition-colors hover:!text-accent ${
+        active
+          ? "!text-fg underline decoration-[var(--accent-warm)] decoration-2"
+          : "!text-muted"
       }`}
     >
       {children}

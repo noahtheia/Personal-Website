@@ -1,56 +1,70 @@
 import Link from "next/link";
-import { getAllPosts } from "@/lib/posts";
-import { PostCard } from "@/components/PostCard";
-import { SubscribeForm } from "@/components/SubscribeForm";
+import { SubscribeCta } from "@/components/writing/SubscribeCta";
+import { EssayCard } from "@/components/writing/EssayCard";
 import { site } from "@/lib/site";
+import { getSubstackFeed } from "@/lib/substack";
 
-export default function HomePage() {
-  const posts = getAllPosts();
-  const recent = posts.slice(0, 5);
+export const revalidate = 3600;
+
+const RECENT_COUNT = 3;
+
+export default async function HomePage() {
+  const result = await getSubstackFeed();
+  const recent = result.ok ? result.feed.posts.slice(0, RECENT_COUNT) : [];
 
   return (
-    <div className="page-narrow space-y-20">
+    <div className="page-narrow space-y-16">
       <section>
-        <p className="eyebrow">Welcome</p>
-        <h1 className="mt-4 font-display text-[2rem] font-semibold leading-[1.15] tracking-tight sm:text-[2.5rem]">
-          {site.description}
+        <p className="eyebrow">{site.role}</p>
+        <h1 className="mt-4 font-display text-[2.5rem] font-semibold leading-[1.1] tracking-tight sm:text-5xl">
+          {site.author}
         </h1>
         <p className="mt-6 max-w-[34rem] font-sans text-lg leading-relaxed text-fg-soft">
-          Single names I&apos;m researching, the macro context they live in, and
-          the spreadsheets I built while thinking through them.
+          {site.shortBio}
         </p>
-
-        <div className="mt-10 max-w-md">
-          <p className="eyebrow mb-3">Subscribe</p>
-          <SubscribeForm />
-          <p className="mt-3 font-sans text-xs text-muted">
-            One email per new post. No other emails, ever.
-          </p>
-        </div>
+        <ul className="mt-8 flex flex-wrap gap-x-5 gap-y-2 font-sans text-sm">
+          {site.socials.map((social) => (
+            <li key={social.href}>
+              <a
+                href={social.href}
+                className="!text-accent no-underline hover:underline"
+              >
+                {social.label}
+              </a>
+            </li>
+          ))}
+        </ul>
       </section>
 
       <section>
-        <div className="flex items-baseline justify-between border-b border-rule pb-3">
+        <div className="flex items-baseline justify-between gap-4 border-b border-rule pb-3">
           <h2 className="font-display text-xl font-semibold tracking-tight">
-            Latest writing
+            Recent essays
           </h2>
-          {posts.length > recent.length ? (
-            <Link
-              href="/posts"
-              className="font-sans text-sm !text-accent no-underline hover:underline"
-            >
-              All posts →
-            </Link>
-          ) : null}
+          <Link
+            href="/writing"
+            className="font-sans text-sm !text-accent no-underline hover:underline"
+          >
+            All essays →
+          </Link>
         </div>
-        <div>
-          {recent.length === 0 ? (
-            <p className="py-8 text-muted">No posts yet — first one coming soon.</p>
-          ) : (
-            recent.map((post) => <PostCard key={post.slug} post={post} />)
-          )}
-        </div>
+        {recent.length > 0 ? (
+          <div>
+            {recent.map((post) => (
+              <EssayCard key={post.id} post={post} />
+            ))}
+          </div>
+        ) : result.ok ? (
+          <p className="py-8 text-fg-soft">No essays published yet.</p>
+        ) : (
+          <p className="py-8 text-fg-soft">
+            Recent essays couldn&apos;t be loaded just now.{" "}
+            <a href={site.substack.url}>Read them on Substack</a>.
+          </p>
+        )}
       </section>
+
+      <SubscribeCta />
     </div>
   );
 }

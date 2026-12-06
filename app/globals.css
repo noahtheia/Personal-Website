@@ -68,9 +68,8 @@ a:hover {
   background-color: var(--border);
 }
 
-/* Page width helpers — root layout no longer caps width, so each page
-   chooses its own. Editorial pages opt into prose width; analytics
-   pages opt into a wider grid. */
+/* Page width helpers. Public pages use the editorial column so the
+   header, body, and footer share one measure. Admin keeps the wide grid. */
 .page-narrow {
   margin-left: auto;
   margin-right: auto;

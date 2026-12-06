@@ -1,10 +1,12 @@
+import type { Metadata } from "next";
 import { BreakevenChart } from "@/components/BreakevenChart";
 import { InflationHeatmap } from "@/components/InflationHeatmap";
+import { PageHeader } from "@/components/site/PageHeader";
 import snapshotJson from "@/data/inflation.json";
 import { buildAnalyticsView, type InflationSnapshot } from "@/lib/inflation-stats";
 
-export const metadata = {
-  title: "Global inflation",
+export const metadata: Metadata = {
+  title: "Analytics",
   description:
     "Headline consumer prices for 16 markets, colored against each market's own 10-year trend, plus daily US breakeven inflation.",
 };
@@ -13,19 +15,14 @@ export default function AnalyticsPage() {
   const view = buildAnalyticsView(snapshotJson as InflationSnapshot);
 
   return (
-    <div>
-      <header className="border-b border-rule pb-4">
-        <p className="eyebrow">Macro</p>
-        <h1 className="mt-2 font-display text-2xl font-semibold tracking-tight sm:text-3xl">
-          Global inflation
-        </h1>
-        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted">
-          Headline consumer prices against each market&apos;s own trend, and the
-          inflation rate priced by the Treasury market each day.
-        </p>
-      </header>
+    <div className="page-wide">
+      <PageHeader
+        eyebrow="Analytics"
+        title="Global inflation"
+        lede="Headline consumer prices against each market's own trend, and the inflation rate priced by the Treasury market each day."
+      />
 
-      <figure className="mt-8 rounded-sm border border-rule bg-surface p-4 sm:p-5">
+      <figure className="mt-10 rounded-sm border border-rule bg-surface p-4 sm:p-5">
         <figcaption className="border-b border-rule pb-3">
           <div className="font-display text-lg font-semibold text-fg">Headline consumer prices</div>
           <div className="mt-1 text-[11px] font-medium uppercase tracking-wider text-muted">
