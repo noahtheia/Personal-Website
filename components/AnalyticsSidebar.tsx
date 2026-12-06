@@ -8,6 +8,11 @@ type Section = { id: string; label: string; items: Item[] };
 
 const SECTIONS: Section[] = [
   {
+    id: "macro",
+    label: "Macro",
+    items: [{ href: "/analytics", label: "Inflation" }],
+  },
+  {
     id: "sector",
     label: "Sector",
     items: [
@@ -42,7 +47,7 @@ export function AnalyticsSidebar() {
             Analytics
           </p>
           <p className="mt-0.5 text-[10px] uppercase tracking-wider text-muted">
-            Comps · charts · references
+            Macro · comps · charts
           </p>
         </div>
         <ul className="py-2">
@@ -54,8 +59,10 @@ export function AnalyticsSidebar() {
               <ul>
                 {section.items.map((item) => {
                   const active =
-                    pathname === item.href ||
-                    pathname.startsWith(item.href + "/");
+                    item.href === "/analytics"
+                      ? pathname === "/analytics"
+                      : pathname === item.href ||
+                        pathname.startsWith(item.href + "/");
                   return (
                     <li key={item.href}>
                       <Link
