@@ -4,8 +4,7 @@ Provenance for every dataset behind the charts in this article. The article is
 an investment piece (see `/disclosures`); each number on a chart must trace back
 to an entry here. As datasets get populated, fill in: exact source + URL, the
 specific series/table identifiers, retrieval date, units, any deflator, and any
-interpolation or modeling assumptions. Mirror the discipline of
-`content/farmland-comps.notes.md`.
+interpolation or modeling assumptions.
 
 Each JSON file also carries an embedded `source` / `retrievedAt` / `notes` so
 provenance travels with the data; this file is the long-form version.

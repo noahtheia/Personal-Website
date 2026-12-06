@@ -5,8 +5,10 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const base = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
   const staticEntries: MetadataRoute.Sitemap = [
     { url: `${base}/`, lastModified: new Date() },
-    { url: `${base}/posts`, lastModified: new Date() },
+    { url: `${base}/writing`, lastModified: new Date() },
+    { url: `${base}/analytics`, lastModified: new Date() },
     { url: `${base}/targets`, lastModified: new Date() },
+    { url: `${base}/posts`, lastModified: new Date() },
     { url: `${base}/disclosures`, lastModified: new Date() },
   ];
   const postEntries: MetadataRoute.Sitemap = getAllPosts().map((post) => ({
