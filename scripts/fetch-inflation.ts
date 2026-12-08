@@ -8,6 +8,7 @@ import { spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { fetchBlsCuFlatIndexes, BLS_USER_AGENT } from "./bls-cu-flatfile.ts";
 import { buildContributionsView, type WeightBook } from "../lib/cpi-contributions.ts";
 import {
   breakevensFromCurves,
@@ -934,7 +935,10 @@ async function fetchBlsIndexBatch(
           timeout: 40000,
           init: {
             method: "POST",
-            headers: { "content-type": "application/json" },
+            headers: {
+              "content-type": "application/json",
+              "user-agent": BLS_USER_AGENT,
+            },
             body: JSON.stringify(body),
           },
         });
@@ -969,7 +973,7 @@ async function fetchBlsIndexBatch(
   return byId;
 }
 
-async function fetchComponentIndexes(): Promise<CpiContributionsBlock["indexes"]> {
+async function fetchComponentIndexesFromApi(): Promise<CpiContributionsBlock["indexes"]> {
   const ids = Object.values(CPI_COMPONENT_SERIES);
   const batch = await fetchBlsIndexBatch(ids, 2000);
   const out: Partial<CpiContributionsBlock["indexes"]> = {};
@@ -977,6 +981,36 @@ async function fetchComponentIndexes(): Promise<CpiContributionsBlock["indexes"]
     out[key as keyof typeof CPI_COMPONENT_SERIES] = batch.get(id)!;
   }
   return out as CpiContributionsBlock["indexes"];
+}
+
+async function fetchComponentIndexes(): Promise<CpiContributionsBlock["indexes"]> {
+  const ids = Object.values(CPI_COMPONENT_SERIES);
+  const key = envKey("BLS_API_KEY");
+  if (key) {
+    try {
+      return await fetchComponentIndexesFromApi();
+    } catch (err) {
+      console.log(`WARN cpi API: ${err instanceof Error ? err.message : err}`);
+    }
+  }
+  try {
+    const { byId, source } = await fetchBlsCuFlatIndexes(ids);
+    console.log(`cpi-components  BLS flat files (${source})`);
+    const out: Partial<CpiContributionsBlock["indexes"]> = {};
+    for (const [name, id] of Object.entries(CPI_COMPONENT_SERIES)) {
+      out[name as keyof typeof CPI_COMPONENT_SERIES] = byId.get(id)!;
+    }
+    return out as CpiContributionsBlock["indexes"];
+  } catch (flatErr) {
+    if (!key) {
+      try {
+        return await fetchComponentIndexesFromApi();
+      } catch {
+        /* fall through */
+      }
+    }
+    throw flatErr;
+  }
 }
 
 async function fetchPceIndexes(): Promise<{ headline: IndexPoint[]; core: IndexPoint[] }> {
