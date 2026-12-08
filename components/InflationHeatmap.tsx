@@ -13,6 +13,10 @@ type Heatmap = AnalyticsView["heatmap"];
 type MacroHeatmapProps = {
   heatmap: Heatmap;
   legendCss?: string;
+  legendLeft?: string;
+  legendRight?: string;
+  legendCaption?: string;
+  legendAria?: string;
   srCaption: string;
   ariaLabel: string;
 };
@@ -43,6 +47,10 @@ export function InflationHeatmap({ heatmap }: { heatmap: Heatmap }) {
 function InflationHeatmapInner({
   heatmap,
   legendCss,
+  legendLeft = "Below trend",
+  legendRight = "Above trend",
+  legendCaption = "← Inflation running →",
+  legendAria = "Color scale from green, below trend, through yellow, to red, above trend",
   srCaption,
   ariaLabel,
 }: MacroHeatmapProps) {
@@ -199,18 +207,16 @@ function InflationHeatmapInner({
 
       <div className="mt-4 max-w-md">
         <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-muted">
-          <span>Below trend</span>
-          <span>Above trend</span>
+          <span>{legendLeft}</span>
+          <span>{legendRight}</span>
         </div>
         <div
           className="mt-1 h-2.5 rounded-sm"
           style={{ background: legendCss }}
           role="img"
-          aria-label="Color scale from green, below trend, through yellow, to red, above trend"
+          aria-label={legendAria}
         />
-        <p className="mt-1 text-center text-[10px] uppercase tracking-wider text-muted">
-          ← Inflation running →
-        </p>
+        <p className="mt-1 text-center text-[10px] uppercase tracking-wider text-muted">{legendCaption}</p>
       </div>
       <p className="mt-2 text-[11px] text-muted">
         {heatmap.monthlyFrom

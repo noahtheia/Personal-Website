@@ -10,6 +10,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { fetchBlsCuFlatIndexes, BLS_USER_AGENT } from "./bls-cu-flatfile.ts";
 import { buildContributionsView, type WeightBook } from "../lib/cpi-contributions.ts";
+import { loadPolicyRates } from "./labor-data.ts";
 import {
   breakevensFromCurves,
   parseQuarter,
@@ -888,6 +889,7 @@ function payloadChanged(prev: InflationSnapshot | null, next: InflationSnapshot)
         series: s.breakevens?.series,
       },
       cpiContributions: s.cpiContributions?.indexes,
+      policyRates: s.policyRates?.markets,
     });
   return strip(prev) !== strip(next);
 }
@@ -1123,12 +1125,15 @@ async function main(): Promise<void> {
   const contributions = await loadContributions(prev);
   if (contributions.failure) failures.push(contributions.failure);
 
+  const policyRates = await loadPolicyRates(prev);
+
   const uniqueFailures = dedupeFailures(failures);
   const next: InflationSnapshot = {
     generatedAt: prev?.generatedAt ?? new Date().toISOString(),
     markets,
     breakevens: breakevens.block ?? prev?.breakevens ?? emptyBreakevens(),
     ...(contributions.block ? { cpiContributions: contributions.block } : {}),
+    ...(policyRates ? { policyRates } : {}),
     ...(uniqueFailures.length ? { failures: uniqueFailures } : {}),
   };
   if (payloadChanged(prev, next) || JSON.stringify(prev?.failures ?? []) !== JSON.stringify(uniqueFailures)) {

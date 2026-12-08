@@ -2,11 +2,13 @@ import type { Metadata } from "next";
 import { BreakevenChart } from "@/components/BreakevenChart";
 import { CpiContributionsChart } from "@/components/CpiContributionsChart";
 import { InflationHeatmap } from "@/components/InflationHeatmap";
+import { RealPolicyRatesHeatmap } from "@/components/RealPolicyRatesHeatmap";
 import { PageHeader } from "@/components/site/PageHeader";
 import weightsJson from "@/data/cpi-relative-importance.json";
 import snapshotJson from "@/data/inflation.json";
 import { buildContributionsView, type WeightBook } from "@/lib/cpi-contributions";
 import { buildAnalyticsView, type InflationSnapshot } from "@/lib/inflation-stats";
+import { buildRealPolicyHeatmap } from "@/lib/real-policy-rates";
 
 export const metadata: Metadata = {
   title: "Analytics",
@@ -21,6 +23,8 @@ export default function AnalyticsPage() {
   const cpiContribs =
     snapshot.cpiContributions?.indexes &&
     buildContributionsView(weights, snapshot.cpiContributions.indexes);
+  const realPolicy =
+    snapshot.policyRates && buildRealPolicyHeatmap(snapshot, snapshot.policyRates);
 
   return (
     <div className="page-wide">
@@ -47,6 +51,32 @@ export default function AnalyticsPage() {
           <p className="mt-1">{view.heatmap.method}</p>
         </figcaption>
       </figure>
+
+      {realPolicy && snapshot.policyRates ? (
+        <figure className="mt-8 rounded-sm border border-rule bg-surface p-4 sm:p-5">
+          <figcaption className="border-b border-rule pb-3">
+            <div className="font-display text-lg font-semibold text-fg">Real policy rates</div>
+            <div className="mt-1 text-[11px] font-medium uppercase tracking-wider text-muted">
+              Policy rate minus headline CPI year-over-year · percentage points
+            </div>
+          </figcaption>
+          <div className="mt-4">
+            <RealPolicyRatesHeatmap heatmap={realPolicy} />
+          </div>
+          <figcaption className="mt-4 border-t border-rule pt-3 text-[11px] leading-relaxed text-muted">
+            <a
+              href={snapshot.policyRates.sourceUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline decoration-dotted underline-offset-2 hover:text-fg-soft"
+            >
+              {snapshot.policyRates.source}
+            </a>
+            {" — "}
+            {snapshot.policyRates.sourceDetail} Retrieved {realPolicy.retrieved}. {realPolicy.method}
+          </figcaption>
+        </figure>
+      ) : null}
 
       {cpiContribs && snapshot.cpiContributions ? (
         <figure className="mt-8 rounded-sm border border-rule bg-surface p-4 sm:p-5">
