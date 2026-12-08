@@ -50,7 +50,13 @@ const POLICY_META: Record<
   cn: { name: "China", group: "em-asia", source: "BIS", detail: "WS_CBPOL, China (loan prime rate / policy bundle as compiled by BIS).", url: "https://data.bis.org/topics/CBPOL" },
   in: { name: "India", group: "em-asia", source: "BIS", detail: "WS_CBPOL, India.", url: "https://data.bis.org/topics/CBPOL" },
   kr: { name: "Korea", group: "em-asia", source: "BIS", detail: "WS_CBPOL, Korea.", url: "https://data.bis.org/topics/CBPOL" },
-  tw: { name: "Taiwan", group: "em-asia", source: "FRED", detail: "Discount rate (INTDSRTWNM193N, IMF via FRED). BIS has no Taiwan policy series.", url: "https://fred.stlouisfed.org/series/INTDSRTWNM193N" },
+  tw: {
+    name: "Taiwan",
+    group: "em-asia",
+    source: "CBC",
+    detail: "Central Bank discount (rediscount) rate, end of month (EG2AM01). BIS has no Taiwan policy series.",
+    url: "https://cpx.cbc.gov.tw/API/DataAPI/Get?FileName=EG2AM01",
+  },
   id: { name: "Indonesia", group: "em-asia", source: "BIS", detail: "WS_CBPOL, Indonesia.", url: "https://data.bis.org/topics/CBPOL" },
   my: { name: "Malaysia", group: "em-asia", source: "BIS", detail: "WS_CBPOL, Malaysia.", url: "https://data.bis.org/topics/CBPOL" },
   th: { name: "Thailand", group: "em-asia", source: "BIS", detail: "WS_CBPOL, Thailand.", url: "https://data.bis.org/topics/CBPOL" },
@@ -181,18 +187,19 @@ async function fetchBisPolicyBatch(): Promise<Map<string, PolicyRatePoint[]>> {
 }
 
 async function fetchTaiwanPolicy(): Promise<PolicyRatePoint[]> {
+  const url = "https://cpx.cbc.gov.tw/API/DataAPI/Get?FileName=EG2AM01";
   try {
-    const csv = await getText(
-      "https://fred.stlouisfed.org/graph/fredgraph.csv?id=INTDSRTWNM193N&cosd=2005-01-01",
-      { timeout: 25000 },
-    );
+    const json = JSON.parse(await getText(url, { timeout: 45000 })) as {
+      data?: { dataSets?: string[][] };
+    };
     const points: PolicyRatePoint[] = [];
-    for (const row of parseCsv(csv)) {
-      const date = (row.DATE || row.observation_date || "").slice(0, 7);
-      const raw = row.INTDSRTWNM193N || row.VALUE;
+    for (const row of json.data?.dataSets ?? []) {
+      const period = row[0];
+      const raw = row[1];
+      const m = /^(\d{4})M(\d{1,2})$/.exec(period);
       const rate = Number(raw);
-      if (!/^\d{4}-\d{2}$/.test(date) || !Number.isFinite(rate)) continue;
-      points.push({ date, rate });
+      if (!m || !Number.isFinite(rate)) continue;
+      points.push({ date: `${m[1]}-${m[2].padStart(2, "0")}`, rate });
     }
     return dedupeRates(points);
   } catch {
@@ -316,7 +323,8 @@ export async function loadPolicyRates(prev: InflationSnapshot | null): Promise<P
       prev?.policyRates && JSON.stringify(prev.policyRates.markets) === JSON.stringify(markets);
     return {
       source: "Bank for International Settlements",
-      sourceDetail: "Central bank policy rates (WS_CBPOL), end of month, except Taiwan (FRED/IMF discount rate). Eurozone uses BIS REF_AREA XM.",
+      sourceDetail:
+        "Central bank policy rates (WS_CBPOL), end of month, except Taiwan (CBC rediscount / discount rate, EG2AM01). Eurozone uses BIS REF_AREA XM.",
       sourceUrl: "https://data.bis.org/topics/CBPOL",
       retrievedAt: unchanged ? prev!.policyRates!.retrievedAt : new Date().toISOString(),
       markets,
