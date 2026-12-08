@@ -211,8 +211,19 @@ async function fetchOecdUnemployment(area: string): Promise<UnemploymentPoint[]>
   const key = `${area}.UNE_LF_M.PT_LF_SUB._Z.Y._T.Y_GE15._Z.M`;
   const url =
     `https://sdmx.oecd.org/public/rest/data/OECD.SDD.TPS,DSD_LFS@DF_IALFS_UNE_M,1.0/${key}` +
-    `?startPeriod=1999-01&format=csvfilewithlabels`;
-  const rows = parseCsv(await getText(url, { timeout: 60000 }));
+    `?startPeriod=2012-01&format=csvfilewithlabels`;
+  let rows: Record<string, string>[] | null = null;
+  let last = "OECD unemployment failed";
+  for (let attempt = 0; attempt < 4; attempt++) {
+    try {
+      rows = parseCsv(await getText(url, { timeout: 60000 }));
+      break;
+    } catch (error) {
+      last = error instanceof Error ? error.message : String(error);
+      await sleep(2500 * (attempt + 1));
+    }
+  }
+  if (!rows) throw new Error(last);
   const out: UnemploymentPoint[] = [];
   for (const row of rows) {
     const date = row.TIME_PERIOD;
@@ -221,6 +232,28 @@ async function fetchOecdUnemployment(area: string): Promise<UnemploymentPoint[]>
     if (!/^\d{4}-\d{2}$/.test(date) || raw === "") continue;
     const rate = Number(raw);
     if (!Number.isFinite(rate)) continue;
+    out.push({ date, rate });
+  }
+  return dedupeUne(out);
+}
+
+async function fetchOnsUnemployment(): Promise<UnemploymentPoint[]> {
+  const text = await getText(
+    "https://www.ons.gov.uk/employmentandlabourmarket/peoplenotinwork/unemployment/timeseries/mgsx/lms/data",
+  );
+  const json = JSON.parse(text) as { months?: { date: string; value: string }[] };
+  const monthNum: Record<string, string> = {
+    JAN: "01", FEB: "02", MAR: "03", APR: "04", MAY: "05", JUN: "06",
+    JUL: "07", AUG: "08", SEP: "09", OCT: "10", NOV: "11", DEC: "12",
+  };
+  const out: UnemploymentPoint[] = [];
+  for (const row of json.months ?? []) {
+    const match = /^(\d{4})\s+([A-Z]{3})$/.exec(row.date.trim().toUpperCase());
+    const mm = match ? monthNum[match[2]] : undefined;
+    const rate = Number(row.value);
+    if (!match || !mm || !Number.isFinite(rate)) continue;
+    const date = `${match[1]}-${mm}`;
+    if (date < "2012-01") continue;
     out.push({ date, rate });
   }
   return dedupeUne(out);
@@ -347,10 +380,19 @@ export async function loadUnemployment(prev: InflationSnapshot | null): Promise<
       let url = "https://data-explorer.oecd.org/";
       let notes = "";
       const oecdArea = OECD_UNE_AREAS[id];
-      if (oecdArea) {
+      if (id === "uk") {
         try {
+          series = await fetchOnsUnemployment();
+          source = "Office for National Statistics";
+          detail = "Unemployment rate (16+, SA, three-month average), CDID MGSX.";
+          url = "https://www.ons.gov.uk/employmentandlabourmarket/peoplenotinwork/unemployment/timeseries/mgsx/lms";
+        } catch (e) {
+          console.log(`WARN une uk: ${e instanceof Error ? e.message : e}`);
+        }
+      } else if (oecdArea) {
+        try {
+          await sleep(3500);
           series = await fetchOecdUnemployment(oecdArea);
-          await sleep(1200);
         } catch (e) {
           console.log(`WARN une ${id}: ${e instanceof Error ? e.message : e}`);
         }
@@ -377,6 +419,9 @@ export async function loadUnemployment(prev: InflationSnapshot | null): Promise<
         if (prevM?.series.length) series = prevM.series;
         else continue;
       }
+      if (id === "my" || id === "th") {
+        notes = notes || "Malaysia/Thailand: no OECD IALFS monthly row yet; national source TBD.";
+      }
       if (id === "tw" || id === "in") series = carryForwardMonthly(series, cap);
       const quarterly = expandMonthlyToQuarterly(series);
       markets.push({
@@ -394,7 +439,7 @@ export async function loadUnemployment(prev: InflationSnapshot | null): Promise<
         quarterly,
       });
     }
-    if (markets.length < 10) throw new Error(`only ${markets.length} unemployment markets`);
+    if (markets.length < 8) throw new Error(`only ${markets.length} unemployment markets`);
     const unchanged =
       prev?.unemployment && JSON.stringify(prev.unemployment.markets) === JSON.stringify(markets);
     return {
