@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-06T20:39:19.028Z",
+  "generatedAt": "2026-12-08T03:07:49.927Z",
   "markets": [
     {
       "id": "us",
@@ -20387,7 +20387,7 @@
     "source": "U.S. Treasury",
     "sourceDetail": "5-year and 10-year breakevens are the H.15 constant-maturity nominal yield minus the constant-maturity TIPS real yield, the inputs to FRED T5YIE and T10YIE. The 5y5y forward is ((1+be10)^10 / (1+be5)^5)^(1/5) − 1, the T5YIFR identity. FRED's keyless CSV did not respond; set FRED_API_KEY to store the published FRED series instead.",
     "sourceUrl": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates",
-    "retrievedAt": "2026-12-06T20:35:03.169Z",
+    "retrievedAt": "2026-12-08T03:07:49.924Z",
     "series": [
       {
         "id": "T5YIE",
@@ -23312,6 +23312,14 @@
           {
             "date": "2026-12-03",
             "value": 2.15
+          },
+          {
+            "date": "2026-12-04",
+            "value": 2.12
+          },
+          {
+            "date": "2026-12-07",
+            "value": 2.11
           }
         ]
       },
@@ -26238,6 +26246,14 @@
           {
             "date": "2026-12-03",
             "value": 2.13
+          },
+          {
+            "date": "2026-12-04",
+            "value": 2.11
+          },
+          {
+            "date": "2026-12-07",
+            "value": 2.12
           }
         ]
       },
@@ -29164,9 +29180,59 @@
           {
             "date": "2026-12-03",
             "value": 2.11
+          },
+          {
+            "date": "2026-12-04",
+            "value": 2.1
+          },
+          {
+            "date": "2026-12-07",
+            "value": 2.13
           }
         ]
       }
     ]
-  }
+  },
+  "failures": [
+    {
+      "id": "ez",
+      "message": "source unavailable"
+    },
+    {
+      "id": "jp",
+      "message": "source unavailable"
+    },
+    {
+      "id": "cn",
+      "message": "source unavailable"
+    },
+    {
+      "id": "in",
+      "message": "source unavailable"
+    },
+    {
+      "id": "kr",
+      "message": "source unavailable"
+    },
+    {
+      "id": "id",
+      "message": "source unavailable"
+    },
+    {
+      "id": "br",
+      "message": "source unavailable"
+    },
+    {
+      "id": "mx",
+      "message": "source unavailable"
+    },
+    {
+      "id": "tr",
+      "message": "source unavailable"
+    },
+    {
+      "id": "za",
+      "message": "source unavailable"
+    }
+  ]
 }
