@@ -7,8 +7,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "test": "node --experimental-strip-types --test lib/inflation-stats.test.ts",
+    "test": "node --experimental-strip-types --test lib/inflation-stats.test.ts lib/cpi-contributions.test.ts",
     "inflation:fetch": "node --experimental-strip-types scripts/fetch-inflation.ts",
+    "inflation:fetch-cpi": "node --experimental-strip-types scripts/fetch-cpi-contributions.ts",
     "notify": "node --env-file=.env.local scripts/notify-subscribers.mjs"
   },
   "dependencies": {

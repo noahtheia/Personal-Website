@@ -1,0 +1,107 @@
+{
+  "source": "U.S. Bureau of Labor Statistics, Relative importance of components in the Consumer Price Indexes, U.S. city average, CPI-U",
+  "sourceUrl": "https://www.bls.gov/cpi/tables/relative-importance/",
+  "note": "December CPI-U relative importance (the first numeric column, not CPI-W). Each December's weights are applied to year-over-year rates in the following calendar year. Food at home, food away from home, energy, commodities less food and energy, and services less energy services sum to 100.",
+  "howToUpdate": "Each February, BLS publishes a new December table at https://www.bls.gov/cpi/tables/relative-importance/YYYY.htm (older years are also posted as PDF). Add a key for that December under years, using the CPI-U column for energy, foodAtHome, foodAway, shelter, coreGoods (Commodities less food and energy commodities), servicesLessEnergy, and autoInsurance (Motor vehicle insurance). Confirm the five basket pieces still sum to 100, then commit this file. The daily fetch does not refresh weights; the BLS website blocks automated downloads.",
+  "items": {
+    "energy": "SA0E Energy",
+    "foodAtHome": "SAF11 Food at home",
+    "foodAway": "SEFV Food away from home",
+    "shelter": "SAH1 Shelter",
+    "coreGoods": "SACL1E Commodities less food and energy commodities",
+    "servicesLessEnergy": "SASLE Services less energy services",
+    "autoInsurance": "SETE Motor vehicle insurance"
+  },
+  "years": {
+    "2017": {
+      "asOf": "2017-12",
+      "energy": 7.513,
+      "foodAtHome": 7.382,
+      "foodAway": 6.002,
+      "shelter": 32.843,
+      "coreGoods": 19.849,
+      "servicesLessEnergy": 59.254,
+      "autoInsurance": 2.352
+    },
+    "2018": {
+      "asOf": "2018-12",
+      "energy": 7.347,
+      "foodAtHome": 7.286,
+      "foodAway": 6.055,
+      "shelter": 33.259,
+      "coreGoods": 19.503,
+      "servicesLessEnergy": 59.809,
+      "autoInsurance": 2.415
+    },
+    "2019": {
+      "asOf": "2019-12",
+      "energy": 6.706,
+      "foodAtHome": 7.579,
+      "foodAway": 6.191,
+      "shelter": 33.158,
+      "coreGoods": 20.137,
+      "servicesLessEnergy": 59.387,
+      "autoInsurance": 1.701
+    },
+    "2020": {
+      "asOf": "2020-12",
+      "energy": 6.155,
+      "foodAtHome": 7.772,
+      "foodAway": 6.347,
+      "shelter": 33.316,
+      "coreGoods": 20.2,
+      "servicesLessEnergy": 59.526,
+      "autoInsurance": 1.598
+    },
+    "2021": {
+      "asOf": "2021-12",
+      "energy": 7.348,
+      "foodAtHome": 8.165,
+      "foodAway": 5.205,
+      "shelter": 32.946,
+      "coreGoods": 21.699,
+      "servicesLessEnergy": 57.583,
+      "autoInsurance": 2.383
+    },
+    "2022": {
+      "asOf": "2022-12",
+      "energy": 6.921,
+      "foodAtHome": 8.728,
+      "foodAway": 4.803,
+      "shelter": 34.413,
+      "coreGoods": 21.361,
+      "servicesLessEnergy": 58.187,
+      "autoInsurance": 2.511
+    },
+    "2023": {
+      "asOf": "2023-12",
+      "energy": 6.655,
+      "foodAtHome": 8.167,
+      "foodAway": 5.388,
+      "shelter": 36.191,
+      "coreGoods": 18.891,
+      "servicesLessEnergy": 60.899,
+      "autoInsurance": 2.794
+    },
+    "2024": {
+      "asOf": "2024-12",
+      "energy": 6.216,
+      "foodAtHome": 8.043,
+      "foodAway": 5.648,
+      "shelter": 35.483,
+      "coreGoods": 19.388,
+      "servicesLessEnergy": 60.705,
+      "autoInsurance": 2.796
+    },
+    "2025": {
+      "asOf": "2025-12",
+      "energy": 6.383,
+      "foodAtHome": 8.325,
+      "foodAway": 5.373,
+      "shelter": 35.625,
+      "coreGoods": 19.176,
+      "servicesLessEnergy": 60.744,
+      "autoInsurance": 2.754
+    }
+  }
+}
