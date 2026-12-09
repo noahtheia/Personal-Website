@@ -73,11 +73,8 @@ const OECD_UNE_AREAS: Record<string, string> = {
   jp: "JPN",
   au: "AUS",
   kr: "KOR",
-  id: "IDN",
-  br: "BRA",
   mx: "MEX",
   tr: "TUR",
-  za: "ZAF",
 };
 
 const UNE_META: Record<string, { name: string; group: Group }> = {
@@ -161,9 +158,21 @@ function dedupeRates(points: PolicyRatePoint[]): PolicyRatePoint[] {
 }
 
 function dedupeUne(points: UnemploymentPoint[]): UnemploymentPoint[] {
-  const m = new Map<string, number>();
-  for (const p of points) m.set(p.date, Math.round(p.rate * 100) / 100);
-  return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([date, rate]) => ({ date, rate }));
+  const m = new Map<string, UnemploymentPoint>();
+  for (const p of points) {
+    const rate = Math.round(p.rate * 100) / 100;
+    const prev = m.get(p.date);
+    m.set(p.date, {
+      date: p.date,
+      rate,
+      carriedForward: p.carriedForward || prev?.carriedForward,
+    });
+  }
+  return [...m.values()].sort((a, b) => a.date.localeCompare(b.date));
+}
+
+function carriedDates(series: UnemploymentPoint[]): string[] {
+  return series.filter((p) => p.carriedForward).map((p) => p.date);
 }
 
 async function fetchBisPolicyBatch(): Promise<Map<string, PolicyRatePoint[]>> {
@@ -262,20 +271,186 @@ async function fetchOnsUnemployment(): Promise<UnemploymentPoint[]> {
 async function fetchChinaUnemployment(): Promise<UnemploymentPoint[]> {
   const json = JSON.parse(
     await getText("https://api.db.nomics.world/v22/series/NBS/M_A0E01/A0E0101?observations=1"),
-  ) as { series?: { docs?: { period: string; value: number }[] } };
+  ) as {
+    series?: { docs?: { period: string[]; value: number[] } }[] | { docs?: { period: string; value: number }[] };
+  };
   const out: UnemploymentPoint[] = [];
-  for (const row of json.series?.docs ?? []) {
-    if (!/^\d{4}-\d{2}$/.test(row.period)) continue;
-    if (!Number.isFinite(row.value)) continue;
-    out.push({ date: row.period, rate: row.value });
+  const raw = json.series;
+  const docs = Array.isArray(raw) ? raw : raw?.docs;
+  if (Array.isArray(docs) && docs[0] && Array.isArray((docs[0] as { period: string[] }).period)) {
+    const row = docs[0] as { period: string[]; value: number[] };
+    row.period.forEach((period, i) => {
+      const rate = row.value[i];
+      if (!/^\d{4}-\d{2}$/.test(period) || !Number.isFinite(rate)) return;
+      out.push({ date: period, rate });
+    });
+  } else {
+    for (const row of (docs as { period: string; value: number }[]) ?? []) {
+      if (!/^\d{4}-\d{2}$/.test(row.period)) continue;
+      if (!Number.isFinite(row.value)) continue;
+      out.push({ date: row.period, rate: row.value });
+    }
   }
   return dedupeUne(out);
 }
 
+async function fetchBrazilUnemployment(): Promise<UnemploymentPoint[]> {
+  const rows = JSON.parse(
+    await getText("https://apisidra.ibge.gov.br/values/t/4099/n1/1/v/4099/p/all"),
+  ) as { D3C?: string; V?: string }[];
+  const quarterly: { quarter: string; rate: number }[] = [];
+  for (const row of rows.slice(1)) {
+    const code = row.D3C ?? "";
+    const rate = Number(row.V);
+    const m = /^(\d{4})(\d{2})$/.exec(code);
+    if (!m || !Number.isFinite(rate)) continue;
+    const qn = Number(m[2]);
+    if (qn < 1 || qn > 4) continue;
+    quarterly.push({ quarter: `${m[1]}-Q${qn}`, rate });
+  }
+  quarterly.sort((a, b) => a.quarter.localeCompare(b.quarter));
+  const out: UnemploymentPoint[] = [];
+  for (const { quarter, rate } of quarterly) {
+    const [y, q] = quarter.split("-Q").map(Number);
+    const end = q * 3;
+    for (let mm = end - 2; mm <= end; mm++) {
+      const date = `${y}-${String(mm).padStart(2, "0")}`;
+      out.push({ date, rate, carriedForward: mm < end });
+    }
+  }
+  return dedupeUne(out);
+}
+
+async function fetchMalaysiaUnemployment(): Promise<UnemploymentPoint[]> {
+  const url =
+    "https://api.data.gov.my/data-catalogue/?id=lfs_month&sort=date&limit=200";
+  const rows = JSON.parse(await getText(url)) as { date: string; u_rate: number }[];
+  const out: UnemploymentPoint[] = [];
+  for (const row of rows) {
+    const date = row.date?.slice(0, 7);
+    const rate = Number(row.u_rate);
+    if (!/^\d{4}-\d{2}$/.test(date) || !Number.isFinite(rate)) continue;
+    if (date < "2012-01") continue;
+    out.push({ date, rate });
+  }
+  return dedupeUne(out);
+}
+
+async function fetchIndonesiaBps(): Promise<UnemploymentPoint[]> {
+  const key = process.env.BPS_API_KEY?.trim();
+  if (!key) return [];
+  const years = [2020, 2021, 2022, 2023, 2024, 2025];
+  const semiannual: { date: string; rate: number }[] = [];
+  for (const year of years) {
+    for (const half of [1, 2]) {
+      const th = `${year}${half}`; // BPS period id (approx.; override via refresh when API returns empty)
+      const url =
+        `https://webapi.bps.go.id/v1/api/list/model/data/lang/eng/domain/0000/var/523/th/${th}/key/${key}`;
+      try {
+        const json = JSON.parse(await getText(url, { timeout: 45000 })) as {
+          data?: { val: number | string; label?: string; tahun: string }[];
+        };
+        const row = json.data?.[0];
+        const rate = Number(row?.val);
+        if (!Number.isFinite(rate)) continue;
+        const month = half === 1 ? "06" : "12";
+        semiannual.push({ date: `${year}-${month}`, rate });
+      } catch {
+        /* try next semester */
+      }
+    }
+  }
+  if (!semiannual.length) return [];
+  semiannual.sort((a, b) => a.date.localeCompare(b.date));
+  const out: UnemploymentPoint[] = [];
+  for (let i = 0; i < semiannual.length; i++) {
+    const { date, rate } = semiannual[i];
+    const next = semiannual[i + 1]?.date ?? "2999-12";
+    let cur = date;
+    while (cur <= next) {
+      out.push({ date: cur, rate, carriedForward: cur !== date });
+      const [y, m] = cur.split("-").map(Number);
+      const nxt = new Date(Date.UTC(y, m, 1));
+      cur = `${nxt.getUTCFullYear()}-${String(nxt.getUTCMonth() + 1).padStart(2, "0")}`;
+      if (cur === next && semiannual[i + 1]) break;
+      if (cur > next) break;
+    }
+  }
+  return dedupeUne(out);
+}
+
+async function fetchThailandBot(): Promise<UnemploymentPoint[]> {
+  const token = process.env.BOT_API_KEY?.trim();
+  if (!token) return [];
+  const url =
+    "https://gateway.api.bot.or.th/observations/?series_code=RLLFSWKM00079&start_period=2012-01-01";
+  const json = JSON.parse(
+    await getText(url, {
+      init: { headers: { Authorization: token } },
+      timeout: 45000,
+    }),
+  ) as { result?: { data?: { period: string; value: string }[] } };
+  const out: UnemploymentPoint[] = [];
+  for (const row of json.result?.data ?? []) {
+    const date = row.period?.slice(0, 7);
+    const rate = Number(row.value);
+    if (!/^\d{4}-\d{2}$/.test(date) || !Number.isFinite(rate)) continue;
+    out.push({ date, rate });
+  }
+  return dedupeUne(out);
+}
+
+async function fetchIndiaPlfsMonthly(): Promise<UnemploymentPoint[]> {
+  const url =
+    "https://api.mospi.gov.in/api/plfs/getData?Format=JSON&indicator_code=3&frequency_code=3" +
+    "&state_code=99&gender_code=3&age_code=1&sector_code=3&limit=200";
+  const json = JSON.parse(await getText(url, { timeout: 60000 })) as {
+    data?: { year: string; month: string; value: string }[];
+  };
+  const monthNum: Record<string, string> = {
+    January: "01", February: "02", March: "03", April: "04", May: "05", June: "06",
+    July: "07", August: "08", September: "09", October: "10", November: "11", December: "12",
+  };
+  const out: UnemploymentPoint[] = [];
+  for (const row of json.data ?? []) {
+    const mm = monthNum[row.month];
+    const rate = Number(row.value);
+    if (!mm || !Number.isFinite(rate)) continue;
+    const date = `${row.year}-${mm}`;
+    if (date < "2018-01") continue;
+    out.push({ date, rate });
+  }
+  return dedupeUne(out);
+}
+
+async function fetchTaiwanUnemploymentApi(): Promise<UnemploymentPoint[]> {
+  const url =
+    "https://nstatdb.dgbas.gov.tw/dgbasAll/webMain.aspx?sdmx/A040107010/12.1.M" +
+    "&startTime=1999-1&endTime=2026-12";
+  try {
+    const json = JSON.parse(await getText(url, { timeout: 60000 })) as {
+      data?: { dataSets?: { series?: Record<string, { observations: Record<string, [number]> }> }[] };
+    };
+    const obs = Object.values(json.data?.dataSets?.[0]?.series ?? {})[0]?.observations ?? {};
+    const out: UnemploymentPoint[] = [];
+    for (const [key, val] of Object.entries(obs)) {
+      const m = /^(\d{4})-M(\d{1,2})$/.exec(key);
+      const rate = val?.[0];
+      if (!m || !Number.isFinite(rate)) continue;
+      out.push({ date: `${m[1]}-${m[2].padStart(2, "0")}`, rate });
+    }
+    return dedupeUne(out);
+  } catch {
+    return [];
+  }
+}
+
 async function fetchTaiwanUnemployment(): Promise<UnemploymentPoint[]> {
+  const api = await fetchTaiwanUnemploymentApi();
+  if (api.length >= 24) return api;
   const xml = await getText("https://ws.dgbas.gov.tw/public/data/open/Cen/MP0101A07.xml");
   const out: UnemploymentPoint[] = [];
-  for (const block of xml.split("<Row>")) {
+  for (const block of xml.split(/<失業率>|<Row>/)) {
     const period = /<項目別_Iterm>([^<]*)<\/項目別_Iterm>/.exec(block)?.[1] ?? "";
     const total = /<總計_Total>([^<]*)<\/總計_Total>/.exec(block)?.[1]?.trim() ?? "";
     const m = /^(\d{4})M(\d{1,2})$/.exec(period);
@@ -321,7 +496,9 @@ function carryForwardMonthly(series: UnemploymentPoint[], through: string): Unem
     const next = new Date(Date.UTC(y, m, 1));
     cur = `${next.getUTCFullYear()}-${String(next.getUTCMonth() + 1).padStart(2, "0")}`;
     if (cur > through) break;
-    if (!out.some((p) => p.date === cur)) out.push({ date: cur, rate: last.rate });
+    if (!out.some((p) => p.date === cur)) {
+      out.push({ date: cur, rate: last.rate, carriedForward: true });
+    }
     last = out[out.length - 1];
   }
   return dedupeUne(out);
@@ -401,16 +578,47 @@ export async function loadUnemployment(prev: InflationSnapshot | null): Promise<
         source = "NBS via DBnomics";
         detail = "Surveyed urban unemployment rate (全国城镇调查失业率), monthly.";
         url = "https://data.stats.gov.cn/";
+      } else if (id === "br") {
+        series = await fetchBrazilUnemployment();
+        source = "IBGE SIDRA";
+        detail = "PNAD Contínua unemployment rate (table 4099, variable 4099), quarterly official prints expanded to months.";
+        url = "https://apisidra.ibge.gov.br/";
+        notes = "Quarterly PNADC; non-release months reuse the quarter’s rate (marked cf).";
       } else if (id === "tw") {
         series = await fetchTaiwanUnemployment();
         source = "DGBAS";
-        detail = "Total unemployment rate from open XML (may lag national database).";
-        url = "https://ws.dgbas.gov.tw/public/data/open/Cen/MP0101A07.xml";
-        notes = "Open-data XML last updated through 2022; latest months may be missing until the national API is wired.";
+        detail =
+          "Unemployment rate (失業率) from DGBAS nstatdb (A040107010) when available, else open-data XML.";
+        url = "https://nstatdb.dgbas.gov.tw/dgbasAll/webMain.aspx?sdmx/A040107010/12.1.M";
+        if (series[series.length - 1]?.date && series[series.length - 1]!.date < cap) {
+          notes = "Open-data XML stops ~2022-08; later months are carried forward until SDMX filter succeeds.";
+        }
       } else if (id === "in") {
-        notes = "No monthly harmonised OECD series; quarterly prints are carried forward until PLFS monthly is available via API.";
-      } else if (id === "my" || id === "th") {
-        notes = "No OECD monthly unemployment in this dataflow; series may be empty pending national source.";
+        series = await fetchIndiaPlfsMonthly();
+        source = "MOSPI PLFS";
+        detail = "Monthly PLFS unemployment rate (All India, 15+, rural+urban) via api.mospi.gov.in.";
+        url = "https://api.mospi.gov.in/api/plfs/getData";
+      } else if (id === "my") {
+        series = await fetchMalaysiaUnemployment();
+        source = "DOSM via data.gov.my";
+        detail = "Monthly unemployment rate (u_rate) from lfs_month open-data catalogue.";
+        url = "https://api.data.gov.my/data-catalogue/?id=lfs_month";
+      } else if (id === "th") {
+        series = await fetchThailandBot();
+        source = "Bank of Thailand";
+        detail = "Monthly labour-force unemployment (BOT gateway series RLLFSWKM00079).";
+        url = "https://portal.api.bot.or.th/";
+        notes = series.length ? "" : "Set BOT_API_KEY (free portal token) to load Thailand from the BOT API.";
+      } else if (id === "za") {
+        notes =
+          "Stats SA QLFS SuperWEB API is blocked by Incapsula from this host; quarterly official prints TBD via QLFS_API_KEY.";
+        url = "https://www.statssa.gov.za/";
+      } else if (id === "id") {
+        series = await fetchIndonesiaBps();
+        source = "BPS";
+        detail = "Sakernas open unemployment rate (var 523), semiannual expanded to months.";
+        url = "https://webapi.bps.go.id/";
+        notes = series.length ? "Semiannual Sakernas; months between releases are carried forward (cf)." : "Set BPS_API_KEY (free WebAPI registration) to load Indonesia.";
       }
       const prevM = prev?.unemployment?.markets.find((m) => m.id === id);
       if (series.length < 24 && prevM?.series.length) series = prevM.series;
@@ -424,6 +632,7 @@ export async function loadUnemployment(prev: InflationSnapshot | null): Promise<
       }
       if (id === "tw" || id === "in") series = carryForwardMonthly(series, cap);
       const quarterly = expandMonthlyToQuarterly(series);
+      const carriedForwardDates = carriedDates(series);
       markets.push({
         id,
         name: meta.name,
@@ -437,9 +646,10 @@ export async function loadUnemployment(prev: InflationSnapshot | null): Promise<
         latest: series[series.length - 1]?.date ?? null,
         series,
         quarterly,
+        carriedForwardDates,
       });
     }
-    if (markets.length < 8) throw new Error(`only ${markets.length} unemployment markets`);
+    if (markets.length < 12) throw new Error(`only ${markets.length} unemployment markets`);
     const unchanged =
       prev?.unemployment && JSON.stringify(prev.unemployment.markets) === JSON.stringify(markets);
     return {
