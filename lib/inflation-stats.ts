@@ -3,7 +3,7 @@
 // forward identity live here so they can be unit tested without a network.
 
 export type IndexPoint = { date: string; value: number };
-export type MonthPoint = { date: string; yoy: number };
+export type MonthPoint = { date: string; yoy: number; carriedForward?: boolean };
 export type QuarterPoint = { quarter: string; yoy: number };
 export type CurvePoint = { date: string; y5: number; y10: number };
 export type DatedValue = { date: string; value: number };
@@ -358,6 +358,8 @@ export type HeatCell = {
   label: string | null;
   sublabel: string | null;
   hatched: boolean;
+  /** Official print carried forward (low-frequency or delayed source). */
+  carriedForward?: boolean;
   tip: string;
   aria: string;
 };

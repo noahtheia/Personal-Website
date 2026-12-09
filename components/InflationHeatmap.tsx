@@ -32,6 +32,8 @@ export function MacroHeatmap({
 
 const HATCH =
   "repeating-linear-gradient(-45deg, #f4f1e8 0 2px, #e3ddd0 2px 4px)";
+const CARRY_HATCH =
+  "repeating-linear-gradient(45deg, transparent 0 3px, rgba(30,58,95,0.22) 3px 4px)";
 
 export function InflationHeatmap({ heatmap }: { heatmap: Heatmap }) {
   return (
@@ -275,7 +277,7 @@ function Cell({
         } ${active ? "outline outline-2 outline-offset-1 outline-fg" : ""}`}
         style={{
           background: cell.hatched ? undefined : cell.fill ?? "transparent",
-          backgroundImage: cell.hatched ? HATCH : undefined,
+          backgroundImage: cell.hatched ? HATCH : cell.carriedForward ? CARRY_HATCH : undefined,
           color: cell.textColor,
         }}
       >

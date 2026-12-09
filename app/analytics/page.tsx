@@ -3,12 +3,14 @@ import { BreakevenChart } from "@/components/BreakevenChart";
 import { CpiContributionsChart } from "@/components/CpiContributionsChart";
 import { InflationHeatmap } from "@/components/InflationHeatmap";
 import { RealPolicyRatesHeatmap } from "@/components/RealPolicyRatesHeatmap";
+import { UnemploymentHeatmap } from "@/components/UnemploymentHeatmap";
 import { PageHeader } from "@/components/site/PageHeader";
 import weightsJson from "@/data/cpi-relative-importance.json";
 import snapshotJson from "@/data/inflation.json";
 import { buildContributionsView, type WeightBook } from "@/lib/cpi-contributions";
 import { buildAnalyticsView, type InflationSnapshot } from "@/lib/inflation-stats";
 import { buildRealPolicyHeatmap } from "@/lib/real-policy-rates";
+import { buildUnemploymentHeatmap } from "@/lib/unemployment-stats";
 
 export const metadata: Metadata = {
   title: "Analytics",
@@ -25,6 +27,8 @@ export default function AnalyticsPage() {
     buildContributionsView(weights, snapshot.cpiContributions.indexes);
   const realPolicy =
     snapshot.policyRates && buildRealPolicyHeatmap(snapshot, snapshot.policyRates);
+  const unemploymentHeatmap =
+    snapshot.unemployment && buildUnemploymentHeatmap(snapshot.unemployment);
 
   return (
     <div className="page-wide">
@@ -74,6 +78,33 @@ export default function AnalyticsPage() {
             </a>
             {" — "}
             {snapshot.policyRates.sourceDetail} Retrieved {realPolicy.retrieved}. {realPolicy.method}
+          </figcaption>
+        </figure>
+      ) : null}
+
+      {unemploymentHeatmap && snapshot.unemployment ? (
+        <figure className="mt-8 rounded-sm border border-rule bg-surface p-4 sm:p-5">
+          <figcaption className="border-b border-rule pb-3">
+            <div className="font-display text-lg font-semibold text-fg">Unemployment rates</div>
+            <div className="mt-1 text-[11px] font-medium uppercase tracking-wider text-muted">
+              Harmonised / national · percent
+            </div>
+          </figcaption>
+          <div className="mt-4">
+            <UnemploymentHeatmap heatmap={unemploymentHeatmap} />
+          </div>
+          <figcaption className="mt-4 border-t border-rule pt-3 text-[11px] leading-relaxed text-muted">
+            <a
+              href={snapshot.unemployment.sourceUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline decoration-dotted underline-offset-2 hover:text-fg-soft"
+            >
+              {snapshot.unemployment.source}
+            </a>
+            {" — "}
+            {snapshot.unemployment.sourceDetail} Retrieved {unemploymentHeatmap.retrieved}.{" "}
+            {unemploymentHeatmap.method}
           </figcaption>
         </figure>
       ) : null}

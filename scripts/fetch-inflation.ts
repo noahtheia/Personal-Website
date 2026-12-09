@@ -10,7 +10,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { fetchBlsCuFlatIndexes, BLS_USER_AGENT } from "./bls-cu-flatfile.ts";
 import { buildContributionsView, type WeightBook } from "../lib/cpi-contributions.ts";
-import { loadPolicyRates } from "./labor-data.ts";
+import { loadPolicyRates, loadUnemployment } from "./labor-data.ts";
 import {
   breakevensFromCurves,
   parseQuarter,
@@ -890,6 +890,7 @@ function payloadChanged(prev: InflationSnapshot | null, next: InflationSnapshot)
       },
       cpiContributions: s.cpiContributions?.indexes,
       policyRates: s.policyRates?.markets,
+      unemployment: s.unemployment?.markets,
     });
   return strip(prev) !== strip(next);
 }
@@ -1126,6 +1127,7 @@ async function main(): Promise<void> {
   if (contributions.failure) failures.push(contributions.failure);
 
   const policyRates = await loadPolicyRates(prev);
+  const unemployment = await loadUnemployment(prev);
 
   const uniqueFailures = dedupeFailures(failures);
   const next: InflationSnapshot = {
@@ -1134,6 +1136,7 @@ async function main(): Promise<void> {
     breakevens: breakevens.block ?? prev?.breakevens ?? emptyBreakevens(),
     ...(contributions.block ? { cpiContributions: contributions.block } : {}),
     ...(policyRates ? { policyRates } : {}),
+    ...(unemployment ? { unemployment } : {}),
     ...(uniqueFailures.length ? { failures: uniqueFailures } : {}),
   };
   if (payloadChanged(prev, next) || JSON.stringify(prev?.failures ?? []) !== JSON.stringify(uniqueFailures)) {
