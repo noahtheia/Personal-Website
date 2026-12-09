@@ -62,6 +62,8 @@ export type InflationSnapshot = {
     series: { id: BreakevenSeriesId; name: string; points: DatedValue[] }[];
   };
   cpiContributions?: CpiContributionsBlock;
+  policyRates?: import("./real-policy-rates.ts").PolicyRatesBlock;
+  unemployment?: import("./unemployment-stats.ts").UnemploymentBlock;
   failures?: { id: string; message: string }[];
 };
 
