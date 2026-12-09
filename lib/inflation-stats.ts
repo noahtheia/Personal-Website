@@ -2,6 +2,7 @@
 // No I/O. Quarterly averages, trailing-window z-scores, and the 5y5y
 // forward identity live here so they can be unit tested without a network.
 
+export type IndexPoint = { date: string; value: number };
 export type MonthPoint = { date: string; yoy: number };
 export type QuarterPoint = { quarter: string; yoy: number };
 export type CurvePoint = { date: string; y5: number; y10: number };
@@ -30,6 +31,26 @@ export type SnapshotMarket = {
 
 export type BreakevenSeriesId = "T5YIE" | "T10YIE" | "T5YIFR";
 
+export type CpiContributionsBlock = {
+  source: string;
+  sourceDetail: string;
+  sourceUrl: string;
+  retrievedAt: string;
+  weightsNote: string;
+  indexes: {
+    headline: IndexPoint[];
+    energy: IndexPoint[];
+    foodHome: IndexPoint[];
+    foodAway: IndexPoint[];
+    shelter: IndexPoint[];
+    coreGoods: IndexPoint[];
+    servicesLessEnergy: IndexPoint[];
+    autoInsurance: IndexPoint[];
+    headlinePce?: IndexPoint[];
+    corePce?: IndexPoint[];
+  };
+};
+
 export type InflationSnapshot = {
   generatedAt: string;
   markets: SnapshotMarket[];
@@ -40,6 +61,7 @@ export type InflationSnapshot = {
     retrievedAt: string;
     series: { id: BreakevenSeriesId; name: string; points: DatedValue[] }[];
   };
+  cpiContributions?: CpiContributionsBlock;
   failures?: { id: string; message: string }[];
 };
 
@@ -743,7 +765,7 @@ function cellShell(
   };
 }
 
-function headerFor(columns: HeatColumn[]): AnalyticsView["heatmap"]["header"] {
+export function headerFor(columns: HeatColumn[]): AnalyticsView["heatmap"]["header"] {
   const sections: { label: string; span: number }[] = [];
   const pushSection = (label: string) => {
     const last = sections[sections.length - 1];
@@ -781,7 +803,7 @@ function headerFor(columns: HeatColumn[]): AnalyticsView["heatmap"]["header"] {
   return { sections, years, ticks };
 }
 
-function formatGenerated(iso: string): string {
+export function formatGenerated(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
   return `${d.getUTCDate()} ${MONTH_SHORT[d.getUTCMonth()]} ${d.getUTCFullYear()}`;

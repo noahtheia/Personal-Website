@@ -10,10 +10,42 @@ import {
 
 type Heatmap = AnalyticsView["heatmap"];
 
+type MacroHeatmapProps = {
+  heatmap: Heatmap;
+  legendCss?: string;
+  srCaption: string;
+  ariaLabel: string;
+};
+
+export function MacroHeatmap({
+  heatmap,
+  legendCss = legendGradient(),
+  srCaption,
+  ariaLabel,
+}: MacroHeatmapProps) {
+  return <InflationHeatmapInner heatmap={heatmap} legendCss={legendCss} srCaption={srCaption} ariaLabel={ariaLabel} />;
+}
+
 const HATCH =
   "repeating-linear-gradient(-45deg, #f4f1e8 0 2px, #e3ddd0 2px 4px)";
 
 export function InflationHeatmap({ heatmap }: { heatmap: Heatmap }) {
+  return (
+    <MacroHeatmap
+      heatmap={heatmap}
+      srCaption={`Headline consumer prices, year-over-year. Quarterly averages from 2012,
+            then monthly prints through ${heatmap.asOf}. Hatched cells are not yet published.`}
+      ariaLabel="Headline consumer price heatmap. Arrow keys move between cells."
+    />
+  );
+}
+
+function InflationHeatmapInner({
+  heatmap,
+  legendCss,
+  srCaption,
+  ariaLabel,
+}: MacroHeatmapProps) {
   const boxRef = useRef<HTMLDivElement>(null);
   const [hover, setHover] = useState<{ text: string; x: number; y: number } | null>(null);
   const [cursor, setCursor] = useState<{ r: number; c: number } | null>(null);
@@ -54,7 +86,7 @@ export function InflationHeatmap({ heatmap }: { heatmap: Heatmap }) {
       <div
         ref={boxRef}
         tabIndex={0}
-        aria-label="Headline consumer price heatmap. Arrow keys move between cells."
+        aria-label={ariaLabel}
         onKeyDown={(event) => {
           const key = event.key;
           if (key === "ArrowRight") {
@@ -75,10 +107,7 @@ export function InflationHeatmap({ heatmap }: { heatmap: Heatmap }) {
         className="overflow-x-auto focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       >
         <table className="border-separate border-spacing-px text-left">
-          <caption className="sr-only">
-            Headline consumer prices, year-over-year. Quarterly averages from 2012,
-            then monthly prints through {heatmap.asOf}. Hatched cells are not yet published.
-          </caption>
+          <caption className="sr-only">{srCaption}</caption>
           <thead>
             <tr>
               <th className="sticky left-0 z-20 bg-surface" />
@@ -175,7 +204,7 @@ export function InflationHeatmap({ heatmap }: { heatmap: Heatmap }) {
         </div>
         <div
           className="mt-1 h-2.5 rounded-sm"
-          style={{ background: legendGradient() }}
+          style={{ background: legendCss }}
           role="img"
           aria-label="Color scale from green, below trend, through yellow, to red, above trend"
         />

@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
 import { BreakevenChart } from "@/components/BreakevenChart";
+import { CpiContributionsChart } from "@/components/CpiContributionsChart";
 import { InflationHeatmap } from "@/components/InflationHeatmap";
 import { PageHeader } from "@/components/site/PageHeader";
+import weightsJson from "@/data/cpi-relative-importance.json";
 import snapshotJson from "@/data/inflation.json";
+import { buildContributionsView, type WeightBook } from "@/lib/cpi-contributions";
 import { buildAnalyticsView, type InflationSnapshot } from "@/lib/inflation-stats";
 
 export const metadata: Metadata = {
@@ -12,7 +15,12 @@ export const metadata: Metadata = {
 };
 
 export default function AnalyticsPage() {
-  const view = buildAnalyticsView(snapshotJson as InflationSnapshot);
+  const snapshot = snapshotJson as InflationSnapshot;
+  const view = buildAnalyticsView(snapshot);
+  const weights = weightsJson as WeightBook;
+  const cpiContribs =
+    snapshot.cpiContributions?.indexes &&
+    buildContributionsView(weights, snapshot.cpiContributions.indexes);
 
   return (
     <div className="page-wide">
@@ -39,6 +47,49 @@ export default function AnalyticsPage() {
           <p className="mt-1">{view.heatmap.method}</p>
         </figcaption>
       </figure>
+
+      {cpiContribs && snapshot.cpiContributions ? (
+        <figure className="mt-8 rounded-sm border border-rule bg-surface p-4 sm:p-5">
+          <figcaption className="border-b border-rule pb-3">
+            <div className="font-display text-lg font-semibold text-fg">
+              Contributors to headline CPI inflation
+            </div>
+            <div className="mt-1 text-[11px] font-medium uppercase tracking-wider text-muted">
+              United States · percentage-point contribution to year-over-year change
+            </div>
+          </figcaption>
+          <div className="mt-4">
+            <CpiContributionsChart view={cpiContribs} />
+          </div>
+          <figcaption className="mt-4 border-t border-rule pt-3 text-[11px] leading-relaxed text-muted">
+            <a
+              href={snapshot.cpiContributions.sourceUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline decoration-dotted underline-offset-2 hover:text-fg-soft"
+            >
+              {snapshot.cpiContributions.source}
+            </a>
+            {" — "}
+            {snapshot.cpiContributions.sourceDetail} Weights:{" "}
+            <a
+              href={weights.sourceUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline decoration-dotted underline-offset-2 hover:text-fg-soft"
+            >
+              BLS relative importance
+            </a>{" "}
+            (December CPI-U, committed in{" "}
+            <code className="text-[10px]">data/cpi-relative-importance.json</code>). Latest month{" "}
+            {cpiContribs.latest ?? "—"}. Mean absolute residual vs headline{" "}
+            {cpiContribs.meanAbsResidual.toFixed(2)} pp (max {cpiContribs.maxAbsResidual.toFixed(2)} pp).
+            {cpiContribs.notes.map((n) => (
+              <span key={n}> {n}</span>
+            ))}
+          </figcaption>
+        </figure>
+      ) : null}
 
       {view.breakevens ? (
         <figure className="mt-8 rounded-sm border border-rule bg-surface p-4 sm:p-5">

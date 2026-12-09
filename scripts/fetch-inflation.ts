@@ -4,9 +4,12 @@
 // series so a flaky statistics office does not wipe a good snapshot.
 // Run from anywhere: `npm run inflation:fetch`.
 
+import { spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { fetchBlsCuFlatIndexes, BLS_USER_AGENT } from "./bls-cu-flatfile.ts";
+import { buildContributionsView, type WeightBook } from "../lib/cpi-contributions.ts";
 import {
   breakevensFromCurves,
   parseQuarter,
@@ -15,7 +18,9 @@ import {
   yoyFromIndex,
   type BreakevenSeriesId,
   type CurvePoint,
+  type CpiContributionsBlock,
   type DatedValue,
+  type IndexPoint,
   type InflationSnapshot,
   type MonthPoint,
   type QuarterPoint,
@@ -24,6 +29,20 @@ import {
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = path.join(ROOT, "data", "inflation.json");
+const WEIGHTS_JSON = path.join(ROOT, "data", "cpi-relative-importance.json");
+const BEA_SECTION2_XLSX =
+  "https://apps.bea.gov/national/Release/XLS/Underlying/Section2All_xls.xlsx";
+
+const CPI_COMPONENT_SERIES = {
+  headline: "CUUR0000SA0",
+  energy: "CUUR0000SA0E",
+  foodHome: "CUUR0000SAF11",
+  foodAway: "CUUR0000SEFV",
+  shelter: "CUUR0000SAH1",
+  coreGoods: "CUUR0000SACL1E",
+  servicesLessEnergy: "CUUR0000SASLE",
+  autoInsurance: "CUUR0000SETE",
+} as const;
 const UA =
   "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36";
 
@@ -82,6 +101,35 @@ async function getText(
         throw new Error(last);
       }
       return body;
+    } catch (error) {
+      last = error instanceof Error ? error.message : String(error);
+      if (i === tries - 1) break;
+      await sleep(700 * (i + 1));
+    }
+  }
+  throw new Error(last);
+}
+
+async function getBuffer(
+  url: string,
+  { timeout = 45000, tries = 3 }: { timeout?: number; tries?: number } = {},
+): Promise<Buffer> {
+  let last = "request failed";
+  for (let i = 0; i < tries; i++) {
+    try {
+      const res = await fetch(url, {
+        signal: AbortSignal.timeout(timeout),
+        headers: { "user-agent": UA, accept: "*/*" },
+      });
+      if (!res.ok) {
+        last = `${res.status} ${new URL(url).pathname}`;
+        if (res.status === 429 || res.status >= 500) {
+          await sleep(800 * (i + 1));
+          continue;
+        }
+        throw new Error(last);
+      }
+      return Buffer.from(await res.arrayBuffer());
     } catch (error) {
       last = error instanceof Error ? error.message : String(error);
       if (i === tries - 1) break;
@@ -839,8 +887,193 @@ function payloadChanged(prev: InflationSnapshot | null, next: InflationSnapshot)
         source: s.breakevens?.source,
         series: s.breakevens?.series,
       },
+      cpiContributions: s.cpiContributions?.indexes,
     });
   return strip(prev) !== strip(next);
+}
+
+function dedupeIndex(points: IndexPoint[]): IndexPoint[] {
+  const map = new Map<string, number>();
+  for (const p of points) {
+    if (Number.isFinite(p.value)) map.set(p.date, roundTo(p.value, 3));
+  }
+  return [...map.entries()]
+    .sort((a, b) => a[0].localeCompare(b[0]))
+    .map(([date, value]) => ({ date, value }));
+}
+
+async function fetchBlsIndexBatch(
+  seriesids: string[],
+  startYear = 2000,
+): Promise<Map<string, IndexPoint[]>> {
+  const key = envKey("BLS_API_KEY");
+  const end = new Date().getUTCFullYear();
+  const span = key ? 20 : 10;
+  const byId = new Map<string, IndexPoint[]>(seriesids.map((id) => [id, []]));
+  for (let y = startYear; y <= end; y += span) {
+    const stop = Math.min(end, y + span - 1);
+    const body: Record<string, unknown> = {
+      seriesid: seriesids,
+      startyear: String(y),
+      endyear: String(stop),
+    };
+    if (key) body.registrationkey = key;
+    const endpoints = [
+      "https://api.bls.gov/publicAPI/v1/timeseries/data/",
+      "https://api.bls.gov/publicAPI/v2/timeseries/data/",
+    ];
+    type BlsBatchJson = {
+      status?: string;
+      message?: string[];
+      Results?: { series?: { seriesID: string; data?: { year: string; period: string; value: string }[] }[] };
+    };
+    let json: BlsBatchJson | null = null;
+    let lastErr = "";
+    for (const url of endpoints) {
+      try {
+        const text = await getText(url, {
+          timeout: 40000,
+          init: {
+            method: "POST",
+            headers: {
+              "content-type": "application/json",
+              "user-agent": BLS_USER_AGENT,
+            },
+            body: JSON.stringify(body),
+          },
+        });
+        json = JSON.parse(text) as BlsBatchJson;
+        if (json?.status === "REQUEST_SUCCEEDED") break;
+        lastErr = `${json?.status ?? "error"} ${(json?.message ?? []).join(" ")}`.trim();
+        json = null;
+      } catch (err) {
+        lastErr = err instanceof Error ? err.message : String(err);
+      }
+    }
+    if (!json || json.status !== "REQUEST_SUCCEEDED") {
+      throw new Error(`BLS batch ${lastErr}`);
+    }
+    for (const block of json.Results?.series ?? []) {
+      const bucket = byId.get(block.seriesID);
+      if (!bucket) continue;
+      for (const row of block.data ?? []) {
+        if (!/^M(0[1-9]|1[0-2])$/.test(row.period)) continue;
+        const value = Number(row.value);
+        if (!Number.isFinite(value)) continue;
+        bucket.push({ date: `${row.year}-${row.period.slice(1)}`, value });
+      }
+    }
+  }
+  for (const [id, points] of byId) {
+    byId.set(id, dedupeIndex(points));
+    if ((byId.get(id)?.length ?? 0) < 120) {
+      throw new Error(`BLS ${id} returned ${byId.get(id)?.length ?? 0} index prints`);
+    }
+  }
+  return byId;
+}
+
+async function fetchComponentIndexesFromApi(): Promise<CpiContributionsBlock["indexes"]> {
+  const ids = Object.values(CPI_COMPONENT_SERIES);
+  const batch = await fetchBlsIndexBatch(ids, 2000);
+  const out: Partial<CpiContributionsBlock["indexes"]> = {};
+  for (const [key, id] of Object.entries(CPI_COMPONENT_SERIES)) {
+    out[key as keyof typeof CPI_COMPONENT_SERIES] = batch.get(id)!;
+  }
+  return out as CpiContributionsBlock["indexes"];
+}
+
+async function fetchComponentIndexes(): Promise<CpiContributionsBlock["indexes"]> {
+  const ids = Object.values(CPI_COMPONENT_SERIES);
+  const key = envKey("BLS_API_KEY");
+  if (key) {
+    try {
+      return await fetchComponentIndexesFromApi();
+    } catch (err) {
+      console.log(`WARN cpi API: ${err instanceof Error ? err.message : err}`);
+    }
+  }
+  try {
+    const { byId, source } = await fetchBlsCuFlatIndexes(ids);
+    console.log(`cpi-components  BLS flat files (${source})`);
+    const out: Partial<CpiContributionsBlock["indexes"]> = {};
+    for (const [name, id] of Object.entries(CPI_COMPONENT_SERIES)) {
+      out[name as keyof typeof CPI_COMPONENT_SERIES] = byId.get(id)!;
+    }
+    return out as CpiContributionsBlock["indexes"];
+  } catch (flatErr) {
+    if (!key) {
+      try {
+        return await fetchComponentIndexesFromApi();
+      } catch {
+        /* fall through */
+      }
+    }
+    throw flatErr;
+  }
+}
+
+async function fetchPceIndexes(): Promise<{ headline: IndexPoint[]; core: IndexPoint[] }> {
+  const buf = await getBuffer(BEA_SECTION2_XLSX, { timeout: 120000 });
+  const tmp = path.join(ROOT, ".cache", "bea-section2.xlsx");
+  mkdirSync(path.dirname(tmp), { recursive: true });
+  writeFileSync(tmp, buf);
+  const py = path.join(ROOT, "scripts", "read-bea-pce.py");
+  const run = spawnSync("python3", [py, tmp], { encoding: "utf8", maxBuffer: 20 * 1024 * 1024 });
+  if (run.status !== 0) throw new Error(run.stderr || run.stdout || "BEA PCE parse failed");
+  const parsed = JSON.parse(run.stdout) as { headline: IndexPoint[]; core: IndexPoint[] };
+  return {
+    headline: dedupeIndex(parsed.headline),
+    core: dedupeIndex(parsed.core),
+  };
+}
+
+async function loadContributions(
+  prev: InflationSnapshot | null,
+): Promise<{ block: CpiContributionsBlock | undefined; failure?: { id: string; message: string } }> {
+  try {
+    const weights = JSON.parse(readFileSync(WEIGHTS_JSON, "utf8")) as WeightBook;
+    let indexes = prev?.cpiContributions?.indexes;
+    try {
+      const fresh = await fetchComponentIndexes();
+      const pce = await fetchPceIndexes();
+      indexes = { ...fresh, headlinePce: pce.headline, corePce: pce.core };
+    } catch (err) {
+      if (!indexes) throw err;
+      console.log(`WARN cpi-components: ${err instanceof Error ? err.message : err} (keeping previous indexes)`);
+    }
+    if (!indexes) throw new Error("no CPI component indexes");
+
+    const view = buildContributionsView(weights, indexes);
+    console.log(
+      `cpi-contrib  latest=${view.latest ?? "—"}  mean|residual|=${view.meanAbsResidual.toFixed(3)}pp  max=${view.maxAbsResidual.toFixed(3)}pp`,
+    );
+
+    const unchanged =
+      prev?.cpiContributions &&
+      JSON.stringify(prev.cpiContributions.indexes) === JSON.stringify(indexes);
+
+    return {
+      block: {
+        source: "U.S. Bureau of Labor Statistics",
+        sourceDetail:
+          "Not seasonally adjusted CPI-U indexes by major component; contributions use December relative-importance weights from data/cpi-relative-importance.json.",
+        sourceUrl: "https://www.bls.gov/cpi/",
+        retrievedAt: unchanged ? prev!.cpiContributions!.retrievedAt : new Date().toISOString(),
+        weightsNote: weights.note,
+        indexes,
+      },
+    };
+  } catch (err) {
+    if (prev?.cpiContributions) {
+      console.log(`WARN cpi-contrib: ${err instanceof Error ? err.message : err} (keeping previous block)`);
+      return { block: prev.cpiContributions };
+    }
+    return {
+      block: undefined,
+      failure: { id: "cpi-contrib", message: err instanceof Error ? err.message : String(err) },
+    };
+  }
 }
 
 async function main(): Promise<void> {
@@ -887,11 +1120,15 @@ async function main(): Promise<void> {
   const breakevens = await loadBreakevens(prev);
   if (breakevens.failure) failures.push(breakevens.failure);
 
+  const contributions = await loadContributions(prev);
+  if (contributions.failure) failures.push(contributions.failure);
+
   const uniqueFailures = dedupeFailures(failures);
   const next: InflationSnapshot = {
     generatedAt: prev?.generatedAt ?? new Date().toISOString(),
     markets,
     breakevens: breakevens.block ?? prev?.breakevens ?? emptyBreakevens(),
+    ...(contributions.block ? { cpiContributions: contributions.block } : {}),
     ...(uniqueFailures.length ? { failures: uniqueFailures } : {}),
   };
   if (payloadChanged(prev, next) || JSON.stringify(prev?.failures ?? []) !== JSON.stringify(uniqueFailures)) {
