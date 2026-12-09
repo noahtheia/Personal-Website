@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-08T03:07:49.927Z",
+  "generatedAt": "2026-12-09T00:15:26.406Z",
   "markets": [
     {
       "id": "us",
@@ -9861,11 +9861,11 @@
       "source": "DGBAS",
       "sourceDetail": "Headline CPI (總指數), year-over-year percent, from the open CPI XML (data.gov.tw dataset 6019).",
       "sourceUrl": "https://data.gov.tw/dataset/6019",
-      "retrievedAt": "2026-12-06T20:34:43.041Z",
+      "retrievedAt": "2026-12-09T00:15:06.073Z",
       "notes": "",
       "zHistory": "monthly",
       "historyStart": "1999-01",
-      "latest": "2026-10",
+      "latest": "2026-11",
       "series": [
         {
           "date": "1999-01",
@@ -11197,11 +11197,15 @@
         },
         {
           "date": "2026-09",
-          "yoy": 2.74
+          "yoy": 2.76
         },
         {
           "date": "2026-10",
-          "yoy": 2.33
+          "yoy": 2.35
+        },
+        {
+          "date": "2026-11",
+          "yoy": 2.53
         }
       ],
       "quarterly": []
@@ -20387,7 +20391,7 @@
     "source": "U.S. Treasury",
     "sourceDetail": "5-year and 10-year breakevens are the H.15 constant-maturity nominal yield minus the constant-maturity TIPS real yield, the inputs to FRED T5YIE and T10YIE. The 5y5y forward is ((1+be10)^10 / (1+be5)^5)^(1/5) − 1, the T5YIFR identity. FRED's keyless CSV did not respond; set FRED_API_KEY to store the published FRED series instead.",
     "sourceUrl": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates",
-    "retrievedAt": "2026-12-08T03:07:49.924Z",
+    "retrievedAt": "2026-12-09T00:15:26.404Z",
     "series": [
       {
         "id": "T5YIE",
@@ -23320,6 +23324,10 @@
           {
             "date": "2026-12-07",
             "value": 2.11
+          },
+          {
+            "date": "2026-12-08",
+            "value": 2.13
           }
         ]
       },
@@ -26254,6 +26262,10 @@
           {
             "date": "2026-12-07",
             "value": 2.12
+          },
+          {
+            "date": "2026-12-08",
+            "value": 2.13
           }
         ]
       },
@@ -29187,6 +29199,10 @@
           },
           {
             "date": "2026-12-07",
+            "value": 2.13
+          },
+          {
+            "date": "2026-12-08",
             "value": 2.13
           }
         ]
