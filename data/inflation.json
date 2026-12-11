@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-10T04:23:05.752Z",
+  "generatedAt": "2026-12-11T06:50:09.620Z",
   "markets": [
     {
       "id": "us",
@@ -8,11 +8,11 @@
       "source": "U.S. Bureau of Labor Statistics",
       "sourceDetail": "CPI-U, all items, not seasonally adjusted (CUUR0000SA0). Year-over-year percent computed from the index. October 2025 was not published (2025 lapse in appropriations), so October 2026 year-over-year cannot be computed.",
       "sourceUrl": "https://www.bls.gov/cpi/",
-      "retrievedAt": "2026-12-06T20:34:43.040Z",
+      "retrievedAt": "2026-12-11T06:46:03.694Z",
       "notes": "",
       "zHistory": "monthly",
       "historyStart": "2002-01",
-      "latest": "2026-09",
+      "latest": "2026-11",
       "series": [
         {
           "date": "2002-01",
@@ -1197,6 +1197,10 @@
         {
           "date": "2026-09",
           "yoy": 3.74
+        },
+        {
+          "date": "2026-11",
+          "yoy": 3.68
         }
       ],
       "quarterly": []
@@ -20391,7 +20395,7 @@
     "source": "U.S. Treasury",
     "sourceDetail": "5-year and 10-year breakevens are the H.15 constant-maturity nominal yield minus the constant-maturity TIPS real yield, the inputs to FRED T5YIE and T10YIE. The 5y5y forward is ((1+be10)^10 / (1+be5)^5)^(1/5) − 1, the T5YIFR identity. FRED's keyless CSV did not respond; set FRED_API_KEY to store the published FRED series instead.",
     "sourceUrl": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates",
-    "retrievedAt": "2026-12-10T04:19:21.093Z",
+    "retrievedAt": "2026-12-11T06:46:24.022Z",
     "series": [
       {
         "id": "T5YIE",
@@ -23331,6 +23335,10 @@
           },
           {
             "date": "2026-12-09",
+            "value": 2.14
+          },
+          {
+            "date": "2026-12-10",
             "value": 2.14
           }
         ]
@@ -26274,6 +26282,10 @@
           {
             "date": "2026-12-09",
             "value": 2.11
+          },
+          {
+            "date": "2026-12-10",
+            "value": 2.13
           }
         ]
       },
@@ -29216,6 +29228,10 @@
           {
             "date": "2026-12-09",
             "value": 2.08
+          },
+          {
+            "date": "2026-12-10",
+            "value": 2.12
           }
         ]
       }
@@ -29225,7 +29241,7 @@
     "source": "U.S. Bureau of Labor Statistics",
     "sourceDetail": "Not seasonally adjusted CPI-U indexes by major component; contributions use December relative-importance weights from data/cpi-relative-importance.json.",
     "sourceUrl": "https://www.bls.gov/cpi/",
-    "retrievedAt": "2026-12-10T04:19:23.199Z",
+    "retrievedAt": "2026-12-11T06:46:25.769Z",
     "weightsNote": "December CPI-U relative importance (the first numeric column, not CPI-W). Each December's weights are applied to year-over-year rates in the following calendar year. Food at home, food away from home, energy, commodities less food and energy, and services less energy services sum to 100.",
     "indexes": {
       "headline": [
@@ -30512,6 +30528,10 @@
         {
           "date": "2026-10",
           "value": 337.511
+        },
+        {
+          "date": "2026-11",
+          "value": 336.04
         }
       ],
       "energy": [
@@ -31798,6 +31818,10 @@
         {
           "date": "2026-10",
           "value": 340.061
+        },
+        {
+          "date": "2026-11",
+          "value": 318.512
         }
       ],
       "foodHome": [
@@ -33084,6 +33108,10 @@
         {
           "date": "2026-10",
           "value": 322.876
+        },
+        {
+          "date": "2026-11",
+          "value": 323.57
         }
       ],
       "foodAway": [
@@ -34370,6 +34398,10 @@
         {
           "date": "2026-10",
           "value": 400.85
+        },
+        {
+          "date": "2026-11",
+          "value": 402.163
         }
       ],
       "shelter": [
@@ -35656,6 +35688,10 @@
         {
           "date": "2026-10",
           "value": 432.745
+        },
+        {
+          "date": "2026-11",
+          "value": 433.96
         }
       ],
       "coreGoods": [
@@ -36942,6 +36978,10 @@
         {
           "date": "2026-10",
           "value": 169.011
+        },
+        {
+          "date": "2026-11",
+          "value": 167.851
         }
       ],
       "servicesLessEnergy": [
@@ -38228,6 +38268,10 @@
         {
           "date": "2026-10",
           "value": 449.901
+        },
+        {
+          "date": "2026-11",
+          "value": 450.945
         }
       ],
       "autoInsurance": [
@@ -39510,6 +39554,10 @@
         {
           "date": "2026-10",
           "value": 854.597
+        },
+        {
+          "date": "2026-11",
+          "value": 858.676
         }
       ],
       "headlinePce": [
@@ -46034,7 +46082,7 @@
     "source": "Bank for International Settlements",
     "sourceDetail": "Central bank policy rates (WS_CBPOL), end of month, except Taiwan (CBC rediscount / discount rate, EG2AM01). Eurozone uses BIS REF_AREA XM.",
     "sourceUrl": "https://data.bis.org/topics/CBPOL",
-    "retrievedAt": "2026-12-08T23:50:21.081Z",
+    "retrievedAt": "2026-12-11T06:46:29.945Z",
     "markets": [
       {
         "id": "us",
@@ -51903,6 +51951,10 @@
           {
             "date": "2026-10",
             "rate": 4.6
+          },
+          {
+            "date": "2026-11",
+            "rate": 4.85
           }
         ]
       },
@@ -61069,6 +61121,10 @@
           {
             "date": "2026-10",
             "rate": 1
+          },
+          {
+            "date": "2026-11",
+            "rate": 1
           }
         ]
       },
@@ -64775,6 +64831,10 @@
           {
             "date": "2026-10",
             "rate": 36
+          },
+          {
+            "date": "2026-11",
+            "rate": 36
           }
         ]
       },
@@ -66038,7 +66098,7 @@
     "source": "OECD / national statistics",
     "sourceDetail": "Harmonised unemployment (OECD IALFS) where available; China surveyed urban (NBS); Taiwan DGBAS; gaps may be carried forward.",
     "sourceUrl": "https://data-explorer.oecd.org/",
-    "retrievedAt": "2026-12-10T04:23:05.744Z",
+    "retrievedAt": "2026-12-11T06:50:09.609Z",
     "markets": [
       {
         "id": "us",
@@ -66047,7 +66107,7 @@
         "source": "OECD",
         "sourceDetail": "Harmonised monthly unemployment rate (IALFS UNE_LF_M), 15+, seasonally adjusted.",
         "sourceUrl": "https://data-explorer.oecd.org/",
-        "retrievedAt": "2026-12-10T04:19:55.967Z",
+        "retrievedAt": "2026-12-11T06:47:00.625Z",
         "notes": "",
         "zHistory": "monthly",
         "latest": "2026-11",
@@ -67016,7 +67076,7 @@
         "source": "Office for National Statistics",
         "sourceDetail": "Unemployment rate (16+, SA, three-month average), CDID MGSX.",
         "sourceUrl": "https://www.ons.gov.uk/employmentandlabourmarket/peoplenotinwork/unemployment/timeseries/mgsx/lms",
-        "retrievedAt": "2026-12-10T04:19:56.342Z",
+        "retrievedAt": "2026-12-11T06:47:01.009Z",
         "notes": "",
         "zHistory": "monthly",
         "latest": "2026-08",
@@ -67973,7 +68033,7 @@
         "source": "OECD",
         "sourceDetail": "Harmonised monthly unemployment rate (IALFS UNE_LF_M), 15+, seasonally adjusted.",
         "sourceUrl": "https://data-explorer.oecd.org/",
-        "retrievedAt": "2026-12-10T04:20:27.356Z",
+        "retrievedAt": "2026-12-11T06:47:31.707Z",
         "notes": "",
         "zHistory": "monthly",
         "latest": "2026-10",
@@ -68942,7 +69002,7 @@
         "source": "OECD",
         "sourceDetail": "Harmonised monthly unemployment rate (IALFS UNE_LF_M), 15+, seasonally adjusted.",
         "sourceUrl": "https://data-explorer.oecd.org/",
-        "retrievedAt": "2026-12-10T04:20:58.671Z",
+        "retrievedAt": "2026-12-11T06:48:02.605Z",
         "notes": "",
         "zHistory": "monthly",
         "latest": "2026-10",
@@ -69911,7 +69971,7 @@
         "source": "OECD",
         "sourceDetail": "Harmonised monthly unemployment rate (IALFS UNE_LF_M), 15+, seasonally adjusted.",
         "sourceUrl": "https://data-explorer.oecd.org/",
-        "retrievedAt": "2026-12-10T04:21:29.488Z",
+        "retrievedAt": "2026-12-11T06:48:33.433Z",
         "notes": "",
         "zHistory": "monthly",
         "latest": "2026-10",
@@ -70880,7 +70940,7 @@
         "source": "NBS via DBnomics",
         "sourceDetail": "Surveyed urban unemployment rate (全国城镇调查失业率), monthly.",
         "sourceUrl": "https://data.stats.gov.cn/",
-        "retrievedAt": "2026-12-10T04:21:30.314Z",
+        "retrievedAt": "2026-12-11T06:48:34.491Z",
         "notes": "",
         "zHistory": "monthly",
         "latest": "2026-02",
@@ -70969,7 +71029,7 @@
         "source": "MOSPI PLFS",
         "sourceDetail": "Monthly PLFS unemployment rate (All India, 15+, rural+urban) via api.mospi.gov.in.",
         "sourceUrl": "https://api.mospi.gov.in/api/plfs/getData",
-        "retrievedAt": "2026-12-10T04:21:32.100Z",
+        "retrievedAt": "2026-12-11T06:48:36.364Z",
         "notes": "",
         "zHistory": "monthly",
         "latest": "2026-12",
@@ -71103,7 +71163,7 @@
         "source": "OECD",
         "sourceDetail": "Harmonised monthly unemployment rate (IALFS UNE_LF_M), 15+, seasonally adjusted.",
         "sourceUrl": "https://data-explorer.oecd.org/",
-        "retrievedAt": "2026-12-10T04:22:03.339Z",
+        "retrievedAt": "2026-12-11T06:49:07.447Z",
         "notes": "",
         "zHistory": "monthly",
         "latest": "2026-10",
@@ -72072,7 +72132,7 @@
         "source": "DGBAS",
         "sourceDetail": "Unemployment rate (失業率) from DGBAS nstatdb (A040107010) when available, else open-data XML.",
         "sourceUrl": "https://nstatdb.dgbas.gov.tw/dgbasAll/webMain.aspx?sdmx/A040107010/12.1.M",
-        "retrievedAt": "2026-12-10T04:22:05.757Z",
+        "retrievedAt": "2026-12-11T06:49:09.636Z",
         "notes": "Open-data XML stops ~2022-08; later months are carried forward until SDMX filter succeeds.",
         "zHistory": "monthly",
         "latest": "2026-12",
@@ -75330,7 +75390,7 @@
         "source": "DOSM via data.gov.my",
         "sourceDetail": "Monthly unemployment rate (u_rate) from lfs_month open-data catalogue.",
         "sourceUrl": "https://api.data.gov.my/data-catalogue/?id=lfs_month",
-        "retrievedAt": "2026-12-10T04:22:07.520Z",
+        "retrievedAt": "2026-12-11T06:49:11.712Z",
         "notes": "Malaysia/Thailand: no OECD IALFS monthly row yet; national source TBD.",
         "zHistory": "monthly",
         "latest": "2026-08",
@@ -76287,7 +76347,7 @@
         "source": "IBGE SIDRA",
         "sourceDetail": "PNAD Contínua unemployment rate (table 4099, variable 4099), quarterly official prints expanded to months.",
         "sourceUrl": "https://apisidra.ibge.gov.br/",
-        "retrievedAt": "2026-12-10T04:22:08.169Z",
+        "retrievedAt": "2026-12-11T06:49:12.273Z",
         "notes": "Quarterly PNADC; non-release months reuse the quarter’s rate (marked cf).",
         "zHistory": "monthly",
         "latest": "2026-09",
@@ -77485,7 +77545,7 @@
         "source": "OECD",
         "sourceDetail": "Harmonised monthly unemployment rate (IALFS UNE_LF_M), 15+, seasonally adjusted.",
         "sourceUrl": "https://data-explorer.oecd.org/",
-        "retrievedAt": "2026-12-10T04:22:36.958Z",
+        "retrievedAt": "2026-12-11T06:49:40.932Z",
         "notes": "",
         "zHistory": "monthly",
         "latest": "2026-10",
@@ -78454,7 +78514,7 @@
         "source": "OECD",
         "sourceDetail": "Harmonised monthly unemployment rate (IALFS UNE_LF_M), 15+, seasonally adjusted.",
         "sourceUrl": "https://data-explorer.oecd.org/",
-        "retrievedAt": "2026-12-10T04:23:05.742Z",
+        "retrievedAt": "2026-12-11T06:50:09.607Z",
         "notes": "",
         "zHistory": "monthly",
         "latest": "2026-10",
