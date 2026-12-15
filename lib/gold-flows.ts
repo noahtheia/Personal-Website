@@ -334,6 +334,159 @@ export function buildGoldFlowsView(snapshot: GoldReservesSnapshot): GoldFlowsVie
 }
 
 // ---------------------------------------------------------------------------
+// Holdings over time (line chart)
+// ---------------------------------------------------------------------------
+
+/**
+ * The total starts here: Uzbekistan (about 170 t) first appears in the IMF data
+ * in January 2013, and starting earlier would show its arrival as a purchase.
+ */
+export const HOLDINGS_START = "2013-01";
+
+/** Reporters replaced by a successor: the old code stops counting once the new one reports. */
+const SUCCESSORS: Record<string, string> = { ANT: "CWX" };
+
+/** Central banks pinned to the holdings chart's legend by default (shown only when switched on). */
+export const DEFAULT_PINNED = ["USA", "DEU", "ITA", "FRA", "RUS", "CHN", "IND"];
+
+/** Validated categorical order (same hues as the flows chart). At most this many banks are pinned at once. */
+export const LINE_PALETTE = GOLD_SERIES.map((s) => s.color) as string[];
+export const MAX_PINNED = LINE_PALETTE.length;
+
+/** A bank keeps its flows-chart color when free; otherwise it takes the first free hue. */
+export function colorFor(code: string, taken: string[]): string | null {
+  const own = GOLD_SERIES.find((s) => s.code === code)?.color;
+  if (own && !taken.includes(own)) return own;
+  return LINE_PALETTE.find((c) => !taken.includes(c)) ?? null;
+}
+
+/** Colors for an initial pin list: banks with their own flows-chart color claim it first. */
+export function initialPins(codes: string[]): { code: string; color: string }[] {
+  const taken: string[] = [];
+  const colors = new Map<string, string>();
+  const own = codes.filter((c) => GOLD_SERIES.some((s) => s.code === c));
+  for (const code of [...own, ...codes.filter((c) => !own.includes(c))]) {
+    const color = colorFor(code, taken);
+    if (!color) continue;
+    taken.push(color);
+    colors.set(code, color);
+  }
+  return codes.filter((c) => colors.has(c)).map((code) => ({ code, color: colors.get(code)! }));
+}
+
+export type HoldingsLine = {
+  code: string;
+  name: string;
+  /** Tonnes at each month of `months`; null where this bank did not report. */
+  values: (number | null)[];
+  latest: number;
+  latestMonth: string;
+};
+
+export type GoldHoldingsView = {
+  months: string[];
+  /** Sum of all reporters' holdings, counting a bank that has not reported a month at its last reported holdings. */
+  total: number[];
+  /** Tonnes of each month's total that are carried forward from earlier reports. */
+  carried: number[];
+  /** Index of the first month the flows view marks partial, if any. */
+  partialFrom: number | null;
+  /** Every reporter with holdings in the window, largest latest holdings first. */
+  banks: HoldingsLine[];
+  /** One-off steps worth labelling on the chart. */
+  annotations: { month: string; label: string }[];
+  end: string;
+  retrieved: string;
+};
+
+/** Reported steps that are disclosures of earlier buying, not a month's purchases. */
+const DISCLOSURES = [{ code: "CHN", month: "2015-06", name: "China" }];
+
+function round1(n: number): number {
+  return Math.round((n + Number.EPSILON) * 10) / 10;
+}
+
+export function buildGoldHoldingsView(snapshot: GoldReservesSnapshot, flows: GoldFlowsView): GoldHoldingsView {
+  const prepared = prepare(snapshot);
+  const months: string[] = [];
+  for (let m = HOLDINGS_START; m <= flows.end; m = addMonths(m, 1)) months.push(m);
+  const startOf = new Map(prepared.map((p) => [p.country.code, p.first]));
+
+  const total: number[] = [];
+  const carried: number[] = [];
+  for (const m of months) {
+    let sum = 0;
+    let carry = 0;
+    for (const p of prepared) {
+      if (!p.first || p.first > m) continue;
+      const successor = SUCCESSORS[p.country.code];
+      const successorStart = successor ? startOf.get(successor) : null;
+      const now = p.holdings.get(m);
+      if (now != null) {
+        sum += now;
+        continue;
+      }
+      if (successorStart && successorStart <= m) continue;
+      let back: number | undefined;
+      for (let k = addMonths(m, -1); k >= p.first; k = addMonths(k, -1)) {
+        back = p.holdings.get(k);
+        if (back != null) break;
+      }
+      if (back != null) {
+        sum += back;
+        carry += back;
+      }
+    }
+    total.push(round1(sum));
+    carried.push(round1(carry));
+  }
+
+  const banks: HoldingsLine[] = [];
+  for (const p of prepared) {
+    const values = months.map((m) => {
+      const v = p.holdings.get(m);
+      return v == null ? null : round1(v);
+    });
+    let latestIdx = -1;
+    values.forEach((v, i) => {
+      if (v != null) latestIdx = i;
+    });
+    if (latestIdx < 0) continue;
+    banks.push({
+      code: p.country.code,
+      name: p.country.name,
+      values,
+      latest: values[latestIdx]!,
+      latestMonth: months[latestIdx],
+    });
+  }
+  banks.sort((a, b) => b.latest - a.latest || a.name.localeCompare(b.name));
+
+  const firstPartial = flows.months.find((m) => m.partial)?.date ?? null;
+  const partialFrom = firstPartial ? months.indexOf(firstPartial) : -1;
+
+  const annotations: GoldHoldingsView["annotations"] = [];
+  for (const d of DISCLOSURES) {
+    const p = prepared.find((x) => x.country.code === d.code);
+    const step = p?.flows.get(d.month);
+    if (step != null && step > 100 && months.includes(d.month)) {
+      annotations.push({ month: d.month, label: `${d.name} discloses ${formatTonnes(step)} t` });
+    }
+  }
+
+  return {
+    months,
+    total,
+    carried,
+    partialFrom: partialFrom >= 0 ? partialFrom : null,
+    banks,
+    annotations,
+    end: flows.end,
+    retrieved: flows.retrieved,
+  };
+}
+
+// ---------------------------------------------------------------------------
 // By-country heatmap
 // ---------------------------------------------------------------------------
 

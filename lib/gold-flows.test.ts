@@ -1,9 +1,14 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
+  GOLD_SERIES,
+  LINE_PALETTE,
   buildGoldFlowsView,
   buildGoldHeatmap,
+  buildGoldHoldingsView,
+  colorFor,
   goldFlowColor,
+  initialPins,
   holdingsMap,
   legendGoldFlows,
   monthlyFlows,
@@ -126,6 +131,53 @@ describe("gold flows: monthly view", () => {
     assert.equal(oct.partial, false);
     assert.equal(oct.named.RUS, null);
     assert.match(view.stoppedNote ?? "", /Russia has not reported since November 2025/);
+  });
+});
+
+describe("gold holdings: line chart", () => {
+  it("sums reporters from 2013, carrying a stopped bank at its last print and counting how much is carried", () => {
+    const snap = snapshot([
+      steady("CHN", "China", 2000, 10, "2026-06"),
+      steady("RUS", "Russia", 2300, 0, "2025-11"),
+    ]);
+    const flows = buildGoldFlowsView(snap)!;
+    const view = buildGoldHoldingsView(snap, flows);
+    assert.equal(view.months[0], "2013-01");
+    assert.equal(view.months[view.months.length - 1], flows.end);
+    const i = view.months.indexOf("2026-06");
+    const china = view.banks.find((b) => b.code === "CHN")!;
+    assert.equal(view.total[i], china.values[i]! + 2300);
+    assert.equal(view.carried[i], 2300);
+    assert.equal(view.carried[view.months.indexOf("2025-11")], 0);
+    const russia = view.banks.find((b) => b.code === "RUS")!;
+    assert.equal(russia.values[i], null);
+    assert.equal(russia.latestMonth, "2025-11");
+    assert.deepEqual(
+      view.banks.map((b) => b.code),
+      ["CHN", "RUS"],
+    );
+  });
+
+  it("stops carrying a reporter once its successor reports", () => {
+    const antilles: GoldCountry = { code: "ANT", name: "Netherlands Antilles", imfName: "", start: "2012-01", tonnes: [13, 13] };
+    // Curaçao and Sint Maarten from March 2012 through June 2026.
+    const curacao: GoldCountry = { code: "CWX", name: "Curaçao", imfName: "", start: "2012-03", tonnes: Array(172).fill(13) };
+    const snap = snapshot([steady("CHN", "China", 1000, 1, "2026-06"), antilles, curacao]);
+    const view = buildGoldHoldingsView(snap, buildGoldFlowsView(snap)!);
+    // 2014: China (from 2015) not yet reporting; Antilles not carried because Curaçao reports.
+    assert.equal(view.total[view.months.indexOf("2014-01")], 13);
+    assert.equal(view.carried[view.months.indexOf("2014-01")], 0);
+    assert.equal(view.total[view.months.indexOf("2016-01")], 1012 + 13);
+  });
+
+  it("keeps a bank's flows-chart color when free and otherwise takes the next free hue", () => {
+    const pins = initialPins(["USA", "DEU", "RUS", "CHN"]);
+    const color = Object.fromEntries(pins.map((p) => [p.code, p.color]));
+    assert.equal(color.CHN, GOLD_SERIES.find((s) => s.code === "CHN")!.color);
+    assert.equal(color.RUS, GOLD_SERIES.find((s) => s.code === "RUS")!.color);
+    assert.equal(new Set(Object.values(color)).size, 4);
+    assert.deepEqual(pins.map((p) => p.code), ["USA", "DEU", "RUS", "CHN"]);
+    assert.equal(colorFor("XYZ", [...LINE_PALETTE]), null);
   });
 });
 

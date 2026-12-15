@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
+import { LegendChip, LegendHint, useHiddenSet } from "@/components/charts/LegendToggle";
 import { makeYTicks, niceBounds, scaleLinear } from "@/lib/chart-helpers";
 import { formatDay, formatPp, type AnalyticsView } from "@/lib/inflation-stats";
 
@@ -13,10 +14,15 @@ const PAD = { l: 36, r: 12, t: 12, b: 28 };
 export function BreakevenChart({ panel }: { panel: Panel }) {
   const svgRef = useRef<SVGSVGElement>(null);
   const [hover, setHover] = useState<number | null>(null);
+  const vis = useHiddenSet();
+  const { hidden } = vis;
+  const allIds = panel.stats.map((s) => s.id);
 
   const model = useMemo(() => {
+    const shown = panel.stats.filter((s) => !hidden.has(s.id));
     const dates = [...new Set(panel.stats.flatMap((s) => s.chart.map((p) => p.date)))].sort();
-    const values = panel.stats.flatMap((s) => s.chart.map((p) => p.value));
+    // The axis fits the lines that are switched on; with none on it keeps all three's range.
+    const values = (shown.length ? shown : panel.stats).flatMap((s) => s.chart.map((p) => p.value));
     const lo = Math.min(...values);
     const hi = Math.max(...values);
     const bounds = niceBounds(lo, hi, { padFrac: 0.12 });
@@ -30,12 +36,12 @@ export function BreakevenChart({ panel }: { panel: Panel }) {
     });
     const ticks = makeYTicks(bounds.lo, bounds.hi, 4, y);
     const xLabels = quarterLabels(dates, x);
-    const series = panel.stats.map((stat) => ({
+    const series = shown.map((stat) => ({
       ...stat,
       paths: linePaths(stat.chart, x, y),
     }));
     return { dates, x, y, ticks, xLabels, series };
-  }, [panel]);
+  }, [panel, hidden]);
 
   const hovered = hover == null ? null : model.dates[hover];
 
@@ -62,10 +68,34 @@ export function BreakevenChart({ panel }: { panel: Panel }) {
         ))}
       </div>
 
+      <div className="mt-4 flex flex-wrap items-center gap-1.5">
+        {panel.stats.map((stat) => (
+          <LegendChip
+            key={stat.id}
+            on={vis.isOn(stat.id)}
+            onToggle={() => vis.toggle(stat.id)}
+            onOnly={() => vis.only(stat.id, allIds)}
+            color={stat.color}
+            shape="line"
+            label={stat.name}
+          />
+        ))}
+        {hidden.size ? (
+          <button
+            type="button"
+            onClick={() => vis.reset()}
+            className="px-1 text-[11px] text-fg-soft underline decoration-dotted underline-offset-2 hover:text-fg"
+          >
+            Show all
+          </button>
+        ) : null}
+        <LegendHint />
+      </div>
+
       <svg
         ref={svgRef}
         viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-        className="mt-4 w-full"
+        className="mt-2 w-full"
         role="img"
         aria-label="Daily US breakeven inflation over the last two years"
         onPointerMove={(event) => {
@@ -156,6 +186,11 @@ export function BreakevenChart({ panel }: { panel: Panel }) {
             {label.text}
           </text>
         ))}
+        {!model.series.length ? (
+          <text x={WIDTH / 2} y={HEIGHT / 2} textAnchor="middle" className="fill-muted text-[12px]">
+            Nothing selected. Turn on a key above.
+          </text>
+        ) : null}
       </svg>
       {hovered ? (
         <p className="mt-1 text-[11px] tabular-nums text-fg-soft">
@@ -172,7 +207,7 @@ export function BreakevenChart({ panel }: { panel: Panel }) {
           })}
         </p>
       ) : (
-        <p className="mt-1 text-[11px] text-muted">Hover the chart for that day&apos;s three rates.</p>
+        <p className="mt-1 text-[11px] text-muted">Hover the chart for that day&apos;s rates.</p>
       )}
     </div>
   );

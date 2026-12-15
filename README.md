@@ -29,7 +29,7 @@ Set the same names as repository secrets if you want Actions to use them, and in
 
 ## Gold reserves snapshot
 
-`data/gold-reserves.json` holds month-end official gold holdings, in tonnes, for every reporter in the IMF's International Liquidity dataset (indicator `RGV_REVS`, gold reserves in fine troy ounces, converted at 32,150.7466 oz per tonne), from 2010. The BIS and IMF are left out. The page at `/analytics/gold` reads that file; monthly flows, reporting coverage, and the heatmap are computed in `lib/gold-flows.ts`.
+`data/gold-reserves.json` holds month-end official gold holdings, in tonnes, for every reporter in the IMF's International Liquidity dataset (indicator `RGV_REVS`, gold reserves in fine troy ounces, converted at 32,150.7466 oz per tonne), from 2010. The BIS and IMF are left out. The page at `/analytics/gold` reads that file; total and per-bank holdings, monthly flows, reporting coverage, and the heatmap are computed in `lib/gold-flows.ts`.
 
 ```bash
 npm run gold:fetch
@@ -38,6 +38,6 @@ npm test
 
 The IMF API is keyless. If the request fails or the response looks wrong (too few reporters, or a stale series for the US, China, Germany or India), the previous file stays. The file is rewritten only when a number changed. The same daily workflow runs it after the inflation fetch, and either fetch failing does not block the other one's commit.
 
-Flows are changes in reported holdings, so they include swaps, deposits and reclassifications and miss unreported buying. Recent months are incomplete until slower reporters file; the chart marks a month partial until reporters cover 90% of typical gross flows.
+The holdings total starts in January 2013, the first month Uzbekistan reports, and counts a bank that has not filed a month at its last reported holdings. Flows are changes in reported holdings, so they include swaps, deposits and reclassifications and miss unreported buying. Recent months are incomplete until slower reporters file; the chart marks a month partial until reporters cover 90% of typical gross flows.
 
 Data: International Monetary Fund, International Liquidity (IL). IMF data may be reused with attribution; commercial reuse needs the IMF's permission.
