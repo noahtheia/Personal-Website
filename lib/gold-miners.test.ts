@@ -1,6 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
+  countries,
   defaultHaircut,
   defaultInputs,
   defaultTax,
@@ -92,6 +93,12 @@ describe("gold miners: profiles and defaults", () => {
     assert.equal(defaultHaircut({ country: "Atlantis", haircut: null }), 0.1, "unknown countries get the default");
     assert.ok(Math.abs(defaultTax({ country: "Canada, Mexico", taxRate: null }) - (0.32 + 0.37) / 2) < 1e-9);
     assert.equal(defaultTax({ country: "Mexico", taxRate: 0.3 }), 0.3);
+  });
+
+  it("maps other spellings to one country name", () => {
+    assert.deepEqual(countries("Turkey and DRC"), ["Türkiye", "Democratic Republic of the Congo"]);
+    assert.equal(defaultHaircut({ country: "Turkey", haircut: null }), defaultHaircut({ country: "Türkiye", haircut: null }));
+    assert.equal(defaultHaircut({ country: "Ivory Coast", haircut: null }), 0.05);
   });
 
   it("counts the stub of the balance-sheet year and nothing before it", () => {

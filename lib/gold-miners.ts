@@ -156,27 +156,35 @@ export const COUNTRY_HAIRCUT: Record<string, number> = {
   Australia: 0,
   Canada: 0,
   Finland: 0,
+  "New Zealand": 0,
   "United States": 0,
   Brazil: 0.05,
   Chile: 0.05,
   "Côte d'Ivoire": 0.05,
   "Dominican Republic": 0.05,
+  Namibia: 0.05,
   Senegal: 0.05,
   Argentina: 0.1,
   Ecuador: 0.1,
   Ghana: 0.1,
+  Greece: 0.1,
   Guyana: 0.1,
   Mauritania: 0.1,
   Mexico: 0.1,
   Peru: 0.1,
+  Philippines: 0.1,
   "South Africa": 0.1,
   Colombia: 0.15,
+  Egypt: 0.15,
   "Papua New Guinea": 0.15,
   Tanzania: 0.15,
+  Türkiye: 0.15,
+  Guinea: 0.2,
   Nicaragua: 0.2,
   "Burkina Faso": 0.25,
   "Democratic Republic of the Congo": 0.25,
   Mali: 0.25,
+  Sudan: 0.4,
 };
 export const DEFAULT_HAIRCUT = 0.1;
 
@@ -193,18 +201,26 @@ export const COUNTRY_TAX: Record<string, number> = {
   "Democratic Republic of the Congo": 0.3,
   "Dominican Republic": 0.3,
   Ecuador: 0.33,
+  Egypt: 0.225,
   Finland: 0.2,
   Ghana: 0.35,
+  Greece: 0.22,
+  Guinea: 0.3,
   Guyana: 0.27,
   Mali: 0.3,
   Mauritania: 0.25,
   Mexico: 0.37,
+  Namibia: 0.375,
+  "New Zealand": 0.28,
   Nicaragua: 0.3,
   "Papua New Guinea": 0.3,
   Peru: 0.32,
+  Philippines: 0.25,
   Senegal: 0.3,
   "South Africa": 0.3,
+  Sudan: 0.3,
   Tanzania: 0.3,
+  Türkiye: 0.25,
   "United States": 0.25,
 };
 export const DEFAULT_TAX = 0.3;
@@ -219,11 +235,23 @@ export const STAGE_PROBABILITY: Record<MineStage, number> = {
   Resource: 0.2,
 };
 
-function countries(country: string): string[] {
+/** Other spellings researchers use, mapped to the table names above. */
+const COUNTRY_ALIAS: Record<string, string> = {
+  DRC: "Democratic Republic of the Congo",
+  "DR Congo": "Democratic Republic of the Congo",
+  "Ivory Coast": "Côte d'Ivoire",
+  PNG: "Papua New Guinea",
+  Turkey: "Türkiye",
+  USA: "United States",
+  US: "United States",
+};
+
+export function countries(country: string): string[] {
   return country
     .split(/,| and /)
     .map((c) => c.trim())
-    .filter(Boolean);
+    .filter(Boolean)
+    .map((c) => COUNTRY_ALIAS[c] ?? c);
 }
 
 export function defaultHaircut(mine: Pick<Mine, "country" | "haircut">): number {
