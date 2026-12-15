@@ -1,10 +1,10 @@
 # Trader Noah
 
-Personal site. The analytics page includes a global inflation heatmap rendered from a committed snapshot, not a live request.
+Personal site. Analytics has a sidebar of sections: Macro (`/analytics/macro`) and Gold (`/analytics/gold`); `/analytics` redirects to Macro. Macro includes a global inflation heatmap rendered from a committed snapshot, not a live request.
 
 ## Inflation snapshot
 
-`data/inflation.json` holds monthly headline CPI year-over-year for 16 markets, daily US breakevens, and (after fetch) US CPI contribution indexes. The page at `/analytics` reads that file. Quarterly averages and z-scores are computed in `lib/inflation-stats.ts`.
+`data/inflation.json` holds monthly headline CPI year-over-year for 16 markets, daily US breakevens, and (after fetch) US CPI contribution indexes. The page at `/analytics/macro` reads that file. Quarterly averages and z-scores are computed in `lib/inflation-stats.ts`.
 
 December CPI-U relative-importance weights for the contributors panel live in `data/cpi-relative-importance.json` (update manually when BLS publishes a new December table; automated BLS RI pages often block bots).
 

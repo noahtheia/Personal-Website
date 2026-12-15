@@ -4,9 +4,15 @@ const nextConfig = {
   async redirects() {
     return [
       {
-        // Retired analytics sub-pages. The section is a placeholder until it is rebuilt.
-        source: "/analytics/:section/:path*",
-        destination: "/analytics",
+        // /analytics has no page of its own; open the first sidebar section.
+        source: "/analytics",
+        destination: "/analytics/macro",
+        permanent: false,
+      },
+      {
+        // Retired analytics sub-pages from the earlier version of the section.
+        source: "/analytics/:section(public-farmland|exchanges|regression-analysis|trends)/:path*",
+        destination: "/analytics/macro",
         permanent: false,
       },
     ];

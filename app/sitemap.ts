@@ -6,7 +6,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const staticEntries: MetadataRoute.Sitemap = [
     { url: `${base}/`, lastModified: new Date() },
     { url: `${base}/writing`, lastModified: new Date() },
-    { url: `${base}/analytics`, lastModified: new Date() },
+    { url: `${base}/analytics/macro`, lastModified: new Date() },
+    { url: `${base}/analytics/gold`, lastModified: new Date() },
     { url: `${base}/targets`, lastModified: new Date() },
     { url: `${base}/posts`, lastModified: new Date() },
     { url: `${base}/disclosures`, lastModified: new Date() },

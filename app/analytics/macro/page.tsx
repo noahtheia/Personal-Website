@@ -13,12 +13,12 @@ import { buildRealPolicyHeatmap } from "@/lib/real-policy-rates";
 import { buildUnemploymentHeatmap } from "@/lib/unemployment-stats";
 
 export const metadata: Metadata = {
-  title: "Analytics",
+  title: "Macro · Analytics",
   description:
     "Headline consumer prices for 16 markets, colored against each market's own 10-year trend, plus daily US breakeven inflation.",
 };
 
-export default function AnalyticsPage() {
+export default function MacroAnalyticsPage() {
   const snapshot = snapshotJson as InflationSnapshot;
   const view = buildAnalyticsView(snapshot);
   const weights = weightsJson as WeightBook;
@@ -31,9 +31,9 @@ export default function AnalyticsPage() {
     snapshot.unemployment && buildUnemploymentHeatmap(snapshot.unemployment);
 
   return (
-    <div className="page-wide">
+    <div>
       <PageHeader
-        eyebrow="Analytics"
+        eyebrow="Analytics · Macro"
         title="Global inflation"
         lede="Headline consumer prices against each market's own trend, and the inflation rate priced by the Treasury market each day."
       />
