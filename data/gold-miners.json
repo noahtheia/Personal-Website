@@ -4239,6 +4239,535 @@
       "researchNotes": "Ticker: Aris left the NYSE American (ARMN) on 18 Feb 2026 and has traded on the NYSE as ARIS since 19 Feb 2026, so priceSymbol is ARIS. Tier is set to Mid-tier on 2026 guidance of 300-350 koz, though 2025 production was 256.5 koz and the company is tracking the low end. Toroparu is now at PFS stage (Nov 2026), superseding the Oct 2025 PEA. Not verified: (1) share count and diluted shares at 30 Sep 2026; the MD&A outstanding-share table was not readable, so both are estimates (see capital.note). (2) Gold Notes principal at 30 Sep 2026, estimated at about US$15.5M from US$23.6M at 31 Mar 2026. (3) Consolidated M&I and inferred resources, left null. (4) The current Marmato reserve; the FY2023 40-F figure of 3.18 Moz is used, and an update is due Q1 2027. (5) Marmato AISC, which Aris does not report until CIP commercial production, so 2025-2026 AISC of $2,000/oz is judgment. (6) Segovia blended AISC: the 2025 'total AISC' of $1,705/oz and the 2026 YTD combined figure of about $2,039/oz come from secondary summaries. (7) Corporate G&A of US$25M is judgment. (8) Backgrounds for Bowlby, Paterson, VanDoorselaere and De Mark were not found; Garofalo's background is from general knowledge. (9) Insider ownership and top holder come from Simply Wall St, not the circular. Some source dates are approximate to within days. The results block uses owner-mining AISC because that is what Aris guides to; mine-level AISC in the model uses blended Segovia costs including contract-mining-partner ore purchases, which are higher. Soto Norte's first gold (2031) and capex phasing, Toroparu's capex phasing, and Marmato's remaining expansion capex are all judgment."
     },
     {
+      "slug": "b2gold",
+      "name": "B2Gold",
+      "legalName": "B2Gold Corp.",
+      "ticker": "BTO",
+      "exchange": "TSX",
+      "listings": [
+        "TSX: BTO",
+        "NYSE American: BTG",
+        "NSX: B2G"
+      ],
+      "priceSymbol": "BTG",
+      "priceCurrency": "USD",
+      "hq": "Vancouver, Canada",
+      "website": "https://www.b2gold.com",
+      "tier": "Mid-tier",
+      "description": "B2Gold is a Vancouver-based mid-tier gold producer with four operating mines. They are the Fekola complex in western Mali (the main open pit, an underground mine and the nearby Fekola Regional deposits), Masbate in the Philippines, Otjikoto in Namibia, and Goose in Nunavut, Canada, which reached commercial production on 2 October 2025. It also owns 100% of the undeveloped Gramalote project in Colombia. In 2025 it produced 979.6 koz, including 14.6 koz of pre-commercial Goose output, at an AISC of $1,584/oz. It expects 820-920 koz in 2026 at much higher costs, because Fekola is stripping waste and Goose is still ramping up.\n\nThe former Bema Gold team founded the company after Bema was sold to Kinross. It grew by building its own mines (Otjikoto, then Fekola) and by buying others: CGA Mining brought in Masbate, and the 2023 purchase of Sabina Gold & Silver brought in the Back River district, where Goose was built. In 2023 it bought AngloGold Ashanti's half of Gramalote to take full ownership. In April 2026 it sold its 70% of the Fingold joint venture in Finland to Agnico Eagle for US$325M. In 2026 founder Clive Johnson handed the CEO job to long-time CFO Mike Cinnamond.",
+      "thesis": [
+        "Goose, a high-grade Canadian mine (2.38 Moz probable reserve at 6.79 g/t), is moving from ramp-up to steady state and reduces the group's dependence on Mali. The company expects a stronger Q4 2026 after the first phase of plant upgrades.",
+        "Fekola's 2026-2027 output is held back by Phase 8 waste stripping, which runs through most of 2027. Once it is done, ore from the open pit, the underground mine (producing since July 2025) and Fekola Regional (permitted Q1 2026) should lift output. The Q3 2026 impairment reversal at Fekola points the same way.",
+        "The balance sheet is solid: $294M cash and $705M undrawn on the revolver at Q3 2026, after receiving $325M for the Finnish JV stake and buying back 41M shares for $205M in 2026.",
+        "Masbate and Otjikoto are beating plan, which let the company cut its 2026 AISC guidance at Q3 while keeping its production guidance.",
+        "There is optionality beyond the four mines: the 100%-owned Gramalote project in Colombia, exploration in the Back River district, and a Nunavut collaboration agreement with Agnico Eagle."
+      ],
+      "risks": [
+        "Mali concentration: Fekola produced over half of 2025 output (about 531 of 980 koz), and its recent growth needed permits from Mali's military government, which has pressed miners for a larger share of revenue.",
+        "Goose is a remote Arctic operation still in ramp-up. Q3 2026 carried $29M of costs for a mobile crusher and fire remediation, and unit costs will stay high until throughput settles.",
+        "Costs have reset higher: 2026 AISC guidance of $2,230-2,410/oz is about 45% above 2025's $1,584/oz, and Q3 2026 AISC was $2,602/oz.",
+        "Hedging and dilution: gold collars cost $47M to settle in Q3 2026, and the $460M convertible notes convert at about $3.17/share (about 145M shares).",
+        "Leadership transition and short lives: the founder has retired, and Otjikoto output is falling to 70-90 koz in 2026 from roughly 200 koz in 2025 with no reserve figure found."
+      ],
+      "catalysts": [
+        {
+          "when": "Q4 2026",
+          "event": "Goose output step-up after the first phase of plant upgrades, completed after Q3"
+        },
+        {
+          "when": "Feb 2027",
+          "event": "FY-2026 results and 2027 guidance, the first with a full year of Goose and Fekola Regional (timing based on the Feb 2026 precedent)"
+        },
+        {
+          "when": "Mar 2027",
+          "event": "Year-end 2026 reserve and resource statement in the annual information form"
+        },
+        {
+          "when": "2026-2027",
+          "event": "Ramp-up of Fekola Regional ore feed after the Q1 2026 exploitation permit"
+        },
+        {
+          "when": "Late 2027",
+          "event": "End of Phase 8 waste stripping at Fekola, giving access to ore for 2028"
+        }
+      ],
+      "results": {
+        "production2025Koz": 980,
+        "aisc2025": 1584,
+        "guidance2026": {
+          "productionKoz": [
+            820,
+            920
+          ],
+          "aisc": [
+            2230,
+            2410
+          ],
+          "status": "Production guidance was narrowed at Q2 (Aug 2026) to 820-920 koz from 820-970 koz, and kept at Q3 (4 Nov 2026). YTD output of 634.7 koz means Q4 needs about 185 koz to reach the low end, against 193 koz in Q3. AISC guidance was cut at Q3 to $2,230-2,410/oz from $2,370-2,550/oz (original February guidance $2,400-2,580/oz) on outperformance at Masbate and Otjikoto. Q3 AISC was $2,602/oz."
+        },
+        "ytd2026": {
+          "through": "2026-09-30",
+          "productionKoz": 634.7,
+          "aisc": null
+        },
+        "source": {
+          "title": "B2Gold Reports Q3 2026 Results; Lowers Annual All-In Sustaining Cost Guidance",
+          "url": "https://s204.q4cdn.com/324791784/files/doc_news/2026/Nov/04/11-04-2026-Q3-2026-Earnings-News-Release-9-30-26-FINAL.pdf",
+          "date": "2026-11-04"
+        }
+      },
+      "reserves": {
+        "asOf": "2025-12-31",
+        "provenProbableMoz": 6.5,
+        "measuredIndicatedMoz": 12.9,
+        "inferredMoz": null,
+        "basis": "PARTIAL, 100% basis: the group total was not found. P&P is the sum of three mines from company mine pages: Goose 2.38 Moz probable (31 Dec 2025), Fekola 2.70 Moz probable (the page dates the Fekola reserve to 31 Dec 2024) and Masbate 1.46 Moz probable. Otjikoto and Gramalote are excluded. M&I is the indicated resources for the same three mines (Goose 4.21, Fekola 5.53, Masbate 3.18 Moz), assumed to include reserves. Inferred was found only for Masbate (0.93 Moz) and a Fekola complex figure of uncertain date, so it is null. Fekola is about 80% attributable, so the attributable total is lower.",
+        "source": {
+          "title": "B2Gold mine pages: Goose, Fekola and Masbate reserve and resource snapshots",
+          "url": "https://www.b2gold.com/operations-projects/producing/goose-mine-canada/default.aspx",
+          "date": "2026-12-15"
+        }
+      },
+      "capital": {
+        "asOf": "2026-09-30",
+        "sharesBasicM": 1285,
+        "sharesDilutedM": 1430,
+        "cashMusd": 294,
+        "debtMusd": 95,
+        "investmentsMusd": 0,
+        "note": "Debt is the $95M drawn on the $800M revolver ($705M undrawn at Q3). The $460M of 2.75% convertible senior notes due 1 Feb 2030 convert at about $3.17/share, below the share price, so they are counted as about 145M extra shares in the diluted count rather than as debt. The January 2024 gold prepay has been fully delivered (264,768 oz). The $84M Wheaton stream deposit is not counted as debt. The basic share count is a JUDGMENT estimate: about 1.32B shares at end-2025 (not verified) less the 41M bought back in 2026. Options and RSUs were not found.",
+        "source": {
+          "title": "B2Gold Reports Q3 2026 Results (finviz copy)",
+          "url": "https://finviz.com/news/416205/b2gold-reports-q3-2026-results-lowers-annual-all-in-sustaining-cost-guidance-and-remains-on-track-to-achieve-production-guidance",
+          "date": "2026-11-04"
+        }
+      },
+      "corporate": {
+        "gaMusd": null,
+        "gaInAisc": true,
+        "note": "Corporate G&A guidance was not found. Group AISC is assumed to include corporate G&A, as is standard for WGC-basis producers. Mine-level AISC figures are therefore below the group figure."
+      },
+      "mines": [
+        {
+          "name": "Fekola Complex",
+          "country": "Mali",
+          "region": "Kayes (Kéniéba district)",
+          "ownershipPct": 80,
+          "operator": null,
+          "stage": "Producing",
+          "mining": "Open pit and underground",
+          "firstGold": null,
+          "reserves": {
+            "moz": 2.7,
+            "gradeGt": null
+          },
+          "statedLifeYears": 5,
+          "production": {
+            "2025": 531,
+            "2026": 410,
+            "2027": 400,
+            "2028-2030": 450,
+            "2031-2032": 300
+          },
+          "aisc": {
+            "2025": 1804,
+            "2026": 2500,
+            "2027": 2300,
+            "2028-2030": 1900,
+            "2031-2032": 2000
+          },
+          "buildCapex": {},
+          "taxRate": null,
+          "stream": null,
+          "basis": "2025 (531 koz, AISC $1,804/oz) is from a third-party (Quartr) summary of the FY-2025 results, not the company table. It is consistent with the company's 926 koz for Fekola, Masbate and Otjikoto combined. 2026 is the low end of the 410-460 koz guidance (judgment), because Q3 output was only about 78 koz with Phase 8 stripping under way. 2027 is judgment: stripping runs through most of the year. 2028-2032 is judgment: a recovery as stripping ends and underground and Regional ore add feed, then a taper. That is about 2.8 Moz from 2026, more than the ~2.4 Moz recoverable from the 2.70 Moz reserve (dated end-2024). The extension rests on 5.53 Moz of indicated resource and the permitted Regional deposits. Mine-level AISC for 2026 onward is judgment, set so that the group blend fits the $2,230-2,410/oz guidance. The stated life of 5 years is derived (judgment). Fekola Regional development capital was not found, so buildCapex is empty.",
+          "notes": "B2Gold's largest asset. Underground production started on 30 July 2025 after Mali approved the underground permit. The Fekola Regional exploitation permit was received in Q1 2026, with Regional production planned from H2 2026 (one summary put the Regional contribution at 60-80 koz for 2026). Whether Regional ore is now flowing was not confirmed. Q3 2026 included an impairment reversal at Fekola (sources disagree: $212M or $253M). The 80% ownership (Mali state 20%) is from prior knowledge and was not re-verified. The state's share in Fekola Regional may differ under Mali's 2023 mining code.",
+          "sources": [
+            {
+              "title": "B2Gold Reports Q4 and Full Year 2025 Results; 2026 Guidance",
+              "url": "https://s204.q4cdn.com/324791784/files/doc_financials/2025/q4/02-18-2026-2025-Earnings-2026-Guidance-News-Release-12-31-25-FINAL.pdf",
+              "date": "2026-02-18"
+            },
+            {
+              "title": "B2Gold (BTO) Q4 2025 earnings summary (Quartr)",
+              "url": "https://quartr.com/events/b2gold-bto-q4-2025_ofrpbe6i",
+              "date": "2026-02-18"
+            },
+            {
+              "title": "B2Gold 2025 Form 40-F",
+              "url": "https://s204.q4cdn.com/324791784/files/doc_financials/2026/ar/Compliled-BTG-12-31-25-40-F-March-11-2026.pdf",
+              "date": "2026-03-11"
+            },
+            {
+              "title": "Fekola mine page (B2Gold)",
+              "url": "https://b2gold.com/projects/producing/fekola/",
+              "date": "2026-12-15"
+            },
+            {
+              "title": "B2Gold lowers full-year AISC guidance, maintains production guidance (Mining Weekly)",
+              "url": "https://www.miningweekly.com/article/b2gold-lowers-full-year-aisc-guidance-maintains-production-guidance-2026-11-05",
+              "date": "2026-11-05"
+            }
+          ]
+        },
+        {
+          "name": "Goose (Back River)",
+          "country": "Canada",
+          "region": "Kitikmeot, Nunavut",
+          "ownershipPct": 100,
+          "operator": null,
+          "stage": "Producing",
+          "mining": "Open pit and underground",
+          "firstGold": null,
+          "reserves": {
+            "moz": 2.38,
+            "gradeGt": 6.79
+          },
+          "statedLifeYears": 9,
+          "production": {
+            "2025": 53,
+            "2026": 155,
+            "2027": 230,
+            "2028-2032": 280,
+            "2033-2034": 200
+          },
+          "aisc": {
+            "2025": 2249,
+            "2026": 2700,
+            "2027": 2100,
+            "2028-2034": 1700
+          },
+          "buildCapex": {},
+          "taxRate": null,
+          "stream": {
+            "goldPct": 2.78,
+            "transfer": {
+              "pctSpot": 18
+            }
+          },
+          "basis": "2025 is 53.2 koz in total (14.6 koz pre-commercial plus 38.6 koz after commercial production on 2 Oct 2025), derived from company and Quartr figures. The 2025 AISC of $2,249/oz covers only the Q4 commercial period (Quartr). 2026 is judgment below the original 170-230 koz guidance: Q3 was about 40 koz, and the group narrowed its range at Q2. 2027 is judgment for a continued ramp-up. 2028-2034 is judgment sized to the 2.38 Moz probable reserve (about 2.2 Moz recoverable), so production stops in 2034. The company's technical-report LOM plan was not found. AISC from 2026 is judgment. Stream: the 2.7805% rate (falling to 1.005% after 87,100 oz delivered) and the $84M deposit come from the June 2026 6-K. Linking it to Goose, and the 18%-of-spot transfer price, are JUDGMENT based on Wheaton's original Back River stream terms (the 6-K rates are exactly 67% of 4.15%/1.5%). Not verified. No remaining growth capex was found.",
+          "notes": "Acquired with Sabina Gold & Silver in 2023. The reserve is 10.9 Mt at 6.79 g/t for 2.38 Moz probable, including the Umwelt underground (3.7 Mt at 8.26 g/t, 0.98 Moz) and stockpiles, with indicated resources of 4.21 Moz (31 Dec 2025). Q3 2026 AISC was hit by about 10 koz produced but not sold and $29M of mobile crusher and post-fire remediation costs. When B2Gold sold the Finnish JV in 2026, it also signed a Nunavut collaboration agreement with Agnico Eagle. Its terms were not checked.",
+          "sources": [
+            {
+              "title": "Goose Mine page (B2Gold)",
+              "url": "https://www.b2gold.com/operations-projects/producing/goose-mine-canada/default.aspx",
+              "date": "2026-12-15"
+            },
+            {
+              "title": "B2Gold Q2 2026 condensed interim financial statements (6-K exhibit 99.2)",
+              "url": "https://www.sec.gov/Archives/edgar/data/0001429937/000142993726000010/exhibit992-63026.htm",
+              "date": "2026-08-06"
+            },
+            {
+              "title": "B2Gold Cuts AISC Guidance Even as Q3 Costs Climb to US$2,602 per Ounce (The Deep Dive)",
+              "url": "https://thedeepdive.ca/b2gold-cuts-aisc-guidance-even-as-q3-costs-climb-to-us2602-per-ounce/",
+              "date": "2026-11-05"
+            },
+            {
+              "title": "B2Gold Reports Q4 and Full Year 2025 Results; 2026 Guidance",
+              "url": "https://s204.q4cdn.com/324791784/files/doc_financials/2025/q4/02-18-2026-2025-Earnings-2026-Guidance-News-Release-12-31-25-FINAL.pdf",
+              "date": "2026-02-18"
+            },
+            {
+              "title": "B2Gold (BTO) Q4 2025 earnings summary (Quartr)",
+              "url": "https://quartr.com/events/b2gold-bto-q4-2025_ofrpbe6i",
+              "date": "2026-02-18"
+            }
+          ]
+        },
+        {
+          "name": "Masbate",
+          "country": "Philippines",
+          "region": "Masbate Province (Bicol)",
+          "ownershipPct": 100,
+          "operator": null,
+          "stage": "Producing",
+          "mining": "Open pit",
+          "firstGold": null,
+          "reserves": {
+            "moz": 1.46,
+            "gradeGt": null
+          },
+          "statedLifeYears": 6,
+          "production": {
+            "2025": 197,
+            "2026": 200,
+            "2027-2031": 180,
+            "2032": 120
+          },
+          "aisc": {
+            "2025": 1239,
+            "2026": 1600,
+            "2027-2032": 1550
+          },
+          "buildCapex": {},
+          "taxRate": null,
+          "stream": null,
+          "basis": "2025 (196.5 koz, AISC $1,239/oz) is from the Quartr FY-2025 summary. 2026 is judgment slightly above the 170-190 koz guidance, because the company said Masbate's strong nine-month results will continue and it lowered Masbate's cost guidance at Q3. From 2027, judgment: 180 koz/yr through 2031 and a partial 2032. That is about 1.2 Moz from 2026, slightly more than the 1.46 Moz probable reserve would give at typical recoveries. The small extension rests on 3.18 Moz of indicated resource and a long record of extending this mine's life. AISC from 2026 is judgment, as the revised Masbate AISC guidance figure was not found. Reserve grade was not found.",
+          "notes": "A large, low-grade open-pit operation on Masbate island, owned since the CGA Mining acquisition. The mine page shows 1.46 Moz probable reserves, 3.18 Moz indicated and 0.93 Moz inferred. Its dates are mixed (reserve 31 Dec 2025, resources 31 Mar 2026), so treat them as needing verification. The 100% economic interest is from prior knowledge. Philippine law limits foreign ownership of the mining title, and the structure was not re-checked.",
+          "sources": [
+            {
+              "title": "Masbate mine page (B2Gold)",
+              "url": "https://www.b2gold.com/operations-projects/producing/masbate-mine-the-philippines/default.aspx",
+              "date": "2026-12-15"
+            },
+            {
+              "title": "B2Gold (BTO) Q4 2025 earnings summary (Quartr)",
+              "url": "https://quartr.com/events/b2gold-bto-q4-2025_ofrpbe6i",
+              "date": "2026-02-18"
+            },
+            {
+              "title": "B2Gold Reports Q3 2026 Results (finviz copy)",
+              "url": "https://finviz.com/news/416205/b2gold-reports-q3-2026-results-lowers-annual-all-in-sustaining-cost-guidance-and-remains-on-track-to-achieve-production-guidance",
+              "date": "2026-11-04"
+            }
+          ]
+        },
+        {
+          "name": "Otjikoto",
+          "country": "Namibia",
+          "region": "Otjozondjupa",
+          "ownershipPct": 90,
+          "operator": null,
+          "stage": "Producing",
+          "mining": "Open pit and underground",
+          "firstGold": null,
+          "reserves": null,
+          "statedLifeYears": null,
+          "production": {
+            "2025": 199,
+            "2026": 90,
+            "2027-2029": 80
+          },
+          "aisc": {
+            "2025": 969,
+            "2026": 1600,
+            "2027-2029": 1700
+          },
+          "buildCapex": {},
+          "taxRate": null,
+          "stream": null,
+          "basis": "2025 production is DERIVED: the company's 926.4 koz for Fekola, Masbate and Otjikoto, less Quartr's Fekola and Masbate figures, gives 199 koz. Quartr listed a separate 50.8 koz figure for Otjikoto, which looks like a single quarter. The 2025 AISC of $969/oz is from Quartr. 2026 is the top of the 70-90 koz guidance (judgment), because the company said Otjikoto is running ahead of plan and lowered its AISC guidance. 2027-2029 is judgment: no reserve or life-of-mine figure was found, so a short three-year tail is assumed. AISC from 2026 is judgment.",
+          "notes": "A Namibian open-pit and underground mine that B2Gold built itself. The steep drop in 2026 guidance from about 200 koz in 2025 suggests open-pit mining is winding down, but the reason and the remaining reserve were not confirmed. The 90% ownership (a local partner holds 10%) is from prior knowledge and was not re-verified. This is the mine with the least data in this profile.",
+          "sources": [
+            {
+              "title": "B2Gold Reports Q4 and Full Year 2025 Results; 2026 Guidance",
+              "url": "https://s204.q4cdn.com/324791784/files/doc_financials/2025/q4/02-18-2026-2025-Earnings-2026-Guidance-News-Release-12-31-25-FINAL.pdf",
+              "date": "2026-02-18"
+            },
+            {
+              "title": "B2Gold (BTO) Q4 2025 earnings summary (Quartr)",
+              "url": "https://quartr.com/events/b2gold-bto-q4-2025_ofrpbe6i",
+              "date": "2026-02-18"
+            },
+            {
+              "title": "B2Gold Reports Q3 2026 Results",
+              "url": "https://s204.q4cdn.com/324791784/files/doc_news/2026/Nov/04/11-04-2026-Q3-2026-Earnings-News-Release-9-30-26-FINAL.pdf",
+              "date": "2026-11-04"
+            }
+          ]
+        },
+        {
+          "name": "Gramalote",
+          "country": "Colombia",
+          "region": "Antioquia",
+          "ownershipPct": 100,
+          "operator": null,
+          "stage": "Feasibility",
+          "mining": "Open pit",
+          "firstGold": null,
+          "reserves": null,
+          "statedLifeYears": null,
+          "production": {},
+          "aisc": {},
+          "buildCapex": {},
+          "taxRate": null,
+          "stream": null,
+          "basis": "NOT MODELLED: the study's production profile, AISC, capex and NPV were not found this session, so no cash flows are entered and the asset carries no value in the model. The stage is unverified: one search summary mentioned a July 2025 feasibility study and, separately, a PEA with 2.3 Moz over a 12.5-year open-pit life.",
+          "notes": "B2Gold took 100% ownership in 2023 by buying AngloGold Ashanti's 50% (reported at about $60M). The two partners had earlier tried to sell the project. There is no construction decision. Needs a research pass covering the latest study numbers and the company's plans (build, partner or sell).",
+          "sources": [
+            {
+              "title": "Gramalote project page (B2Gold)",
+              "url": "https://www.b2gold.com/projects/development/gramalote/",
+              "date": "2026-12-15"
+            },
+            {
+              "title": "B2Gold buys AngloGold's stake in Colombia project (Mining Weekly)",
+              "url": "https://www.miningweekly.com/article/b2gold-buys-anglogolds-stake-in-colombia-project-2023-09-18",
+              "date": "2023-09-18"
+            },
+            {
+              "title": "B2Gold cerró el acuerdo por US$60 millones y compró 50% del proyecto Gramalote (La República)",
+              "url": "https://www.larepublica.co/empresas/b2gold-cerro-el-acuerdo-por-us-60-millones-y-compro-50-del-proyecto-gramalote-3707377",
+              "date": "2023-10-01"
+            }
+          ]
+        }
+      ],
+      "otherAssets": [
+        {
+          "name": "Listed equity stakes (former Calibre Mining holding, now Equinox Gold shares, if still held)",
+          "valueMusd": null,
+          "method": "Not valued; holding not verified",
+          "note": "B2Gold became Calibre's largest shareholder in 2019 when it sold its Nicaraguan mines to Calibre, and later sold down much of the stake. Calibre merged into Equinox Gold in 2025. Whether B2Gold still holds any shares, and their value at Q3 2026, was not checked, so investmentsMusd is set to 0.",
+          "source": {
+            "title": "B2Gold slashes stake in Calibre Mining (Mining.com)",
+            "url": "https://mining.com/b2gold-slashes-stake-in-calibre-mining",
+            "date": "2026-12-15"
+          }
+        }
+      ],
+      "management": {
+        "insiderOwnershipPct": null,
+        "topHolder": null,
+        "note": "The chair and CEO roles are separate. Founder Clive Johnson stepped down as President and CEO in 2026 and left the board, and long-time CFO Mike Cinnamond succeeded him. All ten nominees were elected at the 4 June 2026 meeting. Who replaced Cinnamond as CFO, insider ownership and the largest holder were not found.",
+        "people": [
+          {
+            "group": "Executive",
+            "name": "Mike Cinnamond",
+            "title": "President and Chief Executive Officer; Director",
+            "since": "2026",
+            "background": "A long-serving B2Gold finance executive who was Senior Vice President, Finance and CFO before the board chose him to succeed founder Clive Johnson. As CFO he handled the funding of the Goose build, including the 2024 gold prepay and the 2025 convertible notes. He joined the board at the June 2026 meeting with 92.4% support.",
+            "previously": "B2Gold (SVP Finance and CFO); earlier career not verified in this session",
+            "ownership": "Not found (2026 circular not read)",
+            "watch": "He is the first CEO other than the founder. Watch capital allocation (buybacks versus growth), the CFO succession and his handling of Mali."
+          },
+          {
+            "group": "Executive",
+            "name": "Bill Lytle",
+            "title": "Senior Vice President and Chief Operating Officer",
+            "since": "Not verified",
+            "background": "B2Gold's top operations executive in recent years, responsible for the mines in Mali, the Philippines and Namibia and for bringing Goose into production. His role was taken from prior knowledge and was not re-confirmed for 2026.",
+            "previously": "Not verified in this session",
+            "ownership": "Not disclosed",
+            "watch": "The Goose ramp-up and the Fekola Phase 8 stripping campaign both fall under his remit. Confirm he is still in the role."
+          },
+          {
+            "group": "Executive",
+            "name": "Randall Chatwin",
+            "title": "Senior Vice President, Legal and Corporate Communications",
+            "since": "Not verified",
+            "background": "The company's senior legal officer, who has handled host-government negotiations and major transactions. His role was taken from prior knowledge and was not re-confirmed for 2026.",
+            "previously": "Not verified in this session",
+            "ownership": "Not disclosed",
+            "watch": "Mali permitting and fiscal negotiations are a key part of this role."
+          },
+          {
+            "group": "Board",
+            "name": "Robert Cross",
+            "title": "Chair of the Board",
+            "since": "Not verified",
+            "background": "A long-time non-executive chair of B2Gold with a background in natural-resource finance and company building. His chairmanship was taken from prior knowledge and was not re-confirmed for 2026.",
+            "previously": "Not verified in this session",
+            "ownership": "Not disclosed",
+            "watch": "Confirm whether he remained chair after the 2026 meeting and the CEO succession."
+          }
+        ],
+        "source": {
+          "title": "B2Gold Management Information Circular (FYE 31 Dec 2025)",
+          "url": "https://s204.q4cdn.com/324791784/files/doc_downloads/2026/04/B2Gold-MIC-FYE-December-31-2025.pdf",
+          "date": "2026-04-13"
+        }
+      },
+      "sources": [
+        {
+          "title": "B2Gold Reports Q3 2026 Results; Lowers Annual All-In Sustaining Cost Guidance",
+          "url": "https://s204.q4cdn.com/324791784/files/doc_news/2026/Nov/04/11-04-2026-Q3-2026-Earnings-News-Release-9-30-26-FINAL.pdf",
+          "date": "2026-11-04"
+        },
+        {
+          "title": "B2Gold Reports Q3 2026 Results (finviz copy)",
+          "url": "https://finviz.com/news/416205/b2gold-reports-q3-2026-results-lowers-annual-all-in-sustaining-cost-guidance-and-remains-on-track-to-achieve-production-guidance",
+          "date": "2026-11-04"
+        },
+        {
+          "title": "B2Gold lowers full-year AISC guidance, maintains production guidance (Mining Weekly)",
+          "url": "https://www.miningweekly.com/article/b2gold-lowers-full-year-aisc-guidance-maintains-production-guidance-2026-11-05",
+          "date": "2026-11-05"
+        },
+        {
+          "title": "B2Gold Cuts AISC Guidance Even as Q3 Costs Climb to US$2,602 per Ounce (The Deep Dive)",
+          "url": "https://thedeepdive.ca/b2gold-cuts-aisc-guidance-even-as-q3-costs-climb-to-us2602-per-ounce/",
+          "date": "2026-11-05"
+        },
+        {
+          "title": "B2Gold Q2 2026 Results news release",
+          "url": "https://s204.q4cdn.com/324791784/files/doc_financials/2026/q2/08-06-2026-Q2-2026-Earnings-News-Release-6-30-26-FINAL.pdf",
+          "date": "2026-08-06"
+        },
+        {
+          "title": "B2Gold Q2 2026 condensed interim financial statements (6-K exhibit 99.2)",
+          "url": "https://www.sec.gov/Archives/edgar/data/0001429937/000142993726000010/exhibit992-63026.htm",
+          "date": "2026-08-06"
+        },
+        {
+          "title": "B2Gold Reports Q4 and Full Year 2025 Results; 2026 Guidance",
+          "url": "https://s204.q4cdn.com/324791784/files/doc_financials/2025/q4/02-18-2026-2025-Earnings-2026-Guidance-News-Release-12-31-25-FINAL.pdf",
+          "date": "2026-02-18"
+        },
+        {
+          "title": "B2Gold (BTO) Q4 2025 earnings summary (Quartr)",
+          "url": "https://quartr.com/events/b2gold-bto-q4-2025_ofrpbe6i",
+          "date": "2026-02-18"
+        },
+        {
+          "title": "B2Gold 2025 Form 40-F",
+          "url": "https://s204.q4cdn.com/324791784/files/doc_financials/2026/ar/Compliled-BTG-12-31-25-40-F-March-11-2026.pdf",
+          "date": "2026-03-11"
+        },
+        {
+          "title": "B2Gold 2026 Annual Information Form",
+          "url": "https://s204.q4cdn.com/324791784/files/doc_downloads/2026/04/2026-AIF-B2Gold-FINAL-Mar-11.pdf",
+          "date": "2026-03-11"
+        },
+        {
+          "title": "Goose Mine page (B2Gold)",
+          "url": "https://www.b2gold.com/operations-projects/producing/goose-mine-canada/default.aspx",
+          "date": "2026-12-15"
+        },
+        {
+          "title": "Masbate mine page (B2Gold)",
+          "url": "https://www.b2gold.com/operations-projects/producing/masbate-mine-the-philippines/default.aspx",
+          "date": "2026-12-15"
+        },
+        {
+          "title": "Fekola mine page (B2Gold)",
+          "url": "https://b2gold.com/projects/producing/fekola/",
+          "date": "2026-12-15"
+        },
+        {
+          "title": "B2Gold Completes Upsized Offering of Convertible Senior Notes",
+          "url": "https://investingnews.com/b2gold-completes-upsized-offering-of-convertible-senior-notes/",
+          "date": "2025-01-28"
+        },
+        {
+          "title": "B2Gold announces agreement to sell its 70% interest in Fingold joint venture to Agnico Eagle for US$325 million",
+          "url": "https://finviz.com/news/345664/b2gold-announces-agreement-to-sell-its-70-interest-in-fingold-joint-venture-to-agnico-eagle-for-us325-million-b2gold-and-agnico-eagle-to-enter-into-nunavut-collaboration-agreement",
+          "date": "2026-04-20"
+        },
+        {
+          "title": "Canadian gold producer sells $325M stake in Finland, begins partnership (Streetwise Reports)",
+          "url": "https://www.streetwisereports.com/article/2026/04/21/canadian-gold-producer-sells-325m-stake-in-finland-begins-partnership.html",
+          "date": "2026-04-21"
+        },
+        {
+          "title": "B2Gold buys AngloGold's stake in Colombia project (Mining Weekly)",
+          "url": "https://www.miningweekly.com/article/b2gold-buys-anglogolds-stake-in-colombia-project-2023-09-18",
+          "date": "2023-09-18"
+        },
+        {
+          "title": "B2Gold Management Information Circular (FYE 31 Dec 2025)",
+          "url": "https://s204.q4cdn.com/324791784/files/doc_downloads/2026/04/B2Gold-MIC-FYE-December-31-2025.pdf",
+          "date": "2026-04-13"
+        },
+        {
+          "title": "B2Gold Announces Voting Results from its 2026 Annual General and Special Meeting",
+          "url": "https://www.b2gold.com/news-media/news-releases/news-details/2026/B2Gold-Announces-Voting-Results-from-its-2026-Annual-General-and-Special-Meeting/default.aspx",
+          "date": "2026-06-04"
+        }
+      ],
+      "researchNotes": "INCOMPLETE: the shared web-search budget ran out after 9 searches, so many items rest on judgment or prior knowledge. NOT VERIFIED: (1) basic shares outstanding. 1,285M is a judgment estimate (about 1.32B at end-2025 from memory, less 41M repurchased in 2026). Diluted 1,430M adds about 145M convertible-note shares ($460M x 315.2088 per $1,000), and options and RSUs were not found. Verify both share counts before relying on per-share values. (2) Group reserve and resource totals: P&P 6.5 Moz and M&I 12.9 Moz are partial sums of Goose, Fekola and Masbate on a 100% basis. Fekola's reserve is dated end-2024 on the page, and Otjikoto and Gramalote reserves were not found. (3) Mine-level 2025 production and AISC come from a Quartr summary, not the company table, and Otjikoto's 199 koz is a derived residual. (4) Mine-level 2026 guidance after the Q2 narrowing and the revised Masbate/Otjikoto AISC guidance were not found. All mine-level 2026 AISC and every post-2026 figure is judgment, set to add up to about 855 koz at a group AISC near $2,320/oz. (5) YTD-2026 AISC. (6) Ownership: Fekola 80% and Otjikoto 90% come from prior knowledge, and the state's share in Fekola Regional was not checked. (7) The Goose stream's transfer price (18% of spot) and its link to Goose are judgment. (8) Gramalote's stage and study economics are unknown, so it is not modelled. (9) Whether any Calibre/Equinox shares are still held. (10) Corporate G&A, insider ownership, top holder, the new CFO, and the current roles of Bill Lytle, Randall Chatwin and Robert Cross. (11) Which Q3 2026 items were one-offs: sources disagree on the Fekola impairment reversal ($212M vs $253M), and a $292M gain (probably on the Fingold sale) was not tied to a quarter. Background history (Bema Gold origin, CGA Mining/Masbate, Sabina in 2023) is from prior knowledge. Web-page source dates are retrieval dates. The La República article date (Oct 2023) is approximate. CHANGES 2025-2026: the Fingold JV (70%, Finland) was sold to Agnico Eagle for $325M (completed around 23 Apr 2026) and is not modelled. Goose reached commercial production on 2 Oct 2025. The 2024 gold prepay (264,768 oz) was fully delivered by mid-2026. 2025 production (980 koz) is consolidated at 100% and includes 14.6 koz of pre-commercial Goose output. The 2025 AISC of $1,584/oz excludes pre-commercial Goose."
+    },
+    {
       "slug": "endeavour",
       "name": "Endeavour Mining",
       "legalName": "Endeavour Mining plc",
@@ -4791,12 +5320,12 @@
       "hq": "Vancouver, Canada",
       "website": "https://www.equinoxgold.com",
       "tier": "Mid-tier",
-      "description": "Equinox Gold is a North American gold producer. After two big changes in 2026 its portfolio is centred on Canada: the Greenstone open pit and the Musselwhite underground mine in Ontario, and the Valentine open pit in Newfoundland. It also runs Camino Rojo (Mexico), Mesquite (California) and the El Limón and Libertad operations in Nicaragua. Development options include South Railroad (Nevada), Castle Mountain Phase 2 (California) and a restart or expansion of Los Filos (Mexico). On a full-year basis the combined company is expected to produce about 1.1 Moz.\n\nRoss Beaty founded Equinox in 2017, and it grew through a series of acquisitions before building Greenstone, which poured first gold in 2024. In 2025 it merged with Calibre Mining, adding Valentine and the Nicaraguan mines. In January 2026 it sold its Brazilian mines (Aurizona, RDM, Fazenda, Santa Luz) to a CMOC subsidiary for up to $1.015B and used the money to pay down debt. On 31 July 2026 it closed an all-share merger with Orla Mining, which added Musselwhite, Camino Rojo and South Railroad. Orla's Jason Simpson became CEO at the end of October 2026.",
+      "description": "Equinox Gold is a North American gold producer. After two big changes in 2026 its portfolio is centred on Canada: the Greenstone open pit and the Musselwhite underground mine in Ontario, and the Valentine open pit in Newfoundland. It also runs Camino Rojo (Mexico), Mesquite (California) and the El Limón and Libertad operations in Nicaragua. South Railroad, a heap-leach project in Nevada, is in early works and targets first gold in 2028. Further options include Castle Mountain Phase 2 (California) and a restart or expansion of Los Filos (Mexico). On a full-year basis the combined company is expected to produce about 1.1 Moz.\n\nRoss Beaty founded Equinox in 2017, and it grew through a series of acquisitions before building Greenstone, which poured first gold in 2024. In 2025 it merged with Calibre Mining, adding Valentine and the Nicaraguan mines. In January 2026 it sold its Brazilian mines (Aurizona, RDM, Fazenda, Santa Luz) to a CMOC subsidiary for up to $1.015B and used the money to pay down debt. On 31 July 2026 it closed an all-share merger with Orla Mining, which added Musselwhite, Camino Rojo and South Railroad. Orla's Jason Simpson became CEO at the end of October 2026.",
       "thesis": [
-        "A rebuilt, mostly Canadian portfolio: Greenstone, Valentine and Musselwhite should produce most of the roughly 1.1 Moz/yr run-rate.",
+        "A rebuilt, mostly Canadian portfolio: Greenstone, Valentine and Musselwhite should produce most of the roughly 1.1 Moz/yr run-rate. The March 2026 technical reports put Greenstone and Valentine together at about 540 koz/yr for the next ten years.",
         "Upside from finishing ramp-ups: Greenstone (trommel commissioning early 2027) and Valentine (Phase 2 to 5.0 Mtpa by late 2028) are still well below design rates, so unit costs should fall as volumes rise.",
         "The balance sheet has been repaired: $1.3B of debt was repaid in the first nine months of 2026, the Brazil sale removed the term loan and Sprott facility, and the quarterly dividend was raised 50% in August 2026.",
-        "Development options (South Railroad, Castle Mountain, Los Filos) offer growth beyond the current base without needing more acquisitions."
+        "Growth beyond the current base needs no more acquisitions. South Railroad (Nevada) is a small, quick build: $395M initial capital, about 130 koz/yr for the first five years, and first gold targeted for 2028. Castle Mountain Phase 2 and Los Filos are further options."
       ],
       "risks": [
         "Execution and integration: two large mergers in about 14 months, plus a CEO change three months after the Orla deal closed.",
@@ -4819,6 +5348,14 @@
           "event": "Greenstone trommel commissioning, targeted to finish the ramp-up"
         },
         {
+          "when": "Spring 2027",
+          "event": "Mining starts at South Railroad (company project page)"
+        },
+        {
+          "when": "2028",
+          "event": "First gold at South Railroad"
+        },
+        {
           "when": "Late 2028",
           "event": "Valentine Phase 2 expansion to 5.0 Mtpa completed"
         }
@@ -4839,7 +5376,7 @@
         },
         "ytd2026": {
           "through": "2026-09-30",
-          "productionKoz": null,
+          "productionKoz": 611.5,
           "aisc": null
         },
         "source": {
@@ -4849,12 +5386,16 @@
         }
       },
       "reserves": {
-        "asOf": null,
-        "provenProbableMoz": null,
-        "measuredIndicatedMoz": null,
-        "inferredMoz": null,
-        "basis": "Not verified: the search budget ran out before year-end 2025 reserves (Equinox ex-Brazil, plus Orla's assets) could be found.",
-        "source": null
+        "asOf": "2025-12-31",
+        "provenProbableMoz": 22.7,
+        "measuredIndicatedMoz": 19,
+        "inferredMoz": 11,
+        "basis": "P&P of 22.7 Moz is the combined Equinox-plus-Orla figure from the May 2026 merger release. It equals Equinox's own 19 Moz at 31 Dec 2025 plus Orla's roughly 3.7 Moz (Musselwhite about 1.5 Moz, the rest Camino Rojo and South Railroad), which indicates the 19 Moz already excludes the Brazilian mines sold in January 2026. M&I (19 Moz, exclusive of reserves) and Inferred (11 Moz) are Equinox standalone at 31 Dec 2025, rounded as reported, and do NOT include Orla's resources. Orla quoted more than 9.9 Moz of resources, but on a basis that could not be reconciled, so these two figures understate the combined company. Equinox published a combined statement in August 2026 (MRMR), but its totals were not captured. All assets are 100% owned, so attributable equals 100%.",
+        "source": {
+          "title": "Equinox Gold and Orla Mining Combine to Create North America's New Senior Gold Producer (reserves 22.7 Moz pro forma); Equinox MRMR 31 Dec 2025",
+          "url": "https://www.newswire.ca/en/releases/archive/May2026/13/c3478.html",
+          "date": "2026-05-13"
+        }
       },
       "capital": {
         "asOf": "2026-09-30",
@@ -4885,13 +5426,16 @@
           "stage": "Producing",
           "mining": "Open pit",
           "firstGold": null,
-          "reserves": null,
-          "statedLifeYears": null,
+          "reserves": {
+            "moz": 5.33,
+            "gradeGt": 0.93
+          },
+          "statedLifeYears": 12,
           "production": {
             "2025": 223.8,
             "2026": 265,
-            "2027-2030": 320,
-            "2031-2037": 280
+            "2027-2035": 320,
+            "2036-2037": 280
           },
           "aisc": {
             "2025": 1925,
@@ -4902,9 +5446,14 @@
           "buildCapex": {},
           "taxRate": null,
           "stream": null,
-          "basis": "2025 actual (guidance was 220-260 koz). 2026 is judgment in the lower part of guidance (250-300 koz), because the company is tracking the low end; Q3 output was 60.6 koz. 2027 onward is judgment for a large open pit at design throughput once ramp-up ends, held to about 2037. Reserves and the technical-report life were not checked this session (search budget ran out), so the life is judgment. 2025 AISC is the consolidated figure (mine-level not found). 2026 is judgment near the Q3 AISC of about $2,424/oz. Later AISC is judgment.",
-          "notes": "A large open pit near Geraldton, Ontario, in the final stages of ramp-up after first gold in 2024. Q3 2026 production was 60.6 koz at AISC of about $2,424/oz (the table was hard to read; verify). Trommel commissioning is planned for early 2027 to lift mill availability. The production profile after 2026 is judgment and should be replaced with the technical-report life-of-mine plan.",
+          "basis": "2025 actual (guidance was 220-260 koz). 2026 is judgment in the lower part of guidance (250-300 koz), because the company is tracking the low end; Q3 output was 60.6 koz. 2027-2035 is derived from the March 2026 technical reports. Those put Greenstone and Valentine together at about 540 koz/yr over the next 10 years, with Valentine at about 223 koz/yr for 2026-2036, which leaves roughly 320 koz/yr for Greenstone. The life-of-mine window in the report is 2026-2037, so 2036-2037 is a lower judgment tail. Reserves are 5.33 Moz at 0.93 g/t (open pit, 31 Dec 2025). Contained ounces fell by 366 koz and grade fell from 1.23 g/t. This profile recovers only about 3.7 Moz against 5.3 Moz contained, so either output is higher than modelled or low-grade material is processed after 2037. The model stays with the company's 2037 window, which is conservative. 2025 AISC is the consolidated figure (mine-level not found). 2026 is judgment near the Q3 AISC of about $2,424/oz. Later AISC is judgment: the technical reports' cost outlook was not captured.",
+          "notes": "A large open pit near Geraldton, Ontario, in the final stages of ramp-up after first gold in 2024. Q3 2026 production was 60.6 koz at AISC of about $2,424/oz (the table was hard to read; verify). Trommel commissioning is planned for early 2027 to lift mill availability. The March 2026 technical report has no economic analysis (it uses the producing-issuer exemption). The company cited $4.3B of cumulative after-tax net cash flow over 2026-2037 at $4,500/oz gold, and flagged possible underground conversion as a life-extension option that is not in the plan. The report's year-by-year production and AISC were not captured, so mine-level AISC after 2026 is still judgment.",
           "sources": [
+            {
+              "title": "Equinox Gold Updates Canadian Operations Technical Outlook: Average 540,000 Ounces Gold Production per Year for Next 10 Years",
+              "url": "https://www.equinoxgold.com/wp-content/uploads/2026/03/20260330-EQX-Greenstone-and-Valentine-Technical-Report-News-Release-Final.pdf",
+              "date": "2026-03-30"
+            },
             {
               "title": "Equinox Gold Q4 and FY 2025 Financial Results",
               "url": "https://www.equinoxgold.com/wp-content/uploads/2026/02/20260218-EQX-Q4-and-FY-2025-Financial-Results-News-Release-Final.pdf",
@@ -4931,18 +5480,22 @@
           "stage": "Producing",
           "mining": "Open pit",
           "firstGold": null,
-          "reserves": null,
-          "statedLifeYears": null,
+          "reserves": {
+            "moz": 2.75,
+            "gradeGt": 1.66
+          },
+          "statedLifeYears": 11,
           "production": {
             "2026": 140,
-            "2027": 160,
-            "2028": 170,
-            "2029-2037": 240
+            "2027": 170,
+            "2028": 190,
+            "2029-2035": 250,
+            "2036": 200
           },
           "aisc": {
             "2026": 1750,
             "2027-2028": 1650,
-            "2029-2037": 1350
+            "2029-2036": 1350
           },
           "buildCapex": {
             "2026": 55,
@@ -4951,9 +5504,14 @@
           },
           "taxRate": null,
           "stream": null,
-          "basis": "2026 is judgment below the 150-200 koz guidance: Q3 was 34.7 koz (up 6% on Q2) and the group is at the low end. 2027-2028 is judgment for a continuing Phase 1 ramp-up. 2029 onward is judgment for Phase 2 (throughput doubled to 5.0 Mtpa, finishing late 2028) at about 1.6 g/t, held to about 2037. Reserves were not checked this session. AISC 2026 is judgment near the Q3 figure of about $1,672/oz. Later years are judgment. buildCapex: Phase 2 initial capital is $436M (including $54M contingency); 2026 is the $50-60M guidance and the rest is split evenly over 2027-2028 (judgment).",
-          "notes": "Acquired with Calibre Mining in 2025, Valentine is Atlantic Canada's largest gold mine and poured first gold in 2025. Q3 2026 processed grade rose 16% to over 1.8 g/t. 2025 production was reported inside a 65.9 koz bucket together with Los Filos and Castle Mountain, so no mine-level 2025 figure is given. The post-2026 profile is judgment and should be replaced with the Phase 2 study plan.",
+          "basis": "2026 is judgment below the 150-200 koz guidance: Q3 was 34.7 koz (up 6% on Q2) and the group is at the low end. 2027-2028 is judgment for the Phase 1 ramp-up continuing while Phase 2 is built. 2029-2036 reflects Phase 2 (throughput doubled to 5.0 Mtpa, finishing late 2028). The year-by-year shape is judgment, but it is set to match the March 2026 technical report's average of about 223 koz/yr over 2026-2036 (the profile totals about 2.45 Moz over those 11 years). The mine ends in 2036, as in the report. Reserves are 2.75 Moz at 1.66 g/t (31 Dec 2025), which is consistent with that total at roughly 90% recovery. AISC 2026 is judgment near the Q3 figure of about $1,672/oz. Later years are judgment. buildCapex: Phase 2 initial capital is $436M (including $54M contingency). 2026 is the $50-60M guidance, and the rest is split evenly over 2027-2028 (judgment).",
+          "notes": "Acquired with Calibre Mining in 2025, Valentine is Atlantic Canada's largest gold mine and poured first gold in 2025. Q3 2026 processed grade rose 16% to over 1.8 g/t. 2025 production was reported inside a 65.9 koz bucket together with Los Filos and Castle Mountain, so no mine-level 2025 figure is given. The March 2026 technical report is the first full life-of-mine economic analysis for Valentine, prompted by Phase 2. Its annual cost lines were not captured, so AISC after 2026 is judgment. Search summaries also mention underground resources at Valentine of about 1.6 Moz Measured and Indicated and 1.2 Moz Inferred, plus the Frank Zone and the new Minotaur discovery as life-extension options. None of these is modelled.",
           "sources": [
+            {
+              "title": "Equinox Gold Updates Canadian Operations Technical Outlook: Average 540,000 Ounces Gold Production per Year for Next 10 Years",
+              "url": "https://www.equinoxgold.com/wp-content/uploads/2026/03/20260330-EQX-Greenstone-and-Valentine-Technical-Report-News-Release-Final.pdf",
+              "date": "2026-03-30"
+            },
             {
               "title": "Equinox Gold Reports Q3 Results",
               "url": "https://finviz.com/news/419631/equinox-gold-reports-q3-results-transformational-combination-begins-to-deliver",
@@ -4980,8 +5538,11 @@
           "stage": "Producing",
           "mining": "Underground",
           "firstGold": null,
-          "reserves": null,
-          "statedLifeYears": null,
+          "reserves": {
+            "moz": 1.5,
+            "gradeGt": null
+          },
+          "statedLifeYears": 6,
           "production": {
             "2026": 110,
             "2027-2034": 240
@@ -4993,7 +5554,7 @@
           "buildCapex": {},
           "taxRate": null,
           "stream": null,
-          "basis": "2026 covers only Equinox's ownership from 1 Aug to 31 Dec. Q3 production was 63.1 koz for the full quarter (45.6 koz attributable from 31 Jul), and the merger release put full-year 2026 at about 235 koz. 2027 onward is judgment at 240 koz/yr, close to the Q3 run-rate, held to about 2034. The mine has a long record of replacing reserves, but reserves were not checked this session. AISC is judgment: no mine-level figure was found.",
+          "basis": "2026 covers only Equinox's ownership from 1 Aug to 31 Dec. Q3 production was 63.1 koz for the full quarter (45.6 koz attributable from 31 Jul), and the merger release put full-year 2026 at about 235 koz. 2027 onward is judgment at 240 koz/yr, close to the Q3 run-rate. Orla's reserve (effective 31 Dec 2025) is about 1.5 Moz, with about 2.4 Moz of resources, per an Orla presentation summary. The grade was not captured. statedLifeYears (about 6) is judgment: reserve divided by run-rate. The model extends production to 2034, about two years past the reserve. The reasons are that Musselwhite has replaced its reserves for decades of operation, Orla reported resource growth in 2025, and Equinox reported exploration success along the mine trend in September 2026. AISC is judgment: no mine-level figure was found.",
           "notes": "A long-running underground mine in northwestern Ontario, acquired through the July 2026 Orla merger. The post-2026 profile and costs are judgment; replace them with Orla's or Equinox's published plan when available.",
           "sources": [
             {
@@ -5005,6 +5566,21 @@
               "title": "Equinox Gold and Orla Mining Combine to Create North America's New Senior Gold Producer",
               "url": "https://www.newswire.ca/en/releases/archive/May2026/13/c3478.html",
               "date": "2026-05-13"
+            },
+            {
+              "title": "Orla Mining corporate presentation summary (Quartr; Musselwhite 1.5 Moz reserves, 2.4 Moz resources; undated, date is access date)",
+              "url": "https://quartr.com/events/orla-mining-ltd-ola-corporate-presentation_oqEo3ElB",
+              "date": "2026-12-15"
+            },
+            {
+              "title": "Orla Mining mineral reserves page (Musselwhite and Camino Rojo effective 31 Dec 2025)",
+              "url": "https://orlamining.com/asset/reserves-resources/",
+              "date": "2026-12-15"
+            },
+            {
+              "title": "Equinox Gold Reports Continued Exploration Success Along the Musselwhite Mine Trend",
+              "url": "https://www.bnnbloomberg.ca/press-releases/2026/09/29/equinox-gold-reports-continued-exploration-success-along-the-musselwhite-mine-trend-and-advances-new-minotaur-discovery-at-valentine/",
+              "date": "2026-09-29"
             }
           ]
         },
@@ -5030,13 +5606,23 @@
           "buildCapex": {},
           "taxRate": null,
           "stream": null,
-          "basis": "2026 covers only Equinox's ownership from 1 Aug to 31 Dec. Q3 production was 26.2 koz for the full quarter (19.0 koz attributable from 31 Jul). 2027-2031 is judgment at about the Q3 run-rate, ending around 2031 as the oxide pit runs out (judgment; reserves not checked). AISC is judgment.",
-          "notes": "An oxide heap-leach open pit built by Orla, acquired in the July 2026 merger. There may be a sulphide or underground extension that is not modelled. Everything after 2026 is judgment.",
+          "basis": "2026 covers only Equinox's ownership from 1 Aug to 31 Dec. Q3 production was 26.2 koz for the full quarter (19.0 koz attributable from 31 Jul). 2027-2031 is judgment at about the Q3 run-rate, ending around 2031 as the oxide pit runs out. Orla published a Camino Rojo reserve effective 31 Dec 2025, but it was not captured, so the end date is judgment. AISC is judgment.",
+          "notes": "An oxide heap-leach open pit built by Orla and acquired in the July 2026 merger. Orla's earlier updated feasibility study, done before production started, gave oxide and transitional reserves of 1.6 Moz at 0.73 g/t gold, after a pit layback agreement with Fresnillo. Several years of mining have depleted it since, and the 31 Dec 2025 figure was not captured, so reserves are null. A July 2025 pit-wall event forced resequencing. A June 2025 underground resource (sulphides and Zone 22) is not modelled. Everything after 2026 is judgment.",
           "sources": [
             {
               "title": "Equinox Gold Reports Q3 Results",
               "url": "https://finviz.com/news/419631/equinox-gold-reports-q3-results-transformational-combination-begins-to-deliver",
               "date": "2026-11-09"
+            },
+            {
+              "title": "Orla tables updated feasibility for Camino Rojo with increased reserves, longer mine life (Mining.com; undated in search result, date is access date)",
+              "url": "https://www.mining.com/orla-tables-updated-feasibility-for-camino-rojo-with-increased-reserves-longer-mine-life/",
+              "date": "2026-12-15"
+            },
+            {
+              "title": "Orla Mining mineral reserves page (Camino Rojo effective 31 Dec 2025)",
+              "url": "https://orlamining.com/asset/reserves-resources/",
+              "date": "2026-12-15"
             }
           ]
         },
@@ -5049,11 +5635,15 @@
           "stage": "Producing",
           "mining": "Open pit and underground",
           "firstGold": null,
-          "reserves": null,
-          "statedLifeYears": null,
+          "reserves": {
+            "moz": 1.13,
+            "gradeGt": 4.36
+          },
+          "statedLifeYears": 5,
           "production": {
             "2026": 235,
-            "2027-2031": 220
+            "2027-2030": 220,
+            "2031": 120
           },
           "aisc": {
             "2026": 2200,
@@ -5062,7 +5652,7 @@
           "buildCapex": {},
           "taxRate": null,
           "stream": null,
-          "basis": "2026 is the guidance midpoint (200-250 koz) rounded up slightly, given Q3 output of 58.5 koz. 2027-2031 is judgment, ending around 2031; reserves were not checked. AISC 2026 is judgment below the Q3 figure of about $2,427/oz (the table was hard to read). Later years are judgment.",
+          "basis": "2026 is the guidance midpoint (200-250 koz) rounded up slightly, given Q3 output of 58.5 koz. 2027-2030 is judgment at 220 koz/yr, with a partial year in 2031. Reserves of 1.13 Moz at about 4.36 g/t are the sum of El Limón (about 4.3 Mt at 5.03 g/t, 697 koz) and La Libertad (about 3.7 Mt at 3.59 g/t, 431 koz), from Equinox's January 2026 reserve document. The table was hard to read and its effective date was not confirmed, and the Pavón, Eastern Borosi and Jabalí lines that also feed the Libertad mill were not captured. statedLifeYears (about 5) is judgment: reserve divided by run-rate. The 2031 tail assumes the missing satellite reserves and Calibre's record of replacing ounces in Nicaragua. AISC 2026 is judgment below the Q3 figure of about $2,427/oz (the table was hard to read). Later years are judgment.",
           "notes": "A hub-and-spoke system acquired with Calibre in 2025: El Limón (open pit and underground) and Libertad (a central mill fed by several pits, including Pavón). Costs are high and there is significant sovereign/sanctions risk. Everything after 2026 is judgment.",
           "sources": [
             {
@@ -5073,6 +5663,11 @@
             {
               "title": "Equinox Gold 2026 guidance release",
               "url": "https://www.globenewswire.com/news-release/2026/01/14/3218473/0/en/p.html",
+              "date": "2026-01-14"
+            },
+            {
+              "title": "Equinox Gold Mineral Reserves and Resources document (Jan 2026)",
+              "url": "https://www.equinoxgold.com/wp-content/uploads/2026/01/EQX-MRMR.pdf",
               "date": "2026-01-14"
             }
           ]
@@ -5090,20 +5685,20 @@
           "statedLifeYears": null,
           "production": {
             "2025": 86.0,
-            "2026": 72,
+            "2026": 66,
             "2027": 50,
             "2028": 25
           },
           "aisc": {
             "2025": 1925,
-            "2026": 2800,
+            "2026": 2700,
             "2027-2028": 2500
           },
           "buildCapex": {},
           "taxRate": null,
           "stream": null,
-          "basis": "2025 actual (guidance was 85-95 koz). 2026 is judgment near the low end of guidance (70-80 koz): Q3 was 17.1 koz and geotechnical instability in Brownie Phase 4 is disrupting the mining sequence. 2027-2028 is judgment for a declining profile and residual leaching; remaining reserves were not checked. 2025 AISC is consolidated (mine-level not found). Q3 2026 AISC appeared to be about $3,250/oz (the table was hard to read). Later AISC is judgment.",
-          "notes": "An old heap-leach operation in southeastern California near the end of its life. Its value is small. The end date is judgment.",
+          "basis": "2025 actual (guidance was 85-95 koz). 2026 is judgment, a little below the low end of guidance (70-80 koz). Nine-month output was 48.9 koz, and Q4 is assumed at about the Q3 rate of 17.1 koz, because geotechnical instability in Brownie Phase 4 is disrupting the mining sequence. 2026 AISC is judgment between the nine-month figure of $2,535/oz and the Q3 figure of $3,250/oz. 2027-2028 is judgment for a declining profile and residual leaching. No Mesquite reserve figure was found in the 31 Dec 2025 statement summaries. 2025 AISC is consolidated (mine-level not found). Later AISC is judgment.",
+          "notes": "An old heap-leach operation in southeastern California near the end of its life. Its value is small. The end date is judgment. Nine-month 2026 cash costs were $1,521/oz.",
           "sources": [
             {
               "title": "Equinox Gold Q4 and FY 2025 Financial Results",
@@ -5114,6 +5709,65 @@
               "title": "Equinox Gold Reports Q3 Results",
               "url": "https://finviz.com/news/419631/equinox-gold-reports-q3-results-transformational-combination-begins-to-deliver",
               "date": "2026-11-09"
+            },
+            {
+              "title": "Equinox Gold Lifts Q3 Output 34% to 237,019 Ounces as Orla Assets Come Online (The Deep Dive)",
+              "url": "https://thedeepdive.ca/equinox-gold-lifts-q3-output-34-to-237019-ounces-as-orla-assets-come-online/",
+              "date": "2026-11-10"
+            }
+          ]
+        },
+        {
+          "name": "South Railroad",
+          "country": "United States",
+          "region": "Nevada (Elko County)",
+          "ownershipPct": 100,
+          "operator": null,
+          "stage": "Construction",
+          "mining": "Heap leach",
+          "firstGold": 2028,
+          "reserves": null,
+          "statedLifeYears": 10,
+          "production": {
+            "2028": 80,
+            "2029-2032": 130,
+            "2033-2037": 78,
+            "2038": 50
+          },
+          "aisc": {
+            "2028": 1600,
+            "2029-2032": 1485,
+            "2033-2038": 1540
+          },
+          "buildCapex": {
+            "2026": 60,
+            "2027": 250,
+            "2028": 85
+          },
+          "taxRate": null,
+          "stream": null,
+          "basis": "Orla's January 2026 updated feasibility study gives about 104 koz/yr over a 10-year life (about 1.04 Moz), with about 130 koz/yr in the first five years. The model starts in 2028, the year Equinox targets for first gold (mining from spring 2027). 2028 is a judgment partial ramp-up year. The five 130 koz years are 2029-2032 plus part of 2028, and 2033-2038 is set so the total matches the study (judgment on shape). AISC: $1,485/oz for the first five years and $1,505/oz over the life of mine are from the study. 2028 and the later years are judgment, set to fit the life-of-mine average. buildCapex is the study's $395M initial capital. The 2026-2028 split is judgment: construction spending was approved in January 2026 and early works are under way.",
+          "notes": "An oxide heap-leach project (Dark Star and Pinion deposits) acquired with Orla in July 2026. The updated feasibility study (Jan 2026) shows an after-tax NPV5% of $783M and a 48% IRR at $3,100/oz gold, rising to about $1.7B and 95% at $4,500/oz. Initial capital is $395M, about double the 2022 estimate because of inflation and an added two-stage crushing circuit, plus $202M of sustaining capital. A federal Record of Decision was targeted for mid-2026, and whether it was received was not confirmed. The reserve is effective 30 Sep 2025, but the total could not be read reliably from search summaries, so reserves are null.",
+          "sources": [
+            {
+              "title": "Orla Mining Announces Results of the Updated Feasibility Study and Approves Start of Construction Spending for the South Railroad Project",
+              "url": "https://www.newswire.ca/en/releases/archive/January2026/15/c4011.html",
+              "date": "2026-01-15"
+            },
+            {
+              "title": "Orla to start South Railroad gold project build in Nevada this year (Mining.com)",
+              "url": "https://www.mining.com/orla-to-start-south-railroad-gold-project-build-this-year/",
+              "date": "2026-01-15"
+            },
+            {
+              "title": "Equinox Gold South Railroad project page",
+              "url": "https://www.equinoxgold.com/growth-projects/south-railroad/",
+              "date": "2026-12-15"
+            },
+            {
+              "title": "Orla Mining 2025 annual information (Form 40-F exhibit)",
+              "url": "https://www.sec.gov/Archives/edgar/data/1680056/000110465926032222/orla-20251231xex99d2.htm",
+              "date": "2026-03-20"
             }
           ]
         }
@@ -5131,17 +5785,6 @@
           }
         },
         {
-          "name": "South Railroad (Nevada)",
-          "valueMusd": null,
-          "method": "Not valued",
-          "note": "Orla's Nevada development project, acquired in the July 2026 merger. Study figures (capex, production, NPV) were not checked this session.",
-          "source": {
-            "title": "Equinox Gold and Orla Mining Combine (newswire.ca)",
-            "url": "https://www.newswire.ca/en/releases/archive/May2026/13/c3478.html",
-            "date": "2026-05-13"
-          }
-        },
-        {
           "name": "Castle Mountain Phase 2 and Los Filos expansion",
           "valueMusd": null,
           "method": "Not valued",
@@ -5156,7 +5799,7 @@
       "management": {
         "insiderOwnershipPct": null,
         "topHolder": null,
-        "note": "The chair and CEO roles are separate. After the Orla merger the board has 11 directors (six from Equinox, four from Orla), chaired by former Orla chair Chuck Jeannes, with Lenard Boggio as lead director. Founder Ross Beaty stepped down as chair to become chair emeritus and special advisor. The leadership plan agreed in May 2026 (Hall as CEO) was reversed, and Orla's Jason Simpson took over as CEO at the end of October 2026. Ownership data were not checked this session.",
+        "note": "The chair and CEO roles are separate. After the Orla merger the board has 11 directors (six from Equinox, four from Orla), chaired by former Orla chair Chuck Jeannes, with Lenard Boggio as lead director. Founder Ross Beaty stepped down as chair to become chair emeritus and special advisor. The leadership plan agreed in May 2026 (Hall as CEO) was reversed, and Orla's Jason Simpson took over as CEO at the end of October 2026. Pierre Lassonde, a large Orla shareholder, backed the merger (Kitco), but his resulting stake was not quantified. The beneficial-ownership tables in the 23 Mar 2026 annual circular (before the merger) and the 19 Jun 2026 special-meeting circular were not captured, so insider ownership and the top holder are unknown.",
         "people": [
           {
             "group": "Executive",
@@ -5280,9 +5923,69 @@
           "title": "Equinox Gold share structure",
           "url": "https://www.equinoxgold.com/share-structure/",
           "date": "2026-08-04"
+        },
+        {
+          "title": "Equinox Gold Mineral Reserves and Mineral Resources statement, 31 Dec 2025",
+          "url": "https://www.equinoxgold.com/wp-content/uploads/2026/03/EQX-MRMR-Dec-2025.pdf",
+          "date": "2026-03-30"
+        },
+        {
+          "title": "Equinox Gold Updates Canadian Operations Technical Outlook: Average 540,000 Ounces Gold Production per Year for Next 10 Years",
+          "url": "https://www.equinoxgold.com/wp-content/uploads/2026/03/20260330-EQX-Greenstone-and-Valentine-Technical-Report-News-Release-Final.pdf",
+          "date": "2026-03-30"
+        },
+        {
+          "title": "Orla Mining Announces Results of the Updated Feasibility Study and Approves Start of Construction Spending for the South Railroad Project",
+          "url": "https://www.newswire.ca/en/releases/archive/January2026/15/c4011.html",
+          "date": "2026-01-15"
+        },
+        {
+          "title": "Orla to start South Railroad gold project build in Nevada this year (Mining.com)",
+          "url": "https://www.mining.com/orla-to-start-south-railroad-gold-project-build-this-year/",
+          "date": "2026-01-15"
+        },
+        {
+          "title": "Equinox Gold South Railroad project page",
+          "url": "https://www.equinoxgold.com/growth-projects/south-railroad/",
+          "date": "2026-12-15"
+        },
+        {
+          "title": "Orla Mining 2025 annual information (Form 40-F exhibit)",
+          "url": "https://www.sec.gov/Archives/edgar/data/1680056/000110465926032222/orla-20251231xex99d2.htm",
+          "date": "2026-03-20"
+        },
+        {
+          "title": "Orla Mining mineral reserves page",
+          "url": "https://orlamining.com/asset/reserves-resources/",
+          "date": "2026-12-15"
+        },
+        {
+          "title": "Orla Mining corporate presentation summary (Quartr; undated, date is access date)",
+          "url": "https://quartr.com/events/orla-mining-ltd-ola-corporate-presentation_oqEo3ElB",
+          "date": "2026-12-15"
+        },
+        {
+          "title": "Equinox Gold Mineral Reserves and Resources document (Jan 2026)",
+          "url": "https://www.equinoxgold.com/wp-content/uploads/2026/01/EQX-MRMR.pdf",
+          "date": "2026-01-14"
+        },
+        {
+          "title": "Equinox Gold Lifts Q3 Output 34% to 237,019 Ounces as Orla Assets Come Online (The Deep Dive)",
+          "url": "https://thedeepdive.ca/equinox-gold-lifts-q3-output-34-to-237019-ounces-as-orla-assets-come-online/",
+          "date": "2026-11-10"
+        },
+        {
+          "title": "Equinox Gold Reports Continued Exploration Success Along the Musselwhite Mine Trend and Advances New Minotaur Discovery at Valentine",
+          "url": "https://www.bnnbloomberg.ca/press-releases/2026/09/29/equinox-gold-reports-continued-exploration-success-along-the-musselwhite-mine-trend-and-advances-new-minotaur-discovery-at-valentine/",
+          "date": "2026-09-29"
+        },
+        {
+          "title": "Equinox Gold Announces Filing and Mailing of Meeting Materials for the Special Meeting to Approve the Orla Combination",
+          "url": "https://www.bnnbloomberg.ca/press-releases/2026/06/24/equinox-gold-announces-filing-and-mailing-of-meeting-materials-for-the-special-meeting-of-shareholders-to-approve-business-combination-with-orla-mining/",
+          "date": "2026-06-24"
         }
       ],
-      "researchNotes": "INCOMPLETE: the shared web-search budget ran out partway through Equinox. NOT VERIFIED and left null or judgment: (1) year-end 2025 reserves and resources for every asset, including the Orla assets, so all mine-level reserves, lives and post-2026 production/AISC profiles are judgment and should be replaced with technical-report plans; (2) YTD-2026 production and AISC (only Q3 figures were found: 237.0 koz, AISC $2,091/oz); (3) mine-level AISC except the Q3 table values, which were hard to read; (4) the South Railroad feasibility study (capex, production, NPV), so it is listed unvalued in otherAssets; (5) the Q2 2026 per-mine updated guidance; (6) insider ownership, top holder and corporate G&A; (7) any COO or head of operations after the merger. 2025 production (922.8 koz) and AISC ($1,925/oz all-asset; $1,809/oz on the guidance basis) include the Brazil mines sold in January 2026 and Calibre assets from mid-2025. Mine-level 2026 numbers were set to add up to about 870 koz (the low end of guidance), with Musselwhite and Camino Rojo counted only for August-December. One third-party review quoted net cash of $15.9M at Q3, which is cash minus total debt including the convertibles; the company's own figure of $164.0M excludes the converts, which were redeemed after quarter end. The Mining.com article date for the CEO handover is approximate."
+      "researchNotes": "SECOND PASS (Dec 2026, 10 searches). NOW VERIFIED: (a) reserves: 22.7 Moz P&P for the combined company (May 2026 merger release), which equals Equinox's 19 Moz at 31 Dec 2025 plus Orla's roughly 3.7 Moz. Equinox standalone M&I is 19 Moz (exclusive) and Inferred 11 Moz; these exclude Orla. (b) Mine-level reserves: Greenstone 5.33 Moz at 0.93 g/t (life-of-mine window 2026-2037); Valentine 2.75 Moz at 1.66 g/t (about 223 koz/yr for 2026-2036 after Phase 2); Musselwhite about 1.5 Moz (grade not captured); Nicaragua 1.13 Moz at about 4.36 g/t (El Limón plus La Libertad only, from a hard-to-read Jan 2026 table). (c) The March 2026 technical reports put Greenstone and Valentine together at about 540 koz/yr for 10 years. With Valentine at about 223, that leaves roughly 320 for Greenstone, and both profiles now match those averages. (d) The South Railroad updated feasibility study (Jan 2026): $395M initial capital, 104 koz/yr over 10 years and 130 koz/yr in the first five, AISC $1,505/oz LOM, NPV5% $783M at $3,100/oz. South Railroad is now modelled as a Construction-stage mine (first gold 2028) and removed from otherAssets. (e) YTD production of 611.5 koz to 30 Sep 2026, and Mesquite's nine-month 48.9 koz at AISC $2,535/oz. STILL JUDGMENT OR NOT VERIFIED: (1) all mine-level AISC after 2026, because the technical reports' annual cost lines were not captured; (2) the year-by-year shape within the Greenstone and Valentine averages; (3) Camino Rojo, Mesquite and South Railroad reserves (null; Camino Rojo's pre-production study reserve of 1.6 Moz at 0.73 g/t is in its notes), Musselwhite's grade, Nicaragua's satellite pits (Pavón, Eastern Borosi, Jabalí) and the effective date of the Nicaragua table; (4) the Musselwhite and Nicaragua lives, which extend beyond reserves (reasons in basis); (5) nine-month consolidated AISC (Q3 alone was $2,091/oz); (6) insider ownership, top holder and corporate G&A, because the circular ownership tables were not captured; (7) any COO after the merger; (8) whether South Railroad received its federal Record of Decision (targeted mid-2026); (9) whether YTD 611.5 koz includes Brazil output for 1-23 Jan 2026. Mine-level 2026 numbers now add up to about 861 koz, slightly below the 870 koz low end of guidance. YTD 611.5 koz plus a Q4 with a full quarter of Orla assets points to about 870-880 koz, so the gap is within judgment error. 2025 production in this file (922.8 koz) and AISC ($1,925/oz all-asset; $1,809/oz on the guidance basis) include the Brazil mines sold in January 2026 and Calibre assets from mid-2025. One summary of the 2025 MD&A quoted 856,908 oz produced, within the 785-915 koz guidance; the difference from 922.8 koz (probably a reporting-basis difference) was not resolved. Dates for the reserve documents, the Orla 40-F and undated web pages are approximate or access dates. One third-party review quoted net cash of $15.9M at Q3, which is cash minus total debt including the convertibles; the company's own figure of $164.0M excludes the converts, which were redeemed after quarter end. The Mining.com article date for the CEO handover is approximate."
     },
     {
       "slug": "lundin-gold",
@@ -5940,6 +6643,467 @@
         }
       ],
       "researchNotes": "IMPORTANT, gold-equivalent basis: Torex reports production and AISC per oz AuEq, not gold-only or by-product. For internal consistency the Morelos and Los Reyes models, results and reserves all use AuEq, so the DCF effectively prices copper and silver at the AuEq conversion. Gold-only figures: 2025 payable gold about 316 koz (derived by adding Q1-Q3 YTD 222.3 koz and Q4 93.6 koz, not a single reported number), P&P gold 3.16 Moz at 2.48 g/t, and an outlook of 300-345 koz Au a year for 2027-2030 (CIBC summary). 2025 AuEq production was 376,364 oz in the results release and 376,586 oz in the production release (390 koz at guidance prices). The September 2026 share count is estimated (about 90.6M) from 93.75M at 31 March less 2026 buybacks, and no diluted count was found. The 2026 nine-month AISC and corporate G&A were not found. Insider and top-holder ownership were not found. No COO was identified. The chair's background comes from general knowledge. The 2027+ Morelos AISC and the timing of Los Reyes capex are judgment. Corporate changes: renamed Torex Resources Inc. (TSX ticker TXG to TXR on 3 Nov 2026), NYSE listing 17 Nov 2026, Prime Mining acquisition closed Oct 2025, and CEO change Jun 2026. The 'torex' slug was kept as given."
+    },
+    {
+      "slug": "g-mining",
+      "name": "G Mining Ventures",
+      "legalName": "G Mining Ventures Corp.",
+      "ticker": "GMIN",
+      "exchange": "TSX",
+      "listings": [
+        "TSX: GMIN",
+        "OTCQX: GMINF"
+      ],
+      "priceSymbol": "GMIN.TO",
+      "priceCurrency": "CAD",
+      "hq": "Brossard, Quebec, Canada",
+      "website": "https://gmin.gold",
+      "tier": "Junior",
+      "description": "G Mining Ventures is a Quebec-based gold company that currently earns all of its revenue from one mine, Tocantinzinho, an open pit in Pará state, Brazil. The mine reached commercial production in 2024 and produced about 172 koz in 2025, its first full year. The company's second mine, Oko West in Guyana, is under construction. First gold is targeted for the second half of 2027 and the feasibility study points to about 350 koz a year.\n\nThe company is run by the Gignac family, whose engineering and construction business, G Mining Services, has built mines for other companies. The plan is to buy projects, then design and build them in-house. G Mining bought Oko West when it acquired Reunion Gold in 2024. It decided to build in October 2025 with a $973M budget. In July 2026 it closed the all-share purchase of G2 Goldfields (roughly US$2.1-2.2B), which owns the neighbouring Oko-Ghanie deposit. The two projects are to be developed as one Guyana hub aimed at more than 500 koz a year. La Mancha Resource Capital is the main strategic shareholder.",
+      "thesis": [
+        "Oko West is a funded build that is so far on schedule. $556M of the $973M budget had been spent by 30 Sep 2026, and the company still says on budget with first gold in H2 2027.",
+        "Production should jump: Tocantinzinho alone makes about 170-220 koz a year, and Oko West adds about 350 koz a year (feasibility study AISC $1,123/oz), which would make G Mining a mid-tier producer from 2028.",
+        "The G2 Goldfields deal consolidates the Oko district. The Oko-Ghanie PEA adds about 228 koz a year over 14 years, and the company claims more than C$1B of synergies from sharing the Oko West mill and infrastructure.",
+        "The balance sheet is clean for a builder: at 30 Sep 2026 it had $137.0M of cash and $31.2M of debt, its $350M revolving credit facility was undrawn, and Tocantinzinho is generating free cash flow.",
+        "Strategic backing: La Mancha paid C$45.89 a share in March 2026 to keep its stake at about 19.9%."
+      ],
+      "risks": [
+        "Tocantinzinho has fallen short. 2025 output was 2% below the guidance range, 2026 is tracking the low end with year-to-date costs above the range, and a new Pará state production tax and higher royalties are lifting costs.",
+        "Franco-Nevada takes 12.5% of Tocantinzinho gold at 20% of spot (falling to 7.5% only after 300 koz delivered), which cuts the mine's margin.",
+        "Building and ramping up Oko West in Guyana, a country with few large modern gold mines, carries schedule, cost and ramp-up risk. The project also lies in the Essequibo region, which Venezuela claims.",
+        "Oko-Ghanie is only at PEA stage on a resource that is more than half Inferred. G Mining has not yet adopted it as a current resource or published an integrated mine plan, so the 500 koz+ hub target is not yet backed by a study.",
+        "Heavy dilution in 2026: the La Mancha top-up placement and the G2 share issue together raised the share count by roughly 30%."
+      ],
+      "catalysts": [
+        {
+          "when": "Q1 2027",
+          "event": "Q4 2026 results and confirmation of 2027 Tocantinzinho guidance (200-235 koz already outlined)"
+        },
+        {
+          "when": "Mar 2027",
+          "event": "Year-end 2026 reserves and resources, possibly the first G Mining resource statement covering Oko-Ghanie (judgment)"
+        },
+        {
+          "when": "2027",
+          "event": "Integrated technical study for the combined Oko West and Oko-Ghanie hub (no date disclosed)"
+        },
+        {
+          "when": "H2 2027",
+          "event": "First gold pour at Oko West"
+        },
+        {
+          "when": "H1 2028",
+          "event": "Commercial production at Oko West (one summary says January 2028)"
+        }
+      ],
+      "results": {
+        "production2025Koz": 171.9,
+        "aisc2025": 1155,
+        "guidance2026": {
+          "productionKoz": [
+            160,
+            190
+          ],
+          "aisc": [
+            1330,
+            1544
+          ],
+          "status": "Reiterated with Q3 results on 12 Nov 2026. YTD production of 113.7 koz means Q4 needs about 46 koz to reach the bottom of the range, so production is tracking the low end. Nine-month AISC was $1,622/oz, above the range, and the company expects lower Q4 costs to bring the full year inside it. The AISC range appears to have been raised during 2026: the Q1 release quoted $1,230-1,444/oz. Total cash cost guidance is $836-965/oz (nine-month actual $1,010/oz)."
+        },
+        "ytd2026": {
+          "through": "2026-09-30",
+          "productionKoz": 113.7,
+          "aisc": 1622
+        },
+        "source": {
+          "title": "G Mining Ventures Q3 2026 results press release",
+          "url": "https://s21.q4cdn.com/753203377/files/doc_earnings/2026/q3/earnings-result/PR-Q326.pdf",
+          "date": "2026-11-12"
+        }
+      },
+      "reserves": {
+        "asOf": "2025-12-31",
+        "provenProbableMoz": 6.52,
+        "measuredIndicatedMoz": 9.17,
+        "inferredMoz": 1.17,
+        "basis": "100% owned, so attributable equals 100%. M&I is inclusive of reserves. Reserves are 6.52 Moz at 1.60 g/t (Oko West 4.64 Moz at 1.89 g/t, Tocantinzinho 1.87 Moz at 1.17 g/t), up 221% because Oko West was converted to reserves in its 2025 feasibility study. These figures exclude Oko-Ghanie, acquired with G2 Goldfields in July 2026. G2's February 2026 estimate was 1.6 Moz Indicated at 3.24 g/t and 1.9 Moz Inferred at 3.31 g/t, which G Mining has not yet adopted as a current resource.",
+        "source": {
+          "title": "G Mining Ventures Reports Year-End 2025 Mineral Reserves and Resources; Gold Reserves Increase 221% to 6.52 Moz",
+          "url": "https://investingnews.com/g-mining-ventures-reports-year-end-2025-mineral-reserves-and-resources-gold-reserves-increase-221-to-6-52-moz/",
+          "date": "2026-03-12"
+        }
+      },
+      "capital": {
+        "asOf": "2026-09-30",
+        "sharesBasicM": 296.7,
+        "sharesDilutedM": 296.7,
+        "cashMusd": 137.0,
+        "debtMusd": 31.2,
+        "investmentsMusd": 0,
+        "note": "Debt of $31.2M ($7.5M current, $23.7M non-current) is down from $141.4M at end-2025, after part of the C$427M La Mancha top-up placement (March 2026) went to repay the revolver. The $350M revolving credit facility (plus a $150M accordion) and $37.5M of Komatsu equipment financing support the rest of the Oko West build: $514-558M guided for 2026 and $217-240M for 2027. Net cash was $105.8M. The share count is an estimate, not a reported figure: about 237.7M shares after the March 2026 placement (data aggregators), grossed up so former G2 holders own 19.9% after the July 2026 closing. No fully diluted count was found, so diluted is set equal to basic.",
+        "source": {
+          "title": "G Mining Ventures Q3 2026 condensed interim financial statements",
+          "url": "https://s21.q4cdn.com/753203377/files/doc_earnings/2026/q3/generic/FS-Q326.pdf",
+          "date": "2026-11-12"
+        }
+      },
+      "corporate": {
+        "gaMusd": null,
+        "gaInAisc": true,
+        "note": "Corporate G&A guidance was not found. gaInAisc is set to true on the assumption that the reported Tocantinzinho AISC, as the only producing asset, carries corporate G&A as most WGC-basis reporters do. This was not verified."
+      },
+      "mines": [
+        {
+          "name": "Tocantinzinho",
+          "country": "Brazil",
+          "region": "Pará",
+          "ownershipPct": 100,
+          "operator": null,
+          "stage": "Producing",
+          "mining": "Open pit",
+          "firstGold": null,
+          "reserves": {
+            "moz": 1.87,
+            "gradeGt": 1.17
+          },
+          "statedLifeYears": 9,
+          "production": {
+            "2025": 171.9,
+            "2026": 165,
+            "2027": 217.5,
+            "2028-2033": 200,
+            "2034": 100
+          },
+          "aisc": {
+            "2025": 1155,
+            "2026": 1500,
+            "2027-2033": 1350,
+            "2034": 1500
+          },
+          "buildCapex": {},
+          "taxRate": null,
+          "stream": {
+            "goldPct": 12.5,
+            "transfer": {
+              "pctSpot": 20
+            }
+          },
+          "basis": "2025 actual. 2026 is judgment at the low end of 160-190 koz guidance: YTD was 113.7 koz, and Q3 (45.0 koz) was the best quarter so far. 2027 is the midpoint of company guidance (200-235 koz). 2028-2034 is judgment: 200 koz/yr until the 1.87 Moz reserve runs out (about 1.68 Moz recoverable at roughly 90% recovery; Q3 2026 recovery was 92%), with a partial final year in 2034. statedLifeYears (2026-2034) is the same judgment, since the current technical report life was not found. AISC: 2026 is judgment in the upper half of the $1,330-1,544 range because YTD costs ran above it. The company says costs fall through 2027. 2027 onward is judgment. The stream is Franco-Nevada's 12.5% at 20% of spot. It steps down to 7.5% after 300 koz delivered, which this profile does not reach.",
+          "notes": "A 100%-owned open pit and mill in Pará, built by G Mining with a 2022 financing package from Franco-Nevada ($250M gold stream plus debt and equity). Commercial production started in 2024. 2025 output of 171.9 koz was 2% below guidance. AISC of $1,155/oz was inside guidance, but total cash costs were 9% above the range because of royalties and a new Pará production tax. Q3 2026 produced 45.0 koz at 1.33 g/t and 92% recovery, with AISC of $1,591/oz. A Brazilian (SUDAM) income tax incentive may apply but was not verified, so taxRate is left at the country default.",
+          "sources": [
+            {
+              "title": "G Mining Ventures Q3 2026 results press release",
+              "url": "https://s21.q4cdn.com/753203377/files/doc_earnings/2026/q3/earnings-result/PR-Q326.pdf",
+              "date": "2026-11-12"
+            },
+            {
+              "title": "G Mining Ventures Reports Q4 and Full Year 2025 Results",
+              "url": "https://investors.gmin.gold/files/doc_financials/2025/q4/GMIN-l-Q4-FY-2025-Financial-Results-FINAL.pdf",
+              "date": "2026-03-25"
+            },
+            {
+              "title": "G Mining Ventures Reports Year-End 2025 Mineral Reserves and Resources",
+              "url": "https://investingnews.com/g-mining-ventures-reports-year-end-2025-mineral-reserves-and-resources-gold-reserves-increase-221-to-6-52-moz/",
+              "date": "2026-03-12"
+            },
+            {
+              "title": "Franco-Nevada provides $352m financing package for Brazil project (Mining Weekly)",
+              "url": "https://www.miningweekly.com/article/franco-nevada-provides-352m-financing-package-for-brazil-project-2022-07-20",
+              "date": "2022-07-20"
+            }
+          ]
+        },
+        {
+          "name": "Oko West",
+          "country": "Guyana",
+          "region": "Cuyuni-Mazaruni",
+          "ownershipPct": 100,
+          "operator": null,
+          "stage": "Construction",
+          "mining": "Open pit",
+          "firstGold": 2027,
+          "reserves": {
+            "moz": 4.64,
+            "gradeGt": 1.89
+          },
+          "statedLifeYears": 12,
+          "production": {
+            "2027": 40,
+            "2028": 300,
+            "2029-2039": 350,
+            "2040": 120
+          },
+          "aisc": {
+            "2027-2028": 1400,
+            "2029-2039": 1275,
+            "2040": 1450
+          },
+          "buildCapex": {
+            "2026": 536,
+            "2027": 229
+          },
+          "taxRate": null,
+          "stream": null,
+          "basis": "First gold H2 2027 and commercial production in 2028 (company). 2027 (a few months of commissioning) and 2028 (ramp-up) are judgment. 2029-2039 is the feasibility study's average of about 350 koz/yr. 2040 is a judgment tail, set so the total (~4.3 Moz) matches 350 koz/yr over the study's 12.3-year life. AISC: the study gives $1,123/oz LOM at $2,500/oz gold. The model adds about $150/oz (judgment) for the higher ad valorem royalty at current gold prices, and puts ramp-up and tail years higher. buildCapex is the midpoint of company capital guidance ($514-558M in 2026, $217-240M in 2027) for the $973M initial budget. Spending before 2026 is excluded. Treating Oko West as standalone is a simplification: the G2 deal means the mill and plan are likely to change (see Oko-Ghanie).",
+          "notes": "Acquired with Reunion Gold in 2024. The April 2025 feasibility study shows $972M initial capital, about 350 koz/yr over 12.3 years, AISC of $1,123/oz, and an after-tax NPV5% of about $2.2B with a 27% IRR at $2,500/oz ($3.2B and 35% at $3,000/oz). The construction decision came in October 2025, backed by up to $537.5M of debt financing. At Q1 2026 the project was 19.7% complete with $292M spent. At Q2 2026 it was about 28% complete with $423M (44%) spent. By 30 Sep 2026, $556M had been spent ($132.8M in Q3), on schedule and on budget. A third-party call summary put progress at 38.4%, which was not verified against the company's text. In the Q3 2026 release the company calls the project 'Oko Gold', apparently the name for the combined Oko West and Oko-Ghanie development. Mining method: the open-pit reserve is modelled, and whether the study includes an underground phase was not confirmed.",
+          "sources": [
+            {
+              "title": "G Mining Ventures Delivers Robust Feasibility Study for High-Grade Oko West Gold Project in Guyana",
+              "url": "https://www.newswire.ca/news-releases/g-mining-ventures-delivers-robust-feasibility-study-for-high-grade-oko-west-gold-project-in-guyana-802847374.html",
+              "date": "2025-04-28"
+            },
+            {
+              "title": "G Mining greenlights $973M Guyana gold mine (Mining.com)",
+              "url": "https://www.mining.com/g-mining-greenlights-973m-guyana-gold-mine/",
+              "date": "2025-10-23"
+            },
+            {
+              "title": "G Mining Ventures Provides Q1 2026 Project Status Update on Oko West",
+              "url": "https://www.finanznachrichten.de/nachrichten-2026-05/68396313-g-mining-ventures-corp-g-mining-ventures-provides-q1-2026-project-status-update-on-oko-west-construction-advancing-on-schedule-and-on-budget-399.htm",
+              "date": "2026-05-05"
+            },
+            {
+              "title": "G Mining Ventures Q2 2026 results press release",
+              "url": "https://s21.q4cdn.com/753203377/files/doc_earnings/2026/q2/earnings-result/PR-Q226.pdf",
+              "date": "2026-08-13"
+            },
+            {
+              "title": "G Mining Ventures Q3 2026 results press release",
+              "url": "https://s21.q4cdn.com/753203377/files/doc_earnings/2026/q3/earnings-result/PR-Q326.pdf",
+              "date": "2026-11-12"
+            },
+            {
+              "title": "GMIN.TO Q3 2026 results call summary (AllInvestView)",
+              "url": "https://www.allinvestview.com/earnings/GMIN.TO/q3-2026/",
+              "date": "2026-11-17"
+            },
+            {
+              "title": "G Mining Ventures Reports Year-End 2025 Mineral Reserves and Resources",
+              "url": "https://investingnews.com/g-mining-ventures-reports-year-end-2025-mineral-reserves-and-resources-gold-reserves-increase-221-to-6-52-moz/",
+              "date": "2026-03-12"
+            }
+          ]
+        },
+        {
+          "name": "Oko-Ghanie",
+          "country": "Guyana",
+          "region": "Cuyuni-Mazaruni",
+          "ownershipPct": 100,
+          "operator": null,
+          "stage": "PEA",
+          "mining": "Open pit and underground",
+          "firstGold": 2029,
+          "reserves": null,
+          "statedLifeYears": 14,
+          "production": {
+            "2029": 150,
+            "2030-2039": 281,
+            "2040-2042": 77
+          },
+          "aisc": {
+            "2029": 1400,
+            "2030-2039": 1275,
+            "2040-2042": 1550
+          },
+          "buildCapex": {
+            "2027": 150,
+            "2028": 350,
+            "2029": 164
+          },
+          "taxRate": null,
+          "stream": null,
+          "basis": "G2 Goldfields' PEA: 228 koz/yr average over 14 years (about 3.2 Moz in total), with about 281 koz/yr in years 2-11. The model places year 1 in 2029 (judgment). That date assumes the deposit feeds the Oko West hub after a reduced-scope environmental addendum and an integrated study, neither of which has a published schedule. Years 1 and 12-14 are judgment, set so the total matches 228 koz x 14 years. AISC: the PEA gives $1,191/oz LOM and $1,175/oz for years 2-11 at $3,000/oz gold. The model adds about $100/oz (judgment) for the royalty at current gold prices. buildCapex is the PEA's standalone $664M initial capital (including 20% contingency), spread 2027-2029 by judgment. Integration should cut this sharply, since G Mining cites about $603.5M of avoided mill and tailings capital. The standalone figure is used because no integrated capex has been published.",
+          "notes": "G2 Goldfields' Oko and Ghanie deposits sit next to Oko West. G Mining bought G2 in an all-share deal (0.212 GMIN share per G2 share plus G3 Goldfields spin-out shares) that closed on 29 July 2026. The December 2025 PEA, filed in February 2026, showed an after-tax NPV5% of $2.6B and a 39% IRR at $3,000/oz ($4.2B and 54% at $4,000/oz), with $664M initial and $366M sustaining capital. The resource is 1.6 Moz Indicated at 3.24 g/t and 1.9 Moz Inferred at 3.31 g/t. The PEA relies partly on Inferred material, and G Mining's qualified person has not yet classified it as a current resource. G Mining expects the combined hub to exceed 500 koz/yr over at least 15 years.",
+          "sources": [
+            {
+              "title": "G2 Goldfields Files Technical Report for PEA and Updated MRE for the High-Grade Oko Gold Project",
+              "url": "https://www.nasdaq.com/press-release/g2-goldfields-files-technical-report-pea-and-updated-mre-high-grade-oko-gold-project",
+              "date": "2026-02-15"
+            },
+            {
+              "title": "G2 Goldfields Outlines $2.6 Billion NPV For Oko Project Under PEA (The Deep Dive)",
+              "url": "https://thedeepdive.ca/g2-goldfields-outlines-2-6-billion-npv-for-oko-project-under-pea/",
+              "date": "2025-12-15"
+            },
+            {
+              "title": "G Mining Ventures Announces Acquisition of G2 Goldfields (press release via BNN Bloomberg)",
+              "url": "https://www.bnnbloomberg.ca/press-releases/2026/04/09/g-mining-ventures-announces-uniquely-synergistic-acquisition-of-g2-goldfields-creating-a-tier-one-gold-mining-hub-in-guyana-and-one-of-the-largest-lowest-cost-gold-operations-in-the-americas/",
+              "date": "2026-04-09"
+            },
+            {
+              "title": "G Mining Ventures Strikes Deal to Acquire G2 Goldfields (Nasdaq)",
+              "url": "https://www.nasdaq.com/articles/g-mining-ventures-strikes-deal-acquire-g2-goldfields",
+              "date": "2026-04-09"
+            },
+            {
+              "title": "G Mining Ventures completes G2 Goldfields transaction",
+              "url": "https://s21.q4cdn.com/753203377/files/doc_news/2026/Jul/29/2026-07-29-GMIN-l-G2-transaction-closing-FINAL.pdf",
+              "date": "2026-07-29"
+            }
+          ]
+        }
+      ],
+      "otherAssets": [],
+      "management": {
+        "insiderOwnershipPct": null,
+        "topHolder": "La Mancha Resource Capital ~19.9% (Mar 2026, before the G2 share issue)",
+        "note": "The founding Gignac family runs the company, and Louis-Pierre Gignac is President and CEO. Founding chair Louis Gignac Sr. retired at the June 2026 AGM, and lead director Jason Neal succeeded him, so the chair and CEO roles are separate. La Mancha raised its stake to about 19.9% through a top-up right in March 2026. If it did not top up again, the G2 share issue in July 2026 would have diluted it to roughly 16%. Insider ownership from the 2026 circular was not found.",
+        "people": [
+          {
+            "group": "Executive",
+            "name": "Louis-Pierre Gignac",
+            "title": "Founder, President and Chief Executive Officer",
+            "since": "Nov 2020",
+            "background": "A mining engineer with more than 20 years in project studies, open-pit mine planning and financial modelling. He set up G Mining Ventures as the family's vehicle to own the mines its engineering group designs and builds, and has led it through the Tocantinzinho build, the Reunion Gold and G2 Goldfields acquisitions, and the Oko West construction decision. He is also a director of Major Drilling Group International.",
+            "previously": "G Mining Services (family engineering and construction group; role not verified this session)",
+            "ownership": "Not disclosed",
+            "watch": "Family control of both the owner and the in-house builder raises related-party questions. Watch how contracts between G Mining Ventures and G Mining Services are disclosed."
+          },
+          {
+            "group": "Executive",
+            "name": "Julie Lafleur",
+            "title": "Vice President, Finance and Chief Financial Officer",
+            "since": "Not verified",
+            "background": "Runs finance for the company, including the Oko West financing package and the 2026 La Mancha placement and G2 share deal. Her earlier career could not be confirmed in this session.",
+            "previously": "Not verified in this session",
+            "ownership": "Not disclosed",
+            "watch": ""
+          },
+          {
+            "group": "Executive",
+            "name": "Dusan Petkovic",
+            "title": "Vice President, Corporate Development and Investor Relations (title at appointment)",
+            "since": "Not verified",
+            "background": "Joined to lead corporate development and investor relations. His current title may differ, since the leadership page now lists a Senior Vice President, Corporate Strategy role.",
+            "previously": "Not verified in this session",
+            "ownership": "Not disclosed",
+            "watch": ""
+          },
+          {
+            "group": "Board",
+            "name": "Jason Neal",
+            "title": "Chair of the Board",
+            "since": "Jun 2026",
+            "background": "Independent lead director since 2020 who became chair after the June 2026 AGM, when founding chair Louis Gignac Sr. retired. He brings about 30 years of mining-industry experience.",
+            "previously": "Lead Director, G Mining Ventures (2020-2026)",
+            "ownership": "Not disclosed",
+            "watch": ""
+          }
+        ],
+        "source": {
+          "title": "G Mining Ventures Announces Results of Annual General and Special Meeting",
+          "url": "https://investingnews.com/g-mining-ventures-announces-results-of-annual-general-and-special-meeting/",
+          "date": "2026-06-26"
+        }
+      },
+      "sources": [
+        {
+          "title": "G Mining Ventures Q3 2026 results press release",
+          "url": "https://s21.q4cdn.com/753203377/files/doc_earnings/2026/q3/earnings-result/PR-Q326.pdf",
+          "date": "2026-11-12"
+        },
+        {
+          "title": "G Mining Ventures Q3 2026 condensed interim financial statements",
+          "url": "https://s21.q4cdn.com/753203377/files/doc_earnings/2026/q3/generic/FS-Q326.pdf",
+          "date": "2026-11-12"
+        },
+        {
+          "title": "G Mining Ventures Q3 2026 MD&A",
+          "url": "https://s21.q4cdn.com/753203377/files/doc_earnings/2026/q3/generic/MDA-Q326.pdf",
+          "date": "2026-11-12"
+        },
+        {
+          "title": "G Mining Ventures Cuts Q3 AISC To US$1,591 Per Ounce, But Year To Date Costs Remain Above Guidance (The Deep Dive)",
+          "url": "https://thedeepdive.ca/g-mining-ventures-cuts-q3-aisc-to-us1591-per-ounce-but-year-to-date-costs-remain-above-guidance/",
+          "date": "2026-11-12"
+        },
+        {
+          "title": "G Mining Ventures Lifts Q3 Gold Output 22% to 44,960 Ounces at Tocantinzinho (The Deep Dive)",
+          "url": "https://thedeepdive.ca/g-mining-ventures-lifts-q3-gold-output-22-to-44960-ounces-at-tocantinzinho/",
+          "date": "2026-10-14"
+        },
+        {
+          "title": "GMIN.TO Q3 2026 results call summary (AllInvestView)",
+          "url": "https://www.allinvestview.com/earnings/GMIN.TO/q3-2026/",
+          "date": "2026-11-17"
+        },
+        {
+          "title": "G Mining Ventures Q2 2026 results press release",
+          "url": "https://s21.q4cdn.com/753203377/files/doc_earnings/2026/q2/earnings-result/PR-Q226.pdf",
+          "date": "2026-08-13"
+        },
+        {
+          "title": "G Mining Ventures Reports Q4 and Full Year 2025 Results",
+          "url": "https://investors.gmin.gold/files/doc_financials/2025/q4/GMIN-l-Q4-FY-2025-Financial-Results-FINAL.pdf",
+          "date": "2026-03-25"
+        },
+        {
+          "title": "G Mining Ventures Reports Year-End 2025 Mineral Reserves and Resources; Gold Reserves Increase 221% to 6.52 Moz",
+          "url": "https://investingnews.com/g-mining-ventures-reports-year-end-2025-mineral-reserves-and-resources-gold-reserves-increase-221-to-6-52-moz/",
+          "date": "2026-03-12"
+        },
+        {
+          "title": "G Mining Ventures Delivers Robust Feasibility Study for High-Grade Oko West Gold Project in Guyana",
+          "url": "https://www.newswire.ca/news-releases/g-mining-ventures-delivers-robust-feasibility-study-for-high-grade-oko-west-gold-project-in-guyana-802847374.html",
+          "date": "2025-04-28"
+        },
+        {
+          "title": "G Mining greenlights $973M Guyana gold mine (Mining.com)",
+          "url": "https://www.mining.com/g-mining-greenlights-973m-guyana-gold-mine/",
+          "date": "2025-10-23"
+        },
+        {
+          "title": "G Mining Ventures Provides Q1 2026 Project Status Update on Oko West",
+          "url": "https://www.finanznachrichten.de/nachrichten-2026-05/68396313-g-mining-ventures-corp-g-mining-ventures-provides-q1-2026-project-status-update-on-oko-west-construction-advancing-on-schedule-and-on-budget-399.htm",
+          "date": "2026-05-05"
+        },
+        {
+          "title": "G Mining Ventures Announces Acquisition of G2 Goldfields (press release via BNN Bloomberg)",
+          "url": "https://www.bnnbloomberg.ca/press-releases/2026/04/09/g-mining-ventures-announces-uniquely-synergistic-acquisition-of-g2-goldfields-creating-a-tier-one-gold-mining-hub-in-guyana-and-one-of-the-largest-lowest-cost-gold-operations-in-the-americas/",
+          "date": "2026-04-09"
+        },
+        {
+          "title": "G Mining Ventures Strikes Deal to Acquire G2 Goldfields (Nasdaq)",
+          "url": "https://www.nasdaq.com/articles/g-mining-ventures-strikes-deal-acquire-g2-goldfields",
+          "date": "2026-04-09"
+        },
+        {
+          "title": "G Mining Ventures completes G2 Goldfields transaction",
+          "url": "https://s21.q4cdn.com/753203377/files/doc_news/2026/Jul/29/2026-07-29-GMIN-l-G2-transaction-closing-FINAL.pdf",
+          "date": "2026-07-29"
+        },
+        {
+          "title": "G2 Goldfields Files Technical Report for PEA and Updated MRE for the High-Grade Oko Gold Project",
+          "url": "https://www.nasdaq.com/press-release/g2-goldfields-files-technical-report-pea-and-updated-mre-high-grade-oko-gold-project",
+          "date": "2026-02-15"
+        },
+        {
+          "title": "G2 Goldfields Outlines $2.6 Billion NPV For Oko Project Under PEA (The Deep Dive)",
+          "url": "https://thedeepdive.ca/g2-goldfields-outlines-2-6-billion-npv-for-oko-project-under-pea/",
+          "date": "2025-12-15"
+        },
+        {
+          "title": "La Mancha builds $313M interest in G Mining (Mining.com)",
+          "url": "https://www.mining.com/la-mancha-builds-313m-interest-in-g-mining/",
+          "date": "2026-03-11"
+        },
+        {
+          "title": "G Mining Ventures Announces Results of Annual General and Special Meeting",
+          "url": "https://investingnews.com/g-mining-ventures-announces-results-of-annual-general-and-special-meeting/",
+          "date": "2026-06-26"
+        },
+        {
+          "title": "G Mining Ventures leadership page",
+          "url": "https://gmin.gold/about-us/leadership",
+          "date": "2026-12-15"
+        },
+        {
+          "title": "Franco-Nevada provides $352m financing package for Brazil project (Mining Weekly)",
+          "url": "https://www.miningweekly.com/article/franco-nevada-provides-352m-financing-package-for-brazil-project-2022-07-20",
+          "date": "2022-07-20"
+        }
+      ],
+      "researchNotes": "Researched with WebSearch summaries only (18 searches). BIG 2026 CHANGES: (1) G Mining bought G2 Goldfields (Oko-Ghanie) in an all-share deal announced 9 Apr 2026 and closed 29 Jul 2026, so a third asset is modelled. (2) La Mancha took up C$427M of new shares at C$45.89 in March 2026. (3) Louis Gignac Sr. retired as chair in June 2026. No US listing was found (TSX and OTCQX only), so the price symbol stays GMIN.TO in CAD. NOT VERIFIED: (a) the share count: 296.7M is derived (about 237.7M after the March placement, per data aggregators, grossed up so G2 holders own 19.9%), and diluted is set equal to basic; (b) nothing further on costs: nine-month AISC ($1,622/oz) was found, but when the AISC guidance range was raised from the Q1 figure ($1,230-1,444/oz) to $1,330-1,544/oz was not confirmed; (c) Oko West Q3 2026 percent complete (38.4% comes only from a third-party call summary; spend of $556M is company-reported); (d) the Tocantinzinho technical-report life and profile (2028-2034 is judgment fitted to reserves); (e) whether the Oko West study includes an underground phase; (f) corporate G&A; (g) insider ownership from the 2026 circular, and whether La Mancha topped up again after the G2 issue; (h) start dates and backgrounds for the CFO and the corporate development executive, and whether there is a COO (none was named in search results); (i) Brazil tax incentives; (j) the terms of the G3 Goldfields contingent value right (up to $200M tied to resource growth), including who bears it. JUDGMENT: Oko West and Oko-Ghanie are modelled as separate mines using their own studies, although G Mining plans one integrated hub. Oko-Ghanie uses the standalone PEA capex ($664M), which probably overstates integrated cost (G Mining cites about $603.5M of avoided mill and tailings capital) but could be offset by any mill expansion. Royalty uplifts to study AISC (about $150/oz at Oko West, about $100/oz at Oko-Ghanie) are judgment for higher gold prices than the studies assumed. Some article dates (Mining.com construction decision, the G2 PEA filing, the Q3 production article, the Q4 2025 results date) are approximate to within a few days."
     },
     {
       "slug": "golconda",
