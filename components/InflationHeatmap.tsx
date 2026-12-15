@@ -112,7 +112,7 @@ function InflationHeatmapInner({
           }
         }}
         onScroll={() => setHover(null)}
-        className="overflow-x-auto focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        className="relative overflow-x-auto focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       >
         <table className="border-separate border-spacing-px text-left">
           <caption className="sr-only">{srCaption}</caption>

@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { makeYTicks, niceBounds, scaleLinear } from "@/lib/chart-helpers";
+import { LegendChip, LegendHint, useHiddenSet } from "@/components/charts/LegendToggle";
+import { scaleLinear, stepAxis } from "@/lib/chart-helpers";
 import {
   SEGMENTS,
   type ContributionMonth,
@@ -24,6 +25,9 @@ const GAP = 3;
 const HEIGHT = 280;
 const PAD = { l: 40, r: 8, t: 16, b: 36 };
 
+const HEADLINE = "headline";
+const SEGMENT_IDS: string[] = SEGMENTS.map((s) => s.id);
+
 function monthLabel(d: string): string {
   const [y, m] = d.split("-");
   return `${m}/${y.slice(2)}`;
@@ -32,27 +36,35 @@ function monthLabel(d: string): string {
 export function CpiContributionsChart({ view }: { view: View }) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [hover, setHover] = useState<number | null>(null);
+  const vis = useHiddenSet();
+  const { hidden } = vis;
+  const headlineOn = !hidden.has(HEADLINE);
 
   const model = useMemo(() => {
     const months = view.months;
     const innerW = months.length * (BAR_W + GAP) + GAP;
+    const shown = SEGMENTS.filter((s) => !hidden.has(s.id));
     const vals = months.flatMap((m) => {
-      const segs = Object.values(m.segments).filter((v): v is number => v != null);
+      const segs = shown.map((s) => m.segments[s.id]).filter((v): v is number => v != null);
       const pos = segs.filter((v) => v > 0).reduce((a, b) => a + b, 0);
       const neg = segs.filter((v) => v < 0).reduce((a, b) => a + b, 0);
-      return [pos, neg, m.headlineYoy ?? 0];
+      return hidden.has(HEADLINE) ? [pos, neg] : [pos, neg, m.headlineYoy ?? 0];
     });
-    const lo = Math.min(-2, ...vals);
-    const hi = Math.max(2, ...vals);
-    const bounds = niceBounds(lo, hi, { padFrac: 0.08 });
+    let lo = Math.min(0, ...vals);
+    let hi = Math.max(0, ...vals);
+    const pad = Math.max((hi - lo) * 0.08, 0.1);
+    lo = lo < 0 ? lo - pad : lo;
+    hi += pad;
+    const axis = stepAxis(lo, hi, 5);
     const y = scaleLinear({
-      domain: [bounds.lo, bounds.hi],
+      domain: [axis.lo, axis.hi],
       range: [HEIGHT - PAD.b, PAD.t],
     });
     const y0 = y(0);
-    const ticks = makeYTicks(bounds.lo, bounds.hi, 5, y);
-    return { months, innerW, y, y0, ticks, bounds };
-  }, [view]);
+    const ticks = axis.ticks.map((value) => ({ value, y: y(value) }));
+    const digits = Math.max(1, axis.digits);
+    return { months, innerW, y, y0, ticks, digits, shown };
+  }, [view, hidden]);
 
   const hovered = hover == null ? null : model.months[hover];
 
@@ -85,7 +97,7 @@ export function CpiContributionsChart({ view }: { view: View }) {
                   dominantBaseline="middle"
                   className="fill-muted text-[9px] tabular-nums"
                 >
-                  {t.value.toFixed(1)}
+                  {t.value.toFixed(model.digits)}
                 </text>
               </g>
             ))}
@@ -103,7 +115,7 @@ export function CpiContributionsChart({ view }: { view: View }) {
               let yNeg = model.y0;
               const stackPos: { id: ContributionSegmentId; h: number; y: number }[] = [];
               const stackNeg: { id: ContributionSegmentId; h: number; y: number }[] = [];
-              for (const seg of SEGMENTS) {
+              for (const seg of model.shown) {
                 const v = m.segments[seg.id];
                 if (v == null || Math.abs(v) < 1e-6) continue;
                 const h = Math.abs(model.y0 - model.y(v));
@@ -153,7 +165,7 @@ export function CpiContributionsChart({ view }: { view: View }) {
                       pointerEvents="none"
                     />
                   ) : null}
-                  {m.headlineYoy != null ? (
+                  {headlineOn && m.headlineYoy != null ? (
                     <polygon
                       points={`${x + BAR_W / 2},${model.y(m.headlineYoy) - 5} ${x + BAR_W / 2 - 4},${model.y(m.headlineYoy) + 3} ${x + BAR_W / 2 + 4},${model.y(m.headlineYoy) + 3}`}
                       className="fill-fg"
@@ -186,7 +198,7 @@ export function CpiContributionsChart({ view }: { view: View }) {
           <table className="mt-2 w-full tabular-nums">
             <tbody>
               {SEGMENTS.map((s) => (
-                <tr key={s.id}>
+                <tr key={s.id} className={hidden.has(s.id) ? "opacity-40" : undefined}>
                   <td className="py-0.5 pr-2">
                     <span className="mr-1.5 inline-block h-2 w-2 rounded-sm" style={{ background: s.bar }} />
                     {s.short}
@@ -201,17 +213,36 @@ export function CpiContributionsChart({ view }: { view: View }) {
         </div>
       </div>
 
-      <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1">
+      <div className="mt-3 flex flex-wrap items-center gap-1.5">
         {SEGMENTS.map((s) => (
-          <span key={s.id} className="inline-flex items-center gap-1.5 text-[10px] text-muted">
-            <span className="inline-block h-2.5 w-2.5 rounded-sm" style={{ background: s.bar }} />
-            {s.label}
-          </span>
+          <LegendChip
+            key={s.id}
+            on={vis.isOn(s.id)}
+            onToggle={() => vis.toggle(s.id)}
+            onOnly={() => vis.only(s.id, SEGMENT_IDS)}
+            color={s.bar}
+            label={s.label}
+          />
         ))}
-        <span className="inline-flex items-center gap-1.5 text-[10px] text-muted">
-          <span className="inline-block h-0 w-0 border-x-4 border-b-[6px] border-x-transparent border-b-fg" />
-          Headline YoY
-        </span>
+        <LegendChip
+          on={headlineOn}
+          onToggle={() => vis.toggle(HEADLINE)}
+          color="#0a1628"
+          shape="triangle"
+          label="Headline YoY"
+        />
+        {hidden.size ? (
+          <button
+            type="button"
+            onClick={() => vis.reset()}
+            className="px-1 text-[11px] text-fg-soft underline decoration-dotted underline-offset-2 hover:text-fg"
+          >
+            Show all
+          </button>
+        ) : null}
+      </div>
+      <div className="mt-1">
+        <LegendHint />
       </div>
 
       {hovered ? (
@@ -229,7 +260,7 @@ export function CpiContributionsChart({ view }: { view: View }) {
               </p>
               <ul className="mt-1 grid grid-cols-2 gap-x-3 gap-y-0.5 text-muted sm:grid-cols-3">
                 {SEGMENTS.map((s) => (
-                  <li key={s.id}>
+                  <li key={s.id} className={hidden.has(s.id) ? "opacity-40" : undefined}>
                     {s.short}: {hovered.segments[s.id]?.toFixed(2) ?? "—"}
                   </li>
                 ))}

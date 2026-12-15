@@ -1,21 +1,25 @@
 import type { Metadata } from "next";
 import { GoldFlowsChart } from "@/components/GoldFlowsChart";
 import { GoldFlowsHeatmap } from "@/components/GoldFlowsHeatmap";
+import { GoldHoldingsChart } from "@/components/GoldHoldingsChart";
 import { PageHeader } from "@/components/site/PageHeader";
 import goldJson from "@/data/gold-reserves.json";
 import { formatMonth } from "@/lib/inflation-stats";
 import {
   COMPLETE_COVERAGE,
   GOLD_SERIES,
+  HOLDINGS_START,
+  MAX_PINNED,
   buildGoldFlowsView,
   buildGoldHeatmap,
+  buildGoldHoldingsView,
   type GoldReservesSnapshot,
 } from "@/lib/gold-flows";
 
 export const metadata: Metadata = {
   title: "Gold · Analytics",
   description:
-    "Monthly central bank gold purchases and sales by country, from the official holdings central banks report to the IMF.",
+    "Central bank gold holdings over time and monthly purchases and sales by country, from the official holdings central banks report to the IMF.",
 };
 
 const linkClass = "underline decoration-dotted underline-offset-2 hover:text-fg-soft";
@@ -24,6 +28,7 @@ export default function GoldAnalyticsPage() {
   const snapshot = goldJson as GoldReservesSnapshot;
   const flows = buildGoldFlowsView(snapshot);
   const heatmap = flows ? buildGoldHeatmap(snapshot, flows.end) : null;
+  const holdings = flows ? buildGoldHoldingsView(snapshot, flows) : null;
 
   const source = (
     <>
@@ -40,11 +45,37 @@ export default function GoldAnalyticsPage() {
       <PageHeader
         eyebrow="Analytics · Gold"
         title="Central bank gold"
-        lede="How much gold central banks add to or take out of their reserves each month, from the holdings they report to the IMF."
+        lede="How much gold central banks hold, and how much they add or take out each month, from the holdings they report to the IMF."
       />
 
-      {flows ? (
+      {holdings ? (
         <figure className="mt-10 rounded-sm border border-rule bg-surface p-4 sm:p-5">
+          <figcaption className="border-b border-rule pb-3">
+            <div className="font-display text-lg font-semibold text-fg">Central bank gold holdings</div>
+            <div className="mt-1 text-[11px] font-medium uppercase tracking-wider text-muted">
+              Official gold reserves, end of month · tonnes
+            </div>
+          </figcaption>
+          <div className="mt-4">
+            <GoldHoldingsChart view={holdings} />
+          </div>
+          <figcaption className="mt-4 border-t border-rule pt-3 text-[11px] leading-relaxed text-muted">
+            <p>
+              The dark line adds up every central bank&rsquo;s reported holdings, from {formatMonth(HOLDINGS_START, "long")}{" "}
+              (the first month Uzbekistan appears in the IMF data). A bank that has not reported a month is counted at
+              its last reported holdings, so the total does not drop when a country files late or stops reporting; the
+              hover card says how much of each month is carried that way. The dashed stretch is the months marked
+              partial in the purchases chart below. Add up to {MAX_PINNED} central banks with the picker to plot their own
+              reported holdings; each key turns its line on or off, and the axis rescales to what is shown. Data through{" "}
+              {formatMonth(holdings.end, "long")}. Retrieved {holdings.retrieved}.
+            </p>
+            <p className="mt-1">{source}</p>
+          </figcaption>
+        </figure>
+      ) : null}
+
+      {flows ? (
+        <figure className="mt-8 rounded-sm border border-rule bg-surface p-4 sm:p-5">
           <figcaption className="border-b border-rule pb-3">
             <div className="font-display text-lg font-semibold text-fg">Net central bank gold purchases</div>
             <div className="mt-1 text-[11px] font-medium uppercase tracking-wider text-muted">

@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { niceStep } from "@/lib/chart-helpers";
+import { LegendChip, LegendHint, Swatch, useElementWidth, useHiddenSet } from "@/components/charts/LegendToggle";
 import { formatMonth } from "@/lib/inflation-stats";
 import {
   GOLD_SERIES,
@@ -20,46 +22,35 @@ const GRID = "#e5e1d6";
 
 type Segment = { key: string; color: string; y: number; h: number };
 
-function niceStep(range: number, target: number): number {
-  const raw = range / target;
-  const mag = 10 ** Math.floor(Math.log10(raw));
-  for (const m of [1, 2, 2.5, 5, 10]) if (m * mag >= raw) return m * mag;
-  return 10 * mag;
-}
 
 function signed(n: number): string {
   if (n === 0) return "0";
   return `${n > 0 ? "" : "−"}${Math.abs(n).toLocaleString("en-US")}`;
 }
 
-function pos(month: GoldFlowMonth): number {
-  let s = month.restBuys;
-  for (const g of GOLD_SERIES) s += Math.max(0, month.named[g.code] ?? 0);
-  return s;
-}
+const REST = "rest";
+const NET = "net";
+const KEYS = [...GOLD_SERIES.map((s) => s.code as string), REST, NET];
 
-function neg(month: GoldFlowMonth): number {
-  let s = month.restSells;
-  for (const g of GOLD_SERIES) s += Math.min(0, month.named[g.code] ?? 0);
-  return s;
-}
-
-function useWidth() {
-  const ref = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState<number | null>(null);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    setWidth(el.clientWidth);
-    const ro = new ResizeObserver((entries) => setWidth(Math.floor(entries[0].contentRect.width)));
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-  return [ref, width] as const;
+/** Positive, negative, and net totals of the series that are switched on. */
+function shownTotals(month: GoldFlowMonth, hidden: Set<string>): { up: number; down: number; net: number } {
+  let up = 0;
+  let down = 0;
+  for (const g of GOLD_SERIES) {
+    const v = month.named[g.code];
+    if (v == null || hidden.has(g.code)) continue;
+    if (v > 0) up += v;
+    else down += v;
+  }
+  if (!hidden.has(REST)) {
+    up += month.restBuys;
+    down += month.restSells;
+  }
+  return { up, down, net: up + down };
 }
 
 export function GoldFlowsChart({ view }: { view: GoldFlowsView }) {
-  const [boxRef, measured] = useWidth();
+  const [boxRef, measured] = useElementWidth<HTMLDivElement>();
   const defaultIndex = Math.max(
     0,
     view.lastComplete ? view.months.findIndex((m) => m.date === view.lastComplete) : view.months.length - 1,
@@ -67,6 +58,10 @@ export function GoldFlowsChart({ view }: { view: GoldFlowsView }) {
   const [selected, setSelected] = useState(defaultIndex);
   const [hover, setHover] = useState<number | null>(null);
   const scrolled = useRef(false);
+  const vis = useHiddenSet();
+  const { hidden } = vis;
+  const anySeries = KEYS.some((k) => k !== NET && !hidden.has(k));
+  const netOn = !hidden.has(NET);
 
   const width = Math.max(MIN_W, measured ?? FALLBACK_W);
 
@@ -75,8 +70,10 @@ export function GoldFlowsChart({ view }: { view: GoldFlowsView }) {
     const innerW = width - PAD.l - PAD.r;
     const slot = innerW / n;
     const barW = Math.max(2, Math.min(24, slot * 0.72));
-    const hi = Math.max(10, ...view.months.map(pos));
-    const lo = Math.min(-10, ...view.months.map(neg));
+    const totals = view.months.map((m) => shownTotals(m, hidden));
+    const netOnly = !hidden.has(NET) ? totals.map((t) => t.net) : [];
+    const hi = Math.max(10, ...totals.map((t) => (anySeries ? t.up : 0)), ...netOnly);
+    const lo = Math.min(-10, ...totals.map((t) => (anySeries ? t.down : 0)), ...netOnly);
     const step = niceStep(hi - lo, 5);
     const top = Math.ceil(hi / step) * step;
     const bottom = Math.floor(lo / step) * step;
@@ -100,10 +97,12 @@ export function GoldFlowsChart({ view }: { view: GoldFlowsView }) {
           down += v;
         }
       };
-      for (const g of GOLD_SERIES) push(g.code, g.color, m.named[g.code]);
-      push("rest+", REST_COLOR, m.restBuys);
-      push("rest-", REST_COLOR, m.restSells);
-      return { x: xOf(i), segs, netY: y(m.net) };
+      for (const g of GOLD_SERIES) if (!hidden.has(g.code)) push(g.code, g.color, m.named[g.code]);
+      if (!hidden.has(REST)) {
+        push("rest+", REST_COLOR, m.restBuys);
+        push("rest-", REST_COLOR, m.restSells);
+      }
+      return { x: xOf(i), segs, netY: y(totals[i].net) };
     });
 
     const years = view.months
@@ -112,8 +111,8 @@ export function GoldFlowsChart({ view }: { view: GoldFlowsView }) {
       .map(({ m, i }) => ({ label: m.date.slice(0, 4), x: PAD.l + i * slot }));
 
     const partialFrom = view.months.findIndex((m) => m.partial);
-    return { slot, barW, y, ticks, bars, years, partialFrom, plotH };
-  }, [view, width]);
+    return { slot, barW, y, ticks, bars, years, partialFrom, plotH, totals };
+  }, [view, width, hidden, anySeries]);
 
   useEffect(() => {
     const el = boxRef.current;
@@ -145,7 +144,51 @@ export function GoldFlowsChart({ view }: { view: GoldFlowsView }) {
         </div>
       ) : null}
 
-      <Legend />
+      <div className="mt-4 flex flex-wrap items-center gap-1.5">
+        {GOLD_SERIES.map((s) => (
+          <LegendChip
+            key={s.code}
+            on={vis.isOn(s.code)}
+            onToggle={() => vis.toggle(s.code)}
+            onOnly={() => vis.only(s.code, KEYS.filter((k) => k !== NET))}
+            color={s.color}
+            label={s.label}
+          />
+        ))}
+        <LegendChip
+          on={vis.isOn(REST)}
+          onToggle={() => vis.toggle(REST)}
+          onOnly={() => vis.only(REST, KEYS.filter((k) => k !== NET))}
+          color={REST_COLOR}
+          label="All other reporters"
+        />
+        <LegendChip
+          on={netOn}
+          onToggle={() => vis.toggle(NET)}
+          color={INK}
+          shape="line"
+          label={hidden.size && [...hidden].some((k) => k !== NET) ? "Net of shown" : "Net change"}
+        />
+        {hidden.size ? (
+          <button
+            type="button"
+            onClick={() => vis.reset()}
+            className="px-1 text-[11px] text-fg-soft underline decoration-dotted underline-offset-2 hover:text-fg"
+          >
+            Show all
+          </button>
+        ) : null}
+        <span className="inline-flex items-center gap-1.5 px-1 text-[11px] text-muted">
+          <span
+            className="inline-block h-2.5 w-3.5 rounded-sm border border-rule"
+            style={{ backgroundImage: "repeating-linear-gradient(-45deg, #faf8f2 0 2px, #e3ddd0 2px 4px)" }}
+          />
+          Not all countries reported yet
+        </span>
+      </div>
+      <div className="mt-1">
+        <LegendHint />
+      </div>
 
       <div
         ref={boxRef}
@@ -242,16 +285,24 @@ export function GoldFlowsChart({ view }: { view: GoldFlowsView }) {
                   strokeWidth={0.75}
                 />
               ))}
-              <line
-                x1={bar.x - 1}
-                x2={bar.x + model.barW + 1}
-                y1={bar.netY}
-                y2={bar.netY}
-                stroke={INK}
-                strokeWidth={2}
-              />
+              {netOn ? (
+                <line
+                  x1={bar.x - 1}
+                  x2={bar.x + model.barW + 1}
+                  y1={bar.netY}
+                  y2={bar.netY}
+                  stroke={INK}
+                  strokeWidth={2}
+                />
+              ) : null}
             </g>
           ))}
+
+          {!anySeries && !netOn ? (
+            <text x={width / 2} y={PAD.t + 24} textAnchor="middle" fill={MUTED} fontSize="12">
+              Nothing selected. Turn on a key above.
+            </text>
+          ) : null}
 
           {model.years.map((yr) => (
             <g key={yr.label}>
@@ -264,7 +315,7 @@ export function GoldFlowsChart({ view }: { view: GoldFlowsView }) {
         </svg>
       </div>
 
-      {month ? <Detail month={month} /> : null}
+      {month ? <Detail month={month} hidden={hidden} shownNet={model.totals[active].net} /> : null}
 
       <details className="mt-3 text-[11px]">
         <summary className="cursor-pointer select-none font-medium text-fg-soft hover:text-fg">
@@ -276,46 +327,16 @@ export function GoldFlowsChart({ view }: { view: GoldFlowsView }) {
   );
 }
 
-function Swatch({ color }: { color: string }) {
-  return <span className="inline-block h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: color }} />;
-}
-
-function Legend() {
-  return (
-    <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1.5 text-[11px] text-fg-soft">
-      {GOLD_SERIES.map((s) => (
-        <span key={s.code} className="inline-flex items-center gap-1.5">
-          <Swatch color={s.color} />
-          {s.label}
-        </span>
-      ))}
-      <span className="inline-flex items-center gap-1.5">
-        <Swatch color={REST_COLOR} />
-        All other reporters
-      </span>
-      <span className="inline-flex items-center gap-1.5">
-        <span className="inline-block h-0.5 w-3.5 bg-fg" />
-        Net change
-      </span>
-      <span className="inline-flex items-center gap-1.5">
-        <span
-          className="inline-block h-2.5 w-3.5 rounded-sm border border-rule"
-          style={{ backgroundImage: "repeating-linear-gradient(-45deg, #faf8f2 0 2px, #e3ddd0 2px 4px)" }}
-        />
-        Not all countries reported yet
-      </span>
-    </div>
-  );
-}
-
-function Detail({ month }: { month: GoldFlowMonth }) {
+function Detail({ month, hidden, shownNet }: { month: GoldFlowMonth; hidden: Set<string>; shownNet: number }) {
   const cov = month.coverage;
+  const filtered = [...hidden].some((k) => k !== NET);
   return (
     <div className="mt-3 rounded-sm border border-rule px-3 py-2.5 text-[11px] tabular-nums" aria-live="polite">
       <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
         <span className="font-display text-sm font-semibold text-fg">{formatMonth(month.date, "long")}</span>
         <span className="text-fg">
           Net change <span className="font-semibold">{formatTonnes(month.net)} t</span>
+          {filtered ? <span className="text-muted"> · shown {formatTonnes(shownNet)} t</span> : null}
         </span>
         <span className="text-muted">
           {month.partial
@@ -326,9 +347,10 @@ function Detail({ month }: { month: GoldFlowMonth }) {
       <ul className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 sm:grid-cols-4">
         {GOLD_SERIES.map((s) => {
           const v = month.named[s.code];
+          const off = hidden.has(s.code);
           return (
-            <li key={s.code} className="flex items-center gap-1.5">
-              <Swatch color={s.color} />
+            <li key={s.code} className={`flex items-center gap-1.5 ${off ? "opacity-50" : ""}`}>
+              <Swatch color={s.color} off={off} />
               <span className="text-fg-soft">{s.label}</span>
               <span className={`ml-auto ${v == null ? "text-muted" : "text-fg"}`}>
                 {v == null ? "not reported" : `${formatTonnes(v)} t`}
@@ -336,8 +358,8 @@ function Detail({ month }: { month: GoldFlowMonth }) {
             </li>
           );
         })}
-        <li className="flex items-center gap-1.5">
-          <Swatch color={REST_COLOR} />
+        <li className={`flex items-center gap-1.5 ${hidden.has(REST) ? "opacity-50" : ""}`}>
+          <Swatch color={REST_COLOR} off={hidden.has(REST)} />
           <span className="text-fg-soft">All other</span>
           <span className="ml-auto text-fg">
             {formatTonnes(month.restBuys)} / {formatTonnes(month.restSells)} t

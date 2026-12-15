@@ -51,6 +51,35 @@ export function niceBounds(
   return { lo: niceFloor(lo), hi: niceCeil(hi) };
 }
 
+/** A round step (1, 2, 2.5 or 5 × 10^k) that splits `range` into about `target` intervals. */
+export function niceStep(range: number, target: number): number {
+  const raw = Math.max(range, 1e-6) / target;
+  const mag = 10 ** Math.floor(Math.log10(raw));
+  for (const m of [1, 2, 2.5, 5, 10]) if (m * mag >= raw) return m * mag;
+  return 10 * mag;
+}
+
+/**
+ * An axis on round steps: [lo, hi] widened outward to whole steps, a tick at
+ * every step (so zero gets a gridline whenever it is in range), and the
+ * decimals a tick label needs.
+ */
+export function stepAxis(
+  lo: number,
+  hi: number,
+  target = 5,
+): { lo: number; hi: number; step: number; ticks: number[]; digits: number } {
+  const step = niceStep(hi - lo, target);
+  const bottom = Math.floor(lo / step + 1e-9) * step;
+  const top = Math.ceil(hi / step - 1e-9) * step;
+  const digits = (String(Number(step.toPrecision(3))).split(".")[1] ?? "").length;
+  const ticks: number[] = [];
+  for (let k = 0; bottom + k * step <= top + step / 2; k++) {
+    ticks.push(Number((bottom + k * step).toFixed(digits)) || 0);
+  }
+  return { lo: ticks[0], hi: ticks[ticks.length - 1], step, ticks, digits };
+}
+
 // ---------------------------------------------------------------------------
 // Scales
 // ---------------------------------------------------------------------------
