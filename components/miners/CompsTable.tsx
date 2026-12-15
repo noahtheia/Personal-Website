@@ -1,0 +1,199 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useMemo, useState } from "react";
+import { money, multiple, num, pct, usdM, type CompsRow, type Tier } from "@/lib/gold-miners";
+
+type SortKey =
+  | "name"
+  | "marketCap"
+  | "enterpriseValue"
+  | "netCash"
+  | "production2026"
+  | "aisc2026"
+  | "reservesMoz"
+  | "evPerReserveOz"
+  | "navPerShare"
+  | "priceToNav"
+  | "fcfYield2027";
+
+const COLUMNS: { key: SortKey; label: string; title: string; align?: "left" }[] = [
+  { key: "marketCap", label: "Mkt cap", title: "Share price x diluted shares, US$" },
+  { key: "enterpriseValue", label: "EV", title: "Market cap + debt - cash - listed investments" },
+  { key: "netCash", label: "Net cash", title: "Cash less debt at the latest balance sheet" },
+  { key: "production2026", label: "2026E koz", title: "Attributable gold, midpoint of 2026 guidance" },
+  { key: "aisc2026", label: "2026E AISC", title: "Midpoint of 2026 AISC guidance, US$/oz" },
+  { key: "reservesMoz", label: "Reserves", title: "Attributable proven and probable gold, Moz" },
+  { key: "evPerReserveOz", label: "EV / oz", title: "Enterprise value per reserve ounce, US$" },
+  { key: "navPerShare", label: "NAV / sh", title: "Model NAV per diluted share at spot gold, US$" },
+  { key: "priceToNav", label: "P / NAV", title: "Share price (US$) over model NAV per share" },
+  { key: "fcfYield2027", label: "FCF yld 27", title: "Model 2027 free cash flow at spot gold over market cap" },
+];
+
+const TIERS: (Tier | "All")[] = ["All", "Senior", "Mid-tier", "Junior", "Developer"];
+
+function cell(row: CompsRow, key: SortKey): string {
+  switch (key) {
+    case "marketCap":
+    case "enterpriseValue":
+    case "netCash":
+      return usdM(row[key]);
+    case "production2026":
+      return num(row.production2026);
+    case "aisc2026":
+      return row.aisc2026 ? `$${num(row.aisc2026)}` : "—";
+    case "reservesMoz":
+      return num(row.reservesMoz, 1);
+    case "evPerReserveOz":
+      return row.evPerReserveOz != null ? `$${num(row.evPerReserveOz)}` : "—";
+    case "navPerShare":
+      return row.navPerShare != null ? num(row.navPerShare, 2) : "—";
+    case "priceToNav":
+      return multiple(row.priceToNav);
+    case "fcfYield2027":
+      return pct(row.fcfYield2027);
+    default:
+      return "";
+  }
+}
+
+const P_NAV_MAX = 3;
+
+export function CompsTable({ rows }: { rows: CompsRow[] }) {
+  const router = useRouter();
+  const [tier, setTier] = useState<Tier | "All">("All");
+  const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: "marketCap", dir: -1 });
+
+  const shown = useMemo(() => {
+    const list = rows.filter((r) => tier === "All" || r.tier === tier);
+    const value = (r: CompsRow) => (sort.key === "name" ? r.name : r[sort.key]);
+    return [...list].sort((a, b) => {
+      const va = value(a);
+      const vb = value(b);
+      if (va == null && vb == null) return 0;
+      if (va == null) return 1; // blanks last either way
+      if (vb == null) return -1;
+      if (typeof va === "string" && typeof vb === "string") return va.localeCompare(vb) * sort.dir;
+      return ((va as number) - (vb as number)) * sort.dir;
+    });
+  }, [rows, tier, sort]);
+
+  const toggleSort = (key: SortKey) =>
+    setSort((s) => (s.key === key ? { key, dir: s.dir === 1 ? -1 : 1 } : { key, dir: key === "name" ? 1 : -1 }));
+
+  const arrow = (key: SortKey) => (sort.key === key ? (sort.dir === 1 ? " ↑" : " ↓") : "");
+  const ariaSort = (key: SortKey) => (sort.key === key ? (sort.dir === 1 ? "ascending" : "descending") : "none");
+
+  return (
+    <div>
+      <div role="group" aria-label="Filter by size" className="flex flex-wrap items-center gap-1.5">
+        {TIERS.map((t) => {
+          const count = t === "All" ? rows.length : rows.filter((r) => r.tier === t).length;
+          if (!count) return null;
+          return (
+            <button
+              key={t}
+              type="button"
+              aria-pressed={tier === t}
+              onClick={() => setTier(t)}
+              className={`rounded-sm border px-2.5 py-1 text-[11px] ${
+                tier === t ? "border-fg bg-fg text-bg" : "border-rule bg-surface text-fg-soft hover:border-rule-strong hover:text-fg"
+              }`}
+            >
+              {t === "All" ? "All" : `${t}s`}
+              <span className={`ml-1.5 tabular-nums ${tier === t ? "opacity-70" : "text-muted"}`}>{count}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="mt-3 overflow-x-auto rounded-sm border border-rule">
+        <table className="w-full min-w-[68rem] border-collapse text-[12px] tabular-nums">
+          <thead>
+            <tr className="border-b border-rule bg-bg text-[10px] uppercase tracking-wider text-muted">
+              <th
+                scope="col"
+                aria-sort={ariaSort("name")}
+                className="sticky left-0 z-10 bg-bg px-3 py-2 text-left font-semibold"
+              >
+                <button type="button" onClick={() => toggleSort("name")} className="uppercase tracking-wider hover:text-fg">
+                  Company{arrow("name")}
+                </button>
+              </th>
+              <th scope="col" className="px-2 py-2 text-left font-semibold">
+                Price
+              </th>
+              {COLUMNS.map((c) => (
+                <th key={c.key} scope="col" aria-sort={ariaSort(c.key)} title={c.title} className="px-2 py-2 text-right font-semibold">
+                  <button type="button" onClick={() => toggleSort(c.key)} className="uppercase tracking-wider hover:text-fg">
+                    {c.label}
+                    {arrow(c.key)}
+                  </button>
+                </th>
+              ))}
+              <th scope="col" className="px-3 py-2 text-left font-semibold">
+                Where
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {shown.map((r) => {
+              const href = `/analytics/gold/miners/${r.slug}`;
+              const pNav = r.priceToNav;
+              return (
+                <tr
+                  key={r.slug}
+                  onClick={(e) => {
+                    if ((e.target as HTMLElement).closest("a")) return;
+                    router.push(href);
+                  }}
+                  className="group cursor-pointer border-b border-rule last:border-b-0 hover:bg-bg"
+                >
+                  <th scope="row" className="sticky left-0 z-10 bg-surface px-3 py-2 text-left font-normal group-hover:bg-bg">
+                    <Link href={href} className="font-semibold text-fg no-underline hover:underline">
+                      {r.name}
+                    </Link>
+                    <span className="ml-1.5 text-[10px] text-muted">
+                      {r.exchange}: {r.ticker}
+                    </span>
+                    <span className="block text-[10px] text-muted">
+                      {r.tier} · {r.producingMines} producing of {r.mines}
+                    </span>
+                  </th>
+                  <td className="whitespace-nowrap px-2 py-2 text-left text-fg-soft">{money(r.price, r.priceCurrency)}</td>
+                  {COLUMNS.map((c) =>
+                    c.key === "priceToNav" ? (
+                      <td key={c.key} className="px-2 py-2 text-right">
+                        <span className="inline-flex items-center gap-1.5">
+                          <span aria-hidden className="relative hidden h-1.5 w-12 rounded-sm bg-rule sm:inline-block">
+                            {pNav != null ? (
+                              <span
+                                className="absolute inset-y-0 left-0 rounded-sm bg-fg-soft"
+                                style={{ width: `${Math.min(1, pNav / P_NAV_MAX) * 100}%` }}
+                              />
+                            ) : null}
+                            <span className="absolute inset-y-[-2px] w-px bg-fg" style={{ left: `${100 / P_NAV_MAX}%` }} />
+                          </span>
+                          <span className="w-11 text-right font-semibold text-fg">{cell(r, c.key)}</span>
+                        </span>
+                      </td>
+                    ) : (
+                      <td key={c.key} className={`whitespace-nowrap px-2 py-2 text-right ${c.key === "netCash" && (r.netCash ?? 0) < 0 ? "text-fg-soft" : "text-fg"}`}>
+                        {cell(r, c.key)}
+                      </td>
+                    ),
+                  )}
+                  <td className="px-3 py-2 text-left text-[11px] text-fg-soft">{r.countries.slice(0, 3).join(", ")}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-2 text-[10px] text-muted">
+        Click a column to sort · click a company for its profile · the P / NAV bar marks 1.0×
+      </p>
+    </div>
+  );
+}

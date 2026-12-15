@@ -1,6 +1,6 @@
 # Trader Noah
 
-Personal site. Analytics has a sidebar of sections: Macro (`/analytics/macro`) and Gold (`/analytics/gold`); `/analytics` redirects to Macro. Macro includes a global inflation heatmap rendered from a committed snapshot, not a live request.
+Personal site. Analytics has a sidebar of sections: Macro (`/analytics/macro`) and Gold (`/analytics/gold` for central banks, `/analytics/gold/miners` for the miners comps sheet); `/analytics` redirects to Macro. Macro includes a global inflation heatmap rendered from a committed snapshot, not a live request.
 
 ## Inflation snapshot
 
@@ -41,3 +41,21 @@ The IMF API is keyless. If the request fails or the response looks wrong (too fe
 The holdings total starts in January 2013, the first month Uzbekistan reports, and counts a bank that has not filed a month at its last reported holdings. Flows are changes in reported holdings, so they include swaps, deposits and reclassifications and miss unreported buying. Recent months are incomplete until slower reporters file; the chart marks a month partial until reporters cover 90% of typical gross flows.
 
 Data: International Monetary Fund, International Liquidity (IL). IMF data may be reused with attribution; commercial reuse needs the IMF's permission.
+
+## Gold miners comps
+
+`/analytics/gold/miners` is a comps table of listed gold miners. Each company has a profile at `/analytics/gold/miners/<slug>` with three tabs: Overview, Model (a per-mine net asset value you can rerun at another gold price, discount rate or cost growth) and Management.
+
+- `data/gold-miners.json` holds the research: business, thesis, risks, catalysts, 2025 results and 2026 guidance, reserves, balance sheet, management, and for each mine its stage, ownership, country and a yearly production, AISC and build-capital profile, each with sources. It was researched by hand from company filings and mining press, dated in `researchedAt`, and is not refreshed automatically. Where a figure is judgment rather than disclosed, the mine's `basis` or `notes` says so.
+- `data/gold-miner-prices.json` holds the gold price (COMEX front month, `GC=F`), each company's last share price, and the FX rates used to put them in US dollars, from Yahoo Finance's chart endpoint. A symbol that fails keeps its previous quote; the script fails if fewer than 70% refresh.
+
+```bash
+npm run miners:prices
+npm test
+```
+
+The daily workflow runs the price fetch after the gold reserves fetch and commits the file when a price changed.
+
+The model is in `lib/gold-miners.ts`. Per mine and year after the balance-sheet date: attributable ounces times gold, less AISC (optionally grown each year), less any stream, less tax on a positive margin, less a country haircut, discounted mid-year at 5% by default. Build capital is discounted the same way, without the haircut, and subtracted, and the result is multiplied by a chance of production set by stage (producing 100%, construction 90%, feasibility 70%, PFS 55%, PEA 40%, resource 20%). Company NAV adds other assets, cash and investments and subtracts debt and corporate costs that sit outside AISC. Country haircuts and stage chances are this site's judgment and can be changed per mine on the Model tab.
+
+Model outputs are for research, not investment advice.

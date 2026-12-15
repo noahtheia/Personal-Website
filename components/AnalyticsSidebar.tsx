@@ -4,14 +4,52 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 // Sub-tabs of /analytics. Add an entry here (and a matching route under
-// app/analytics/) to give a new section its own page in the sidebar.
-const SECTIONS: { href: string; label: string; detail: string }[] = [
+// app/analytics/) to give a new section its own page in the sidebar. A section
+// can list `pages` of its own; they show under it on wide screens and as a
+// second row of tabs on phones while the section is open.
+type Page = { href: string; label: string; exact?: boolean };
+const SECTIONS: { href: string; label: string; detail: string; pages?: Page[] }[] = [
   { href: "/analytics/macro", label: "Macro", detail: "Inflation · rates · labor" },
-  { href: "/analytics/gold", label: "Gold", detail: "In progress" },
+  {
+    href: "/analytics/gold",
+    label: "Gold",
+    detail: "Central banks · miners",
+    pages: [
+      { href: "/analytics/gold", label: "Central banks", exact: true },
+      { href: "/analytics/gold/miners", label: "Miners comps" },
+    ],
+  },
 ];
+
+const isActive = (pathname: string, href: string, exact = false) =>
+  pathname === href || (!exact && pathname.startsWith(href + "/"));
+
+function PageLinks({ pages, pathname, className }: { pages: Page[]; pathname: string; className: string }) {
+  return (
+    <ul className={className}>
+      {pages.map((page) => {
+        const active = isActive(pathname, page.href, page.exact);
+        return (
+          <li key={page.href}>
+            <Link
+              href={page.href}
+              aria-current={active ? "page" : undefined}
+              className={`block rounded-sm px-2 py-1 text-[13px] no-underline hover:no-underline ${
+                active ? "bg-bg font-semibold !text-fg" : "!text-fg-soft hover:bg-bg hover:!text-fg"
+              }`}
+            >
+              {page.label}
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
 
 export function AnalyticsSidebar() {
   const pathname = usePathname() ?? "";
+  const open = SECTIONS.find((s) => isActive(pathname, s.href) && s.pages);
   return (
     <aside className="lg:sticky lg:top-6 lg:self-start">
       <nav aria-label="Analytics sections" className="rounded-sm border border-rule bg-surface">
@@ -20,12 +58,12 @@ export function AnalyticsSidebar() {
         </div>
         <ul className="flex lg:block lg:py-2">
           {SECTIONS.map((section) => {
-            const active = pathname === section.href || pathname.startsWith(section.href + "/");
+            const active = isActive(pathname, section.href);
             return (
               <li key={section.href} className="flex-1 lg:flex-none">
                 <Link
                   href={section.href}
-                  aria-current={active ? "page" : undefined}
+                  aria-current={active && pathname === section.href ? "page" : undefined}
                   className={`block border-b-2 px-4 py-2.5 no-underline transition-colors hover:no-underline lg:border-b-0 lg:border-l-2 lg:py-2 ${
                     active
                       ? "border-accent-warm bg-bg !text-fg"
@@ -39,10 +77,24 @@ export function AnalyticsSidebar() {
                     {section.detail}
                   </span>
                 </Link>
+                {section.pages ? (
+                  <PageLinks
+                    pages={section.pages}
+                    pathname={pathname}
+                    className="hidden space-y-0.5 py-1.5 pl-5 pr-2 lg:block"
+                  />
+                ) : null}
               </li>
             );
           })}
         </ul>
+        {open?.pages ? (
+          <PageLinks
+            pages={open.pages}
+            pathname={pathname}
+            className="flex gap-1 overflow-x-auto border-t border-rule px-2 py-1.5 lg:hidden"
+          />
+        ) : null}
       </nav>
     </aside>
   );
