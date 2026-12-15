@@ -26,3 +26,18 @@ No API key is required. Optional keys, also listed in `.env.example`:
 | `FRED_API_KEY` | Used when FRED's keyless CSV (`fredgraph.csv?id=T5YIE`) does not respond. Without either, breakevens are Treasury constant-maturity nominal yields minus TIPS real yields, which are the inputs to FRED `T5YIE`, `T10YIE`, and `T5YIFR`. |
 
 Set the same names as repository secrets if you want Actions to use them, and in the Vercel project only if a runtime ever needs them. The deployed site does not call these APIs; it serves the committed JSON.
+
+## Gold reserves snapshot
+
+`data/gold-reserves.json` holds month-end official gold holdings, in tonnes, for every reporter in the IMF's International Liquidity dataset (indicator `RGV_REVS`, gold reserves in fine troy ounces, converted at 32,150.7466 oz per tonne), from 2010. The BIS and IMF are left out. The page at `/analytics/gold` reads that file; monthly flows, reporting coverage, and the heatmap are computed in `lib/gold-flows.ts`.
+
+```bash
+npm run gold:fetch
+npm test
+```
+
+The IMF API is keyless. If the request fails or the response looks wrong (too few reporters, or a stale series for the US, China, Germany or India), the previous file stays. The file is rewritten only when a number changed. The same daily workflow runs it after the inflation fetch, and either fetch failing does not block the other one's commit.
+
+Flows are changes in reported holdings, so they include swaps, deposits and reclassifications and miss unreported buying. Recent months are incomplete until slower reporters file; the chart marks a month partial until reporters cover 90% of typical gross flows.
+
+Data: International Monetary Fund, International Liquidity (IL). IMF data may be reused with attribution; commercial reuse needs the IMF's permission.

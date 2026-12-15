@@ -769,7 +769,19 @@ function cellShell(
   };
 }
 
-export function headerFor(columns: HeatColumn[]): AnalyticsView["heatmap"]["header"] {
+export type HeaderLabels = { quarter: string; month: string; latest: string; latestTitle: string };
+
+const DEFAULT_HEADER_LABELS: HeaderLabels = {
+  quarter: "Quarterly avg",
+  month: "Monthly",
+  latest: "Latest",
+  latestTitle: "Most recent print",
+};
+
+export function headerFor(
+  columns: HeatColumn[],
+  labels: HeaderLabels = DEFAULT_HEADER_LABELS,
+): AnalyticsView["heatmap"]["header"] {
   const sections: { label: string; span: number }[] = [];
   const pushSection = (label: string) => {
     const last = sections[sections.length - 1];
@@ -777,10 +789,10 @@ export function headerFor(columns: HeatColumn[]): AnalyticsView["heatmap"]["head
     else sections.push({ label, span: 1 });
   };
   for (const col of columns) {
-    if (col.kind === "quarter") pushSection("Quarterly avg");
+    if (col.kind === "quarter") pushSection(labels.quarter);
     else if (col.kind === "gap") pushSection("");
-    else if (col.kind === "month") pushSection("Monthly");
-    else pushSection("Latest");
+    else if (col.kind === "month") pushSection(labels.month);
+    else pushSection(labels.latest);
   }
   const years: { label: string; span: number }[] = [];
   const pushYear = (label: string) => {
@@ -801,7 +813,7 @@ export function headerFor(columns: HeatColumn[]): AnalyticsView["heatmap"]["head
       ticks.push({ label: "", title: "" });
     } else {
       pushYear("");
-      ticks.push({ label: "", title: "Most recent print" });
+      ticks.push({ label: "", title: labels.latestTitle });
     }
   }
   return { sections, years, ticks };
