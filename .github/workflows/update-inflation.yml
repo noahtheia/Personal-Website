@@ -1,7 +1,9 @@
-name: Update inflation snapshot
+name: Update inflation and gold snapshots
 
-# Refreshes data/inflation.json and commits it when a series actually changed.
-# A market whose source fails keeps its previous prints.
+# Refreshes data/inflation.json and data/gold-reserves.json and commits whichever
+# actually changed. A market whose source fails keeps its previous prints; if the
+# IMF gold request fails, the previous gold file stays. Either fetch failing still
+# lets the other one commit, and then marks the run as failed.
 
 on:
   schedule:
@@ -31,24 +33,52 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Test the inflation math
+      - name: Test the inflation and gold math
         run: npm test
 
       - name: Fetch CPI and breakevens
+        id: inflation
+        continue-on-error: true
         env:
           BLS_API_KEY: ${{ secrets.BLS_API_KEY }}
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
         run: npm run inflation:fetch
 
-      - name: Commit the snapshot when it changed
+      - name: Fetch central bank gold reserves (IMF)
+        id: gold
+        continue-on-error: true
+        run: npm run gold:fetch
+
+      - name: Commit the snapshots that changed
+        env:
+          INFLATION_OK: ${{ steps.inflation.outcome == 'success' }}
+          GOLD_OK: ${{ steps.gold.outcome == 'success' }}
         run: |
           set -euo pipefail
-          if git diff --quiet -- data/inflation.json; then
-            echo "Inflation snapshot unchanged."
+          files=()
+          if [ "$INFLATION_OK" = "true" ] && ! git diff --quiet -- data/inflation.json; then
+            files+=(data/inflation.json)
+          fi
+          if [ "$GOLD_OK" = "true" ] && ! git diff --quiet -- data/gold-reserves.json; then
+            files+=(data/gold-reserves.json)
+          fi
+          if [ ${#files[@]} -eq 0 ]; then
+            echo "No snapshot changed."
             exit 0
           fi
+          case "${files[*]}" in
+            "data/inflation.json") message="Update inflation snapshot" ;;
+            "data/gold-reserves.json") message="Update gold reserves snapshot" ;;
+            *) message="Update inflation and gold reserves snapshots" ;;
+          esac
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/inflation.json
-          git commit -m "Update inflation snapshot"
+          git add "${files[@]}"
+          git commit -m "$message"
           git push
+
+      - name: Fail the run if a fetch failed
+        if: steps.inflation.outcome == 'failure' || steps.gold.outcome == 'failure'
+        run: |
+          echo "inflation: ${{ steps.inflation.outcome }}, gold: ${{ steps.gold.outcome }}"
+          exit 1

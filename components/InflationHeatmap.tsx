@@ -17,17 +17,14 @@ type MacroHeatmapProps = {
   legendRight?: string;
   legendCaption?: string;
   legendAria?: string;
+  /** Column header above the row names. */
+  rowHeader?: string;
   srCaption: string;
   ariaLabel: string;
 };
 
-export function MacroHeatmap({
-  heatmap,
-  legendCss = legendGradient(),
-  srCaption,
-  ariaLabel,
-}: MacroHeatmapProps) {
-  return <InflationHeatmapInner heatmap={heatmap} legendCss={legendCss} srCaption={srCaption} ariaLabel={ariaLabel} />;
+export function MacroHeatmap({ legendCss = legendGradient(), ...props }: MacroHeatmapProps) {
+  return <InflationHeatmapInner legendCss={legendCss} {...props} />;
 }
 
 const HATCH =
@@ -53,6 +50,7 @@ function InflationHeatmapInner({
   legendRight = "Above trend",
   legendCaption = "← Inflation running →",
   legendAria = "Color scale from green, below trend, through yellow, to red, above trend",
+  rowHeader = "Market",
   srCaption,
   ariaLabel,
 }: MacroHeatmapProps) {
@@ -147,7 +145,7 @@ function InflationHeatmapInner({
             </tr>
             <tr>
               <th className="sticky left-0 z-20 bg-surface pr-3 text-left text-[10px] font-medium uppercase tracking-wider text-muted">
-                Market
+                {rowHeader}
               </th>
               {heatmap.header.ticks.map((tick, i) => {
                 const col = heatmap.columns[i];
