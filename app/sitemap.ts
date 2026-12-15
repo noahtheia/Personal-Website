@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { allMiners } from "@/lib/gold-miners-data";
 import { getAllPosts } from "@/lib/posts";
 
 export default function sitemap(): MetadataRoute.Sitemap {
@@ -8,6 +9,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${base}/writing`, lastModified: new Date() },
     { url: `${base}/analytics/macro`, lastModified: new Date() },
     { url: `${base}/analytics/gold`, lastModified: new Date() },
+    { url: `${base}/analytics/gold/miners`, lastModified: new Date() },
     { url: `${base}/targets`, lastModified: new Date() },
     { url: `${base}/posts`, lastModified: new Date() },
     { url: `${base}/disclosures`, lastModified: new Date() },
@@ -16,5 +18,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     url: `${base}/posts/${post.slug}`,
     lastModified: new Date(post.frontmatter.date),
   }));
-  return [...staticEntries, ...postEntries];
+  const minerEntries: MetadataRoute.Sitemap = allMiners().flatMap((c) =>
+    ["", "/model", "/management"].map((tab) => ({ url: `${base}/analytics/gold/miners/${c.slug}${tab}`, lastModified: new Date() })),
+  );
+  return [...staticEntries, ...minerEntries, ...postEntries];
 }

@@ -1,0 +1,198 @@
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import {
+  defaultHaircut,
+  defaultInputs,
+  defaultTax,
+  expandProfile,
+  goldSensitivity,
+  mineKey,
+  modelCompany,
+  modelMine,
+  valuedShare,
+  YEARS,
+  type Mine,
+  type MinerCompany,
+  type Quote,
+} from "./gold-miners.ts";
+
+const at = (arr: number[], year: number) => arr[YEARS.indexOf(year)];
+
+function mine(over: Partial<Mine> = {}): Mine {
+  return {
+    name: "Test Mine",
+    country: "Canada",
+    region: null,
+    ownershipPct: 100,
+    operator: null,
+    stage: "Producing",
+    mining: "Open pit",
+    firstGold: null,
+    reserves: null,
+    statedLifeYears: null,
+    production: { "2027": 100 },
+    aisc: { "2027": 1000 },
+    buildCapex: null,
+    taxRate: 0.3,
+    stream: null,
+    basis: "",
+    notes: "",
+    sources: [],
+    ...over,
+  };
+}
+
+function company(mines: Mine[], over: Partial<MinerCompany> = {}): MinerCompany {
+  return {
+    slug: "test",
+    name: "Test Gold",
+    legalName: "Test Gold Inc.",
+    ticker: "TST",
+    exchange: "NYSE",
+    listings: [],
+    priceSymbol: "TST",
+    priceCurrency: "USD",
+    hq: "",
+    website: "",
+    tier: "Junior",
+    description: "",
+    thesis: [],
+    risks: [],
+    catalysts: [],
+    results: { production2025Koz: null, aisc2025: null, guidance2026: null, ytd2026: null, source: null },
+    reserves: { asOf: null, provenProbableMoz: 2, measuredIndicatedMoz: null, inferredMoz: null, basis: null, source: null },
+    capital: { asOf: "2026-12-31", sharesBasicM: 100, sharesDilutedM: 100, cashMusd: 50, debtMusd: 20, investmentsMusd: 0, note: "", source: null },
+    corporate: { gaMusd: 10, gaInAisc: true, note: "" },
+    mines,
+    otherAssets: [],
+    management: { insiderOwnershipPct: null, topHolder: null, note: "", people: [], source: null },
+    sources: [],
+    researchNotes: "",
+    ...over,
+  };
+}
+
+const quote: Quote = { symbol: "TST", currency: "USD", price: 5, priceUsd: 5, asOf: "2026-12-15", high52: null, low52: null };
+
+describe("gold miners: profiles and defaults", () => {
+  it("expands single years and inclusive ranges, zero elsewhere", () => {
+    const p = expandProfile({ "2025": 10, "2027-2029": 30, "2044-2050": 5 });
+    assert.equal(at(p, 2025), 10);
+    assert.equal(at(p, 2026), 0);
+    assert.equal(at(p, 2027), 30);
+    assert.equal(at(p, 2029), 30);
+    assert.equal(at(p, 2030), 0);
+    assert.equal(at(p, 2045), 5, "ranges past the model window are cut at 2045");
+    assert.equal(p.length, YEARS.length);
+  });
+
+  it("takes the worst haircut and the average tax across listed countries", () => {
+    assert.equal(defaultHaircut({ country: "Canada, Mexico", haircut: null }), 0.1);
+    assert.equal(defaultHaircut({ country: "Canada", haircut: 0.2 }), 0.2, "a mine override wins");
+    assert.equal(defaultHaircut({ country: "Atlantis", haircut: null }), 0.1, "unknown countries get the default");
+    assert.ok(Math.abs(defaultTax({ country: "Canada, Mexico", taxRate: null }) - (0.32 + 0.37) / 2) < 1e-9);
+    assert.equal(defaultTax({ country: "Mexico", taxRate: 0.3 }), 0.3);
+  });
+
+  it("counts the stub of the balance-sheet year and nothing before it", () => {
+    assert.equal(valuedShare(2025, "2026-09-30"), 0);
+    assert.equal(valuedShare(2026, "2026-09-30"), 0.25);
+    assert.equal(valuedShare(2027, "2026-09-30"), 1);
+    assert.equal(valuedShare(2026, "2025-12-31"), 1);
+    assert.equal(mineKey({ name: "Marmato (Upper + Lower)" }), "marmato-upper-lower");
+  });
+});
+
+describe("gold miners: mine cash flow", () => {
+  it("runs revenue, AISC, tax and haircut for one year", () => {
+    const inputs = { ...defaultInputs(3000), discountRate: 0 };
+    const r = modelMine(mine({ country: "Mexico", taxRate: 0.3 }), inputs, "2026-12-31");
+    const y = r.years[YEARS.indexOf(2027)];
+    assert.equal(y.revenue, 300); // 100 koz x 3000 / 1000
+    assert.equal(y.aiscCost, 100);
+    assert.equal(y.operating, 200);
+    assert.equal(y.tax, 60);
+    assert.equal(y.afterTax, 140);
+    assert.ok(Math.abs(y.afterHaircut - 126) < 1e-9, "Mexico takes a 10% haircut");
+    assert.ok(Math.abs(r.operatingValue - 126) < 1e-9, "zero discount rate leaves PV equal to cash flow");
+    assert.equal(r.value, r.operatingValue);
+  });
+
+  it("applies ownership, stage probability, build capital and payback", () => {
+    const inputs = { ...defaultInputs(2000), discountRate: 0 };
+    const r = modelMine(
+      mine({ stage: "PFS", ownershipPct: 50, production: { "2029-2030": 200 }, aisc: { "2029-2030": 1000 }, buildCapex: { "2027-2028": 100 } }),
+      inputs,
+      "2026-12-31",
+    );
+    // 50% of 200 koz x US$1,000 margin = US$100M a year before 30% tax -> 70.
+    assert.equal(r.years[YEARS.indexOf(2029)].afterTax, 70);
+    assert.equal(r.buildValue, 100, "50% of US$200M build");
+    assert.equal(r.operatingValue, 140);
+    assert.ok(Math.abs(r.value - 0.55 * (140 - 100)) < 1e-9, "PFS risked at 55%");
+    assert.equal(r.payback, 2030);
+    assert.equal(r.firstYear, 2029);
+    assert.equal(r.lastYear, 2030);
+  });
+
+  it("charges a stream on the streamed share of ounces at the spread to the transfer price", () => {
+    const inputs = { ...defaultInputs(3000), discountRate: 0 };
+    const fixed = modelMine(mine({ stream: { goldPct: 10, transfer: { usdPerOz: 400 } } }), inputs, "2026-12-31");
+    assert.ok(Math.abs(fixed.years[YEARS.indexOf(2027)].streamCost - 26) < 1e-9); // 10 koz x 2,600
+    const spot = modelMine(mine({ stream: { goldPct: 10, transfer: { pctSpot: 20 } } }), inputs, "2026-12-31");
+    assert.ok(Math.abs(spot.years[YEARS.indexOf(2027)].streamCost - 24) < 1e-9); // 10 koz x 2,400
+  });
+
+  it("does not tax losses and grows costs when asked", () => {
+    const loss = modelMine(mine({ aisc: { "2027": 4000 } }), { ...defaultInputs(3000), discountRate: 0 }, "2026-12-31");
+    assert.equal(loss.years[YEARS.indexOf(2027)].tax, 0);
+    assert.equal(loss.years[YEARS.indexOf(2027)].afterTax, -100);
+    const grown = modelMine(mine(), { ...defaultInputs(3000), costGrowth: 0.1 }, "2026-12-31");
+    assert.ok(Math.abs(grown.years[YEARS.indexOf(2027)].aisc - 1100) < 1e-9);
+  });
+
+  it("discounts from the balance-sheet date at mid-year", () => {
+    const r = modelMine(mine(), defaultInputs(3000), "2026-12-31");
+    const y = r.years[YEARS.indexOf(2027)];
+    assert.ok(Math.abs(y.discount - 1 / 1.05 ** 0.5) < 1e-9);
+  });
+});
+
+describe("gold miners: company NAV and comps", () => {
+  it("adds mines, other assets and net cash, less corporate cost outside AISC", () => {
+    const inputs = { ...defaultInputs(3000), discountRate: 0 };
+    const c = company([mine()], {
+      otherAssets: [{ name: "Stake", valueMusd: 30, method: "", note: "", source: null }],
+      corporate: { gaMusd: 2, gaInAisc: false, note: "" },
+    });
+    const r = modelCompany(c, inputs, quote);
+    // mine: 100 koz x 2,000 margin x 0.7 after tax = 140, no haircut in Canada.
+    assert.ok(Math.abs(r.minesValue - 140) < 1e-9);
+    // G&A runs at least ten valued years (2027-2036): 2 x 10 = 20.
+    assert.ok(Math.abs(r.corporateValue - 20) < 1e-9);
+    assert.ok(Math.abs(r.nav - (140 + 30 - 20 + 50 - 20)) < 1e-9);
+    assert.ok(Math.abs((r.navPerShare ?? 0) - 1.8) < 1e-9);
+    assert.equal(r.marketCap, 500);
+    assert.equal(r.enterpriseValue, 470);
+    assert.ok(Math.abs((r.priceToNav ?? 0) - 5 / 1.8) < 1e-9);
+    assert.equal(r.evPerReserveOz, 235);
+    const fcf2027 = r.years[YEARS.indexOf(2027)].freeCashFlow;
+    assert.ok(Math.abs(fcf2027 - (140 - 2)) < 1e-9);
+    assert.ok(Math.abs((r.fcfYield[2027] ?? 0) - 138 / 500) < 1e-9);
+  });
+
+  it("raises NAV with the gold price", () => {
+    const s = goldSensitivity(company([mine()]), defaultInputs(3000), quote, [-0.1, 0, 0.1]);
+    assert.equal(s.length, 3);
+    assert.ok((s[0].navPerShare ?? 0) < (s[1].navPerShare ?? 0));
+    assert.ok((s[1].navPerShare ?? 0) < (s[2].navPerShare ?? 0));
+    assert.equal(s[1].gold, 3000);
+  });
+
+  it("leaves market multiples empty without a quote", () => {
+    const r = modelCompany(company([mine()]), defaultInputs(3000), null);
+    assert.equal(r.marketCap, null);
+    assert.equal(r.priceToNav, null);
+    assert.ok(r.navPerShare != null);
+  });
+});
