@@ -32,7 +32,7 @@ export default function GoldMinersPage() {
       <PageHeader
         eyebrow="Analytics · Gold"
         title="Gold miners"
-        lede="Producers and developers side by side, each valued mine by mine at today's gold price. Click a company for its overview, model and management."
+        lede="Producers, developers and royalty companies side by side, each valued mine by mine (or stream by stream) at today's gold price. Click a company for its overview, model and management."
       />
 
       <dl className="mt-8 grid grid-cols-2 gap-px overflow-hidden rounded-sm border border-rule bg-rule text-[12px] sm:grid-cols-4">
@@ -64,6 +64,12 @@ export default function GoldMinersPage() {
           other assets and net cash and takes off corporate costs that sit outside AISC. Production stops at the end of stated
           reserves unless the profile says why it runs longer, so companies with long records of replacing reserves screen
           expensive here.
+        </p>
+        <p>
+          <span className="font-semibold text-fg">Royalty and streaming companies</span> run through the same model, one asset per
+          stream or royalty: the gold-equivalent ounces they receive, less the transfer price they pay (a fixed price per ounce,
+          a share of spot, or nothing for a royalty), less tax and the haircut of the mine&apos;s country, with deposits still owed on
+          unbuilt mines as build capital. Their production and AISC columns show gold-equivalent ounces and cash cost per ounce.
         </p>
         <p>
           <span className="font-semibold text-fg">Site judgment, editable on each Model tab.</span> Country haircut on after-tax

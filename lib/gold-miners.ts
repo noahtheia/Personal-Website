@@ -5,7 +5,8 @@
 // build capital not inside AISC. The model values every mine the same way:
 //
 //   revenue      = attributable oz x gold price
-//   AISC cost    = attributable oz x AISC (grown by `costGrowth` a year)
+//   AISC cost    = attributable oz x (AISC grown by `costGrowth` a year
+//                  + any cost set as a share of the gold price)
 //   stream cost  = streamed share of oz x (gold price - transfer price)
 //   tax          = operating profit x tax rate (no tax on losses)
 //   haircut      = after-tax cash flow x country haircut
@@ -14,6 +15,12 @@
 //
 // Company NAV = mine values + other assets - corporate G&A not in AISC
 // + cash - debt + investments. Everything is in US$ millions unless named.
+//
+// Royalty and streaming companies use the same shape: each stream or royalty
+// is an asset whose production is the gold-equivalent ounces the company
+// receives, whose cost is the transfer price it pays (a fixed US$/oz in
+// `aisc`, a share of spot in `costPctSpot`, nothing for a royalty), and whose
+// build capital is any deposit still to be paid.
 // Plain TS, no React or fs, so the Model tab can rerun it in the browser.
 
 export const FIRST_YEAR = 2025;
@@ -30,7 +37,14 @@ export const DEFAULT_DISCOUNT = 0.05;
 export type Source = { title: string; url: string; date: string };
 export type YearMap = Record<string, number>;
 export type MineStage = "Producing" | "Construction" | "Feasibility" | "PFS" | "PEA" | "Resource";
-export type Tier = "Senior" | "Mid-tier" | "Junior" | "Developer";
+export type Tier = "Senior" | "Mid-tier" | "Junior" | "Developer" | "Royalty";
+
+/** Royalty and streaming companies hold assets, not mines; the pages say so. */
+export function assetWords(tier: Tier) {
+  return tier === "Royalty"
+    ? { one: "asset", many: "assets", Many: "Assets", output: "gold-equivalent ounces received" }
+    : { one: "mine", many: "mines", Many: "Mines", output: "gold production" };
+}
 
 export type Mine = {
   name: string;
@@ -45,6 +59,11 @@ export type Mine = {
   statedLifeYears: number | null;
   production: YearMap;
   aisc: YearMap;
+  /**
+   * Optional cost per ounce as a percent of the gold price, on top of `aisc`:
+   * a stream's transfer price set as a share of spot (e.g. 20 for 20%).
+   */
+  costPctSpot?: number | null;
   buildCapex: YearMap | null;
   taxRate: number | null;
   /** Optional override of the country haircut, as a fraction. */
@@ -158,6 +177,7 @@ export const COUNTRY_HAIRCUT: Record<string, number> = {
   Finland: 0,
   "New Zealand": 0,
   "United States": 0,
+  Botswana: 0.05,
   Brazil: 0.05,
   Chile: 0.05,
   "Côte d'Ivoire": 0.05,
@@ -173,17 +193,24 @@ export const COUNTRY_HAIRCUT: Record<string, number> = {
   Mexico: 0.1,
   Peru: 0.1,
   Philippines: 0.1,
+  Serbia: 0.1,
   "South Africa": 0.1,
   Colombia: 0.15,
   Egypt: 0.15,
   "Papua New Guinea": 0.15,
   Tanzania: 0.15,
   Türkiye: 0.15,
+  Bolivia: 0.2,
+  Ethiopia: 0.2,
   Guinea: 0.2,
+  Honduras: 0.2,
   Nicaragua: 0.2,
+  Zambia: 0.2,
   "Burkina Faso": 0.25,
   "Democratic Republic of the Congo": 0.25,
+  Guatemala: 0.25,
   Mali: 0.25,
+  Zimbabwe: 0.3,
   Sudan: 0.4,
 };
 export const DEFAULT_HAIRCUT = 0.1;
@@ -192,6 +219,8 @@ export const DEFAULT_HAIRCUT = 0.1;
 export const COUNTRY_TAX: Record<string, number> = {
   Argentina: 0.35,
   Australia: 0.3,
+  Bolivia: 0.375,
+  Botswana: 0.22,
   Brazil: 0.25,
   "Burkina Faso": 0.275,
   Canada: 0.32,
@@ -202,11 +231,14 @@ export const COUNTRY_TAX: Record<string, number> = {
   "Dominican Republic": 0.3,
   Ecuador: 0.33,
   Egypt: 0.225,
+  Ethiopia: 0.25,
   Finland: 0.2,
   Ghana: 0.35,
   Greece: 0.22,
+  Guatemala: 0.25,
   Guinea: 0.3,
   Guyana: 0.27,
+  Honduras: 0.25,
   Mali: 0.3,
   Mauritania: 0.25,
   Mexico: 0.37,
@@ -217,11 +249,14 @@ export const COUNTRY_TAX: Record<string, number> = {
   Peru: 0.32,
   Philippines: 0.25,
   Senegal: 0.3,
+  Serbia: 0.15,
   "South Africa": 0.3,
   Sudan: 0.3,
   Tanzania: 0.3,
   Türkiye: 0.25,
   "United States": 0.25,
+  Zambia: 0.3,
+  Zimbabwe: 0.25,
 };
 export const DEFAULT_TAX = 0.3;
 
@@ -240,6 +275,8 @@ const COUNTRY_ALIAS: Record<string, string> = {
   DRC: "Democratic Republic of the Congo",
   "DR Congo": "Democratic Republic of the Congo",
   "Ivory Coast": "Côte d'Ivoire",
+  "Cote d'Ivoire": "Côte d'Ivoire",
+  "Côte d’Ivoire": "Côte d'Ivoire",
   PNG: "Papua New Guinea",
   Turkey: "Türkiye",
   USA: "United States",
@@ -435,7 +472,7 @@ export function modelMine(mine: Mine, inputs: ModelInputs, balanceDate: string):
   const years: MineYear[] = YEARS.map((year, i) => {
     const koz = prod[i] * ownership;
     const growth = year >= VALUE_FROM ? (1 + inputs.costGrowth) ** (year - VALUE_FROM + 1) : 1;
-    const unit = aisc[i] * growth;
+    const unit = aisc[i] * growth + ((mine.costPctSpot ?? 0) / 100) * gold;
     const revenue = (koz * gold) / 1000;
     const aiscCost = (koz * unit) / 1000;
     let streamCost = 0;

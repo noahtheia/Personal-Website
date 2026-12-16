@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { money, multiple, num, pct, usdM, type CompsRow, type Tier } from "@/lib/gold-miners";
+import { assetWords, money, multiple, num, pct, usdM, type CompsRow, type Tier } from "@/lib/gold-miners";
 
 type SortKey =
   | "name"
@@ -22,16 +22,24 @@ const COLUMNS: { key: SortKey; label: string; title: string; align?: "left" }[] 
   { key: "marketCap", label: "Mkt cap", title: "Share price x diluted shares, US$" },
   { key: "enterpriseValue", label: "EV", title: "Market cap + debt - cash - listed investments" },
   { key: "netCash", label: "Net cash", title: "Cash less debt at the latest balance sheet" },
-  { key: "production2026", label: "2026E koz", title: "Attributable gold, midpoint of 2026 guidance" },
-  { key: "aisc2026", label: "2026E AISC", title: "Midpoint of 2026 AISC guidance, US$/oz" },
-  { key: "reservesMoz", label: "Reserves", title: "Attributable proven and probable gold, Moz" },
+  { key: "production2026", label: "2026E koz", title: "Attributable gold, midpoint of 2026 guidance (gold-equivalent ounces for royalty companies)" },
+  { key: "aisc2026", label: "2026E AISC", title: "Midpoint of 2026 AISC guidance, US$/oz (cash cost per gold-equivalent ounce for royalty companies)" },
+  { key: "reservesMoz", label: "Reserves", title: "Attributable proven and probable gold, Moz (gold-equivalent where a royalty company reports it)" },
   { key: "evPerReserveOz", label: "EV / oz", title: "Enterprise value per reserve ounce, US$" },
   { key: "navPerShare", label: "NAV / sh", title: "Model NAV per diluted share at spot gold, US$" },
   { key: "priceToNav", label: "P / NAV", title: "Share price (US$) over model NAV per share" },
   { key: "fcfYield2027", label: "FCF yld 27", title: "Model 2027 free cash flow at spot gold over market cap" },
 ];
 
-const TIERS: (Tier | "All")[] = ["All", "Senior", "Mid-tier", "Junior", "Developer"];
+const TIERS: (Tier | "All")[] = ["All", "Senior", "Mid-tier", "Junior", "Developer", "Royalty"];
+const TIER_LABEL: Record<Tier | "All", string> = {
+  All: "All",
+  Senior: "Seniors",
+  "Mid-tier": "Mid-tiers",
+  Junior: "Juniors",
+  Developer: "Developers",
+  Royalty: "Royalty & streaming",
+};
 
 function cell(row: CompsRow, key: SortKey): string {
   switch (key) {
@@ -114,7 +122,7 @@ export function CompsTable({ rows }: { rows: CompsRow[] }) {
                 tier === t ? "border-fg bg-fg text-bg" : "border-rule bg-surface text-fg-soft hover:border-rule-strong hover:text-fg"
               }`}
             >
-              {t === "All" ? "All" : `${t}s`}
+              {TIER_LABEL[t]}
               <span className={`ml-1.5 tabular-nums ${tier === t ? "opacity-70" : "text-muted"}`}>{count}</span>
             </button>
           );
@@ -193,6 +201,7 @@ export function CompsTable({ rows }: { rows: CompsRow[] }) {
                     <span className="ml-1.5 text-[10px] text-muted">{r.usListing ?? `${r.exchange}: ${r.ticker}`}</span>
                     <span className="block text-[10px] text-muted">
                       {r.tier} · {r.producingMines} producing of {r.mines}
+                      {r.tier === "Royalty" ? ` ${assetWords(r.tier).many}` : ""}
                     </span>
                   </th>
                   <td className="whitespace-nowrap px-2 py-2 text-left text-fg-soft">{money(r.price, r.priceCurrency)}</td>

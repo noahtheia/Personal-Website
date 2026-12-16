@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { formatDay } from "@/lib/inflation-stats";
-import { mineColors, multiple, num, pct, usdM, type Source } from "@/lib/gold-miners";
+import { assetWords, mineColors, multiple, num, pct, usdM, type Source } from "@/lib/gold-miners";
 import { getMiner, minerPrices, spotModel } from "@/lib/gold-miners-data";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
@@ -11,7 +11,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   if (!company) return {};
   return {
     title: `${company.name} (${company.ticker}) · Gold miners`,
-    description: `${company.name}: overview, mine-by-mine NAV model and management.`,
+    description: `${company.name}: overview, ${assetWords(company.tier).one}-by-${assetWords(company.tier).one} NAV model and management.`,
   };
 }
 
@@ -68,6 +68,8 @@ export default async function MinerOverview({ params }: { params: Promise<{ slug
   const maxValue = Math.max(1, ...mines.map((m) => Math.max(0, m.value)));
   const totalValue = mines.reduce((a, m) => a + Math.max(0, m.value), 0) || 1;
   const cap = company.capital;
+  const words = assetWords(company.tier);
+  const royalty = company.tier === "Royalty";
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
@@ -118,7 +120,7 @@ export default async function MinerOverview({ params }: { params: Promise<{ slug
 
         <section>
           <div className="flex items-baseline justify-between gap-3">
-            <h2 className="font-display text-lg font-semibold tracking-tight">Mines</h2>
+            <h2 className="font-display text-lg font-semibold tracking-tight">{words.Many}</h2>
             <Link href={`/analytics/gold/miners/${slug}/model#mines`} className="text-[12px]">
               Full model →
             </Link>
@@ -127,10 +129,10 @@ export default async function MinerOverview({ params }: { params: Promise<{ slug
             <table className="w-full min-w-[36rem] text-[12px] tabular-nums">
               <thead>
                 <tr className="border-b border-rule text-[10px] uppercase tracking-wider text-muted">
-                  <th scope="col" className="py-1.5 pr-2 text-left font-semibold">Mine</th>
+                  <th scope="col" className="py-1.5 pr-2 text-left font-semibold">{royalty ? "Asset" : "Mine"}</th>
                   <th scope="col" className="px-2 py-1.5 text-left font-semibold">Stage</th>
                   <th scope="col" className="px-2 py-1.5 text-right font-semibold">Own</th>
-                  <th scope="col" className="px-2 py-1.5 text-right font-semibold">2026E koz</th>
+                  <th scope="col" className="px-2 py-1.5 text-right font-semibold">{royalty ? "2026E GEO koz" : "2026E koz"}</th>
                   <th scope="col" className="px-2 py-1.5 text-right font-semibold">Value</th>
                   <th scope="col" className="w-28 py-1.5 pl-2 text-left font-semibold">Share</th>
                 </tr>
@@ -169,7 +171,7 @@ export default async function MinerOverview({ params }: { params: Promise<{ slug
             </table>
           </div>
           <p className="mt-1.5 text-[10px] text-muted">
-            Value is the mine&apos;s risked, after-tax NAV at US${num(prices.gold.price)} gold and a 5% discount rate, after build capital.
+            Value is the {words.one}&apos;s risked, after-tax NAV at US${num(prices.gold.price)} gold and a 5% discount rate, after build capital.
           </p>
         </section>
       </div>
@@ -179,11 +181,11 @@ export default async function MinerOverview({ params }: { params: Promise<{ slug
           <Rows
             rows={[
               ["CEO", ceo?.name ?? "—"],
-              ["Producing mines", `${producing} of ${company.mines.length}`],
-              ["2025 production", company.results.production2025Koz != null ? `${num(company.results.production2025Koz)} koz` : "—"],
-              ["2025 AISC", company.results.aisc2025 != null ? `US$${num(company.results.aisc2025)}/oz` : "—"],
+              [`Producing ${words.many}`, `${producing} of ${company.mines.length}`],
+              [royalty ? "2025 GEOs" : "2025 production", company.results.production2025Koz != null ? `${num(company.results.production2025Koz)} koz` : "—"],
+              [royalty ? "2025 cash cost" : "2025 AISC", company.results.aisc2025 != null ? `US$${num(company.results.aisc2025)}/oz` : "—"],
               ["2026 guidance", g?.productionKoz ? `${range(g.productionKoz)} koz` : "—"],
-              ["2026 AISC guidance", g?.aisc ? range(g.aisc, "US$") : "—"],
+              [royalty ? "2026 cost guidance" : "2026 AISC guidance", g?.aisc ? range(g.aisc, "US$") : "—"],
               ...(ytd?.productionKoz != null
                 ? ([[`To ${formatDay(ytd.through)}`, `${num(ytd.productionKoz)} koz${ytd.aisc ? ` · US$${num(ytd.aisc)}` : ""}`]] as [string, string][])
                 : []),

@@ -5,6 +5,7 @@ import { CostChart, MineTimeline, NavWaterfall } from "@/components/miners/Model
 import { StackedBars } from "@/components/miners/StackedBars";
 import {
   OTHER_MINES_COLOR,
+  assetWords,
   VALUE_FROM,
   defaultHaircut,
   defaultInputs,
@@ -234,12 +235,15 @@ export function MinerModel({
   const maxMineValue = Math.max(1, ...minesByValue.map((m) => Math.max(0, m.value)));
   const hasStream = result.years.some((y) => y.streamCost > 0);
   const hasCorporate = result.years.some((y) => y.corporate > 0);
+  // Royalty and streaming companies hold assets and pay a cash cost per ounce, not an AISC.
+  const words = assetWords(company.tier);
+  const royalty = company.tier === "Royalty";
   const buildLeft = result.years.filter((y) => y.year >= VALUE_FROM).reduce((a, y) => a + y.build, 0);
   const netCash = result.cash - result.debt + result.investments;
   const ccy = quote?.currency ?? company.priceCurrency;
 
   const waterfall = [
-    { label: "Mines", value: result.minesOperatingValue },
+    { label: words.Many, value: result.minesOperatingValue },
     ...(result.minesBuildValue > 0.5 ? [{ label: "Build", value: -result.minesBuildValue }] : []),
     ...(Math.abs(result.otherAssetsValue) > 0.5 ? [{ label: "Other", value: result.otherAssetsValue }] : []),
     ...(result.corporateValue > 0.5 ? [{ label: "Corporate", value: -result.corporateValue }] : []),
@@ -250,7 +254,7 @@ export function MinerModel({
   const navLinks: [string, string, string?][] = [
     ["summary", "Summary"],
     ["cash-flow", "Cash flow"],
-    ["mines", "Mines", usdM(result.minesValue)],
+    ["mines", words.Many, usdM(result.minesValue)],
     ...minesByValue.map((m) => [`mine-${m.key}`, m.mine.name, usdM(m.value)] as [string, string, string]),
     ["production", "Production and costs"],
     ["sensitivity", "Sensitivity"],
@@ -342,7 +346,7 @@ export function MinerModel({
               format={(v) => `${(v * 100).toFixed(v * 100 % 1 ? 1 : 0)}%`}
             />
             <Segmented
-              label="AISC growth a year"
+              label={royalty ? "Fixed cost growth a year" : "AISC growth a year"}
               options={GROWTH}
               value={inputs.costGrowth}
               onChange={(v) => setInputs((s) => ({ ...s, costGrowth: v }))}
@@ -394,7 +398,7 @@ export function MinerModel({
             </div>
             <div className="space-y-4">
               <div>
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-muted">Value by mine</p>
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-muted">Value by {words.one}</p>
                 <ul className="mt-1.5 space-y-1 text-[12px]">
                   {minesByValue.map((m) => (
                     <li key={m.key} className="grid grid-cols-[minmax(0,1fr)_4.5rem_5rem_2.5rem] items-center gap-2">
@@ -409,7 +413,7 @@ export function MinerModel({
                 </ul>
               </div>
               <div>
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-muted">Mines to NAV</p>
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-muted">{words.Many} to NAV</p>
                 <NavWaterfall steps={waterfall} />
               </div>
             </div>
@@ -431,17 +435,17 @@ export function MinerModel({
             format={(v) => (big ? num(v, 0) : num(v, Math.abs(v) < 10 ? 1 : 0))}
             unit="US$M"
             total="Free cash flow"
-            label="Free cash flow by mine and year"
+            label={`Free cash flow by ${words.one} and year`}
             markYear={VALUE_FROM}
           />
           <div className="mt-4">
             <YearTable
               years={years}
               rows={[
-                { label: "Gold produced, koz", values: span.map((y) => y.koz), format: (v) => num(v) },
-                { label: "Blended AISC, US$/oz", values: span.map((y) => y.aisc), format: (v) => num(v) },
+                { label: royalty ? "Gold-equivalent oz received, koz" : "Gold produced, koz", values: span.map((y) => y.koz), format: (v) => num(v) },
+                { label: royalty ? "Blended cash cost, US$/oz" : "Blended AISC, US$/oz", values: span.map((y) => y.aisc), format: (v) => num(v) },
                 { label: "Revenue", values: span.map((y) => y.revenue), format: m$ },
-                { label: "AISC cost", values: span.map((y) => -y.aiscCost), format: m$ },
+                { label: royalty ? "Cash cost" : "AISC cost", values: span.map((y) => -y.aiscCost), format: m$ },
                 ...(hasStream ? [{ label: "Stream", values: span.map((y) => -y.streamCost), format: m$ }] : []),
                 { label: "Operating margin", values: span.map((y) => y.operating), format: m$ },
                 { label: "Tax", values: span.map((y) => -y.tax), format: m$ },
@@ -461,12 +465,12 @@ export function MinerModel({
           </div>
         </Section>
 
-        <Section id="mines" title="Mines" aside={`${result.mines.length} modelled · ${usdM(result.minesValue)} after build`}>
+        <Section id="mines" title={words.Many} aside={`${result.mines.length} modelled · ${usdM(result.minesValue)} after build`}>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[46rem] text-[12px] tabular-nums">
               <thead>
                 <tr className="border-b border-rule text-[10px] uppercase tracking-wider text-muted">
-                  {["Mine", "Stage", "Own", "Years", "Peak koz", "Avg AISC", "Chance", "Haircut", "Value", "Share"].map((h, i) => (
+                  {[royalty ? "Asset" : "Mine", "Stage", "Own", "Years", "Peak koz", royalty ? "Avg cost" : "Avg AISC", "Chance", "Haircut", "Value", "Share"].map((h, i) => (
                     <th key={h} scope="col" className={`py-1.5 font-semibold ${i < 2 ? "pr-2 text-left" : "px-1.5 text-right"}`}>
                       {h}
                     </th>
@@ -498,7 +502,7 @@ export function MinerModel({
             </table>
           </div>
           <p className="mt-1.5 text-[10px] text-muted">
-            Peak koz and average AISC are attributable, over the valued years. Chance of production by stage is site judgment, as is the country haircut; change either in a mine&apos;s section.
+            Peak koz and average {royalty ? "cash cost" : "AISC"} are attributable, over the valued years. Chance of production by stage is site judgment, as is the country haircut; change either in {royalty ? "an asset" : "a mine"}&apos;s section.
           </p>
           <div className="mt-4">
             <p className="text-[10px] font-semibold uppercase tracking-wider text-muted">Timeline</p>
@@ -513,19 +517,20 @@ export function MinerModel({
             years={years}
             color={colors[m.key]}
             open={result.mines.length <= 4}
+            royalty={royalty}
             m$={m$}
             onChange={(patch) => setMine(m.key, patch)}
           />
         ))}
 
-        <Section id="production" title="Production and costs" aside="Attributable gold">
+        <Section id="production" title="Production and costs" aside={royalty ? "Gold-equivalent ounces received" : "Attributable gold"}>
           <StackedBars
             years={years}
             series={minesByValue.map((m) => ({ key: m.key, label: m.mine.name, color: colors[m.key], values: cut(m.years.map((y) => y.koz)) }))}
             format={(v) => num(v)}
             unit="koz"
-            total="All mines"
-            label="Attributable gold production by mine and year"
+            total={`All ${words.many}`}
+            label={`Attributable ${words.output} by ${words.one} and year`}
             markYear={VALUE_FROM}
           />
           <div className="mt-6">
@@ -564,7 +569,11 @@ export function MinerModel({
               </tbody>
             </table>
           </div>
-          <p className="mt-1.5 text-[10px] text-muted">No hedging is modelled: every ounce sells at the price shown. AISC does not move with gold here, so royalties tied to price are understated at high prices.</p>
+          <p className="mt-1.5 text-[10px] text-muted">No hedging is modelled: every ounce sells at the price shown.{" "}
+            {royalty
+              ? "Fixed transfer prices stay put as gold moves; transfer prices set as a share of spot move with it."
+              : "AISC does not move with gold here, so royalties tied to price are understated at high prices."}
+          </p>
         </Section>
 
         <Section id="sources" title="Sources and notes">
@@ -614,6 +623,7 @@ function MineSection({
   years,
   color,
   open,
+  royalty,
   m$,
   onChange,
 }: {
@@ -621,6 +631,8 @@ function MineSection({
   years: number[];
   color: string;
   open: boolean;
+  /** Royalty and streaming assets: say cash cost, ounces received and deposit. */
+  royalty: boolean;
   m$: (v: number) => string;
   onChange: (patch: MineOverrides) => void;
 }) {
@@ -653,12 +665,13 @@ function MineSection({
           rows={[
             ["Ownership", `${num(mine.ownershipPct, mine.ownershipPct % 1 ? 1 : 0)}%${mine.operator ? ` · operated by ${mine.operator}` : ""}`],
             ["Mining", mine.mining ?? "—"],
-            ["Reserves (100%)", mine.reserves?.moz != null ? `${num(mine.reserves.moz, 2)} Moz${mine.reserves.gradeGt ? ` at ${num(mine.reserves.gradeGt, 2)} g/t` : ""}` : "—"],
+            [royalty ? "Reserves (attributable)" : "Reserves (100%)", mine.reserves?.moz != null ? `${num(mine.reserves.moz, 2)} Moz${mine.reserves.gradeGt ? ` at ${num(mine.reserves.gradeGt, 2)} g/t` : ""}` : "—"],
             ["Stated life", mine.statedLifeYears != null ? `${num(mine.statedLifeYears, 0)} years` : "—"],
             ["Modelled", m.firstYear ? `${Math.max(m.firstYear, VALUE_FROM)}–${m.lastYear}` : "—"],
             ["Peak, attributable", `${num(m.peakKoz)} koz a year`],
-            ["AISC, life average", m.avgAisc ? `US$${num(m.avgAisc)}/oz` : "—"],
-            ["Build capital left", build > 0 ? usdM(build) : "None"],
+            [royalty ? "Cash cost, life average" : "AISC, life average", m.avgAisc ? `US$${num(m.avgAisc)}/oz` : "—"],
+            ...(mine.costPctSpot ? ([["Cost, share of spot", `${num(mine.costPctSpot, mine.costPctSpot % 1 ? 1 : 0)}% of the gold price`]] as [string, string][]) : []),
+            [royalty ? "Deposit left to pay" : "Build capital left", build > 0 ? usdM(build) : "None"],
             ...(m.payback && mine.stage !== "Producing" ? ([["Payback", String(m.payback)]] as [string, string][]) : []),
             ...(stream ? ([["Stream", stream]] as [string, string][]) : []),
             ["Value before risking", usdM(m.operatingValue - m.buildValue)],
@@ -668,11 +681,11 @@ function MineSection({
         <YearTable
           years={years}
           rows={[
-            { label: "Production, koz (100%)", values: ys.map((y) => (m.ownership ? y.koz / m.ownership : 0)), format: (v) => num(v) },
+            { label: royalty ? "Received, koz" : "Production, koz (100%)", values: ys.map((y) => (m.ownership ? y.koz / m.ownership : 0)), format: (v) => num(v) },
             ...(m.ownership !== 1 ? [{ label: "Attributable, koz", values: ys.map((y) => y.koz), format: (v: number) => num(v) }] : []),
-            { label: "AISC, US$/oz", values: ys.map((y) => (y.koz > 0 ? y.aisc : null)), format: (v) => num(v) },
+            { label: royalty ? "Cash cost, US$/oz" : "AISC, US$/oz", values: ys.map((y) => (y.koz > 0 ? y.aisc : null)), format: (v) => num(v) },
             { label: "Revenue", values: ys.map((y) => y.revenue), format: m$ },
-            { label: "AISC cost", values: ys.map((y) => -y.aiscCost), format: m$ },
+            { label: royalty ? "Cash cost" : "AISC cost", values: ys.map((y) => -y.aiscCost), format: m$ },
             ...(mine.stream ? [{ label: "Stream", values: ys.map((y) => -y.streamCost), format: m$ }] : []),
             { label: "Operating margin", values: ys.map((y) => y.operating), format: m$ },
             { label: "After tax", values: ys.map((y) => y.afterTax), format: m$ },
