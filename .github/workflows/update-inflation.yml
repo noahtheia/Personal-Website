@@ -55,6 +55,11 @@ jobs:
         continue-on-error: true
         run: npm run miners:prices
 
+      - name: Fetch gold miner daily prices and share counts (Yahoo Finance)
+        id: daily
+        continue-on-error: true
+        run: npm run miners:daily
+
       # Monthly prices and annual financials move slowly, so this runs on
       # Mondays (and on manual runs) to keep the history file's churn down.
       - name: Fetch gold miner price and financial history (Yahoo Finance)
@@ -73,6 +78,7 @@ jobs:
           GOLD_OK: ${{ steps.gold.outcome == 'success' }}
           MINERS_OK: ${{ steps.miners.outcome == 'success' }}
           HISTORY_OK: ${{ steps.history.outcome == 'success' }}
+          DAILY_OK: ${{ steps.daily.outcome == 'success' }}
         run: |
           set -euo pipefail
           files=()
@@ -88,6 +94,10 @@ jobs:
           if [ "$MINERS_OK" = "true" ] && ! git diff --quiet -- data/gold-miner-prices.json; then
             files+=(data/gold-miner-prices.json)
             names+=("gold miner prices")
+          fi
+          if [ "$DAILY_OK" = "true" ] && ! git diff --quiet -- data/gold-miner-daily.json; then
+            files+=(data/gold-miner-daily.json)
+            names+=("gold miner daily")
           fi
           if [ "$HISTORY_OK" = "true" ] && ! git diff --quiet -- data/gold-miner-history.json; then
             files+=(data/gold-miner-history.json)
@@ -113,7 +123,7 @@ jobs:
           git push
 
       - name: Fail the run if a fetch failed
-        if: steps.inflation.outcome == 'failure' || steps.gold.outcome == 'failure' || steps.miners.outcome == 'failure' || steps.history.outcome == 'failure'
+        if: steps.inflation.outcome == 'failure' || steps.gold.outcome == 'failure' || steps.miners.outcome == 'failure' || steps.history.outcome == 'failure' || steps.daily.outcome == 'failure'
         run: |
-          echo "inflation: ${{ steps.inflation.outcome }}, gold: ${{ steps.gold.outcome }}, miners: ${{ steps.miners.outcome }}, history: ${{ steps.history.outcome }}"
+          echo "inflation: ${{ steps.inflation.outcome }}, gold: ${{ steps.gold.outcome }}, miners: ${{ steps.miners.outcome }}, history: ${{ steps.history.outcome }}, daily: ${{ steps.daily.outcome }}"
           exit 1

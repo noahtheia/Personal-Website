@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { CompsTable } from "@/components/miners/CompsTable";
-import { YieldIndexChart } from "@/components/miners/YieldIndexChart";
+import Link from "next/link";
 import { PageHeader } from "@/components/site/PageHeader";
 import { formatDay } from "@/lib/inflation-stats";
 import { COUNTRY_HAIRCUT, DEFAULT_DISCOUNT, DEFAULT_HAIRCUT, STAGE_PROBABILITY, num } from "@/lib/gold-miners";
@@ -51,22 +51,13 @@ export default function GoldMinersPage() {
         ))}
       </dl>
 
-      <section className="mt-6 rounded-sm border border-rule bg-surface p-4 sm:p-5">
-        <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-rule pb-2">
-          <h2 className="font-display text-base font-semibold text-fg">Sector free cash flow yield</h2>
-          <p className="text-[11px] text-muted">Median across companies, next three years</p>
-        </div>
-        <div className="mt-3">
-          <YieldIndexChart rows={rows} gold={prices.gold.price} />
-        </div>
-        <p className="mt-2 max-w-3xl text-[11px] leading-relaxed text-muted">
-          Each company&apos;s model free cash flow for the year (after tax, build capital and corporate costs, at today&apos;s gold
-          price held flat) over its market value today; the line is the median of the companies in the group, so one outlier
-          does not move it. Developers sit below zero while they spend build capital. Pick a listing to see one market&apos;s index.
-        </p>
-      </section>
+      <p className="mt-4 text-[12px] text-fg-soft">
+        The sector&apos;s free cash flow yield, today and day by day since January 2025, is on{" "}
+        <Link href="/analytics/gold/market">Market analytics</Link>. Every management team is scored from 1 to 10 on{" "}
+        <Link href="/analytics/gold/management">Management scores</Link>.
+      </p>
 
-      <section className="mt-6">
+      <section className="mt-4">
         <CompsTable rows={rows} />
       </section>
 

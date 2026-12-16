@@ -23,6 +23,8 @@
 // build capital is any deposit still to be paid.
 // Plain TS, no React or fs, so the Model tab can rerun it in the browser.
 
+import type { ResearchedPillar } from "./management-score.ts";
+
 export const FIRST_YEAR = 2025;
 export const LAST_YEAR = 2045;
 export const YEARS: number[] = Array.from({ length: LAST_YEAR - FIRST_YEAR + 1 }, (_, i) => FIRST_YEAR + i);
@@ -83,6 +85,45 @@ export type Person = {
   previously: string | null;
   ownership: string | null;
   watch: string | null;
+  /** Directors: the company's own independence call. Null for executives or when not stated. */
+  independent?: boolean | null;
+  committees?: string[];
+  /** Outcomes at earlier companies: mines built, companies sold, write-downs. */
+  record?: string | null;
+};
+
+export type Governance = {
+  boardSize: number | null;
+  independentDirectors: number | null;
+  /** "Independent chair", "Former CEO as chair", "CEO is chair", "Executive chair"... */
+  chair: string | null;
+  chairIndependent: boolean | null;
+  /** Latest reported total chief executive pay, US$ millions. */
+  ceoPayMusd: number | null;
+  ceoPayYear: number | null;
+  sayOnPayPct: number | null;
+  /** A holder with 20% or more, or effective control. */
+  controllingHolder: string | null;
+  note: string;
+};
+
+export type FlagSeverity = "minor" | "moderate" | "severe";
+
+export type GovernanceFlag = {
+  severity: FlagSeverity;
+  kind: string;
+  what: string;
+  when: string | null;
+  source: Source | null;
+};
+
+export type PillarAssessment = { score: number; why: string; evidence: string[] };
+
+/** Researched part of the management score; see lib/management-score.ts. */
+export type ManagementAssessment = {
+  asOf: string;
+  summary: string;
+  pillars: Record<ResearchedPillar, PillarAssessment>;
 };
 
 export type OtherAsset = { name: string; valueMusd: number | null; method: string; note: string; source: Source | null };
@@ -137,6 +178,11 @@ export type MinerCompany = {
     note: string;
     people: Person[];
     source: Source | null;
+    governance?: Governance | null;
+    flags?: GovernanceFlag[];
+    assessment?: ManagementAssessment | null;
+    /** Pages the people, governance and assessment were researched from. */
+    sources?: Source[];
   };
   sources: Source[];
   researchNotes: string;
@@ -479,6 +525,12 @@ export type CompanyResult = {
   fcfYield: Record<number, number | null>;
   /** EV per attributable reserve ounce, US$/oz. */
   evPerReserveOz: number | null;
+  /** Attributable gold in all categories, reserves included (Moz). */
+  resourceMoz: number | null;
+  /** EV per ounce of `resourceMoz`, US$/oz. */
+  evPerResourceOz: number | null;
+  /** False when no asset has a production profile (a discovery with no resource): NAV and FCF yields are then left empty. */
+  modelled: boolean;
   reserveLifeYears: number | null;
   valuationDate: string;
 };
@@ -584,6 +636,19 @@ function pvAnnuity(amount: number, rate: number, years: number[], balanceDate: s
   }, 0);
 }
 
+/**
+ * All attributable gold ounces: measured, indicated and inferred, plus reserves when the
+ * resource is stated exclusive of them. Null when no resource is reported.
+ */
+export function totalResourceMoz(r: MinerCompany["reserves"]): number | null {
+  const mi = r.measuredIndicatedMoz;
+  const inf = r.inferredMoz;
+  if (mi == null && inf == null) return r.provenProbableMoz || null;
+  const exclusive = /\bexclusive\b/i.test(r.basis ?? "");
+  const total = (mi ?? 0) + (inf ?? 0) + (exclusive ? r.provenProbableMoz ?? 0 : 0);
+  return total > 0 ? total : null;
+}
+
 export function modelCompany(company: MinerCompany, inputs: ModelInputs, quote: Quote | null): CompanyResult {
   const balanceDate = company.capital.asOf;
   const mines = company.mines.map((m) => modelMine(m, inputs, balanceDate));
@@ -627,17 +692,19 @@ export function modelCompany(company: MinerCompany, inputs: ModelInputs, quote: 
   const debt = company.capital.debtMusd ?? 0;
   const investments = company.capital.investmentsMusd ?? 0;
   const nav = minesValue + otherAssetsValue - corporateValue + cash - debt + investments;
+  const modelled = mines.some((m) => m.lifeKoz > 0) || otherAssetsValue > 0;
   const sharesM = company.capital.sharesDilutedM ?? company.capital.sharesBasicM;
-  const navPerShare = sharesM ? nav / sharesM : null;
+  const navPerShare = modelled && sharesM ? nav / sharesM : null;
   const priceUsd = quote?.priceUsd ?? null;
   const marketCap = priceUsd != null && sharesM ? priceUsd * sharesM : null;
   const enterpriseValue = marketCap != null ? marketCap + debt - cash - investments : null;
   const fcfYield: Record<number, number | null> = {};
   for (const y of [2027, 2028, 2029, 2030]) {
     const row = years.find((r) => r.year === y);
-    fcfYield[y] = marketCap && row ? row.freeCashFlow / marketCap : null;
+    fcfYield[y] = modelled && marketCap && row ? row.freeCashFlow / marketCap : null;
   }
   const reserves = company.reserves.provenProbableMoz;
+  const resourceMoz = totalResourceMoz(company.reserves);
   const prod2026 = years.find((y) => y.year === 2026)?.koz ?? 0;
   return {
     inputs,
@@ -660,6 +727,9 @@ export function modelCompany(company: MinerCompany, inputs: ModelInputs, quote: 
     enterpriseValue,
     fcfYield,
     evPerReserveOz: enterpriseValue != null && reserves ? enterpriseValue / reserves : null,
+    resourceMoz,
+    evPerResourceOz: enterpriseValue != null && resourceMoz ? enterpriseValue / resourceMoz : null,
+    modelled,
     reserveLifeYears: reserves && prod2026 > 0 ? (reserves * 1000) / prod2026 : null,
     valuationDate: balanceDate,
   };
@@ -704,6 +774,8 @@ export type CompsRow = {
   aisc2026: number | null;
   reservesMoz: number | null;
   evPerReserveOz: number | null;
+  /** Enterprise value per ounce of all attributable resource (reserves included). */
+  evPerResourceOz: number | null;
   navPerShare: number | null;
   priceToNav: number | null;
   fcfYield2027: number | null;
@@ -713,6 +785,8 @@ export type CompsRow = {
   roic4y: number | null;
   /** Annualized three-year total shareholder return in US$ (filled from the history file). */
   tsr3y: number | null;
+  /** Management score, 1-10 (filled from the management research). */
+  mgmtScore: number | null;
   producingMines: number;
   mines: number;
 };
@@ -776,6 +850,7 @@ export function compsRow(company: MinerCompany, result: CompanyResult, quote: Qu
     aisc2026: mid(g?.aisc) ?? result.years.find((y) => y.year === 2026)?.aisc ?? null,
     reservesMoz: company.reserves.provenProbableMoz,
     evPerReserveOz: result.evPerReserveOz,
+    evPerResourceOz: result.evPerResourceOz,
     navPerShare: result.navPerShare,
     priceToNav: result.priceToNav,
     fcfYield2027: result.fcfYield[2027] ?? null,
@@ -783,6 +858,7 @@ export function compsRow(company: MinerCompany, result: CompanyResult, quote: Qu
     fcfYield2029: result.fcfYield[2029] ?? null,
     roic4y: null,
     tsr3y: null,
+    mgmtScore: null,
     producingMines: company.mines.filter((m) => m.stage === "Producing").length,
     mines: company.mines.length,
   };
