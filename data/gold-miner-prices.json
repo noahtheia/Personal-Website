@@ -1,18 +1,18 @@
 {
-  "retrievedAt": "2026-12-16T21:44:39.330Z",
+  "retrievedAt": "2026-12-16T21:57:14.591Z",
   "source": "Yahoo Finance",
   "gold": {
     "symbol": "GC=F",
     "label": "COMEX gold, front month",
-    "price": 3679.2,
+    "price": 3679.5,
     "asOf": "2026-12-16",
     "high52": 5586.2,
     "low52": 3425.2
   },
   "fxToUsd": {
     "USD": 1,
-    "AUD": 0.639,
-    "CAD": 0.6906
+    "AUD": 0.6389,
+    "CAD": 0.6904
   },
   "quotes": {
     "agnico-eagle": {
@@ -73,7 +73,7 @@
       "symbol": "NST.AX",
       "currency": "AUD",
       "price": 24.64,
-      "priceUsd": 15.74496,
+      "priceUsd": 15.742496000000001,
       "asOf": "2026-12-16",
       "high52": 31.96,
       "low52": 17.07
@@ -145,7 +145,7 @@
       "symbol": "DPM.TO",
       "currency": "CAD",
       "price": 44.88,
-      "priceUsd": 30.994128,
+      "priceUsd": 30.985152000000003,
       "asOf": "2026-12-16",
       "high52": 72.54,
       "low52": 39.85
@@ -181,7 +181,7 @@
       "symbol": "EVN.AX",
       "currency": "AUD",
       "price": 12.61,
-      "priceUsd": 8.05779,
+      "priceUsd": 8.056529,
       "asOf": "2026-12-16",
       "high52": 17.75,
       "low52": 10.205
@@ -217,7 +217,7 @@
       "symbol": "LUG.TO",
       "currency": "CAD",
       "price": 95.82,
-      "priceUsd": 66.17329199999999,
+      "priceUsd": 66.154128,
       "asOf": "2026-12-16",
       "high52": 124.152,
       "low52": 71.51
@@ -244,10 +244,19 @@
       "symbol": "PRU.AX",
       "currency": "AUD",
       "price": 6.43,
-      "priceUsd": 4.10877,
+      "priceUsd": 4.108127,
       "asOf": "2026-12-16",
       "high52": 7.14,
       "low52": 4.43
+    },
+    "sibanye-stillwater": {
+      "symbol": "SBSW",
+      "currency": "USD",
+      "price": 7.52,
+      "priceUsd": 7.52,
+      "asOf": "2026-12-16",
+      "high52": 21.29,
+      "low52": 7.12
     },
     "ssr-mining": {
       "symbol": "SSRM",
@@ -271,7 +280,7 @@
       "symbol": "WGX.AX",
       "currency": "AUD",
       "price": 6.02,
-      "priceUsd": 3.84678,
+      "priceUsd": 3.8461779999999997,
       "asOf": "2026-12-16",
       "high52": 8.16,
       "low52": 4.24
@@ -280,7 +289,7 @@
       "symbol": "ALK.AX",
       "currency": "AUD",
       "price": 1.81,
-      "priceUsd": 1.15659,
+      "priceUsd": 1.156409,
       "asOf": "2026-12-16",
       "high52": 2.015,
       "low52": 1.115
@@ -289,7 +298,7 @@
       "symbol": "AMAP.TO",
       "currency": "CAD",
       "price": 0.625,
-      "priceUsd": 0.431625,
+      "priceUsd": 0.4315,
       "asOf": "2026-12-16",
       "high52": 1.25,
       "low52": 0.62
@@ -298,7 +307,7 @@
       "symbol": "ARTG.V",
       "currency": "CAD",
       "price": 33.39,
-      "priceUsd": 23.059134,
+      "priceUsd": 23.052456,
       "asOf": "2026-12-16",
       "high52": 48.8,
       "low52": 29.13
@@ -307,7 +316,7 @@
       "symbol": "ASE.V",
       "currency": "CAD",
       "price": 0.16,
-      "priceUsd": 0.110496,
+      "priceUsd": 0.110464,
       "asOf": "2026-12-16",
       "high52": 2.13,
       "low52": 0.09
@@ -316,7 +325,7 @@
       "symbol": "CBR.V",
       "currency": "CAD",
       "price": 1.21,
-      "priceUsd": 0.835626,
+      "priceUsd": 0.835384,
       "asOf": "2026-12-16",
       "high52": 1.68,
       "low52": 0.65
@@ -334,7 +343,7 @@
       "symbol": "CERT.V",
       "currency": "CAD",
       "price": 2.1,
-      "priceUsd": 1.45026,
+      "priceUsd": 1.44984,
       "asOf": "2026-12-16",
       "high52": 2.83,
       "low52": 1.305
@@ -352,7 +361,7 @@
       "symbol": "DSV.TO",
       "currency": "CAD",
       "price": 9.61,
-      "priceUsd": 6.636666,
+      "priceUsd": 6.6347439999999995,
       "asOf": "2026-12-16",
       "high52": 13.43,
       "low52": 6.75
@@ -370,7 +379,7 @@
       "symbol": "ERD.TO",
       "currency": "CAD",
       "price": 4.57,
-      "priceUsd": 3.1560420000000002,
+      "priceUsd": 3.1551280000000004,
       "asOf": "2026-12-16",
       "high52": 10.2,
       "low52": 4.23
@@ -379,7 +388,7 @@
       "symbol": "GMIN.TO",
       "currency": "CAD",
       "price": 44.97,
-      "priceUsd": 31.056282,
+      "priceUsd": 31.047287999999998,
       "asOf": "2026-12-16",
       "high52": 58.74,
       "low52": 32.29
@@ -397,7 +406,7 @@
       "symbol": "GG.V",
       "currency": "CAD",
       "price": 2.29,
-      "priceUsd": 1.581474,
+      "priceUsd": 1.581016,
       "asOf": "2026-12-16",
       "high52": 4.18,
       "low52": 1.7
@@ -415,7 +424,7 @@
       "symbol": "HSTR.TO",
       "currency": "CAD",
       "price": 2.42,
-      "priceUsd": 1.671252,
+      "priceUsd": 1.670768,
       "asOf": "2026-12-16",
       "high52": 3.47,
       "low52": 1.54
@@ -424,7 +433,7 @@
       "symbol": "HMMC.TO",
       "currency": "CAD",
       "price": 3.83,
-      "priceUsd": 2.644998,
+      "priceUsd": 2.644232,
       "asOf": "2026-12-16",
       "high52": 8.47,
       "low52": 3.54
@@ -460,7 +469,7 @@
       "symbol": "JAG.TO",
       "currency": "CAD",
       "price": 3.63,
-      "priceUsd": 2.506878,
+      "priceUsd": 2.506152,
       "asOf": "2026-12-16",
       "high52": 9.63,
       "low52": 3.05
@@ -469,7 +478,7 @@
       "symbol": "KNT.TO",
       "currency": "CAD",
       "price": 22.57,
-      "priceUsd": 15.586842,
+      "priceUsd": 15.582328,
       "asOf": "2026-12-16",
       "high52": 33.45,
       "low52": 19.76
@@ -478,7 +487,7 @@
       "symbol": "LIO.V",
       "currency": "CAD",
       "price": 0.14,
-      "priceUsd": 0.096684,
+      "priceUsd": 0.096656,
       "asOf": "2026-12-16",
       "high52": 0.39,
       "low52": 0.1
@@ -487,7 +496,7 @@
       "symbol": "LUCA.V",
       "currency": "CAD",
       "price": 0.74,
-      "priceUsd": 0.5110439999999999,
+      "priceUsd": 0.510896,
       "asOf": "2026-12-16",
       "high52": 2.16,
       "low52": 0.7
@@ -496,7 +505,7 @@
       "symbol": "MKO.V",
       "currency": "CAD",
       "price": 10.1,
-      "priceUsd": 6.97506,
+      "priceUsd": 6.97304,
       "asOf": "2026-12-16",
       "high52": 15.36,
       "low52": 7.77
@@ -514,7 +523,7 @@
       "symbol": "MSA.TO",
       "currency": "CAD",
       "price": 7.4,
-      "priceUsd": 5.1104400000000005,
+      "priceUsd": 5.108960000000001,
       "asOf": "2026-12-16",
       "high52": 10.52,
       "low52": 4.38
@@ -523,7 +532,7 @@
       "symbol": "MAI.TO",
       "currency": "CAD",
       "price": 2.8,
-      "priceUsd": 1.9336799999999998,
+      "priceUsd": 1.93312,
       "asOf": "2026-12-16",
       "high52": 7.5,
       "low52": 2.5
@@ -532,7 +541,7 @@
       "symbol": "MMY.V",
       "currency": "CAD",
       "price": 0.72,
-      "priceUsd": 0.49723199999999995,
+      "priceUsd": 0.497088,
       "asOf": "2026-12-16",
       "high52": 1.55,
       "low52": 0.61
@@ -550,7 +559,7 @@
       "symbol": "ORE.TO",
       "currency": "CAD",
       "price": 2.35,
-      "priceUsd": 1.62291,
+      "priceUsd": 1.62244,
       "asOf": "2026-12-16",
       "high52": 3.4,
       "low52": 1.7
@@ -559,7 +568,7 @@
       "symbol": "ORV.TO",
       "currency": "CAD",
       "price": 1.08,
-      "priceUsd": 0.7458480000000001,
+      "priceUsd": 0.7456320000000001,
       "asOf": "2026-12-16",
       "high52": 2.93,
       "low52": 1.01
@@ -568,7 +577,7 @@
       "symbol": "PDI.AX",
       "currency": "AUD",
       "price": 4.85,
-      "priceUsd": 3.09915,
+      "priceUsd": 3.098665,
       "asOf": "2026-12-16",
       "high52": 5.225,
       "low52": 3.025
@@ -577,7 +586,7 @@
       "symbol": "RIO.TO",
       "currency": "CAD",
       "price": 2.21,
-      "priceUsd": 1.5262259999999999,
+      "priceUsd": 1.525784,
       "asOf": "2026-12-16",
       "high52": 4.09,
       "low52": 2
@@ -586,7 +595,7 @@
       "symbol": "SBI.TO",
       "currency": "CAD",
       "price": 2.71,
-      "priceUsd": 1.871526,
+      "priceUsd": 1.870984,
       "asOf": "2026-12-16",
       "high52": 6.99,
       "low52": 2.38
@@ -595,7 +604,7 @@
       "symbol": "STGO.TO",
       "currency": "CAD",
       "price": 1.11,
-      "priceUsd": 0.7665660000000001,
+      "priceUsd": 0.7663440000000001,
       "asOf": "2026-12-16",
       "high52": 2.43,
       "low52": 1.06
@@ -604,7 +613,7 @@
       "symbol": "THX.V",
       "currency": "CAD",
       "price": 0.97,
-      "priceUsd": 0.669882,
+      "priceUsd": 0.669688,
       "asOf": "2026-12-16",
       "high52": 1.93,
       "low52": 0.79
@@ -622,7 +631,7 @@
       "symbol": "WDO.TO",
       "currency": "CAD",
       "price": 24.13,
-      "priceUsd": 16.664178,
+      "priceUsd": 16.659352,
       "asOf": "2026-12-16",
       "high52": 37.22,
       "low52": 20.49
@@ -631,7 +640,7 @@
       "symbol": "WRLG.V",
       "currency": "CAD",
       "price": 0.36,
-      "priceUsd": 0.24861599999999998,
+      "priceUsd": 0.248544,
       "asOf": "2026-12-16",
       "high52": 1.49,
       "low52": 0.34
@@ -640,7 +649,7 @@
       "symbol": "AMX.V",
       "currency": "CAD",
       "price": 3.42,
-      "priceUsd": 2.361852,
+      "priceUsd": 2.361168,
       "asOf": "2026-12-16",
       "high52": 5.34,
       "low52": 2.61
@@ -649,7 +658,7 @@
       "symbol": "BYN.V",
       "currency": "CAD",
       "price": 1.29,
-      "priceUsd": 0.890874,
+      "priceUsd": 0.8906160000000001,
       "asOf": "2026-12-16",
       "high52": 2.2,
       "low52": 0.9
@@ -658,7 +667,7 @@
       "symbol": "BSX.TO",
       "currency": "CAD",
       "price": 0.65,
-      "priceUsd": 0.44889,
+      "priceUsd": 0.44876000000000005,
       "asOf": "2026-12-16",
       "high52": 1.66,
       "low52": 0.4
@@ -667,7 +676,7 @@
       "symbol": "BZ.V",
       "currency": "CAD",
       "price": 3.895,
-      "priceUsd": 2.689887,
+      "priceUsd": 2.689108,
       "asOf": "2026-12-16",
       "high52": 5.43,
       "low52": 1.33
@@ -676,7 +685,7 @@
       "symbol": "BGG.TO",
       "currency": "CAD",
       "price": 9.95,
-      "priceUsd": 6.8714699999999995,
+      "priceUsd": 6.869479999999999,
       "asOf": "2026-12-16",
       "high52": 10.39,
       "low52": 4.51
@@ -685,7 +694,7 @@
       "symbol": "BMM.V",
       "currency": "CAD",
       "price": 4,
-      "priceUsd": 2.7624,
+      "priceUsd": 2.7616,
       "asOf": "2026-12-16",
       "high52": 7.74,
       "low52": 3.08
@@ -694,7 +703,7 @@
       "symbol": "BVA.V",
       "currency": "CAD",
       "price": 0.6,
-      "priceUsd": 0.41436,
+      "priceUsd": 0.41424,
       "asOf": "2026-12-16",
       "high52": 1.31,
       "low52": 0.32
@@ -703,7 +712,7 @@
       "symbol": "CADY.TO",
       "currency": "CAD",
       "price": 3.92,
-      "priceUsd": 2.707152,
+      "priceUsd": 2.706368,
       "asOf": "2026-12-16",
       "high52": 10.01,
       "low52": 3.14
@@ -712,7 +721,7 @@
       "symbol": "ECR.V",
       "currency": "CAD",
       "price": 0.15,
-      "priceUsd": 0.10359,
+      "priceUsd": 0.10356,
       "asOf": "2026-12-16",
       "high52": 0.35,
       "low52": 0.14
@@ -730,7 +739,7 @@
       "symbol": "CPAU.V",
       "currency": "CAD",
       "price": 0.06,
-      "priceUsd": 0.041436,
+      "priceUsd": 0.041424,
       "asOf": "2026-12-16",
       "high52": 0.27,
       "low52": 0.06
@@ -748,7 +757,7 @@
       "symbol": "DAU.V",
       "currency": "CAD",
       "price": 0.11,
-      "priceUsd": 0.075966,
+      "priceUsd": 0.075944,
       "asOf": "2026-12-16",
       "high52": 0.15,
       "low52": 0.07
@@ -757,7 +766,7 @@
       "symbol": "FPC.V",
       "currency": "CAD",
       "price": 0.35,
-      "priceUsd": 0.24170999999999998,
+      "priceUsd": 0.24164,
       "asOf": "2026-12-16",
       "high52": 0.645,
       "low52": 0.325
@@ -766,7 +775,7 @@
       "symbol": "FF.TO",
       "currency": "CAD",
       "price": 0.62,
-      "priceUsd": 0.428172,
+      "priceUsd": 0.428048,
       "asOf": "2026-12-16",
       "high52": 0.98,
       "low52": 0.37
@@ -775,7 +784,7 @@
       "symbol": "FDR.V",
       "currency": "CAD",
       "price": 7.9,
-      "priceUsd": 5.4557400000000005,
+      "priceUsd": 5.454160000000001,
       "asOf": "2026-12-16",
       "high52": 9.42,
       "low52": 3.29
@@ -784,7 +793,7 @@
       "symbol": "FVL.TO",
       "currency": "CAD",
       "price": 0.64,
-      "priceUsd": 0.441984,
+      "priceUsd": 0.441856,
       "asOf": "2026-12-16",
       "high52": 1.92,
       "low52": 0.57
@@ -793,7 +802,7 @@
       "symbol": "GAL.TO",
       "currency": "CAD",
       "price": 0.38,
-      "priceUsd": 0.262428,
+      "priceUsd": 0.26235200000000003,
       "asOf": "2026-12-16",
       "high52": 0.71,
       "low52": 0.06
@@ -820,7 +829,7 @@
       "symbol": "GQC.V",
       "currency": "CAD",
       "price": 0.58,
-      "priceUsd": 0.40054799999999996,
+      "priceUsd": 0.40043199999999995,
       "asOf": "2026-12-16",
       "high52": 2.7,
       "low52": 0.38
@@ -829,7 +838,7 @@
       "symbol": "GSKR.V",
       "currency": "CAD",
       "price": 2.11,
-      "priceUsd": 1.457166,
+      "priceUsd": 1.456744,
       "asOf": "2026-12-16",
       "high52": 4.64,
       "low52": 1.75
@@ -856,7 +865,7 @@
       "symbol": "LGD.TO",
       "currency": "CAD",
       "price": 1.94,
-      "priceUsd": 1.339764,
+      "priceUsd": 1.339376,
       "asOf": "2026-12-16",
       "high52": 2.3,
       "low52": 0.8
@@ -865,7 +874,7 @@
       "symbol": "MACK.V",
       "currency": "CAD",
       "price": 2.84,
-      "priceUsd": 1.961304,
+      "priceUsd": 1.960736,
       "asOf": "2026-12-16",
       "high52": 5,
       "low52": 1.96
@@ -883,7 +892,7 @@
       "symbol": "MNO.TO",
       "currency": "CAD",
       "price": 1.38,
-      "priceUsd": 0.9530279999999999,
+      "priceUsd": 0.9527519999999999,
       "asOf": "2026-12-16",
       "high52": 2.5,
       "low52": 1.23
@@ -892,7 +901,7 @@
       "symbol": "MAU.TO",
       "currency": "CAD",
       "price": 15.41,
-      "priceUsd": 10.642146,
+      "priceUsd": 10.639064000000001,
       "asOf": "2026-12-16",
       "high52": 21.13,
       "low52": 8.8
@@ -901,7 +910,7 @@
       "symbol": "NEXG.V",
       "currency": "CAD",
       "price": 0.51,
-      "priceUsd": 0.352206,
+      "priceUsd": 0.35210400000000003,
       "asOf": "2026-12-16",
       "high52": 2.4,
       "low52": 0.475
@@ -910,7 +919,7 @@
       "symbol": "NCX.V",
       "currency": "CAD",
       "price": 2.83,
-      "priceUsd": 1.954398,
+      "priceUsd": 1.953832,
       "asOf": "2026-12-16",
       "high52": 4.74,
       "low52": 2.02
@@ -937,7 +946,7 @@
       "symbol": "OMG.V",
       "currency": "CAD",
       "price": 1.35,
-      "priceUsd": 0.9323100000000001,
+      "priceUsd": 0.9320400000000001,
       "asOf": "2026-12-16",
       "high52": 3.16,
       "low52": 1.12
@@ -955,7 +964,7 @@
       "symbol": "PGLD.V",
       "currency": "CAD",
       "price": 0.88,
-      "priceUsd": 0.607728,
+      "priceUsd": 0.607552,
       "asOf": "2026-12-16",
       "high52": 1.6,
       "low52": 0.52
@@ -982,7 +991,7 @@
       "symbol": "RDS.V",
       "currency": "CAD",
       "price": 1,
-      "priceUsd": 0.6906,
+      "priceUsd": 0.6904,
       "asOf": "2026-12-16",
       "high52": 1.34,
       "low52": 0.58
@@ -991,7 +1000,7 @@
       "symbol": "RVG.V",
       "currency": "CAD",
       "price": 0.62,
-      "priceUsd": 0.428172,
+      "priceUsd": 0.428048,
       "asOf": "2026-12-16",
       "high52": 1.14,
       "low52": 0.52
@@ -1000,7 +1009,7 @@
       "symbol": "ROS.V",
       "currency": "CAD",
       "price": 0.155,
-      "priceUsd": 0.107043,
+      "priceUsd": 0.107012,
       "asOf": "2026-12-16",
       "high52": 0.28,
       "low52": 0.1
@@ -1009,7 +1018,7 @@
       "symbol": "SLG.V",
       "currency": "CAD",
       "price": 5.18,
-      "priceUsd": 3.577308,
+      "priceUsd": 3.576272,
       "asOf": "2026-12-16",
       "high52": 7.65,
       "low52": 0.69
@@ -1027,7 +1036,7 @@
       "symbol": "SIG.V",
       "currency": "CAD",
       "price": 0.92,
-      "priceUsd": 0.635352,
+      "priceUsd": 0.6351680000000001,
       "asOf": "2026-12-16",
       "high52": 1.22,
       "low52": 0.65
@@ -1045,7 +1054,7 @@
       "symbol": "SGD.TO",
       "currency": "CAD",
       "price": 11.66,
-      "priceUsd": 8.052396,
+      "priceUsd": 8.050064,
       "asOf": "2026-12-16",
       "high52": 21.39,
       "low52": 10.27
@@ -1054,7 +1063,7 @@
       "symbol": "SXGC.TO",
       "currency": "CAD",
       "price": 8.18,
-      "priceUsd": 5.649108,
+      "priceUsd": 5.647472,
       "asOf": "2026-12-16",
       "high52": 13.6,
       "low52": 5.9
@@ -1063,7 +1072,7 @@
       "symbol": "SNDY.TO",
       "currency": "CAD",
       "price": 1.31,
-      "priceUsd": 0.904686,
+      "priceUsd": 0.904424,
       "asOf": "2026-12-16",
       "high52": 2.8,
       "low52": 1.14
@@ -1072,7 +1081,7 @@
       "symbol": "TALA.TO",
       "currency": "CAD",
       "price": 5.11,
-      "priceUsd": 3.528966,
+      "priceUsd": 3.527944,
       "asOf": "2026-12-16",
       "high52": 12.17,
       "low52": 4.44
@@ -1081,7 +1090,7 @@
       "symbol": "TDG.V",
       "currency": "CAD",
       "price": 0.7,
-      "priceUsd": 0.48341999999999996,
+      "priceUsd": 0.48328,
       "asOf": "2026-12-16",
       "high52": 1.1,
       "low52": 0.395
@@ -1090,7 +1099,7 @@
       "symbol": "TAU.V",
       "currency": "CAD",
       "price": 1.89,
-      "priceUsd": 1.305234,
+      "priceUsd": 1.304856,
       "asOf": "2026-12-16",
       "high52": 3.98,
       "low52": 1.63
@@ -1099,7 +1108,7 @@
       "symbol": "TNGD.V",
       "currency": "CAD",
       "price": 4.82,
-      "priceUsd": 3.328692,
+      "priceUsd": 3.3277280000000005,
       "asOf": "2026-12-16",
       "high52": 10.99,
       "low52": 3.91
@@ -1108,7 +1117,7 @@
       "symbol": "TLG.TO",
       "currency": "CAD",
       "price": 1.26,
-      "priceUsd": 0.870156,
+      "priceUsd": 0.869904,
       "asOf": "2026-12-16",
       "high52": 2.47,
       "low52": 1.07
@@ -1117,7 +1126,7 @@
       "symbol": "TUD.V",
       "currency": "CAD",
       "price": 0.47,
-      "priceUsd": 0.324582,
+      "priceUsd": 0.324488,
       "asOf": "2026-12-16",
       "high52": 1.68,
       "low52": 0.445
@@ -1153,7 +1162,7 @@
       "symbol": "WHN.V",
       "currency": "CAD",
       "price": 0.21,
-      "priceUsd": 0.145026,
+      "priceUsd": 0.144984,
       "asOf": "2026-12-16",
       "high52": 0.43,
       "low52": 0.165
@@ -1162,7 +1171,7 @@
       "symbol": "WGO.V",
       "currency": "CAD",
       "price": 1.23,
-      "priceUsd": 0.849438,
+      "priceUsd": 0.8491920000000001,
       "asOf": "2026-12-16",
       "high52": 2.5,
       "low52": 0.96
@@ -1216,7 +1225,7 @@
       "symbol": "OGN.V",
       "currency": "CAD",
       "price": 3.99,
-      "priceUsd": 2.755494,
+      "priceUsd": 2.754696,
       "asOf": "2026-12-16",
       "high52": 5.81,
       "low52": 2.31
@@ -1234,7 +1243,7 @@
       "symbol": "FISH.V",
       "currency": "CAD",
       "price": 8.21,
-      "priceUsd": 5.6698260000000005,
+      "priceUsd": 5.668184000000001,
       "asOf": "2026-12-16",
       "high52": 8.39,
       "low52": 2.98
