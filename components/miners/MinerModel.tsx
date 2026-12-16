@@ -346,7 +346,7 @@ export function MinerModel({
               format={(v) => `${(v * 100).toFixed(v * 100 % 1 ? 1 : 0)}%`}
             />
             <Segmented
-              label="AISC growth a year"
+              label={royalty ? "Fixed cost growth a year" : "AISC growth a year"}
               options={GROWTH}
               value={inputs.costGrowth}
               onChange={(v) => setInputs((s) => ({ ...s, costGrowth: v }))}
