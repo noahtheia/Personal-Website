@@ -9,6 +9,11 @@ import {
   goldSensitivity,
   mineKey,
   usListing,
+  canadaListing,
+  inMarket,
+  median,
+  yieldIndex,
+  type CompsRow,
   modelCompany,
   modelMine,
   valuedShare,
@@ -104,6 +109,20 @@ describe("gold miners: profiles and defaults", () => {
     assert.equal(usListing(["TSX: KNT", "US OTC: KNTNF"]), null);
   });
 
+  it("finds a Toronto listing and tells the TSX from the Venture exchange", () => {
+    assert.equal(canadaListing(["NYSE: AEM", "TSX: AEM"]), "TSX: AEM");
+    assert.equal(canadaListing(["TSXV: WRLG", "OTCQB: WRLGF"]), "TSXV: WRLG");
+    assert.equal(canadaListing(["TSX Venture: THX", "AIM: THX"]), "TSXV: THX");
+    assert.equal(canadaListing(["TSX-V: RVG"]), "TSXV: RVG");
+    assert.equal(canadaListing(["ASX: NST", "OTC: NESRF"]), null);
+  });
+
+  it("keeps country names that contain 'and' whole", () => {
+    assert.deepEqual(countries("Bosnia and Herzegovina"), ["Bosnia and Herzegovina"]);
+    assert.deepEqual(countries("Serbia and Bosnia and Herzegovina"), ["Serbia", "Bosnia and Herzegovina"]);
+    assert.deepEqual(countries("Mali, Senegal and Guinea"), ["Mali", "Senegal", "Guinea"]);
+  });
+
   it("maps other spellings to one country name", () => {
     assert.deepEqual(countries("Turkey and DRC"), ["Türkiye", "Democratic Republic of the Congo"]);
     assert.equal(defaultHaircut({ country: "Turkey", haircut: null }), defaultHaircut({ country: "Türkiye", haircut: null }));
@@ -178,9 +197,15 @@ describe("gold miners: mine cash flow", () => {
   });
 
   it("discounts from the balance-sheet date at mid-year", () => {
-    const r = modelMine(mine(), defaultInputs(3000), "2026-12-31");
+    const r = modelMine(mine(), { ...defaultInputs(3000), discountRate: 0.05 }, "2026-12-31");
     const y = r.years[YEARS.indexOf(2027)];
     assert.ok(Math.abs(y.discount - 1 / 1.05 ** 0.5) < 1e-9);
+  });
+
+  it("discounts at 10% by default", () => {
+    assert.equal(defaultInputs(3000).discountRate, 0.1);
+    const y = modelMine(mine(), defaultInputs(3000), "2026-12-31").years[YEARS.indexOf(2027)];
+    assert.ok(Math.abs(y.discount - 1 / 1.1 ** 0.5) < 1e-9);
   });
 });
 
@@ -220,5 +245,70 @@ describe("gold miners: company NAV and comps", () => {
     assert.equal(r.marketCap, null);
     assert.equal(r.priceToNav, null);
     assert.ok(r.navPerShare != null);
+  });
+});
+
+describe("sector yield index", () => {
+  const row = (tier: CompsRow["tier"], y27: number | null, y28: number | null, y29: number | null, listing: Partial<CompsRow> = {}): CompsRow => ({
+    slug: `${tier}-${y27}`,
+    name: "X",
+    ticker: "X",
+    exchange: "TSX",
+    usListing: null,
+    canadaListing: "TSX: X",
+    tier,
+    countries: [],
+    price: 1,
+    priceCurrency: "USD",
+    priceAsOf: null,
+    marketCap: 100,
+    enterpriseValue: 100,
+    netCash: 0,
+    production2026: null,
+    aisc2026: null,
+    reservesMoz: null,
+    evPerReserveOz: null,
+    navPerShare: null,
+    priceToNav: null,
+    fcfYield2027: y27,
+    fcfYield2028: y28,
+    fcfYield2029: y29,
+    roic4y: null,
+    tsr3y: null,
+    producingMines: 1,
+    mines: 1,
+    ...listing,
+  });
+
+  it("takes the middle value, or the mean of the middle two", () => {
+    assert.equal(median([]), null);
+    assert.equal(median([3, 1, 2]), 2);
+    assert.equal(median([4, 1, 3, 2]), 2.5);
+  });
+
+  it("gives a median for all companies and for each tier with members, skipping blanks", () => {
+    const lines = yieldIndex([
+      row("Senior", 0.08, 0.1, 0.12),
+      row("Senior", 0.06, 0.08, 0.1),
+      row("Developer", -0.2, null, 0.05),
+      row("Junior", null, null, null),
+    ]);
+    assert.deepEqual(lines.map((l) => l.key), ["All", "Senior", "Developer"]);
+    const all = lines[0];
+    assert.equal(all.count[2027], 3);
+    assert.ok(Math.abs((all.median[2027] ?? 0) - 0.06) < 1e-12);
+    assert.equal(all.count[2028], 2);
+    assert.ok(Math.abs((all.median[2028] ?? 0) - 0.09) < 1e-12);
+    assert.equal(lines[2].median[2028], null);
+  });
+
+  it("filters by listing: US exchanges, the TSX and the Venture exchange", () => {
+    const us = row("Senior", 0.1, 0.1, 0.1, { usListing: "NYSE: X", canadaListing: null });
+    const tsxv = row("Junior", 0.1, 0.1, 0.1, { canadaListing: "TSXV: Y" });
+    assert.equal(inMarket(us, "US"), true);
+    assert.equal(inMarket(us, "TSX"), false);
+    assert.equal(inMarket(tsxv, "TSXV"), true);
+    assert.equal(inMarket(tsxv, "TSX"), false);
+    assert.equal(inMarket(tsxv, "All"), true);
   });
 });

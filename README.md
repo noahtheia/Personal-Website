@@ -44,19 +44,23 @@ Data: International Monetary Fund, International Liquidity (IL). IMF data may be
 
 ## Gold miners comps
 
-`/analytics/gold/miners` is a comps table of listed gold miners and gold royalty and streaming companies. Each company has a profile at `/analytics/gold/miners/<slug>` with three tabs: Overview, Model (a per-mine net asset value you can rerun at another gold price, discount rate or cost growth) and Management.
+`/analytics/gold/miners` is a comps table of gold miners and gold royalty and streaming companies listed on US exchanges, the TSX and the TSX Venture, filterable by tier and by exchange. Each company has a profile at `/analytics/gold/miners/<slug>` with three tabs: Overview, Model (a per-mine net asset value you can rerun at another gold price, discount rate or cost growth) and Management.
 
 - `data/gold-miners.json` holds the research: business, thesis, risks, catalysts, 2025 results and 2026 guidance, reserves, balance sheet, management, and for each mine its stage, ownership, country and a yearly production, AISC and build-capital profile, each with sources. It was researched by hand from company filings and mining press, dated in `researchedAt`, and is not refreshed automatically. Where a figure is judgment rather than disclosed, the mine's `basis` or `notes` says so.
 - `data/gold-miner-prices.json` holds the gold price (COMEX front month, `GC=F`), each company's last share price, and the FX rates used to put them in US dollars, from Yahoo Finance's chart endpoint. A symbol that fails keeps its previous quote; the script fails if fewer than 70% refresh.
+- `data/gold-miner-history.json` holds each company's month-end dividend-adjusted share price in US dollars back to December 2005 (or its listing), the same for GDX and gold, and the last four fiscal years of reported financials (EBIT, tax, invested capital, dividends, buybacks, free cash flow) in the reporting currency, from Yahoo Finance's chart and fundamentals endpoints. A company that fails keeps its previous entry; the script fails if fewer than 70% refresh.
 
 ```bash
 npm run miners:prices
+npm run miners:history
 npm test
 ```
 
-The daily workflow runs the price fetch after the gold reserves fetch and commits the file when a price changed.
+The daily workflow runs the price fetch after the gold reserves fetch and commits the file when a price changed. It runs the history fetch on Mondays and on manual runs.
 
-The model is in `lib/gold-miners.ts`. Per mine and year after the balance-sheet date: attributable ounces times gold, less AISC (optionally grown each year), less any stream, less tax on a positive margin, less a country haircut, discounted mid-year at 5% by default. Build capital is discounted the same way, without the haircut, and subtracted, and the result is multiplied by a chance of production set by stage (producing 100%, construction 90%, feasibility 70%, PFS 55%, PEA 40%, resource 20%). Company NAV adds other assets, cash and investments and subtracts debt and corporate costs that sit outside AISC. Country haircuts and stage chances are this site's judgment and can be changed per mine on the Model tab.
+The Overview tab's returns section and the Management tab's track record come from `lib/gold-miner-history.ts`. ROIC is EBIT after the year's effective tax rate (held between 0% and 60%, and 0% on a loss) over the average of opening and closing invested capital (equity plus debt, cash not netted off), compared with the median of the company's tier for fiscal years ending in the same calendar year (shown where at least three companies report). Over several years ROIC is pooled, total after-tax operating profit over total capital, so a year on very little capital cannot swamp the rest. Total shareholder return is the change in the dividend-adjusted US$ price. The track record runs from the month before the chief executive's start date in the management research (or the year before, if only the year is known); with no start date it shows the last five years. The comps table adds four-year pooled ROIC and three-year TSR.
+
+The model is in `lib/gold-miners.ts`. Per mine and year after the balance-sheet date: attributable ounces times gold, less AISC (optionally grown each year), less any stream, less tax on a positive margin, less a country haircut, discounted mid-year at 10% by default. Build capital is discounted the same way, without the haircut, and subtracted, and the result is multiplied by a chance of production set by stage (producing 100%, construction 90%, feasibility 70%, PFS 55%, PEA 40%, resource 20%). Company NAV adds other assets, cash and investments and subtracts debt and corporate costs that sit outside AISC. Country haircuts and stage chances are this site's judgment and can be changed per mine on the Model tab.
 
 Royalty and streaming companies (tier `Royalty`) use the same shape: each stream or royalty is an asset whose `production` is the gold-equivalent ounces received, whose `aisc` is any fixed transfer price per ounce, whose optional `costPctSpot` is a transfer price set as a percent of spot, and whose `buildCapex` is deposits still to pay on unbuilt mines.
 
