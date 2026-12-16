@@ -159,6 +159,16 @@ describe("gold miners: mine cash flow", () => {
     assert.ok(Math.abs(spot.years[YEARS.indexOf(2027)].streamCost - 24) < 1e-9); // 10 koz x 2,400
   });
 
+  it("adds a cost set as a share of spot, which moves with gold and not with cost growth", () => {
+    // A stream bought at 20% of spot on top of a US$100/oz fixed charge.
+    const m = mine({ aisc: { "2027": 100 }, costPctSpot: 20 });
+    const at3k = modelMine(m, { ...defaultInputs(3000), discountRate: 0 }, "2026-12-31").years[YEARS.indexOf(2027)];
+    assert.equal(at3k.aisc, 700);
+    assert.equal(at3k.aiscCost, 70);
+    const at4k = modelMine(m, { ...defaultInputs(4000), discountRate: 0, costGrowth: 0.1 }, "2026-12-31").years[YEARS.indexOf(2027)];
+    assert.ok(Math.abs(at4k.aisc - (110 + 800)) < 1e-9, "growth applies to the fixed part only");
+  });
+
   it("does not tax losses and grows costs when asked", () => {
     const loss = modelMine(mine({ aisc: { "2027": 4000 } }), { ...defaultInputs(3000), discountRate: 0 }, "2026-12-31");
     assert.equal(loss.years[YEARS.indexOf(2027)].tax, 0);

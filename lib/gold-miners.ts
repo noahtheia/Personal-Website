@@ -5,7 +5,8 @@
 // build capital not inside AISC. The model values every mine the same way:
 //
 //   revenue      = attributable oz x gold price
-//   AISC cost    = attributable oz x AISC (grown by `costGrowth` a year)
+//   AISC cost    = attributable oz x (AISC grown by `costGrowth` a year
+//                  + any cost set as a share of the gold price)
 //   stream cost  = streamed share of oz x (gold price - transfer price)
 //   tax          = operating profit x tax rate (no tax on losses)
 //   haircut      = after-tax cash flow x country haircut
@@ -14,6 +15,12 @@
 //
 // Company NAV = mine values + other assets - corporate G&A not in AISC
 // + cash - debt + investments. Everything is in US$ millions unless named.
+//
+// Royalty and streaming companies use the same shape: each stream or royalty
+// is an asset whose production is the gold-equivalent ounces the company
+// receives, whose cost is the transfer price it pays (a fixed US$/oz in
+// `aisc`, a share of spot in `costPctSpot`, nothing for a royalty), and whose
+// build capital is any deposit still to be paid.
 // Plain TS, no React or fs, so the Model tab can rerun it in the browser.
 
 export const FIRST_YEAR = 2025;
@@ -30,7 +37,14 @@ export const DEFAULT_DISCOUNT = 0.05;
 export type Source = { title: string; url: string; date: string };
 export type YearMap = Record<string, number>;
 export type MineStage = "Producing" | "Construction" | "Feasibility" | "PFS" | "PEA" | "Resource";
-export type Tier = "Senior" | "Mid-tier" | "Junior" | "Developer";
+export type Tier = "Senior" | "Mid-tier" | "Junior" | "Developer" | "Royalty";
+
+/** Royalty and streaming companies hold assets, not mines; the pages say so. */
+export function assetWords(tier: Tier) {
+  return tier === "Royalty"
+    ? { one: "asset", many: "assets", Many: "Assets", output: "gold-equivalent ounces received" }
+    : { one: "mine", many: "mines", Many: "Mines", output: "gold production" };
+}
 
 export type Mine = {
   name: string;
@@ -45,6 +59,11 @@ export type Mine = {
   statedLifeYears: number | null;
   production: YearMap;
   aisc: YearMap;
+  /**
+   * Optional cost per ounce as a percent of the gold price, on top of `aisc`:
+   * a stream's transfer price set as a share of spot (e.g. 20 for 20%).
+   */
+  costPctSpot?: number | null;
   buildCapex: YearMap | null;
   taxRate: number | null;
   /** Optional override of the country haircut, as a fraction. */
@@ -447,7 +466,7 @@ export function modelMine(mine: Mine, inputs: ModelInputs, balanceDate: string):
   const years: MineYear[] = YEARS.map((year, i) => {
     const koz = prod[i] * ownership;
     const growth = year >= VALUE_FROM ? (1 + inputs.costGrowth) ** (year - VALUE_FROM + 1) : 1;
-    const unit = aisc[i] * growth;
+    const unit = aisc[i] * growth + ((mine.costPctSpot ?? 0) / 100) * gold;
     const revenue = (koz * gold) / 1000;
     const aiscCost = (koz * unit) / 1000;
     let streamCost = 0;
