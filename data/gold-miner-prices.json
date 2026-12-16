@@ -1,18 +1,18 @@
 {
-  "retrievedAt": "2026-12-16T01:08:51.092Z",
+  "retrievedAt": "2026-12-16T01:13:51.009Z",
   "source": "Yahoo Finance",
   "gold": {
     "symbol": "GC=F",
     "label": "COMEX gold, front month",
-    "price": 3719.6,
+    "price": 3716.1,
     "asOf": "2026-12-16",
     "high52": 5586.2,
     "low52": 3425.2
   },
   "fxToUsd": {
     "USD": 1,
-    "AUD": 0.6431,
-    "CAD": 0.6935
+    "AUD": 0.6432,
+    "CAD": 0.6936
   },
   "quotes": {
     "agnico-eagle": {
@@ -72,8 +72,8 @@
     "northern-star": {
       "symbol": "NST.AX",
       "currency": "AUD",
-      "price": 24.19,
-      "priceUsd": 15.556589,
+      "price": 24.23,
+      "priceUsd": 15.584736,
       "asOf": "2026-12-16",
       "high52": 31.96,
       "low52": 17.07
@@ -171,8 +171,8 @@
     "evolution": {
       "symbol": "EVN.AX",
       "currency": "AUD",
-      "price": 12.6,
-      "priceUsd": 8.10306,
+      "price": 12.65,
+      "priceUsd": 8.13648,
       "asOf": "2026-12-16",
       "high52": 17.75,
       "low52": 10.205
@@ -208,7 +208,7 @@
       "symbol": "LUG.TO",
       "currency": "CAD",
       "price": 98.07,
-      "priceUsd": 68.011545,
+      "priceUsd": 68.021352,
       "asOf": "2026-12-15",
       "high52": 124.152,
       "low52": 71.51
@@ -234,8 +234,8 @@
     "perseus": {
       "symbol": "PRU.AX",
       "currency": "AUD",
-      "price": 6.42,
-      "priceUsd": 4.128702,
+      "price": 6.435,
+      "priceUsd": 4.138992,
       "asOf": "2026-12-16",
       "high52": 7.14,
       "low52": 4.43
@@ -262,7 +262,7 @@
       "symbol": "ARTG.V",
       "currency": "CAD",
       "price": 34,
-      "priceUsd": 23.579,
+      "priceUsd": 23.5824,
       "asOf": "2026-12-15",
       "high52": 48.8,
       "low52": 29.13
@@ -298,7 +298,7 @@
       "symbol": "GMIN.TO",
       "currency": "CAD",
       "price": 44.85,
-      "priceUsd": 31.103475,
+      "priceUsd": 31.107960000000002,
       "asOf": "2026-12-15",
       "high52": 58.74,
       "low52": 32.29
@@ -316,7 +316,7 @@
       "symbol": "GG.V",
       "currency": "CAD",
       "price": 2.38,
-      "priceUsd": 1.6505299999999998,
+      "priceUsd": 1.650768,
       "asOf": "2026-12-15",
       "high52": 4.18,
       "low52": 1.7
@@ -361,7 +361,7 @@
       "symbol": "KNT.TO",
       "currency": "CAD",
       "price": 22.75,
-      "priceUsd": 15.777125,
+      "priceUsd": 15.779399999999999,
       "asOf": "2026-12-15",
       "high52": 33.45,
       "low52": 19.76
@@ -478,7 +478,7 @@
       "symbol": "PGLD.V",
       "currency": "CAD",
       "price": 0.88,
-      "priceUsd": 0.61028,
+      "priceUsd": 0.610368,
       "asOf": "2026-12-15",
       "high52": 1.6,
       "low52": 0.51
@@ -599,6 +599,15 @@
       "asOf": "2026-12-15",
       "high52": 41.7,
       "low52": 26.45
+    },
+    "versamet": {
+      "symbol": "VMET",
+      "currency": "USD",
+      "price": 7.43,
+      "priceUsd": 7.43,
+      "asOf": "2026-12-15",
+      "high52": 15,
+      "low52": 6.44
     },
     "vox-royalty": {
       "symbol": "VOXR",
