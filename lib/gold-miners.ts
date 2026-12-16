@@ -179,11 +179,16 @@ export const COUNTRY_HAIRCUT: Record<string, number> = {
   "Papua New Guinea": 0.15,
   Tanzania: 0.15,
   Türkiye: 0.15,
+  Bolivia: 0.2,
+  Ethiopia: 0.2,
   Guinea: 0.2,
+  Honduras: 0.2,
   Nicaragua: 0.2,
   "Burkina Faso": 0.25,
   "Democratic Republic of the Congo": 0.25,
+  Guatemala: 0.25,
   Mali: 0.25,
+  Zimbabwe: 0.3,
   Sudan: 0.4,
 };
 export const DEFAULT_HAIRCUT = 0.1;
@@ -192,6 +197,7 @@ export const DEFAULT_HAIRCUT = 0.1;
 export const COUNTRY_TAX: Record<string, number> = {
   Argentina: 0.35,
   Australia: 0.3,
+  Bolivia: 0.375,
   Brazil: 0.25,
   "Burkina Faso": 0.275,
   Canada: 0.32,
@@ -202,11 +208,14 @@ export const COUNTRY_TAX: Record<string, number> = {
   "Dominican Republic": 0.3,
   Ecuador: 0.33,
   Egypt: 0.225,
+  Ethiopia: 0.25,
   Finland: 0.2,
   Ghana: 0.35,
   Greece: 0.22,
+  Guatemala: 0.25,
   Guinea: 0.3,
   Guyana: 0.27,
+  Honduras: 0.25,
   Mali: 0.3,
   Mauritania: 0.25,
   Mexico: 0.37,
@@ -222,6 +231,7 @@ export const COUNTRY_TAX: Record<string, number> = {
   Tanzania: 0.3,
   Türkiye: 0.25,
   "United States": 0.25,
+  Zimbabwe: 0.25,
 };
 export const DEFAULT_TAX = 0.3;
 
@@ -240,6 +250,8 @@ const COUNTRY_ALIAS: Record<string, string> = {
   DRC: "Democratic Republic of the Congo",
   "DR Congo": "Democratic Republic of the Congo",
   "Ivory Coast": "Côte d'Ivoire",
+  "Cote d'Ivoire": "Côte d'Ivoire",
+  "Côte d’Ivoire": "Côte d'Ivoire",
   PNG: "Papua New Guinea",
   Turkey: "Türkiye",
   USA: "United States",
