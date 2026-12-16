@@ -1,25 +1,25 @@
 {
-  "retrievedAt": "2026-12-16T20:47:03.466Z",
+  "retrievedAt": "2026-12-16T21:44:39.330Z",
   "source": "Yahoo Finance",
   "gold": {
     "symbol": "GC=F",
     "label": "COMEX gold, front month",
-    "price": 3671.6,
+    "price": 3679.2,
     "asOf": "2026-12-16",
     "high52": 5586.2,
     "low52": 3425.2
   },
   "fxToUsd": {
     "USD": 1,
-    "AUD": 0.6393,
-    "CAD": 0.691
+    "AUD": 0.639,
+    "CAD": 0.6906
   },
   "quotes": {
     "agnico-eagle": {
       "symbol": "AEM",
       "currency": "USD",
-      "price": 165.64,
-      "priceUsd": 165.64,
+      "price": 165,
+      "priceUsd": 165,
       "asOf": "2026-12-16",
       "high52": 255.24,
       "low52": 134.38
@@ -27,8 +27,8 @@
     "anglogold": {
       "symbol": "AU",
       "currency": "USD",
-      "price": 73.975,
-      "priceUsd": 73.975,
+      "price": 73.69,
+      "priceUsd": 73.69,
       "asOf": "2026-12-16",
       "high52": 129.14,
       "low52": 71.6
@@ -36,8 +36,8 @@
     "barrick": {
       "symbol": "B",
       "currency": "USD",
-      "price": 33.965,
-      "priceUsd": 33.965,
+      "price": 33.83,
+      "priceUsd": 33.83,
       "asOf": "2026-12-16",
       "high52": 54.69,
       "low52": 31.35
@@ -45,8 +45,8 @@
     "gold-fields": {
       "symbol": "GFI",
       "currency": "USD",
-      "price": 36.015,
-      "priceUsd": 36.015,
+      "price": 35.85,
+      "priceUsd": 35.85,
       "asOf": "2026-12-16",
       "high52": 61.64,
       "low52": 31.11
@@ -54,8 +54,8 @@
     "kinross": {
       "symbol": "KGC",
       "currency": "USD",
-      "price": 18.145,
-      "priceUsd": 18.145,
+      "price": 18.06,
+      "priceUsd": 18.06,
       "asOf": "2026-12-16",
       "high52": 39.11,
       "low52": 16.94
@@ -63,8 +63,8 @@
     "newmont": {
       "symbol": "NEM",
       "currency": "USD",
-      "price": 103.115,
-      "priceUsd": 103.115,
+      "price": 102.86,
+      "priceUsd": 102.86,
       "asOf": "2026-12-16",
       "high52": 135.29,
       "low52": 88.75
@@ -73,7 +73,7 @@
       "symbol": "NST.AX",
       "currency": "AUD",
       "price": 24.64,
-      "priceUsd": 15.752352,
+      "priceUsd": 15.74496,
       "asOf": "2026-12-16",
       "high52": 31.96,
       "low52": 17.07
@@ -81,8 +81,8 @@
     "alamos": {
       "symbol": "AGI",
       "currency": "USD",
-      "price": 27.145,
-      "priceUsd": 27.145,
+      "price": 26.99,
+      "priceUsd": 26.99,
       "asOf": "2026-12-16",
       "high52": 55.41,
       "low52": 24.17
@@ -90,8 +90,8 @@
     "allied-gold": {
       "symbol": "AAUC",
       "currency": "USD",
-      "price": 20.87,
-      "priceUsd": 20.87,
+      "price": 20.78,
+      "priceUsd": 20.78,
       "asOf": "2026-12-16",
       "high52": 32.2,
       "low52": 16.93
@@ -99,8 +99,8 @@
     "aris": {
       "symbol": "ARIS",
       "currency": "USD",
-      "price": 13.345,
-      "priceUsd": 13.345,
+      "price": 13.3,
+      "priceUsd": 13.3,
       "asOf": "2026-12-16",
       "high52": 23.29,
       "low52": 11.57
@@ -108,8 +108,8 @@
     "aura": {
       "symbol": "AUGO",
       "currency": "USD",
-      "price": 65.48,
-      "priceUsd": 65.48,
+      "price": 65.6,
+      "priceUsd": 65.6,
       "asOf": "2026-12-16",
       "high52": 110.321,
       "low52": 47.01
@@ -117,8 +117,8 @@
     "b2gold": {
       "symbol": "BTG",
       "currency": "USD",
-      "price": 4.844,
-      "priceUsd": 4.844,
+      "price": 4.8,
+      "priceUsd": 4.8,
       "asOf": "2026-12-16",
       "high52": 6.29,
       "low52": 3.57
@@ -126,8 +126,8 @@
     "centerra": {
       "symbol": "CGAU",
       "currency": "USD",
-      "price": 18.79,
-      "priceUsd": 18.79,
+      "price": 18.68,
+      "priceUsd": 18.68,
       "asOf": "2026-12-16",
       "high52": 24.52,
       "low52": 13.63
@@ -135,8 +135,8 @@
     "coeur": {
       "symbol": "CDE",
       "currency": "USD",
-      "price": 12.195,
-      "priceUsd": 12.195,
+      "price": 12.1,
+      "priceUsd": 12.1,
       "asOf": "2026-12-16",
       "high52": 27.77,
       "low52": 10.39
@@ -144,8 +144,8 @@
     "dpm-metals": {
       "symbol": "DPM.TO",
       "currency": "CAD",
-      "price": 45.07,
-      "priceUsd": 31.143369999999997,
+      "price": 44.88,
+      "priceUsd": 30.994128,
       "asOf": "2026-12-16",
       "high52": 72.54,
       "low52": 39.85
@@ -153,8 +153,8 @@
     "eldorado": {
       "symbol": "EGO",
       "currency": "USD",
-      "price": 29.165,
-      "priceUsd": 29.165,
+      "price": 28.95,
+      "priceUsd": 28.95,
       "asOf": "2026-12-16",
       "high52": 51.16,
       "low52": 24.63
@@ -171,8 +171,8 @@
     "equinox": {
       "symbol": "EQX",
       "currency": "USD",
-      "price": 9.155,
-      "priceUsd": 9.155,
+      "price": 9.1,
+      "priceUsd": 9.1,
       "asOf": "2026-12-16",
       "high52": 18.96,
       "low52": 8.21
@@ -181,7 +181,7 @@
       "symbol": "EVN.AX",
       "currency": "AUD",
       "price": 12.61,
-      "priceUsd": 8.061573,
+      "priceUsd": 8.05779,
       "asOf": "2026-12-16",
       "high52": 17.75,
       "low52": 10.205
@@ -189,8 +189,8 @@
     "fortuna": {
       "symbol": "FSM",
       "currency": "USD",
-      "price": 8.141,
-      "priceUsd": 8.141,
+      "price": 8.09,
+      "priceUsd": 8.09,
       "asOf": "2026-12-16",
       "high52": 13.85,
       "low52": 7.24
@@ -198,8 +198,8 @@
     "harmony": {
       "symbol": "HMY",
       "currency": "USD",
-      "price": 14.16,
-      "priceUsd": 14.16,
+      "price": 14.09,
+      "priceUsd": 14.09,
       "asOf": "2026-12-16",
       "high52": 26.06,
       "low52": 12.76
@@ -207,8 +207,8 @@
     "iamgold": {
       "symbol": "IAG",
       "currency": "USD",
-      "price": 16.915,
-      "priceUsd": 16.915,
+      "price": 16.84,
+      "priceUsd": 16.84,
       "asOf": "2026-12-16",
       "high52": 24.87,
       "low52": 13.62
@@ -216,8 +216,8 @@
     "lundin-gold": {
       "symbol": "LUG.TO",
       "currency": "CAD",
-      "price": 96.43,
-      "priceUsd": 66.63313,
+      "price": 95.82,
+      "priceUsd": 66.17329199999999,
       "asOf": "2026-12-16",
       "high52": 124.152,
       "low52": 71.51
@@ -225,8 +225,8 @@
     "oceanagold": {
       "symbol": "OGC",
       "currency": "USD",
-      "price": 24.41,
-      "priceUsd": 24.41,
+      "price": 24.27,
+      "priceUsd": 24.27,
       "asOf": "2026-12-16",
       "high52": 43.33,
       "low52": 21.9
@@ -234,8 +234,8 @@
     "pan-american": {
       "symbol": "PAAS",
       "currency": "USD",
-      "price": 33.175,
-      "priceUsd": 33.175,
+      "price": 33,
+      "priceUsd": 33,
       "asOf": "2026-12-16",
       "high52": 69.99,
       "low52": 29.43
@@ -244,7 +244,7 @@
       "symbol": "PRU.AX",
       "currency": "AUD",
       "price": 6.43,
-      "priceUsd": 4.110698999999999,
+      "priceUsd": 4.10877,
       "asOf": "2026-12-16",
       "high52": 7.14,
       "low52": 4.43
@@ -252,8 +252,8 @@
     "ssr-mining": {
       "symbol": "SSRM",
       "currency": "USD",
-      "price": 24.335,
-      "priceUsd": 24.335,
+      "price": 24.26,
+      "priceUsd": 24.26,
       "asOf": "2026-12-16",
       "high52": 39.44,
       "low52": 20.83
@@ -261,8 +261,8 @@
     "torex": {
       "symbol": "TXR",
       "currency": "USD",
-      "price": 46.65,
-      "priceUsd": 46.65,
+      "price": 46.38,
+      "priceUsd": 46.38,
       "asOf": "2026-12-16",
       "high52": 62.56,
       "low52": 32.3
@@ -271,7 +271,7 @@
       "symbol": "WGX.AX",
       "currency": "AUD",
       "price": 6.02,
-      "priceUsd": 3.8485859999999996,
+      "priceUsd": 3.84678,
       "asOf": "2026-12-16",
       "high52": 8.16,
       "low52": 4.24
@@ -280,16 +280,25 @@
       "symbol": "ALK.AX",
       "currency": "AUD",
       "price": 1.81,
-      "priceUsd": 1.157133,
+      "priceUsd": 1.15659,
       "asOf": "2026-12-16",
       "high52": 2.015,
       "low52": 1.115
     },
+    "amapa-minerals": {
+      "symbol": "AMAP.TO",
+      "currency": "CAD",
+      "price": 0.625,
+      "priceUsd": 0.431625,
+      "asOf": "2026-12-16",
+      "high52": 1.25,
+      "low52": 0.62
+    },
     "artemis": {
       "symbol": "ARTG.V",
       "currency": "CAD",
-      "price": 33.34,
-      "priceUsd": 23.03794,
+      "price": 33.39,
+      "priceUsd": 23.059134,
       "asOf": "2026-12-16",
       "high52": 48.8,
       "low52": 29.13
@@ -297,8 +306,8 @@
     "asante": {
       "symbol": "ASE.V",
       "currency": "CAD",
-      "price": 0.155,
-      "priceUsd": 0.10710499999999999,
+      "price": 0.16,
+      "priceUsd": 0.110496,
       "asOf": "2026-12-16",
       "high52": 2.13,
       "low52": 0.09
@@ -306,8 +315,8 @@
     "cabral-gold": {
       "symbol": "CBR.V",
       "currency": "CAD",
-      "price": 1.2,
-      "priceUsd": 0.8291999999999999,
+      "price": 1.21,
+      "priceUsd": 0.835626,
       "asOf": "2026-12-16",
       "high52": 1.68,
       "low52": 0.65
@@ -315,8 +324,8 @@
     "caledonia": {
       "symbol": "CMCL",
       "currency": "USD",
-      "price": 17.465,
-      "priceUsd": 17.465,
+      "price": 17.52,
+      "priceUsd": 17.52,
       "asOf": "2026-12-16",
       "high52": 34,
       "low52": 15.85
@@ -325,7 +334,7 @@
       "symbol": "CERT.V",
       "currency": "CAD",
       "price": 2.1,
-      "priceUsd": 1.4511,
+      "priceUsd": 1.45026,
       "asOf": "2026-12-16",
       "high52": 2.83,
       "low52": 1.305
@@ -333,8 +342,8 @@
     "contango": {
       "symbol": "CTGO",
       "currency": "USD",
-      "price": 9.02,
-      "priceUsd": 9.02,
+      "price": 8.96,
+      "priceUsd": 8.96,
       "asOf": "2026-12-16",
       "high52": 34.38,
       "low52": 8.64
@@ -342,8 +351,8 @@
     "discovery": {
       "symbol": "DSV.TO",
       "currency": "CAD",
-      "price": 9.675,
-      "priceUsd": 6.685425,
+      "price": 9.61,
+      "priceUsd": 6.636666,
       "asOf": "2026-12-16",
       "high52": 13.43,
       "low52": 6.75
@@ -351,8 +360,8 @@
     "drdgold": {
       "symbol": "DRD",
       "currency": "USD",
-      "price": 21.915,
-      "priceUsd": 21.915,
+      "price": 21.83,
+      "priceUsd": 21.83,
       "asOf": "2026-12-16",
       "high52": 39.37,
       "low52": 19.33
@@ -361,7 +370,7 @@
       "symbol": "ERD.TO",
       "currency": "CAD",
       "price": 4.57,
-      "priceUsd": 3.15787,
+      "priceUsd": 3.1560420000000002,
       "asOf": "2026-12-16",
       "high52": 10.2,
       "low52": 4.23
@@ -369,8 +378,8 @@
     "g-mining": {
       "symbol": "GMIN.TO",
       "currency": "CAD",
-      "price": 45.14,
-      "priceUsd": 31.19174,
+      "price": 44.97,
+      "priceUsd": 31.056282,
       "asOf": "2026-12-16",
       "high52": 58.74,
       "low52": 32.29
@@ -378,8 +387,8 @@
     "galiano": {
       "symbol": "GAU",
       "currency": "USD",
-      "price": 1.94,
-      "priceUsd": 1.94,
+      "price": 1.93,
+      "priceUsd": 1.93,
       "asOf": "2026-12-16",
       "high52": 3.62,
       "low52": 1.66
@@ -388,7 +397,7 @@
       "symbol": "GG.V",
       "currency": "CAD",
       "price": 2.29,
-      "priceUsd": 1.58239,
+      "priceUsd": 1.581474,
       "asOf": "2026-12-16",
       "high52": 4.18,
       "low52": 1.7
@@ -396,8 +405,8 @@
     "goldgroup": {
       "symbol": "GORO",
       "currency": "USD",
-      "price": 2.646,
-      "priceUsd": 2.646,
+      "price": 2.65,
+      "priceUsd": 2.65,
       "asOf": "2026-12-16",
       "high52": 6.56,
       "low52": 1.87
@@ -405,8 +414,8 @@
     "heliostar": {
       "symbol": "HSTR.TO",
       "currency": "CAD",
-      "price": 2.43,
-      "priceUsd": 1.67913,
+      "price": 2.42,
+      "priceUsd": 1.671252,
       "asOf": "2026-12-16",
       "high52": 3.47,
       "low52": 1.54
@@ -414,8 +423,8 @@
     "hemlo-mining": {
       "symbol": "HMMC.TO",
       "currency": "CAD",
-      "price": 3.865,
-      "priceUsd": 2.670715,
+      "price": 3.83,
+      "priceUsd": 2.644998,
       "asOf": "2026-12-16",
       "high52": 8.47,
       "low52": 3.54
@@ -423,8 +432,8 @@
     "i-80-gold": {
       "symbol": "IAUX",
       "currency": "USD",
-      "price": 1.085,
-      "priceUsd": 1.085,
+      "price": 1.07,
+      "priceUsd": 1.07,
       "asOf": "2026-12-16",
       "high52": 2.24,
       "low52": 0.993
@@ -432,8 +441,8 @@
     "idaho-strategic": {
       "symbol": "IDR",
       "currency": "USD",
-      "price": 14.63,
-      "priceUsd": 14.63,
+      "price": 14.54,
+      "priceUsd": 14.54,
       "asOf": "2026-12-16",
       "high52": 53.3,
       "low52": 13.3
@@ -441,8 +450,8 @@
     "integra": {
       "symbol": "ITRG",
       "currency": "USD",
-      "price": 1.465,
-      "priceUsd": 1.465,
+      "price": 1.45,
+      "priceUsd": 1.45,
       "asOf": "2026-12-16",
       "high52": 4.87,
       "low52": 1.35
@@ -451,7 +460,7 @@
       "symbol": "JAG.TO",
       "currency": "CAD",
       "price": 3.63,
-      "priceUsd": 2.50833,
+      "priceUsd": 2.506878,
       "asOf": "2026-12-16",
       "high52": 9.63,
       "low52": 3.05
@@ -459,8 +468,8 @@
     "k92": {
       "symbol": "KNT.TO",
       "currency": "CAD",
-      "price": 22.67,
-      "priceUsd": 15.66497,
+      "price": 22.57,
+      "priceUsd": 15.586842,
       "asOf": "2026-12-16",
       "high52": 33.45,
       "low52": 19.76
@@ -469,7 +478,7 @@
       "symbol": "LIO.V",
       "currency": "CAD",
       "price": 0.14,
-      "priceUsd": 0.09674,
+      "priceUsd": 0.096684,
       "asOf": "2026-12-16",
       "high52": 0.39,
       "low52": 0.1
@@ -478,7 +487,7 @@
       "symbol": "LUCA.V",
       "currency": "CAD",
       "price": 0.74,
-      "priceUsd": 0.5113399999999999,
+      "priceUsd": 0.5110439999999999,
       "asOf": "2026-12-16",
       "high52": 2.16,
       "low52": 0.7
@@ -486,8 +495,8 @@
     "mako-mining": {
       "symbol": "MKO.V",
       "currency": "CAD",
-      "price": 10.6,
-      "priceUsd": 7.324599999999999,
+      "price": 10.1,
+      "priceUsd": 6.97506,
       "asOf": "2026-12-16",
       "high52": 15.36,
       "low52": 7.77
@@ -495,8 +504,8 @@
     "mcewen": {
       "symbol": "MUX",
       "currency": "USD",
-      "price": 9.505,
-      "priceUsd": 9.505,
+      "price": 9.43,
+      "priceUsd": 9.43,
       "asOf": "2026-12-16",
       "high52": 29.7,
       "low52": 8.3
@@ -504,8 +513,8 @@
     "mineros": {
       "symbol": "MSA.TO",
       "currency": "CAD",
-      "price": 7.32,
-      "priceUsd": 5.05812,
+      "price": 7.4,
+      "priceUsd": 5.1104400000000005,
       "asOf": "2026-12-16",
       "high52": 10.52,
       "low52": 4.38
@@ -513,8 +522,8 @@
     "mining-americas": {
       "symbol": "MAI.TO",
       "currency": "CAD",
-      "price": 2.83,
-      "priceUsd": 1.95553,
+      "price": 2.8,
+      "priceUsd": 1.9336799999999998,
       "asOf": "2026-12-16",
       "high52": 7.5,
       "low52": 2.5
@@ -522,8 +531,8 @@
     "monument-mining": {
       "symbol": "MMY.V",
       "currency": "CAD",
-      "price": 0.73,
-      "priceUsd": 0.5044299999999999,
+      "price": 0.72,
+      "priceUsd": 0.49723199999999995,
       "asOf": "2026-12-16",
       "high52": 1.55,
       "low52": 0.61
@@ -531,8 +540,8 @@
     "new-found-gold": {
       "symbol": "NFGC",
       "currency": "USD",
-      "price": 1.205,
-      "priceUsd": 1.205,
+      "price": 1.2,
+      "priceUsd": 1.2,
       "asOf": "2026-12-16",
       "high52": 3.59,
       "low52": 1.12
@@ -540,8 +549,8 @@
     "orezone": {
       "symbol": "ORE.TO",
       "currency": "CAD",
-      "price": 2.37,
-      "priceUsd": 1.63767,
+      "price": 2.35,
+      "priceUsd": 1.62291,
       "asOf": "2026-12-16",
       "high52": 3.4,
       "low52": 1.7
@@ -549,8 +558,8 @@
     "orvana": {
       "symbol": "ORV.TO",
       "currency": "CAD",
-      "price": 1.07,
-      "priceUsd": 0.73937,
+      "price": 1.08,
+      "priceUsd": 0.7458480000000001,
       "asOf": "2026-12-16",
       "high52": 2.93,
       "low52": 1.01
@@ -559,7 +568,7 @@
       "symbol": "PDI.AX",
       "currency": "AUD",
       "price": 4.85,
-      "priceUsd": 3.100605,
+      "priceUsd": 3.09915,
       "asOf": "2026-12-16",
       "high52": 5.225,
       "low52": 3.025
@@ -567,8 +576,8 @@
     "rio2": {
       "symbol": "RIO.TO",
       "currency": "CAD",
-      "price": 2.23,
-      "priceUsd": 1.54093,
+      "price": 2.21,
+      "priceUsd": 1.5262259999999999,
       "asOf": "2026-12-16",
       "high52": 4.09,
       "low52": 2
@@ -577,7 +586,7 @@
       "symbol": "SBI.TO",
       "currency": "CAD",
       "price": 2.71,
-      "priceUsd": 1.8726099999999999,
+      "priceUsd": 1.871526,
       "asOf": "2026-12-16",
       "high52": 6.99,
       "low52": 2.38
@@ -585,8 +594,8 @@
     "steppe-gold": {
       "symbol": "STGO.TO",
       "currency": "CAD",
-      "price": 1.105,
-      "priceUsd": 0.763555,
+      "price": 1.11,
+      "priceUsd": 0.7665660000000001,
       "asOf": "2026-12-16",
       "high52": 2.43,
       "low52": 1.06
@@ -594,8 +603,8 @@
     "thor-explorations": {
       "symbol": "THX.V",
       "currency": "CAD",
-      "price": 0.96,
-      "priceUsd": 0.66336,
+      "price": 0.97,
+      "priceUsd": 0.669882,
       "asOf": "2026-12-16",
       "high52": 1.93,
       "low52": 0.79
@@ -603,8 +612,8 @@
     "trx-gold": {
       "symbol": "TRX",
       "currency": "USD",
-      "price": 0.73,
-      "priceUsd": 0.73,
+      "price": 0.74,
+      "priceUsd": 0.74,
       "asOf": "2026-12-16",
       "high52": 2.8,
       "low52": 0.64
@@ -612,8 +621,8 @@
     "wesdome": {
       "symbol": "WDO.TO",
       "currency": "CAD",
-      "price": 24.18,
-      "priceUsd": 16.70838,
+      "price": 24.13,
+      "priceUsd": 16.664178,
       "asOf": "2026-12-16",
       "high52": 37.22,
       "low52": 20.49
@@ -621,8 +630,8 @@
     "west-red-lake": {
       "symbol": "WRLG.V",
       "currency": "CAD",
-      "price": 0.355,
-      "priceUsd": 0.24530499999999997,
+      "price": 0.36,
+      "priceUsd": 0.24861599999999998,
       "asOf": "2026-12-16",
       "high52": 1.49,
       "low52": 0.34
@@ -630,8 +639,8 @@
     "amex": {
       "symbol": "AMX.V",
       "currency": "CAD",
-      "price": 3.45,
-      "priceUsd": 2.38395,
+      "price": 3.42,
+      "priceUsd": 2.361852,
       "asOf": "2026-12-16",
       "high52": 5.34,
       "low52": 2.61
@@ -639,8 +648,8 @@
     "banyan": {
       "symbol": "BYN.V",
       "currency": "CAD",
-      "price": 1.31,
-      "priceUsd": 0.90521,
+      "price": 1.29,
+      "priceUsd": 0.890874,
       "asOf": "2026-12-16",
       "high52": 2.2,
       "low52": 0.9
@@ -648,8 +657,8 @@
     "belo-sun": {
       "symbol": "BSX.TO",
       "currency": "CAD",
-      "price": 0.63,
-      "priceUsd": 0.43533,
+      "price": 0.65,
+      "priceUsd": 0.44889,
       "asOf": "2026-12-16",
       "high52": 1.66,
       "low52": 0.4
@@ -657,17 +666,26 @@
     "benz-mining": {
       "symbol": "BZ.V",
       "currency": "CAD",
-      "price": 3.91,
-      "priceUsd": 2.70181,
+      "price": 3.895,
+      "priceUsd": 2.689887,
       "asOf": "2026-12-16",
       "high52": 5.43,
       "low52": 1.33
+    },
+    "bg-gold": {
+      "symbol": "BGG.TO",
+      "currency": "CAD",
+      "price": 9.95,
+      "priceUsd": 6.8714699999999995,
+      "asOf": "2026-12-16",
+      "high52": 10.39,
+      "low52": 4.51
     },
     "black-mammoth-metals": {
       "symbol": "BMM.V",
       "currency": "CAD",
       "price": 4,
-      "priceUsd": 2.764,
+      "priceUsd": 2.7624,
       "asOf": "2026-12-16",
       "high52": 7.74,
       "low52": 3.08
@@ -675,17 +693,26 @@
     "bravada-gold": {
       "symbol": "BVA.V",
       "currency": "CAD",
-      "price": 0.61,
-      "priceUsd": 0.42150999999999994,
+      "price": 0.6,
+      "priceUsd": 0.41436,
       "asOf": "2026-12-16",
       "high52": 1.31,
       "low52": 0.32
+    },
+    "cadillac-mines": {
+      "symbol": "CADY.TO",
+      "currency": "CAD",
+      "price": 3.92,
+      "priceUsd": 2.707152,
+      "asOf": "2026-12-16",
+      "high52": 10.01,
+      "low52": 3.14
     },
     "cartier": {
       "symbol": "ECR.V",
       "currency": "CAD",
       "price": 0.15,
-      "priceUsd": 0.10364999999999999,
+      "priceUsd": 0.10359,
       "asOf": "2026-12-16",
       "high52": 0.35,
       "low52": 0.14
@@ -693,8 +720,8 @@
     "collective-mining": {
       "symbol": "CNL",
       "currency": "USD",
-      "price": 9.195,
-      "priceUsd": 9.195,
+      "price": 9.21,
+      "priceUsd": 9.21,
       "asOf": "2026-12-16",
       "high52": 21.97,
       "low52": 8.59
@@ -703,7 +730,7 @@
       "symbol": "CPAU.V",
       "currency": "CAD",
       "price": 0.06,
-      "priceUsd": 0.04146,
+      "priceUsd": 0.041436,
       "asOf": "2026-12-16",
       "high52": 0.27,
       "low52": 0.06
@@ -711,8 +738,8 @@
     "dakota-gold": {
       "symbol": "DC",
       "currency": "USD",
-      "price": 3.965,
-      "priceUsd": 3.965,
+      "price": 3.93,
+      "priceUsd": 3.93,
       "asOf": "2026-12-16",
       "high52": 7.25,
       "low52": 3.22
@@ -721,7 +748,7 @@
       "symbol": "DAU.V",
       "currency": "CAD",
       "price": 0.11,
-      "priceUsd": 0.07601,
+      "priceUsd": 0.075966,
       "asOf": "2026-12-16",
       "high52": 0.15,
       "low52": 0.07
@@ -729,8 +756,8 @@
     "falco": {
       "symbol": "FPC.V",
       "currency": "CAD",
-      "price": 0.355,
-      "priceUsd": 0.24530499999999997,
+      "price": 0.35,
+      "priceUsd": 0.24170999999999998,
       "asOf": "2026-12-16",
       "high52": 0.645,
       "low52": 0.325
@@ -739,7 +766,7 @@
       "symbol": "FF.TO",
       "currency": "CAD",
       "price": 0.62,
-      "priceUsd": 0.42841999999999997,
+      "priceUsd": 0.428172,
       "asOf": "2026-12-16",
       "high52": 0.98,
       "low52": 0.37
@@ -747,8 +774,8 @@
     "founders-metals": {
       "symbol": "FDR.V",
       "currency": "CAD",
-      "price": 8,
-      "priceUsd": 5.528,
+      "price": 7.9,
+      "priceUsd": 5.4557400000000005,
       "asOf": "2026-12-16",
       "high52": 9.42,
       "low52": 3.29
@@ -756,17 +783,26 @@
     "freegold": {
       "symbol": "FVL.TO",
       "currency": "CAD",
-      "price": 0.635,
-      "priceUsd": 0.438785,
+      "price": 0.64,
+      "priceUsd": 0.441984,
       "asOf": "2026-12-16",
       "high52": 1.92,
       "low52": 0.57
     },
+    "galantas-gold": {
+      "symbol": "GAL.TO",
+      "currency": "CAD",
+      "price": 0.38,
+      "priceUsd": 0.262428,
+      "asOf": "2026-12-16",
+      "high52": 0.71,
+      "low52": 0.06
+    },
     "gold-x2": {
       "symbol": "AUXX",
       "currency": "USD",
-      "price": 3.275,
-      "priceUsd": 3.275,
+      "price": 3.41,
+      "priceUsd": 3.41,
       "asOf": "2026-12-16",
       "high52": 8.14,
       "low52": 2.11
@@ -774,8 +810,8 @@
     "goldmining": {
       "symbol": "GLDG",
       "currency": "USD",
-      "price": 0.578,
-      "priceUsd": 0.578,
+      "price": 0.58,
+      "priceUsd": 0.58,
       "asOf": "2026-12-16",
       "high52": 2.27,
       "low52": 0.56
@@ -784,7 +820,7 @@
       "symbol": "GQC.V",
       "currency": "CAD",
       "price": 0.58,
-      "priceUsd": 0.40077999999999997,
+      "priceUsd": 0.40054799999999996,
       "asOf": "2026-12-16",
       "high52": 2.7,
       "low52": 0.38
@@ -792,8 +828,8 @@
     "goldsky": {
       "symbol": "GSKR.V",
       "currency": "CAD",
-      "price": 2.13,
-      "priceUsd": 1.4718299999999997,
+      "price": 2.11,
+      "priceUsd": 1.457166,
       "asOf": "2026-12-16",
       "high52": 4.64,
       "low52": 1.75
@@ -801,8 +837,8 @@
     "hycroft": {
       "symbol": "HYMC",
       "currency": "USD",
-      "price": 17.12,
-      "priceUsd": 17.12,
+      "price": 16.91,
+      "priceUsd": 16.91,
       "asOf": "2026-12-16",
       "high52": 58.73,
       "low52": 11.77
@@ -810,8 +846,8 @@
     "international-tower-hill": {
       "symbol": "THM",
       "currency": "USD",
-      "price": 1.21,
-      "priceUsd": 1.21,
+      "price": 1.2,
+      "priceUsd": 1.2,
       "asOf": "2026-12-16",
       "high52": 3.65,
       "low52": 1.07
@@ -819,17 +855,26 @@
     "liberty-gold": {
       "symbol": "LGD.TO",
       "currency": "CAD",
-      "price": 1.965,
-      "priceUsd": 1.357815,
+      "price": 1.94,
+      "priceUsd": 1.339764,
       "asOf": "2026-12-16",
       "high52": 2.3,
       "low52": 0.8
     },
+    "mackay-gold-silver": {
+      "symbol": "MACK.V",
+      "currency": "CAD",
+      "price": 2.84,
+      "priceUsd": 1.961304,
+      "asOf": "2026-12-16",
+      "high52": 5,
+      "low52": 1.96
+    },
     "mayfair": {
       "symbol": "MINE",
       "currency": "USD",
-      "price": 1.82,
-      "priceUsd": 1.82,
+      "price": 1.81,
+      "priceUsd": 1.81,
       "asOf": "2026-12-16",
       "high52": 4.88,
       "low52": 1.6
@@ -837,8 +882,8 @@
     "meridian-mining": {
       "symbol": "MNO.TO",
       "currency": "CAD",
-      "price": 1.39,
-      "priceUsd": 0.9604899999999998,
+      "price": 1.38,
+      "priceUsd": 0.9530279999999999,
       "asOf": "2026-12-16",
       "high52": 2.5,
       "low52": 1.23
@@ -846,8 +891,8 @@
     "montage": {
       "symbol": "MAU.TO",
       "currency": "CAD",
-      "price": 15.55,
-      "priceUsd": 10.745049999999999,
+      "price": 15.41,
+      "priceUsd": 10.642146,
       "asOf": "2026-12-16",
       "high52": 21.13,
       "low52": 8.8
@@ -855,8 +900,8 @@
     "nexgold": {
       "symbol": "NEXG.V",
       "currency": "CAD",
-      "price": 0.505,
-      "priceUsd": 0.34895499999999996,
+      "price": 0.51,
+      "priceUsd": 0.352206,
       "asOf": "2026-12-16",
       "high52": 2.4,
       "low52": 0.475
@@ -864,8 +909,8 @@
     "northisle": {
       "symbol": "NCX.V",
       "currency": "CAD",
-      "price": 2.86,
-      "priceUsd": 1.9762599999999997,
+      "price": 2.83,
+      "priceUsd": 1.954398,
       "asOf": "2026-12-16",
       "high52": 4.74,
       "low52": 2.02
@@ -873,8 +918,8 @@
     "nova-minerals": {
       "symbol": "NVA",
       "currency": "USD",
-      "price": 2.285,
-      "priceUsd": 2.285,
+      "price": 2.23,
+      "priceUsd": 2.23,
       "asOf": "2026-12-16",
       "high52": 11.39,
       "low52": 1.87
@@ -882,8 +927,8 @@
     "novagold": {
       "symbol": "NG",
       "currency": "USD",
-      "price": 4.955,
-      "priceUsd": 4.955,
+      "price": 4.97,
+      "priceUsd": 4.97,
       "asOf": "2026-12-16",
       "high52": 14.4,
       "low52": 4.64
@@ -891,8 +936,8 @@
     "omai-gold": {
       "symbol": "OMG.V",
       "currency": "CAD",
-      "price": 1.38,
-      "priceUsd": 0.9535799999999999,
+      "price": 1.35,
+      "priceUsd": 0.9323100000000001,
       "asOf": "2026-12-16",
       "high52": 3.16,
       "low52": 1.12
@@ -900,8 +945,8 @@
     "osisko-gold-group": {
       "symbol": "OGG",
       "currency": "USD",
-      "price": 1.895,
-      "priceUsd": 1.895,
+      "price": 1.86,
+      "priceUsd": 1.86,
       "asOf": "2026-12-16",
       "high52": 4.795,
       "low52": 1.83
@@ -910,7 +955,7 @@
       "symbol": "PGLD.V",
       "currency": "CAD",
       "price": 0.88,
-      "priceUsd": 0.60808,
+      "priceUsd": 0.607728,
       "asOf": "2026-12-16",
       "high52": 1.6,
       "low52": 0.52
@@ -918,8 +963,8 @@
     "paramount-gold-nevada": {
       "symbol": "PZG",
       "currency": "USD",
-      "price": 0.7254,
-      "priceUsd": 0.7254,
+      "price": 0.7172,
+      "priceUsd": 0.7172,
       "asOf": "2026-12-16",
       "high52": 2.71,
       "low52": 0.688
@@ -927,8 +972,8 @@
     "perpetua": {
       "symbol": "PPTA",
       "currency": "USD",
-      "price": 16.21,
-      "priceUsd": 16.21,
+      "price": 16.07,
+      "priceUsd": 16.07,
       "asOf": "2026-12-16",
       "high52": 37.37,
       "low52": 13.29
@@ -936,17 +981,26 @@
     "radisson": {
       "symbol": "RDS.V",
       "currency": "CAD",
-      "price": 0.98,
-      "priceUsd": 0.6771799999999999,
+      "price": 1,
+      "priceUsd": 0.6906,
       "asOf": "2026-12-16",
       "high52": 1.34,
       "low52": 0.58
     },
+    "revival-gold": {
+      "symbol": "RVG.V",
+      "currency": "CAD",
+      "price": 0.62,
+      "priceUsd": 0.428172,
+      "asOf": "2026-12-16",
+      "high52": 1.14,
+      "low52": 0.52
+    },
     "roscan": {
       "symbol": "ROS.V",
       "currency": "CAD",
-      "price": 0.15,
-      "priceUsd": 0.10364999999999999,
+      "price": 0.155,
+      "priceUsd": 0.107043,
       "asOf": "2026-12-16",
       "high52": 0.28,
       "low52": 0.1
@@ -954,8 +1008,8 @@
     "san-lorenzo-gold": {
       "symbol": "SLG.V",
       "currency": "CAD",
-      "price": 5.16,
-      "priceUsd": 3.5655599999999996,
+      "price": 5.18,
+      "priceUsd": 3.577308,
       "asOf": "2026-12-16",
       "high52": 7.65,
       "low52": 0.69
@@ -963,8 +1017,8 @@
     "seabridge": {
       "symbol": "SA",
       "currency": "USD",
-      "price": 20.5,
-      "priceUsd": 20.5,
+      "price": 20.43,
+      "priceUsd": 20.43,
       "asOf": "2026-12-16",
       "high52": 40.06,
       "low52": 16.67
@@ -973,7 +1027,7 @@
       "symbol": "SIG.V",
       "currency": "CAD",
       "price": 0.92,
-      "priceUsd": 0.63572,
+      "priceUsd": 0.635352,
       "asOf": "2026-12-16",
       "high52": 1.22,
       "low52": 0.65
@@ -981,8 +1035,8 @@
     "skeena": {
       "symbol": "SKE",
       "currency": "USD",
-      "price": 27.685,
-      "priceUsd": 27.685,
+      "price": 27.58,
+      "priceUsd": 27.58,
       "asOf": "2026-12-16",
       "high52": 38.77,
       "low52": 22.6
@@ -990,8 +1044,8 @@
     "snowline": {
       "symbol": "SGD.TO",
       "currency": "CAD",
-      "price": 11.73,
-      "priceUsd": 8.10543,
+      "price": 11.66,
+      "priceUsd": 8.052396,
       "asOf": "2026-12-16",
       "high52": 21.39,
       "low52": 10.27
@@ -999,8 +1053,8 @@
     "southern-cross-gold": {
       "symbol": "SXGC.TO",
       "currency": "CAD",
-      "price": 8.22,
-      "priceUsd": 5.68002,
+      "price": 8.18,
+      "priceUsd": 5.649108,
       "asOf": "2026-12-16",
       "high52": 13.6,
       "low52": 5.9
@@ -1008,17 +1062,26 @@
     "sunday-lake-gold": {
       "symbol": "SNDY.TO",
       "currency": "CAD",
-      "price": 1.27,
-      "priceUsd": 0.87757,
+      "price": 1.31,
+      "priceUsd": 0.904686,
       "asOf": "2026-12-16",
       "high52": 2.8,
       "low52": 1.14
     },
+    "talamore-mining": {
+      "symbol": "TALA.TO",
+      "currency": "CAD",
+      "price": 5.11,
+      "priceUsd": 3.528966,
+      "asOf": "2026-12-16",
+      "high52": 12.17,
+      "low52": 4.44
+    },
     "tdg-gold": {
       "symbol": "TDG.V",
       "currency": "CAD",
-      "price": 0.69,
-      "priceUsd": 0.47678999999999994,
+      "price": 0.7,
+      "priceUsd": 0.48341999999999996,
       "asOf": "2026-12-16",
       "high52": 1.1,
       "low52": 0.395
@@ -1026,8 +1089,8 @@
     "thesis": {
       "symbol": "TAU.V",
       "currency": "CAD",
-      "price": 1.9,
-      "priceUsd": 1.3128999999999997,
+      "price": 1.89,
+      "priceUsd": 1.305234,
       "asOf": "2026-12-16",
       "high52": 3.98,
       "low52": 1.63
@@ -1036,7 +1099,7 @@
       "symbol": "TNGD.V",
       "currency": "CAD",
       "price": 4.82,
-      "priceUsd": 3.33062,
+      "priceUsd": 3.328692,
       "asOf": "2026-12-16",
       "high52": 10.99,
       "low52": 3.91
@@ -1044,8 +1107,8 @@
     "troilus": {
       "symbol": "TLG.TO",
       "currency": "CAD",
-      "price": 1.255,
-      "priceUsd": 0.8672049999999999,
+      "price": 1.26,
+      "priceUsd": 0.870156,
       "asOf": "2026-12-16",
       "high52": 2.47,
       "low52": 1.07
@@ -1053,8 +1116,8 @@
     "tudor": {
       "symbol": "TUD.V",
       "currency": "CAD",
-      "price": 0.475,
-      "priceUsd": 0.32822499999999993,
+      "price": 0.47,
+      "priceUsd": 0.324582,
       "asOf": "2026-12-16",
       "high52": 1.68,
       "low52": 0.445
@@ -1062,8 +1125,8 @@
     "us-gold-corp": {
       "symbol": "USAU",
       "currency": "USD",
-      "price": 7.32,
-      "priceUsd": 7.32,
+      "price": 7.29,
+      "priceUsd": 7.29,
       "asOf": "2026-12-16",
       "high52": 23.75,
       "low52": 6.72
@@ -1071,8 +1134,8 @@
     "us-goldmining": {
       "symbol": "USGO",
       "currency": "USD",
-      "price": 3.23,
-      "priceUsd": 3.23,
+      "price": 3.17,
+      "priceUsd": 3.17,
       "asOf": "2026-12-16",
       "high52": 17.98,
       "low52": 3.13
@@ -1080,8 +1143,8 @@
     "western-copper-gold": {
       "symbol": "WRN",
       "currency": "USD",
-      "price": 1.155,
-      "priceUsd": 1.155,
+      "price": 1.14,
+      "priceUsd": 1.14,
       "asOf": "2026-12-16",
       "high52": 4.26,
       "low52": 1.11
@@ -1090,7 +1153,7 @@
       "symbol": "WHN.V",
       "currency": "CAD",
       "price": 0.21,
-      "priceUsd": 0.14511,
+      "priceUsd": 0.145026,
       "asOf": "2026-12-16",
       "high52": 0.43,
       "low52": 0.165
@@ -1098,8 +1161,8 @@
     "white-gold": {
       "symbol": "WGO.V",
       "currency": "CAD",
-      "price": 1.24,
-      "priceUsd": 0.8568399999999999,
+      "price": 1.23,
+      "priceUsd": 0.849438,
       "asOf": "2026-12-16",
       "high52": 2.5,
       "low52": 0.96
@@ -1107,8 +1170,8 @@
     "elemental-royalty": {
       "symbol": "ELE",
       "currency": "USD",
-      "price": 14.73,
-      "priceUsd": 14.73,
+      "price": 14.67,
+      "priceUsd": 14.67,
       "asOf": "2026-12-16",
       "high52": 26.96,
       "low52": 11.26
@@ -1116,8 +1179,8 @@
     "franco-nevada": {
       "symbol": "FNV",
       "currency": "USD",
-      "price": 251.35,
-      "priceUsd": 251.35,
+      "price": 249.74,
+      "priceUsd": 249.74,
       "asOf": "2026-12-16",
       "high52": 285.67,
       "low52": 195.29
@@ -1125,8 +1188,8 @@
     "gold-royalty": {
       "symbol": "GROY",
       "currency": "USD",
-      "price": 2.575,
-      "priceUsd": 2.575,
+      "price": 2.54,
+      "priceUsd": 2.54,
       "asOf": "2026-12-16",
       "high52": 5.455,
       "low52": 2.45
@@ -1134,8 +1197,8 @@
     "metalla": {
       "symbol": "MTA",
       "currency": "USD",
-      "price": 6.59,
-      "priceUsd": 6.59,
+      "price": 6.57,
+      "priceUsd": 6.57,
       "asOf": "2026-12-16",
       "high52": 11.6,
       "low52": 5.81
@@ -1143,8 +1206,8 @@
     "or-royalties": {
       "symbol": "OR",
       "currency": "USD",
-      "price": 34.19,
-      "priceUsd": 34.19,
+      "price": 34.08,
+      "priceUsd": 34.08,
       "asOf": "2026-12-16",
       "high52": 48.06,
       "low52": 27.54
@@ -1153,7 +1216,7 @@
       "symbol": "OGN.V",
       "currency": "CAD",
       "price": 3.99,
-      "priceUsd": 2.75709,
+      "priceUsd": 2.755494,
       "asOf": "2026-12-16",
       "high52": 5.81,
       "low52": 2.31
@@ -1161,8 +1224,8 @@
     "royal-gold": {
       "symbol": "RGLD",
       "currency": "USD",
-      "price": 252.36,
-      "priceUsd": 252.36,
+      "price": 251.66,
+      "priceUsd": 251.66,
       "asOf": "2026-12-16",
       "high52": 306.25,
       "low52": 186.33
@@ -1171,7 +1234,7 @@
       "symbol": "FISH.V",
       "currency": "CAD",
       "price": 8.21,
-      "priceUsd": 5.67311,
+      "priceUsd": 5.6698260000000005,
       "asOf": "2026-12-16",
       "high52": 8.39,
       "low52": 2.98
@@ -1179,8 +1242,8 @@
     "triple-flag": {
       "symbol": "TFPM",
       "currency": "USD",
-      "price": 29.82,
-      "priceUsd": 29.82,
+      "price": 29.71,
+      "priceUsd": 29.71,
       "asOf": "2026-12-16",
       "high52": 41.7,
       "low52": 26.45
@@ -1188,8 +1251,8 @@
     "versamet": {
       "symbol": "VMET",
       "currency": "USD",
-      "price": 7,
-      "priceUsd": 7,
+      "price": 6.97,
+      "priceUsd": 6.97,
       "asOf": "2026-12-16",
       "high52": 15,
       "low52": 6.44
@@ -1197,8 +1260,8 @@
     "vox-royalty": {
       "symbol": "VOXR",
       "currency": "USD",
-      "price": 3.965,
-      "priceUsd": 3.965,
+      "price": 3.96,
+      "priceUsd": 3.96,
       "asOf": "2026-12-16",
       "high52": 6.7,
       "low52": 3.72
@@ -1206,8 +1269,8 @@
     "wheaton": {
       "symbol": "WPM",
       "currency": "USD",
-      "price": 132.62,
-      "priceUsd": 132.62,
+      "price": 132.05,
+      "priceUsd": 132.05,
       "asOf": "2026-12-16",
       "high52": 165.76,
       "low52": 101.59
