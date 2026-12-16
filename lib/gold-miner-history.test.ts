@@ -233,6 +233,8 @@ describe("management tenure", () => {
     assert.equal(tenureStart("c. 2021 (unverified)"), "2020-12");
     assert.equal(tenureStart("May 2026"), "2026-04");
     assert.equal(tenureStart("January 2019"), "2018-12");
+    assert.equal(tenureStart("2020-12"), "2020-11");
+    assert.equal(tenureStart("2023-06-15"), "2023-05");
     assert.equal(tenureStart("Not verified"), null);
   });
 

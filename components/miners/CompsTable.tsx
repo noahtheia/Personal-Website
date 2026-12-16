@@ -20,7 +20,8 @@ type SortKey =
   | "fcfYield2028"
   | "fcfYield2029"
   | "roic4y"
-  | "tsr3y";
+  | "tsr3y"
+  | "mgmtScore";
 
 const COLUMNS: { key: SortKey; label: string; title: string; align?: "left" }[] = [
   { key: "marketCap", label: "Mkt cap", title: "Share price x diluted shares, US$" },
@@ -37,6 +38,7 @@ const COLUMNS: { key: SortKey; label: string; title: string; align?: "left" }[] 
   { key: "fcfYield2029", label: "FCF yld 29", title: "Model 2029 free cash flow at spot gold over market cap" },
   { key: "roic4y", label: "ROIC 4y", title: "After-tax operating profit over invested capital, last four reported fiscal years taken together" },
   { key: "tsr3y", label: "TSR 3y", title: "Total shareholder return over three years, annualized, US$, dividends reinvested" },
+  { key: "mgmtScore", label: "Mgmt", title: "Management score, 1 to 10: 10 is Warren Buffett, 1 is Sam Bankman-Fried; see Management scores" },
 ];
 
 const TIERS: (Tier | "All")[] = ["All", "Senior", "Mid-tier", "Junior", "Developer", "Royalty"];
@@ -73,6 +75,8 @@ function cell(row: CompsRow, key: SortKey): string {
     case "roic4y":
     case "tsr3y":
       return pct(row[key]);
+    case "mgmtScore":
+      return row.mgmtScore != null ? row.mgmtScore.toFixed(1) : "—";
     default:
       return "";
   }
@@ -174,7 +178,7 @@ export function CompsTable({ rows }: { rows: CompsRow[] }) {
       </div>
 
       <div className="mt-3 overflow-x-auto rounded-sm border border-rule">
-        <table className="w-full min-w-[84rem] border-collapse text-[12px] tabular-nums">
+        <table className="w-full min-w-[88rem] border-collapse text-[12px] tabular-nums">
           <thead>
             <tr className="border-b border-rule bg-bg text-[10px] uppercase tracking-wider text-muted">
               <th

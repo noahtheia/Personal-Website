@@ -275,6 +275,7 @@ describe("sector yield index", () => {
     fcfYield2029: y29,
     roic4y: null,
     tsr3y: null,
+    mgmtScore: null,
     producingMines: 1,
     mines: 1,
     ...listing,

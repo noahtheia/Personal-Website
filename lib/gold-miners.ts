@@ -23,6 +23,8 @@
 // build capital is any deposit still to be paid.
 // Plain TS, no React or fs, so the Model tab can rerun it in the browser.
 
+import type { ResearchedPillar } from "./management-score.ts";
+
 export const FIRST_YEAR = 2025;
 export const LAST_YEAR = 2045;
 export const YEARS: number[] = Array.from({ length: LAST_YEAR - FIRST_YEAR + 1 }, (_, i) => FIRST_YEAR + i);
@@ -83,6 +85,45 @@ export type Person = {
   previously: string | null;
   ownership: string | null;
   watch: string | null;
+  /** Directors: the company's own independence call. Null for executives or when not stated. */
+  independent?: boolean | null;
+  committees?: string[];
+  /** Outcomes at earlier companies: mines built, companies sold, write-downs. */
+  record?: string | null;
+};
+
+export type Governance = {
+  boardSize: number | null;
+  independentDirectors: number | null;
+  /** "Independent chair", "Former CEO as chair", "CEO is chair", "Executive chair"... */
+  chair: string | null;
+  chairIndependent: boolean | null;
+  /** Latest reported total chief executive pay, US$ millions. */
+  ceoPayMusd: number | null;
+  ceoPayYear: number | null;
+  sayOnPayPct: number | null;
+  /** A holder with 20% or more, or effective control. */
+  controllingHolder: string | null;
+  note: string;
+};
+
+export type FlagSeverity = "minor" | "moderate" | "severe";
+
+export type GovernanceFlag = {
+  severity: FlagSeverity;
+  kind: string;
+  what: string;
+  when: string | null;
+  source: Source | null;
+};
+
+export type PillarAssessment = { score: number; why: string; evidence: string[] };
+
+/** Researched part of the management score; see lib/management-score.ts. */
+export type ManagementAssessment = {
+  asOf: string;
+  summary: string;
+  pillars: Record<ResearchedPillar, PillarAssessment>;
 };
 
 export type OtherAsset = { name: string; valueMusd: number | null; method: string; note: string; source: Source | null };
@@ -137,6 +178,11 @@ export type MinerCompany = {
     note: string;
     people: Person[];
     source: Source | null;
+    governance?: Governance | null;
+    flags?: GovernanceFlag[];
+    assessment?: ManagementAssessment | null;
+    /** Pages the people, governance and assessment were researched from. */
+    sources?: Source[];
   };
   sources: Source[];
   researchNotes: string;
@@ -713,6 +759,8 @@ export type CompsRow = {
   roic4y: number | null;
   /** Annualized three-year total shareholder return in US$ (filled from the history file). */
   tsr3y: number | null;
+  /** Management score, 1-10 (filled from the management research). */
+  mgmtScore: number | null;
   producingMines: number;
   mines: number;
 };
@@ -783,6 +831,7 @@ export function compsRow(company: MinerCompany, result: CompanyResult, quote: Qu
     fcfYield2029: result.fcfYield[2029] ?? null,
     roic4y: null,
     tsr3y: null,
+    mgmtScore: null,
     producingMines: company.mines.filter((m) => m.stage === "Producing").length,
     mines: company.mines.length,
   };

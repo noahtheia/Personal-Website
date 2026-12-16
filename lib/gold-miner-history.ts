@@ -218,6 +218,9 @@ export function tenureStart(since: string | null | undefined): string | null {
   if (!since) return null;
   const clause = ceoClause(since);
   if (/\b(before|by)\s+(19|20)\d{2}/i.test(clause)) return null;
+  // ISO month: "2020-12" or "2020-12-01".
+  const iso = clause.match(/\b((?:19|20)\d{2})-(0[1-9]|1[0-2])\b/);
+  if (iso) return shiftMonth(`${iso[1]}-${iso[2]}`, -1);
   const m = clause.match(/(?:\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+)?((?:19|20)\d{2})/i);
   if (!m) return null;
   const year = Number(m[2]);

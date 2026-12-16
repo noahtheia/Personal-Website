@@ -4,7 +4,8 @@ import { ProfileTabs } from "@/components/miners/ProfileTabs";
 import { formatDay } from "@/lib/inflation-stats";
 import { asOfLabel } from "@/lib/gold-miner-history";
 import { DEFAULT_DISCOUNT, money, multiple, num, usdM } from "@/lib/gold-miners";
-import { allMiners, getMiner, minerPrices, quoteFor, spotModel } from "@/lib/gold-miners-data";
+import { allMiners, getMiner, managementScore, minerPrices, quoteFor, spotModel } from "@/lib/gold-miners-data";
+import { scoreBand } from "@/lib/management-score";
 
 /** Exchange listings for the header, leaving out OTC lines. */
 function exchangeListings(listings: string[]): string[] {
@@ -42,7 +43,7 @@ export default async function MinerLayout({
   const netCash = result.cash - result.debt;
   const ccy = quote?.currency ?? company.priceCurrency;
 
-  const stats: { label: string; value: React.ReactNode; detail?: React.ReactNode }[] = [
+  const stats: { label: string; value: React.ReactNode; detail?: React.ReactNode; wide?: boolean }[] = [
     { label: "Market cap", value: usdM(result.marketCap), detail: result.sharesM ? `${num(result.sharesM, 1)}M diluted shares` : undefined },
     { label: "Enterprise value", value: usdM(result.enterpriseValue) },
     company.capital.cashMusd == null
@@ -57,6 +58,20 @@ export default async function MinerLayout({
     { label: "NAV / share", value: result.navPerShare != null ? `US$${num(result.navPerShare, 2)}` : "—", detail: `Gold US$${num(prices.gold.price)}` },
     { label: "P / NAV", value: multiple(result.priceToNav), detail: `Model, ${(DEFAULT_DISCOUNT * 100).toFixed(0)}% discount` },
   ];
+  const mgmt = managementScore(company);
+  if (mgmt) {
+    stats.push({
+      label: "Management",
+      value: (
+        <Link href={`/analytics/gold/miners/${slug}/management`} className="text-fg no-underline hover:underline">
+          {mgmt.score.toFixed(1)}
+          <span className="font-normal text-muted"> / 10</span>
+        </Link>
+      ),
+      detail: scoreBand(mgmt.score),
+      wide: true,
+    });
+  }
 
   return (
     <div>
@@ -98,9 +113,9 @@ export default async function MinerLayout({
             </p>
           </div>
         </div>
-        <dl className="grid grid-cols-2 gap-px bg-rule sm:grid-cols-3 lg:grid-cols-6">
+        <dl className={`grid grid-cols-2 gap-px bg-rule sm:grid-cols-3 ${stats.length > 6 ? "lg:grid-cols-7" : "lg:grid-cols-6"}`}>
           {stats.map((s) => (
-            <div key={s.label} className="bg-surface px-4 py-2.5">
+            <div key={s.label} className={`bg-surface px-4 py-2.5 ${s.wide ? "col-span-2 sm:col-span-3 lg:col-span-1" : ""}`}>
               <dt className="text-[10px] uppercase tracking-wider text-muted">{s.label}</dt>
               <dd className="mt-0.5 text-[14px] font-semibold tabular-nums text-fg">{s.value}</dd>
               {s.detail ? <dd className="text-[10px] text-muted">{s.detail}</dd> : null}

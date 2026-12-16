@@ -53,7 +53,8 @@ export default function GoldMinersPage() {
 
       <p className="mt-4 text-[12px] text-fg-soft">
         The sector&apos;s free cash flow yield, today and day by day since January 2025, is on{" "}
-        <Link href="/analytics/gold/market">Market analytics</Link>.
+        <Link href="/analytics/gold/market">Market analytics</Link>. Every management team is scored from 1 to 10 on{" "}
+        <Link href="/analytics/gold/management">Management scores</Link>.
       </p>
 
       <section className="mt-4">

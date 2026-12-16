@@ -14,9 +14,11 @@ export default async function MinerModelPage({ params }: { params: Promise<{ slu
   const company = getMiner(slug);
   if (!company) notFound();
   const { gold } = minerPrices();
+  // The model needs mines and capital, not the management research: keep it out of the client payload.
+  const modelCompany = { ...company, management: { ...company.management, people: [], governance: null, flags: [], assessment: null, sources: [] } };
   return (
     <MinerModel
-      company={company}
+      company={modelCompany}
       quote={quoteFor(slug)}
       spotGold={gold.price}
       goldLabel={`${gold.label} US$${gold.price.toLocaleString("en-US", { maximumFractionDigits: 0 })} on ${gold.asOf}`}
