@@ -20738,6 +20738,952 @@
       "researchNotes": "Perseus is still independent and listed (Sept 2026 quarter report on 27 Oct 2026). Its December 2025 bid for Predictive Discovery lapsed when Robex matched it, so Perseus does not own Bankan; it holds only a listed equity position. Meyas Sand (Sudan, from the 2022 Orca Gold deal) was sold in March 2026 and is excluded. PERIODS: Perseus's year ends 30 June. In this file, '2025' = FY26 (Jul 2025-Jun 2026, the latest actual), '2026' = FY27 (guidance), and later keys follow the same one-year offset ('2034' = FY35). ytd2026 is Q1 FY27 only (Jul-Sep 2026). Model cash flows are therefore about six months early versus the calendar. AISC is reported in US$ as 'All-In Site Cost' (site-level, excluding corporate), so gaInAisc is false and corporate G&A of US$25M is JUDGMENT. NOT VERIFIED: (1) FY26 production and AISC for Edikan and Sissingué (derived split of the 252 koz residual); (2) mine-level reserves for Edikan and Sissingué (null); the Yaouré (1.66 Moz) and Nyanzaga (4.12 Moz) reserves are derived from reported changes; (3) group Inferred resources, and the 100%-versus-attributable basis of the totals; (4) ownership of Yaouré (90%), Edikan (90%) and Sissingué (86%), from prior knowledge; Nyanzaga's 80% is sourced; (5) current share count (Stockwatch, about August 2026, before later buybacks) and performance rights; (6) what the US$338M of listed securities consists of; (7) size and timing of the special distribution; (8) Nyanzaga's remaining capex (judgment from percent complete) and its study NPV/IRR; (9) the COO handover (Bickley announced May 2026; an aggregator lists Brett Hartmann from July 2025) and Rick Menell's start date and background; (10) whether the five-year outlook (up to 535 koz/yr, June 2025) was updated in 2026, which was not checked. Mine-level FY27 production sums to 450 koz, the guidance midpoint."
     },
     {
+      "slug": "sibanye-stillwater",
+      "name": "Sibanye-Stillwater",
+      "legalName": "Sibanye Stillwater Limited",
+      "ticker": "SBSW",
+      "exchange": "NYSE",
+      "listings": [
+        "NYSE: SBSW (ADS; 1 ADS = 4 ordinary shares)",
+        "JSE: SSW (primary)",
+        "A2X: SSW"
+      ],
+      "priceSymbol": "SBSW",
+      "priceCurrency": "USD",
+      "hq": "Johannesburg, South Africa",
+      "website": "https://www.sibanyestillwater.com",
+      "tier": "Mid-tier",
+      "description": "Sibanye-Stillwater began in February 2013 as Sibanye Gold, when Gold Fields spun off its old deep-level Witwatersrand mines (Driefontein, Kloof and Beatrix). Under CEO Neal Froneman (2013 to September 2025) it bought its way into platinum group metals: the Aquarius and Anglo American Rustenburg mines (2016), Stillwater in Montana (2017) and Lonmin (2019). It then moved into battery metals in Europe (the Keliber lithium project in Finland and the Sandouville nickel refinery in France), Century zinc tailings in Australia and US metal recycling (Reldan in 2024, Metallix in 2025). Today it is one of the world's largest PGM producers and a large PGM recycler, and it still runs the South African gold mines, including a 50.1% stake in DRDGOLD. Richard Stewart, who ran the Southern African operations, became CEO in October 2025 and is simplifying the group: Century is being sold, Sandouville's future is under review and non-core stakes are being sold.\n\nWhy a PGM name is on a gold sheet: gold is its largest single metal by revenue. Gold brought in R47.7B, or 36.8% of 2025 revenue, ahead of platinum (19.9%), palladium (14.7%) and rhodium (13.9%), and 35.4% over the latest 12 months. But the PGMs together are more than half of revenue, and the SA PGM segment earns more EBITDA than SA gold (about US$1.9B against US$1.0B over the 12 months to September 2026). This file models the wholly owned gold assets mine by mine: Driefontein, Kloof (reserves nearly exhausted), Beatrix, the Cooke surface operation and the Burnstone restart project, about 484 koz in 2025 excluding DRDGOLD. DRDGOLD is valued at 50.1% of its market capitalisation. The PGM, recycling, zinc, lithium, nickel and copper businesses sit in otherAssets at stated multiples or risked NPVs.",
+      "thesis": [
+        "Gold is the largest single metal by revenue, and the gold side is getting lower-cost: Burnstone, approved in 2026, targets about 130 koz a year from 2029 at roughly R872,000/kg (about US$1,530/oz), and DRDGOLD's low-cost tailings output is growing.",
+        "Cheap on trailing cash flow: the enterprise value is about 2x trailing adjusted EBITDA of roughly US$3.3B, although that was earned at gold and PGM prices well above today's.",
+        "The balance sheet has been repaired: company-defined net debt fell to R9.7B (0.18x EBITDA) at June 2026, the 2026 notes were repaid, and the in-the-money convertible was called in November 2026, so it settles in shares rather than cash.",
+        "Large leverage to any PGM price recovery through the SA PGM mines, Stillwater and the recycling businesses, plus a US PGM mechanisation plan that targets AISC of about US$1,000/2Eoz by the end of 2028.",
+        "The 50.1% DRDGOLD stake alone is worth about US$950M at market, roughly a sixth of Sibanye's market value."
+      ],
+      "risks": [
+        "The deep-level gold mines are high-cost and hard to run: 9-month 2026 AISC excluding DRDGOLD was about US$3,500/oz, close to the current gold price; Kloof runs above US$4,000/oz with about one year of reserves left; and Driefontein (shaft flooding) and Beatrix (seismic damage, deeper levels) both had 2026 setbacks.",
+        "Gold is the largest single metal, but PGMs drive group earnings, and platinum and palladium prices fell sharply in the second half of 2026; the US PGM operation loses money at spot prices and depends on Section 45X tax credits, which are being phased out and whose 2023 claim is under IRS examination.",
+        "South African operating risk: safety (two Beatrix fatalities in Q3 2026), illegal mining, labour restructuring (the Kwezi shaft Section 189 process), electricity costs and a volatile rand.",
+        "A record of costly diversification: large write-downs at US PGM, Keliber, Sandouville and Century, and a lost court case with Appian Capital over the abandoned Brazilian nickel and copper deal, which ended in a US$215M (R3.6B) settlement in November 2025.",
+        "Dilution: the convertible bond called for redemption in December 2026 can convert into up to 398.9M new shares, about 14% of the share count."
+      ],
+      "catalysts": [
+        {
+          "when": "Dec 2026",
+          "event": "Settlement of the called US$500M convertible bond on 21 December 2026 (conversion deadline 11 December); the number of new shares issued should be announced"
+        },
+        {
+          "when": "Feb 2027",
+          "event": "Full-year 2026 results, 2027 guidance and the 31 Dec 2026 reserve statement, including whether Kloof will mine beyond 2026 with gold hedging"
+        },
+        {
+          "when": "Q1 2027",
+          "event": "First stage of the Century disposal to North West Phosphate (transfer of tenements once NWP replaces the A$213M environmental surety)"
+        },
+        {
+          "when": "2027-2028",
+          "event": "Burnstone pre-production construction (about R2.5B through 2028), with the plant due to start in 2029"
+        },
+        {
+          "when": "H2 2028",
+          "event": "US PGM mechanisation programme due to finish, targeting about 410k 2Eoz a year at AISC near US$1,000/2Eoz"
+        },
+        {
+          "when": "Early 2029",
+          "event": "First copper from the Mt Lyell project in Tasmania"
+        }
+      ],
+      "results": {
+        "production2025Koz": 484,
+        "aisc2025": 2713,
+        "guidance2026": {
+          "productionKoz": [
+            440,
+            473
+          ],
+          "aisc": [
+            3325,
+            3496
+          ],
+          "status": "All figures exclude DRDGOLD, so they match the mines below. 2026 guidance is 13,700-14,700 kg (440-473 koz) at AISC of R1,750,000-1,840,000/kg. The AISC range is converted at the 9-month 2026 average of R16.37/US$; the company's own conversion at R18.24 gives US$2,984-3,138/oz. Guidance was kept at Q3 (5 Nov 2026), but the 9-month run rate points to the low end for production (327 koz) and the top end for AISC (R1.84M/kg). Including 100% of DRDGOLD, 2025 output was 19,668 kg (632 koz) and 2026 guidance is 614-635 koz at R1,565,000-1,685,000/kg."
+        },
+        "ytd2026": {
+          "through": "2026-09-30",
+          "productionKoz": 326.7,
+          "aisc": 3503
+        },
+        "source": {
+          "title": "Sibanye-Stillwater operating update for the quarter ended 30 September 2026 (6-K)",
+          "url": "https://www.sec.gov/Archives/edgar/data/1786909/000162828026070527/form6-kq3.htm",
+          "date": "2026-11-05"
+        }
+      },
+      "reserves": {
+        "asOf": "2025-12-31",
+        "provenProbableMoz": 9.4,
+        "measuredIndicatedMoz": 25.9,
+        "inferredMoz": 6.2,
+        "basis": "Attributable gold. Resources are exclusive of reserves. P&P of 9.4 Moz is Driefontein 2.4, Kloof 0.1, Beatrix 0.8, Cooke 0.58 (76% of 0.8 at 100%), DRDGOLD 2.9 (50.1%) and Burnstone 2.7. M&I of 25.9 Moz is the SA gold operations 18.0 (including Kloof 3.9 and DRDGOLD 0.4) plus Burnstone 1.5 plus the Southern Free State exploration project 6.4. Inferred of 6.2 Moz is 1.7 + 4.0 + 0.5 on the same split. The company's headline resource of 25.2 Moz leaves out Southern Free State (6.9 Moz). Reserves use R1,689,997/kg (about US$3,000/oz at R17.7). Excluding DRDGOLD, P&P is 6.5 Moz.",
+        "source": {
+          "title": "Sibanye-Stillwater Mineral Resources and Mineral Reserves declaration as at 31 December 2025 (6-K)",
+          "url": "https://www.sec.gov/Archives/edgar/data/1786909/000162828026008361/ss_edgarx31xdecx2025.htm",
+          "date": "2026-02-17"
+        }
+      },
+      "capital": {
+        "asOf": "2026-06-30",
+        "sharesBasicM": 707.64,
+        "sharesDilutedM": 807.38,
+        "cashMusd": 1198,
+        "debtMusd": 1803,
+        "investmentsMusd": 109,
+        "note": "SHARES ARE IN ADS EQUIVALENTS (1 ADS = 4 ordinary shares) so that the NYSE price (SBSW, USD) gives the right market cap. Basic: 2,830,567,264 ordinary shares at 30 Sep 2026 / 4. Diluted adds up to 398,946,781 shares from the US$500M 4.25% Stillwater Mining convertible due 2028. That bond is in the money (about US$1.25 a share against US$1.88 now) and was called on 18 Nov 2026 for redemption on 21 Dec 2026, so it is excluded from debt. The balance sheet is at 30 Jun 2026, the latest published (there is no Q3 balance sheet), with rand converted at the R16.39 closing rate. Cash: R22.4B less about R2.8B held by DRDGOLD (valued through its market cap). Debt: 2029 notes US$450M, 2031 notes US$500M (issued May 2026), Keliber euro project facility R9.2B (US$563M), Burnstone non-recourse debt R4.2B (US$254M) and other borrowings R0.6B. The R6.5B revolver was repaid and the US$1B revolver is undrawn; company-defined net debt was R9.7B (0.18x EBITDA). Since June, a R5.7B interim dividend was paid in September against Q3 adjusted EBITDA of R10.8B. Investments: Level 1 (listed) other investments of R1.78B (composition not itemised). The Wheaton (Stillwater) and Franco-Nevada (SA PGM) streams are not counted as debt; they are deducted from the PGM values in otherAssets.",
+        "source": {
+          "title": "Sibanye-Stillwater H1 2026 operating and financial results (6-K)",
+          "url": "https://www.sec.gov/Archives/edgar/data/1786909/000162828026059701/form6-kh137.htm",
+          "date": "2026-09-01"
+        }
+      },
+      "corporate": {
+        "gaMusd": null,
+        "gaInAisc": true,
+        "note": "Sibanye does not report a separate corporate G&A line: corporate costs are allocated into each operation's cost of sales and so into AISC. The unallocated 'group corporate' adjusted EBITDA (minus R585M in 2025) is mostly stream accounting. Care-and-maintenance costs (Cooke pumping, Burnstone before restart, Sandouville) sit outside AISC and are deducted as negative lines in otherAssets."
+      },
+      "mines": [
+        {
+          "name": "Driefontein",
+          "country": "South Africa",
+          "region": "Gauteng (Far West Rand, near Carletonville)",
+          "ownershipPct": 100,
+          "operator": null,
+          "stage": "Producing",
+          "mining": "Underground",
+          "firstGold": null,
+          "reserves": {
+            "moz": 2.4,
+            "gradeGt": 7.0
+          },
+          "statedLifeYears": 11,
+          "production": {
+            "2025": 232,
+            "2026": 222,
+            "2027-2032": 215,
+            "2033-2034": 200,
+            "2035": 170,
+            "2036": 130
+          },
+          "aisc": {
+            "2025": 2360,
+            "2026": 3040,
+            "2027-2036": 2810
+          },
+          "buildCapex": {},
+          "taxRate": null,
+          "stream": null,
+          "basis": "2025 actual (232.0 koz underground, AISC R1,356,457/kg = US$2,360 as reported). 2026 = 9-month actual of 160.3 koz plus a judged Q4 of about 62 koz after the Q3 flooding; 2026 AISC blends H1 (US$3,146), Q3 (US$3,046) and a judged Q4 at R1.6M/kg and R17.4/US$. 2027-2036 is judgment that spreads the 2.4 Moz reserve (about 2.1 Moz recoverable after 2026) over the 11-year life of mine used in the Dec 2025 impairment test. Later AISC is R1.6M/kg (close to recent quarters) at R17.7/US$, held flat in real terms.",
+          "notes": "The group's main gold mine, with four operating shaft complexes. The reserve fell only slightly in 2025 because one-year life extensions at 4 and 5 shafts offset depletion. Q3 2026 underground output fell 21% after flooding at Khomanani 8 shaft forced a six-week stop, and pumping costs rose. It went one year without a fatality in 2026. The Dec 2025 impairment test (R168M reversal) used an 11-year life and a recoverable amount of R20.6B.",
+          "sources": [
+            {
+              "title": "Sibanye-Stillwater 2025 annual report on Form 20-F",
+              "url": "https://www.sec.gov/Archives/edgar/data/1786909/000162828026026991/sbsw-20251231.htm",
+              "date": "2026-04-24"
+            },
+            {
+              "title": "Sibanye-Stillwater operating update for the quarter ended 30 September 2026 (6-K)",
+              "url": "https://www.sec.gov/Archives/edgar/data/1786909/000162828026070527/form6-kq3.htm",
+              "date": "2026-11-05"
+            }
+          ]
+        },
+        {
+          "name": "Kloof",
+          "country": "South Africa",
+          "region": "Gauteng (Far West Rand, near Westonaria)",
+          "ownershipPct": 100,
+          "operator": null,
+          "stage": "Producing",
+          "mining": "Underground plus surface rock dumps",
+          "firstGold": null,
+          "reserves": {
+            "moz": 0.1,
+            "gradeGt": 4.3
+          },
+          "statedLifeYears": 1,
+          "production": {
+            "2025": 108.5,
+            "2026": 90
+          },
+          "aisc": {
+            "2025": 3690,
+            "2026": 4490
+          },
+          "buildCapex": {},
+          "taxRate": null,
+          "stream": null,
+          "basis": "2025 actual (99.5 koz underground plus 9.0 koz surface; AISC R2,120,970/kg = US$3,690 as reported). 2026 = 9-month actual of 68.1 koz plus a judged Q4 of about 22 koz; AISC blends H1 (US$4,316), Q3 (US$4,867) and a judged Q4 at R2.5M/kg and R17.4/US$. The profile stops at the end of 2026, because the Dec 2025 life of mine was one year and only 0.1 Moz of reserves remain.",
+          "notes": "Most of the reserve (1.4 Moz) was written down in 2025 after seismicity and geotechnical constraints made the remaining blocks uneconomic, and the asset was impaired by R3.8B. All Kloof capital is now expensed. In H1 2026 management said it would assess mining beyond 2026, possibly supported by gold hedging. Kloof still holds 3.9 Moz of M&I resources, but at about US$4,500/oz it is loss-making at today's gold price. Closure and rehabilitation costs are not modelled separately.",
+          "sources": [
+            {
+              "title": "Sibanye-Stillwater H1 2026 operating and financial results (6-K)",
+              "url": "https://www.sec.gov/Archives/edgar/data/1786909/000162828026059701/form6-kh137.htm",
+              "date": "2026-09-01"
+            },
+            {
+              "title": "Sibanye-Stillwater Mineral Resources and Mineral Reserves declaration as at 31 December 2025 (6-K)",
+              "url": "https://www.sec.gov/Archives/edgar/data/1786909/000162828026008361/ss_edgarx31xdecx2025.htm",
+              "date": "2026-02-17"
+            }
+          ]
+        },
+        {
+          "name": "Beatrix",
+          "country": "South Africa",
+          "region": "Free State (near Welkom and Virginia)",
+          "ownershipPct": 100,
+          "operator": null,
+          "stage": "Producing",
+          "mining": "Underground",
+          "firstGold": null,
+          "reserves": {
+            "moz": 0.8,
+            "gradeGt": 3.1
+          },
+          "statedLifeYears": 6,
+          "production": {
+            "2025": 115.2,
+            "2026": 97,
+            "2027-2030": 110,
+            "2031": 100
+          },
+          "aisc": {
+            "2025": 2466,
+            "2026": 3400,
+            "2027-2031": 3160
+          },
+          "buildCapex": {},
+          "taxRate": null,
+          "stream": null,
+          "basis": "2025 actual (115.2 koz; AISC R1,417,640/kg = US$2,466 as reported). 2026 = 9-month actual of 73.4 koz plus a judged Q4 of about 24 koz; AISC blends H1 (US$3,233), Q3 (US$3,753) and a judged Q4 at R1.9M/kg and R17.4/US$. 2027-2031 is judgment within the six-year life of mine at 31 Dec 2025 (0.8 Moz reserve) at about the 2025-2026 run rate, with AISC of R1.8M/kg at R17.7/US$.",
+          "notes": "The 2025 reserve update added three years of life by mining below infrastructure and extending into the Vlakpan area at a lower production rate. In 2026 output was held back by seismic damage that limited access to higher-grade areas, poorer recoveries and deeper mining. There were two fatalities in Q3 2026, one of them an employee shot by illegal miners. The 4 shaft (with the Beisa uranium project) is being sold to Neo Energy for R500M; approvals have been extended to June 2027.",
+          "sources": [
+            {
+              "title": "Sibanye-Stillwater 2025 annual report on Form 20-F",
+              "url": "https://www.sec.gov/Archives/edgar/data/1786909/000162828026026991/sbsw-20251231.htm",
+              "date": "2026-04-24"
+            },
+            {
+              "title": "Sibanye-Stillwater operating update for the quarter ended 30 September 2026 (6-K)",
+              "url": "https://www.sec.gov/Archives/edgar/data/1786909/000162828026070527/form6-kq3.htm",
+              "date": "2026-11-05"
+            }
+          ]
+        },
+        {
+          "name": "Cooke (surface)",
+          "country": "South Africa",
+          "region": "Gauteng (West Rand, near Randfontein)",
+          "ownershipPct": 76,
+          "operator": null,
+          "stage": "Producing",
+          "mining": "Surface: rock dumps, tailings and third-party material",
+          "firstGold": null,
+          "reserves": {
+            "moz": 0.8,
+            "gradeGt": 0.3
+          },
+          "statedLifeYears": null,
+          "production": {
+            "2025": 28.7,
+            "2026": 33,
+            "2027-2030": 30
+          },
+          "aisc": {
+            "2025": 3296,
+            "2026": 3810,
+            "2027-2030": 3430
+          },
+          "buildCapex": {},
+          "taxRate": null,
+          "stream": null,
+          "basis": "2025 actual (28.7 koz; AISC R1,894,915/kg = US$3,296 as reported). 2026 = 9-month actual of 24.9 koz plus a judged Q4 of about 8 koz; AISC blends H1 (US$4,127), Q3 (US$3,544) and a judged Q4. 2027-2030 is judgment: the current surface and toll-treatment business held at about 30 koz a year at R1.95M/kg and R17.7/US$. No disclosed life for the current operation. The 0.8 Moz (100%) reserve belongs to the Cooke TSF uranium-gold project, which has a feasibility study but no investment decision found, so it is not in the profile.",
+          "notes": "Cooke's underground shafts are on care and maintenance. The plant treats surface rock dumps and third-party material, which is buying in more aggregate at high gold prices. Sibanye's attributable interest is 76%. The underground care-and-maintenance (pumping) cost of about R1.1B a year is outside AISC and is deducted in otherAssets. The Cooke TSF project declared a maiden uranium reserve (25.2 Mlb U3O8) with gold in 2025.",
+          "sources": [
+            {
+              "title": "Sibanye-Stillwater H1 2026 operating and financial results (6-K)",
+              "url": "https://www.sec.gov/Archives/edgar/data/1786909/000162828026059701/form6-kh137.htm",
+              "date": "2026-09-01"
+            },
+            {
+              "title": "Sibanye-Stillwater Mineral Resources and Mineral Reserves declaration as at 31 December 2025 (6-K)",
+              "url": "https://www.sec.gov/Archives/edgar/data/1786909/000162828026008361/ss_edgarx31xdecx2025.htm",
+              "date": "2026-02-17"
+            }
+          ]
+        },
+        {
+          "name": "Burnstone",
+          "country": "South Africa",
+          "region": "Mpumalanga (near Balfour)",
+          "ownershipPct": 100,
+          "operator": null,
+          "stage": "Construction",
+          "mining": "Underground (shallow Kimberley Reef, about 550 m average depth)",
+          "firstGold": 2029,
+          "reserves": {
+            "moz": 2.7,
+            "gradeGt": 4.2
+          },
+          "statedLifeYears": 23,
+          "production": {
+            "2029": 25,
+            "2030": 60,
+            "2031": 95,
+            "2032": 120,
+            "2033-2045": 130
+          },
+          "aisc": {
+            "2029": 2600,
+            "2030": 2100,
+            "2031": 1800,
+            "2032": 1650,
+            "2033-2045": 1530
+          },
+          "buildCapex": {
+            "2027": 68,
+            "2028": 68,
+            "2029": 25,
+            "2030": 20,
+            "2031": 12
+          },
+          "taxRate": null,
+          "stream": null,
+          "basis": "Restated feasibility study and 2026 board approval: about 130 koz a year at steady state at AISC of about R872,000/kg (2026 real), which is US$1,530/oz at R17.7. The plant starts in 2029 and builds up gradually; the ramp-up shape and the higher early-year AISC are judgment. Capex: the remaining pre-production capital of about R2.4B (R2.5B less the R98M 2026 budget) is split over 2027-2028, and the rest of the roughly R3.5B project infrastructure capital (about R1.0B) over 2029-2031 (judgment on timing). Rand at R17.7/US$. Staged as Construction because the board has approved the project and execution has started, though the main spend begins in 2027.",
+          "notes": "A shallow, previously developed project, restarted after years on care and maintenance. Study NPV at 10% is about R19.2B (about US$1.1B) with a 36.1% IRR; the gold price was not stated in the results release. It has a 2.7 Moz reserve (4.2 g/t), plus 1.5 Moz M&I and 4.0 Moz inferred (exclusive), and will need about 2,500 employees. It carries R4.2B of non-recourse project debt, which is counted in the company's debt. The Dec 2025 impairment test reversed R1.3B, used a 23-year life and valued it at R13.0B.",
+          "sources": [
+            {
+              "title": "Sibanye-Stillwater H1 2026 operating and financial results (6-K)",
+              "url": "https://www.sec.gov/Archives/edgar/data/1786909/000162828026059701/form6-kh137.htm",
+              "date": "2026-09-01"
+            },
+            {
+              "title": "Sibanye-Stillwater operating update for the quarter ended 30 September 2026 (6-K)",
+              "url": "https://www.sec.gov/Archives/edgar/data/1786909/000162828026070527/form6-kq3.htm",
+              "date": "2026-11-05"
+            }
+          ]
+        }
+      ],
+      "otherAssets": [
+        {
+          "name": "DRDGOLD (50.1%)",
+          "valueMusd": 949,
+          "method": "50.1% of DRDGOLD's market capitalisation: NYSE price US$21.83 (16 Dec 2026) x 86.74M ADS equivalents = US$1,894M",
+          "note": "Surface tailings retreatment gold producer (Ergo and Far West Gold Recoveries), covered separately on this site. Its mines are not modelled here, and its cash (about R2.8B) is taken out of Sibanye's cash so it is not counted twice. It produced 148 koz in calendar 2025, at AISC of about US$1,870/oz.",
+          "source": {
+            "title": "Yahoo Finance quote, DRD (NYSE)",
+            "url": "https://finance.yahoo.com/quote/DRD",
+            "date": "2026-12-16"
+          }
+        },
+        {
+          "name": "SA PGM operations (Marikana, Rustenburg, Kroondal; 100%)",
+          "valueMusd": 2770,
+          "method": "3.5x 2025 segment adjusted EBITDA of US$933M = US$3,266M, less the Franco-Nevada stream deferred revenue of R8.15B (about US$490M)",
+          "note": "The biggest earner: 1.80 Moz 4E in 2025; 2026 guidance 1.65-1.75 Moz at AISC of R26,500-27,500/4Eoz. 12-month EBITDA to September 2026 was US$1.9B at peak prices, but the spot basket has fallen back to about 2025 levels while costs rose about 10%, so 2025 EBITDA is used. Kwezi shaft got a limited life extension in Dec 2026. The Franco-Nevada stream (US$500M, Feb 2025) takes gold and platinum at 5-10% of spot.",
+          "source": {
+            "title": "Sibanye-Stillwater H1 2026 operating and financial results (6-K)",
+            "url": "https://www.sec.gov/Archives/edgar/data/1786909/000162828026059701/form6-kh137.htm",
+            "date": "2026-09-01"
+          }
+        },
+        {
+          "name": "US PGM operations (Stillwater, East Boulder; 100%)",
+          "valueMusd": 12,
+          "method": "3.5x underlying 2025 segment adjusted EBITDA of US$110M (US$249M less US$139M of one-off prior-year Section 45X credits) = US$385M, less the Wheaton stream deferred revenue of R6.17B (about US$373M)",
+          "note": "Close to zero on purpose. The strike-hit 2026 guidance is 245-255k 2Eoz at AISC of US$1,700-1,760 (US$1,510-1,570 after 45X), while the spot 2E basket is about US$950-1,000/oz. Value depends on the mechanisation plan (about 410k 2Eoz at about US$1,000/2Eoz AISC by end-2028). Written down by R38.9B (2023), R8.8B (2024) and R4.2B (2025). The Wheaton stream takes all gold and 4.5% of palladium at 18% of spot.",
+          "source": {
+            "title": "Sibanye-Stillwater operating update for the quarter ended 30 September 2026 (6-K)",
+            "url": "https://www.sec.gov/Archives/edgar/data/1786909/000162828026070527/form6-kq3.htm",
+            "date": "2026-11-05"
+          }
+        },
+        {
+          "name": "Recycling (Columbus, Reldan, Metallix; 100%)",
+          "valueMusd": 675,
+          "method": "4.5x normalised segment adjusted EBITDA of about US$150M (judgment between 2025 underlying of about US$100M, excluding one-off 45X credits, and about US$230M over the latest 12 months at high PGM prices)",
+          "note": "Autocatalyst PGM recycling in Montana plus precious-metal recyclers Reldan (Pennsylvania, bought 2024) and Metallix (bought for US$129M in Sep 2025). 2026 guidance is 400-420 koz gold-equivalent. The higher multiple than the mines reflects low capital needs, but earnings swing with PGM prices and inventory and include 45X credits.",
+          "source": {
+            "title": "Sibanye-Stillwater H1 2026 operating and financial results (6-K)",
+            "url": "https://www.sec.gov/Archives/edgar/data/1786909/000162828026059701/form6-kh137.htm",
+            "date": "2026-09-01"
+          }
+        },
+        {
+          "name": "Century zinc tailings (100%, being sold)",
+          "valueMusd": 55,
+          "method": "1.0x 2025 segment adjusted EBITDA of US$88M (about one year of tailings left) less the A$50M (about US$33M) rehabilitation contribution agreed in the sale; the A$55M royalty is not valued",
+          "note": "Zinc tailings retreatment in Queensland, Australia, to be depleted by the end of 2027. In Dec 2026 Sibanye agreed to hand the tenements and infrastructure to North West Phosphate, which takes over the A$213M environmental surety; Sibanye keeps the economics until the tailings run out (expected end-2027).",
+          "source": {
+            "title": "Voluntary announcement: Sibanye-Stillwater to dispose of Century mining tenements (6-K)",
+            "url": "https://www.sec.gov/Archives/edgar/data/1786909/000120561326000089/sibanye_release.htm",
+            "date": "2026-12-09"
+          }
+        },
+        {
+          "name": "Keliber lithium (79.82%)",
+          "valueMusd": 217,
+          "method": "Dec 2025 impairment-test recoverable amount of R8.93B x 79.82% x 0.5 risk factor (lithium prices, ramp-up), at R16.39/US$; the Keliber project debt is in group debt",
+          "note": "Integrated lithium mine, concentrator and hydroxide refinery in Finland, in hot commissioning since April 2026; 2026 guidance is 15-20 kt of spodumene concentrate. Spending reached EUR726M against EUR783M approved. Impaired R7.8B in 2025. Finnish Minerals Group owns the rest.",
+          "source": {
+            "title": "Sibanye-Stillwater 2025 annual report on Form 20-F",
+            "url": "https://www.sec.gov/Archives/edgar/data/1786909/000162828026026991/sbsw-20251231.htm",
+            "date": "2026-04-24"
+          }
+        },
+        {
+          "name": "Mt Lyell copper project (100%)",
+          "valueMusd": 275,
+          "method": "Feasibility study post-tax NPV of about US$550M (7.4% discount rate) x 0.5 risk factor (pre-construction, restart of an old underground mine)",
+          "note": "Copper-gold restart in Tasmania, approved by the board in Q3 2026: about 26 kt copper, 16 koz gold and 116 koz silver a year at steady state, about US$340M capex plus a US$74M shaft refurbishment, IRR about 20%, first metal early 2029 and a 23-year life. A$14.7M deferred consideration is due on first production. Copper-dominant, so it goes here rather than in mines.",
+          "source": {
+            "title": "Sibanye-Stillwater H1 2026 operating and financial results (6-K)",
+            "url": "https://www.sec.gov/Archives/edgar/data/1786909/000162828026059701/form6-kh137.htm",
+            "date": "2026-09-01"
+          }
+        },
+        {
+          "name": "Mimosa PGM joint venture (50%, Zimbabwe)",
+          "valueMusd": 202,
+          "method": "Equity-accounted carrying value of R4.42B (30 Jun 2026, after a R783M impairment reversal) x 0.75 (Zimbabwe risk and lower PGM prices since), at R16.39/US$",
+          "note": "50:50 with Impala Platinum; about 110 koz 4E a year attributable, with a 7-year life of mine. Equity-accounted, so it is not in SA PGM segment EBITDA and is valued separately.",
+          "source": {
+            "title": "Sibanye-Stillwater H1 2026 operating and financial results (6-K)",
+            "url": "https://www.sec.gov/Archives/edgar/data/1786909/000162828026059701/form6-kh137.htm",
+            "date": "2026-09-01"
+          }
+        },
+        {
+          "name": "Other unlisted stakes (Rand Refinery 44%, Peregrine/Altar, Verkor and other)",
+          "valueMusd": 199,
+          "method": "Carrying values at 30 Jun 2026 (Rand Refinery R1.71B, Peregrine R1.31B, Level 3 unlisted investments mainly Verkor R1.33B) x 0.75, at R16.39/US$",
+          "note": "Minority stakes with no market price. The same 0.75 factor as Mimosa is applied to book values. Listed investments are in capital.investmentsMusd instead.",
+          "source": {
+            "title": "Sibanye-Stillwater H1 2026 operating and financial results (6-K)",
+            "url": "https://www.sec.gov/Archives/edgar/data/1786909/000162828026059701/form6-kh137.htm",
+            "date": "2026-09-01"
+          }
+        },
+        {
+          "name": "Sandouville nickel refinery (100%, care and maintenance)",
+          "valueMusd": -50,
+          "method": "Judgment: about 2.5 years of care-and-maintenance cash cost (R128M in H1 2026, about US$15-18M a year) before closure or sale; closure costs not disclosed",
+          "note": "Nickel sulphate refinery in France, bought in 2022, impaired and on care and maintenance; a consultation on its future started in September 2026. Valued as a small liability.",
+          "source": {
+            "title": "Sibanye-Stillwater operating update for the quarter ended 30 September 2026 (6-K)",
+            "url": "https://www.sec.gov/Archives/edgar/data/1786909/000162828026070527/form6-kq3.htm",
+            "date": "2026-11-05"
+          }
+        },
+        {
+          "name": "SA gold care and maintenance (Cooke underground pumping, Burnstone before restart)",
+          "valueMusd": -345,
+          "method": "Judgment: Cooke about R1.05B a year (US$59M at R17.7) for 8 years at 10% (US$315M) plus Burnstone about R0.22B a year until 2029 (US$28M)",
+          "note": "These costs are in adjusted EBITDA but outside AISC (R1.13B for Cooke in 2025, R527M in H1 2026; Burnstone R206M in 2025). No end date is disclosed for Cooke; 8 years is judgment.",
+          "source": {
+            "title": "Sibanye-Stillwater H1 2026 operating and financial results (6-K)",
+            "url": "https://www.sec.gov/Archives/edgar/data/1786909/000162828026059701/form6-kh137.htm",
+            "date": "2026-09-01"
+          }
+        }
+      ],
+      "management": {
+        "insiderOwnershipPct": 0.2,
+        "topHolder": "Government Employees Pension Fund, managed by the PIC (about 17% in Mar 2026; 20.0% beneficial at Dec 2025)",
+        "note": "",
+        "people": [
+          {
+            "group": "Executive",
+            "name": "Richard Stewart",
+            "title": "Chief Executive Officer and executive director",
+            "since": "Oct 2025",
+            "background": "A geologist (PhD, Wits) who joined in 2014 from Gold One to run business development while the group was buying PGM assets. He became Group COO in December 2020, then Chief Regional Officer for Southern Africa in 2022, and succeeded Neal Froneman on 1 October 2025 after seven months as CEO-designate. In his first year he has approved the Burnstone and Mt Lyell projects, agreed to sell Century, called the convertible bond and launched a portfolio simplification plan.",
+            "previously": "Sibanye-Stillwater (Chief Regional Officer SA 2022-2025, Group COO 2020-2022, EVP Business Development); Gold One (EVP Technical Services); Goliath Gold (CEO); Uranium One; CSIR Mining Technology",
+            "record": "First CEO role at a large company. He worked on the deal programme of 2014-2020, which includes later write-downs (Stillwater) as well as well-timed buys (Lonmin, Rustenburg). As head of the SA region, he oversaw the 2025 Kloof reserve write-down (1.4 Moz, R3.8B impairment). The ADS fell from US$11.24 at the end of September 2025 to US$7.52 on 16 Dec 2026, a dividend-adjusted return of about -28%, while GDX was roughly flat.",
+            "ownership": "788,771 shares (about 0.03%), Dec 2025 (20-F)",
+            "watch": "Can he deliver the US PGM mechanisation turnaround and Burnstone while PGM prices fall, and keep the new discipline on acquisitions?",
+            "independent": null,
+            "committees": []
+          },
+          {
+            "group": "Executive",
+            "name": "Charl Keyter",
+            "title": "Chief Financial Officer and executive director",
+            "since": "Jan 2013",
+            "background": "CFO since Sibanye was spun out of Gold Fields in 2013, after 18 years in finance roles at Gold Fields. He arranged the debt and equity that paid for the Stillwater and Lonmin deals, then the deleveraging that followed. In 2026 he refinanced the 2026 notes, issued US$500M of 2031 notes and cut company-defined net debt to R9.7B (0.18x EBITDA).",
+            "previously": "Gold Fields (1995-2012, finance roles)",
+            "record": "He has been CFO through the whole Froneman era, including the Stillwater acquisition (2017, later written down by more than R50B), the leverage peak after 2017, the deleveraging during the 2020-2021 PGM boom, the 2023-2025 impairments and dividend suspension, and the 2026 balance-sheet repair.",
+            "ownership": "2,010,300 shares (about 0.07%), Apr 2026 (20-F)",
+            "watch": null,
+            "independent": null,
+            "committees": []
+          },
+          {
+            "group": "Executive",
+            "name": "Richard Cox",
+            "title": "Chief Regional Officer: Southern Africa",
+            "since": "Jul 2025",
+            "background": "A mining engineer who runs the South African PGM and gold operations, the bulk of group production. He joined in late 2020 as a strategy adviser, ran the SA gold operations from 2021 and SA processing from 2024. Before that he worked at Anglo American Platinum, Anglo American and AngloGold Ashanti's South African and Malian operations.",
+            "previously": "Sibanye-Stillwater (EVP SA gold operations 2021-2024, EVP Processing 2024-2025); Anglo American Platinum; Anglo American; AngloGold Ashanti",
+            "record": "Ran SA gold through the Kloof decline (most of its reserves written off in 2025). In 2026 SA gold is tracking the low end of production guidance and the top end of cost guidance, after Driefontein flooding and Beatrix seismic damage.",
+            "ownership": "Not disclosed (not in the 20-F shareholding table)",
+            "watch": "SA safety: five fatalities in the first nine months of 2026 (three in H1, two at Beatrix in Q3).",
+            "independent": null,
+            "committees": []
+          },
+          {
+            "group": "Executive",
+            "name": "Charles Carter",
+            "title": "Chief Regional Officer: Americas",
+            "since": "Jun 2022",
+            "background": "Runs the US PGM mines and the US recycling businesses. He spent 25 years at AngloGold (Ashanti) in strategy, corporate finance, business development, investor relations and the Colombia business, and chaired the Denver Gold Group.",
+            "previously": "AngloGold Ashanti (about 25 years, executive roles); RFC Corporate Finance; Anglo American",
+            "record": "Under him, US PGM was restructured and impaired (R4.2B in 2025 after the 45X credit phase-out), the Reldan and Metallix recyclers were bought, and a five-week strike in Sep-Oct 2026 forced a guidance cut to 245-255k 2Eoz. The plan targets AISC of about US$1,000/2Eoz by end-2028.",
+            "ownership": "720,000 shares (180,000 ADS), Apr 2026 (20-F)",
+            "watch": "His 2025 pay (R38.3M, about US$2.1M) was the highest in the group, above the CEO's, while US PGM loses money at spot prices.",
+            "independent": null,
+            "committees": []
+          },
+          {
+            "group": "Executive",
+            "name": "Robert van Niekerk",
+            "title": "Chief Technical and Innovation Officer",
+            "since": "May 2022",
+            "background": "A mining engineer responsible for group technical services and innovation, including project studies such as the Burnstone restart. He joined in 2013 from Gold Fields and has run the SA PGM operations and the platinum division. He started underground in 1982 and held operating roles at Harmony, Anglo American Platinum, Uranium One and Gold One.",
+            "previously": "Gold Fields (Group Technical Head of Mining); Harmony; Anglo American Platinum; Uranium One; Gold One",
+            "record": null,
+            "ownership": "180,000 shares, Dec 2025 (490,429 a year earlier)",
+            "watch": "His holding fell by about 310,000 shares in 2025.",
+            "independent": null,
+            "committees": []
+          },
+          {
+            "group": "Executive",
+            "name": "Mika Seitovirta",
+            "title": "Chief Regional Officer: Europe",
+            "since": "Dec 2021",
+            "background": "Finnish executive responsible for the European battery-metals business: the Keliber lithium project (where he is executive chairman) and the Sandouville nickel refinery. He was previously CEO of Outokumpu and Glaston and spent more than a decade at Volvo.",
+            "previously": "Outokumpu (CEO); Glaston (CEO); Hartwall/Scottish & Newcastle (MD); Volvo; Boston Consulting Group (senior adviser)",
+            "record": "In his time Keliber was impaired by R7.8B in 2025 and slipped to hot commissioning in April 2026, with spending of EUR726M against an approved EUR783M. Sandouville was impaired, put on care and maintenance, and its future went to consultation in 2026.",
+            "ownership": "Not disclosed",
+            "watch": "Still listed as C-suite in the April 2026 20-F; current role not re-verified after Keliber's CEO left in mid-2026.",
+            "independent": null,
+            "committees": []
+          },
+          {
+            "group": "Board",
+            "name": "Vincent Maphai",
+            "title": "Independent Non-Executive Chairman",
+            "since": "2019",
+            "background": "An academic turned corporate executive who joined in June 2019 and has chaired the board since September 2019. He chairs Stadio Holdings and formerly chaired Discovery.",
+            "previously": "Discovery (chairman, non-executive director); about 20 years in academia",
+            "record": null,
+            "ownership": "232,813 shares, Dec 2025",
+            "watch": "Received the lowest vote among directors re-elected in 2026 (93.5% for).",
+            "independent": true,
+            "committees": [
+              "Nominating and Governance (chair)",
+              "Social, Ethics and Sustainability"
+            ]
+          },
+          {
+            "group": "Board",
+            "name": "Harry Kenyon-Slaney",
+            "title": "Lead Independent Director",
+            "since": "2019",
+            "background": "A geologist and former Rio Tinto group executive (Chief Executive of Energy, and of Diamonds and Minerals) who left Rio in 2015. He chairs Gem Diamonds.",
+            "previously": "Rio Tinto (Group Executive Committee; CEO Energy; CEO Diamonds and Minerals; Energy Resources of Australia CEO)",
+            "record": null,
+            "ownership": "16,852 shares (4,213 ADS), Dec 2025",
+            "watch": null,
+            "independent": true,
+            "committees": [
+              "Audit and Risk"
+            ]
+          },
+          {
+            "group": "Board",
+            "name": "Elaine Dorward-King",
+            "title": "Independent Non-Executive Director",
+            "since": "2020",
+            "background": "A former Newmont executive vice president for sustainability and external relations (2013-2019), with 20 years at Rio Tinto before that, including managing Richards Bay Minerals. She sits on the boards of Kenmare Resources and NovaGold.",
+            "previously": "Newmont (EVP Sustainability and External Relations); Rio Tinto (MD Richards Bay Minerals, global head of HSE)",
+            "record": null,
+            "ownership": "None disclosed (Dec 2025)",
+            "watch": null,
+            "independent": true,
+            "committees": [
+              "Social, Ethics and Sustainability (chair)"
+            ]
+          },
+          {
+            "group": "Board",
+            "name": "Terence Nombembe",
+            "title": "Independent Non-Executive Director",
+            "since": "2024",
+            "background": "A chartered accountant who was South Africa's Auditor-General (2006-2013) and CEO of SAICA (2014-2019). He chairs the audit committee and is its designated financial expert.",
+            "previously": "Auditor-General of South Africa; SAICA (CEO); South African Reserve Bank (non-executive director); Nedbank Group (director)",
+            "record": null,
+            "ownership": "None disclosed (Dec 2025)",
+            "watch": null,
+            "independent": true,
+            "committees": [
+              "Audit and Risk (chair)"
+            ]
+          },
+          {
+            "group": "Board",
+            "name": "Sindiswa Zilwa",
+            "title": "Independent Non-Executive Director",
+            "since": "2021",
+            "background": "A chartered accountant who co-founded the audit firm Nkonki and was its CEO from 1993 to 2016. She sits on the boards of Absa Group, Cell C and Delta Property Fund.",
+            "previously": "Nkonki Inc (co-founder, CEO); former boards: Discovery, Massmart, Aspen Pharmacare, Metrofile",
+            "record": null,
+            "ownership": "None disclosed (Dec 2025)",
+            "watch": null,
+            "independent": true,
+            "committees": [
+              "Audit and Risk",
+              "Social, Ethics and Sustainability"
+            ]
+          },
+          {
+            "group": "Board",
+            "name": "Peter Hancock",
+            "title": "Independent Non-Executive Director",
+            "since": "2024",
+            "background": "A metallurgical engineer with about 30 years at Glencore and Noranda in nickel and zinc. He was president of Koniambo Nickel in New Caledonia (2011-2016) during the completion and ramp-up of the roughly US$7B project, and is interim CEO of Sherritt International.",
+            "previously": "Glencore (VP Nickel Western Australia; President Koniambo Nickel); Noranda; Sherritt International (interim CEO)",
+            "record": "Koniambo was completed under him but never became reliably profitable; Glencore put it on care and maintenance in 2024.",
+            "ownership": "None disclosed (Dec 2025)",
+            "watch": null,
+            "independent": true,
+            "committees": [
+              "Audit and Risk"
+            ]
+          },
+          {
+            "group": "Board",
+            "name": "Philippe Boisseau",
+            "title": "Independent Non-Executive Director",
+            "since": "2024",
+            "background": "Former CEO of the Spanish energy group CEPSA (2019-2021) and a long-time TotalEnergies executive who set up its New Energies division. He sits on the board of Centrica.",
+            "previously": "CEPSA (CEO); TotalEnergies (Executive Committee); Carlyle International Energy Partners (senior adviser)",
+            "record": null,
+            "ownership": "None disclosed (Dec 2025)",
+            "watch": "He was a paid senior adviser to Sibanye-Stillwater in 2023 before joining the board; 9.2% voted against his audit committee election in 2026.",
+            "independent": true,
+            "committees": [
+              "Audit and Risk",
+              "Social, Ethics and Sustainability"
+            ]
+          },
+          {
+            "group": "Board",
+            "name": "Lindiwe Mthimunye",
+            "title": "Independent Non-Executive Director",
+            "since": "2025",
+            "background": "A chartered accountant who worked in project finance at Rand Merchant Bank and was group CFO of the state oil company PetroSA from 2013. She sits on the boards of Blue Label Telecoms and Sabvest Capital.",
+            "previously": "PetroSA (Group CFO); Rand Merchant Bank (structured and project finance); Palau Structured Solutions (founder); Bakoro Property Group",
+            "record": null,
+            "ownership": "None disclosed (Dec 2025)",
+            "watch": null,
+            "independent": true,
+            "committees": [
+              "Audit and Risk"
+            ]
+          },
+          {
+            "group": "Board",
+            "name": "Richard Menell",
+            "title": "Non-Executive Director",
+            "since": "2013",
+            "background": "A veteran mining executive and former president of the Minerals Council of South Africa, who has been on the board since Sibanye's 2013 listing. He chairs Perseus Mining and Globeleq. He is no longer classed as independent after 12 years on the board.",
+            "previously": "Anglovaal Mining and Avgold (chairman); TEAL Exploration and Mining (CEO); Gold Fields and Harmony (deputy chairman); Credit Suisse (senior adviser)",
+            "record": null,
+            "ownership": "20,125 shares, Apr 2026",
+            "watch": null,
+            "independent": false,
+            "committees": [
+              "Social, Ethics and Sustainability"
+            ]
+          },
+          {
+            "group": "Board",
+            "name": "Keith Rayner",
+            "title": "Non-Executive Director",
+            "since": "2013",
+            "background": "A chartered accountant who runs a corporate finance and regulatory advisory firm, and a director since 2013. He sits on the board of Telkom and the JSE's issuer regulation advisory committee. He is no longer classed as independent because of his tenure.",
+            "previously": "KA Rayner Presentations (CEO); Telkom (director)",
+            "record": null,
+            "ownership": "78,992 shares, Dec 2025",
+            "watch": "Received 10.9% against for his committee re-election in 2026, the most of any nominee.",
+            "independent": false,
+            "committees": [
+              "Social, Ethics and Sustainability"
+            ]
+          },
+          {
+            "group": "Board",
+            "name": "Jeremiah Vilakazi",
+            "title": "Non-Executive Director",
+            "since": "2013",
+            "background": "A business-management professor at Unisa and former head of Business Unity South Africa, a director since 2013. He founded Palama Investments and previously chaired Netcare. He is no longer classed as independent because of his tenure.",
+            "previously": "Netcare (chairman); Business Unity South Africa (CEO); Black Management Forum (MD); Goliath Gold (director); Public Service Commission",
+            "record": null,
+            "ownership": "2,000 shares, Dec 2025",
+            "watch": null,
+            "independent": false,
+            "committees": [
+              "Social, Ethics and Sustainability"
+            ]
+          }
+        ],
+        "source": {
+          "title": "Sibanye-Stillwater 2025 annual report on Form 20-F (directors, management, remuneration, shareholdings, litigation)",
+          "url": "https://www.sec.gov/Archives/edgar/data/1786909/000162828026026991/sbsw-20251231.htm",
+          "date": "2026-04-24"
+        },
+        "governance": {
+          "boardSize": 13,
+          "independentDirectors": 8,
+          "chair": "Independent non-executive chair (Vincent Maphai), with a lead independent director (Harry Kenyon-Slaney)",
+          "chairIndependent": true,
+          "ceoPayMusd": 1.7,
+          "ceoPayYear": 2025,
+          "sayOnPayPct": 97.1,
+          "controllingHolder": null,
+          "note": "Thirteen directors: two executives, eight independents including the chair, and three long-serving non-executives (Menell, Rayner, Vilakazi) reclassified as non-independent in March 2025 after 12 years. In 2026 the board cut its committees to five, merged audit and risk, dissolved the investment committee (big deals now go to the full board) and dropped the age limit for directors. CEO pay is Richard Stewart's 2025 single figure of R30.4M (US$1.7M at R17.88), partly as CEO-designate; Neal Froneman's 2025 figure was R57.2M for nine months. Say-on-pay passed with 97.1% (implementation) and 97.3% (policy) in May 2026, after a failed vote in 2022. The Government Employees Pension Fund (via the PIC) holds 17-20% with no board seat; the 2025 hire of a former PIC head of listed equities, Mdu Bhulose, as EVP Business Development is worth noting. No holder has control."
+        },
+        "flags": [
+          {
+            "severity": "moderate",
+            "kind": "litigation",
+            "what": "Sibanye agreed in October 2021 to buy the Santa Rita nickel and Serrote copper mines in Brazil from Appian Capital, then walked away in January 2022 after a geotechnical event at Santa Rita. In October 2024 the English High Court ruled that it had not been entitled to terminate, but dismissed Appian's claim of wilful misconduct, finding that management genuinely believed it could terminate. The case was settled in November 2025, before the damages trial, for US$215M (R3.6B) including costs.",
+            "when": "2022-2025",
+            "source": {
+              "title": "Sibanye-Stillwater 2025 annual report on Form 20-F (Appian Capital legal settlement)",
+              "url": "https://www.sec.gov/Archives/edgar/data/1786909/000162828026026991/sbsw-20251231.htm",
+              "date": "2026-04-24"
+            }
+          },
+          {
+            "severity": "moderate",
+            "kind": "class action",
+            "what": "A US securities class action alleged misleading statements about safety around the 2018 fatalities at the SA gold mines (ADR buyers from Feb 2017 to Oct 2018). A New York federal court dismissed it with prejudice in November 2020 and refused leave to amend.",
+            "when": "2018-2020",
+            "source": {
+              "title": "New York court dismisses class action against Sibanye-Stillwater (Engineering News)",
+              "url": "https://www.engineeringnews.co.za/article/new-york-court-dismisses-class-action-against-sibanye-stillwater-2020-11-27",
+              "date": "2020-11-27"
+            }
+          },
+          {
+            "severity": "minor",
+            "kind": "say on pay",
+            "what": "At the 2022 AGM shareholders voted down the advisory resolution on the remuneration implementation report (26.6% against, under the 75% needed), after CEO Neal Froneman's 2021 package of about R300M, mostly vested share awards. The company consulted shareholders and changed the policy. Pay votes have passed since, with 97% support in 2026.",
+            "when": "2022",
+            "source": {
+              "title": "Sibanye-Stillwater pay resolution fails to pass muster at AGM for the first time (Miningmx)",
+              "url": "https://www.miningmx.com/news/gold/49621-sibanye-stillwater-pay-resolution-fails-to-pass-muster-at-agm-for-the-first-time/",
+              "date": "2022-05"
+            }
+          }
+        ],
+        "assessment": {
+          "asOf": "2026-12",
+          "summary": "An experienced South African mining team with a sound board, but its long record is mostly value-destroying expansion: Stillwater, the European battery metals, Century and the Appian dispute together cost tens of billions of rand in write-downs and settlements, and the ADS has fallen about 28% in five years while GDX rose about 150%. Since Richard Stewart took over in October 2025 the direction has been more disciplined (simplifying the portfolio, cutting debt, funding a high-return gold restart), but it is too early to give him much credit, and execution in SA gold and US PGM remains patchy.",
+          "pillars": {
+            "capital": {
+              "score": 4.5,
+              "why": "The Froneman-era deal-making, carried out by a team that still includes the CFO and the current CEO, left a trail of write-downs: Stillwater, the European battery metals, Century and the Appian breach. That outweighs the well-timed buys of Rustenburg and Lonmin at the bottom of the PGM cycle. Since October 2025 the direction has been more disciplined: high-return brownfield projects, asset sales, debt cut, the dividend restored and the convertible settled in shares.",
+              "evidence": [
+                "US PGM (Stillwater, bought 2017) impaired R38.9B in 2023, R8.8B in 2024 and R4.2B in 2025",
+                "Keliber impaired R7.8B in 2025; Sandouville and Century impaired in 2023 (R1.6B, R3.7B)",
+                "Appian walk-away cost a US$215M settlement in 2025",
+                "Company-defined net debt cut from R22.1B (Dec 2025) to R9.7B (Jun 2026), 0.18x EBITDA",
+                "Burnstone restart approved 2026: NPV10 about R19.2B, IRR about 36%, about R2.5B pre-production capital",
+                "Century sale agreed Dec 2026; US$500M convertible called Nov 2026 (up to 398.9M new shares, about 14%)"
+              ]
+            },
+            "execution": {
+              "score": 4.5,
+              "why": "Group 2026 guidance is broadly intact, but the misses and resets keep coming: Kloof's reserves collapsed, US PGM guidance was cut after a strike, Keliber ran late, and SA gold is at the low end of output and top end of cost. Safety has improved from the 2018 crisis, but deaths continue. Disclosure is detailed and bad news is reported quickly.",
+              "evidence": [
+                "Kloof reserves cut from 1.6 Moz to 0.1 Moz in the Dec 2025 statement (life of mine about 1 year)",
+                "US PGM 2026 guidance cut from 280-300k to 245-255k 2Eoz after a Sep-Oct 2026 strike",
+                "SA gold 9-month 2026: 327 koz and R1.84M/kg AISC against guidance of 440-473 koz and R1.75-1.84M/kg",
+                "6 fatalities in 2025; 5 in the first nine months of 2026",
+                "Q3 2026: Driefontein shaft flooding stopped mining for six weeks; Beatrix hit by seismic damage"
+              ]
+            },
+            "alignment": {
+              "score": 5.0,
+              "why": "Typical large-company alignment: executives own small grant-built stakes worth a few million dollars and directors almost nothing. Pay was reset after the 2022 failed vote, and the current CEO's pay is moderate for the company's size. The prescribed officers' disclosed holdings fell in 2025.",
+              "evidence": [
+                "Directors 0.17%, directors plus prescribed officers 0.21% of shares (Dec 2025)",
+                "CEO Stewart 788,771 shares (about US$1.5M); CFO Keyter 2.0M shares",
+                "2025 single-figure pay: Stewart R30.4M, Keyter R28.7M, Carter R38.3M, Froneman R57.2M (nine months)",
+                "Froneman's 2021 package of about R300M led to a failed pay vote in 2022 (26.6% against)",
+                "Say-on-pay 2026: 97.1% implementation, 97.3% policy"
+              ]
+            },
+            "integrity": {
+              "score": 6.0,
+              "why": "Governance is sound on structure: an independent chair, a lead independent director, an all-independent audit committee and no related-party dealings found. It is held back by three long-tenured non-independent directors, a court finding that the company wrongfully walked away from the Appian deal, a dismissed disclosure class action and the 2022 pay revolt. No regulator or fraud findings were found.",
+              "evidence": [
+                "8 of 13 directors independent, including the chair; lead independent director",
+                "Three directors from 2013 reclassified as non-independent in March 2025",
+                "English High Court ruled in October 2024 that Sibanye wrongly terminated the Appian deals; no wilful misconduct",
+                "2018-2020 US securities class action dismissed with prejudice",
+                "All 2026 AGM director and committee resolutions passed, with 89.1-99.7% support"
+              ]
+            },
+            "experience": {
+              "score": 6.0,
+              "why": "A deep bench of South African mining operators and a long-serving CFO, with strong outside directors (ex-Rio Tinto, Newmont, Glencore, Auditor-General). But the CEO is new to the top job and has no prior record of building or selling a company. The European and US regional heads presided over the write-downs.",
+              "evidence": [
+                "Stewart: 26+ years in SA geology and mining; Gold One, then group COO and SA regional head",
+                "Keyter: CFO since 2013 after 18 years at Gold Fields",
+                "Carter: 25 years at AngloGold; Seitovirta: ex-CEO of Outokumpu",
+                "Kenyon-Slaney ex-Rio Tinto group executive; Dorward-King ex-Newmont EVP; Hancock led Koniambo's completion"
+              ]
+            }
+          }
+        },
+        "sources": [
+          {
+            "title": "Sibanye-Stillwater 2025 annual report on Form 20-F (directors, management, remuneration, shareholdings, litigation)",
+            "url": "https://www.sec.gov/Archives/edgar/data/1786909/000162828026026991/sbsw-20251231.htm",
+            "date": "2026-04-24"
+          },
+          {
+            "title": "Results of the Sibanye-Stillwater 2026 Annual General Meeting (6-K)",
+            "url": "https://www.sec.gov/Archives/edgar/data/1786909/000120561326000042/sibanye_release.htm",
+            "date": "2026-05-29"
+          },
+          {
+            "title": "Sibanye-Stillwater H1 2026 operating and financial results (6-K)",
+            "url": "https://www.sec.gov/Archives/edgar/data/1786909/000162828026059701/form6-kh137.htm",
+            "date": "2026-09-01"
+          },
+          {
+            "title": "Sibanye-Stillwater operating update for the quarter ended 30 September 2026 (6-K; board list)",
+            "url": "https://www.sec.gov/Archives/edgar/data/1786909/000162828026070527/form6-kq3.htm",
+            "date": "2026-11-05"
+          },
+          {
+            "title": "Sibanye-Stillwater Mineral Resources and Mineral Reserves declaration as at 31 December 2025 (6-K)",
+            "url": "https://www.sec.gov/Archives/edgar/data/1786909/000162828026008361/ss_edgarx31xdecx2025.htm",
+            "date": "2026-02-17"
+          },
+          {
+            "title": "Optional redemption notice for the US$500M convertible bonds due 2028 (6-K)",
+            "url": "https://www.sec.gov/Archives/edgar/data/1786909/000120561326000085/sibanye_release.htm",
+            "date": "2026-11-18"
+          },
+          {
+            "title": "Sibanye-Stillwater to dispose of Century mining tenements (6-K)",
+            "url": "https://www.sec.gov/Archives/edgar/data/1786909/000120561326000089/sibanye_release.htm",
+            "date": "2026-12-09"
+          },
+          {
+            "title": "Sibanye-Stillwater CEO transition complete (Mining Weekly)",
+            "url": "https://www.miningweekly.com/article/sibanye-stillwater-ceo-transition-complete-ex-pic-head-leading-business-development-2025-10-01",
+            "date": "2025-10-01"
+          },
+          {
+            "title": "Sibanye-Stillwater appoints Richard Cox chief regional officer for Southern Africa (Mining Weekly)",
+            "url": "https://www.miningweekly.com/article/sibanye-stillwater-appoints-richard-cox-chief-regional-officer-for-southern-africa-2025-07-24",
+            "date": "2025-07-24"
+          },
+          {
+            "title": "New York court dismisses class action against Sibanye-Stillwater (Engineering News)",
+            "url": "https://www.engineeringnews.co.za/article/new-york-court-dismisses-class-action-against-sibanye-stillwater-2020-11-27",
+            "date": "2020-11-27"
+          },
+          {
+            "title": "Sibanye-Stillwater pay resolution fails to pass muster at AGM for the first time (Miningmx)",
+            "url": "https://www.miningmx.com/news/gold/49621-sibanye-stillwater-pay-resolution-fails-to-pass-muster-at-agm-for-the-first-time/",
+            "date": "2022-05"
+          },
+          {
+            "title": "Yahoo Finance monthly prices with dividends, SBSW and GDX",
+            "url": "https://finance.yahoo.com/quote/SBSW/history",
+            "date": "2026-12-16"
+          }
+        ]
+      },
+      "sources": [
+        {
+          "title": "Sibanye-Stillwater 2025 annual report on Form 20-F",
+          "url": "https://www.sec.gov/Archives/edgar/data/1786909/000162828026026991/sbsw-20251231.htm",
+          "date": "2026-04-24"
+        },
+        {
+          "title": "Sibanye-Stillwater H1 2026 operating and financial results (6-K)",
+          "url": "https://www.sec.gov/Archives/edgar/data/1786909/000162828026059701/form6-kh137.htm",
+          "date": "2026-09-01"
+        },
+        {
+          "title": "Sibanye-Stillwater operating update for the quarter ended 30 September 2026 (6-K)",
+          "url": "https://www.sec.gov/Archives/edgar/data/1786909/000162828026070527/form6-kq3.htm",
+          "date": "2026-11-05"
+        },
+        {
+          "title": "Sibanye-Stillwater Mineral Resources and Mineral Reserves declaration as at 31 December 2025 (6-K)",
+          "url": "https://www.sec.gov/Archives/edgar/data/1786909/000162828026008361/ss_edgarx31xdecx2025.htm",
+          "date": "2026-02-17"
+        },
+        {
+          "title": "Optional redemption notice for the US$500M convertible bonds due 2028 (6-K)",
+          "url": "https://www.sec.gov/Archives/edgar/data/1786909/000120561326000085/sibanye_release.htm",
+          "date": "2026-11-18"
+        },
+        {
+          "title": "Sibanye-Stillwater to dispose of Century mining tenements and infrastructure (6-K)",
+          "url": "https://www.sec.gov/Archives/edgar/data/1786909/000120561326000089/sibanye_release.htm",
+          "date": "2026-12-09"
+        },
+        {
+          "title": "Kwezi shaft avoidance measures agreement and life extension (6-K)",
+          "url": "https://www.sec.gov/Archives/edgar/data/1786909/000120561326000090/sibanye_release.htm",
+          "date": "2026-12-11"
+        },
+        {
+          "title": "JPMorgan Chase beneficial interest notification, 6.34% (6-K)",
+          "url": "https://www.sec.gov/Archives/edgar/data/1786909/000120561326000088/sibanye_release.htm",
+          "date": "2026-11-27"
+        },
+        {
+          "title": "Sibanye-Stillwater CEO transition complete (Mining Weekly)",
+          "url": "https://www.miningweekly.com/article/sibanye-stillwater-ceo-transition-complete-ex-pic-head-leading-business-development-2025-10-01",
+          "date": "2025-10-01"
+        },
+        {
+          "title": "Sibanye-Stillwater appoints Richard Cox chief regional officer for Southern Africa (Mining Weekly)",
+          "url": "https://www.miningweekly.com/article/sibanye-stillwater-appoints-richard-cox-chief-regional-officer-for-southern-africa-2025-07-24",
+          "date": "2025-07-24"
+        },
+        {
+          "title": "Yahoo Finance quotes (SBSW, DRD, GC=F, PL=F, PA=F, ZAR=X)",
+          "url": "https://finance.yahoo.com/quote/SBSW",
+          "date": "2026-12-16"
+        }
+      ],
+      "researchNotes": "Gate (given): market cap about US$5.32B (US$7.52 x 707.6M ADS equivalents); gold is the largest single metal by revenue (36.8% of 2025, 35.4% over the latest 12 months). Basis: mines and results exclude DRDGOLD, which is valued at 50.1% of market cap in otherAssets, with its cash taken out of group cash. Cooke is counted at 100% in the company's production figures; its 76% ownership is applied in the model. 2025 AISC excluding DRDGOLD (US$2,713) is derived from the company's rand totals (R22.5B over 14,442 kg, at the 2025 average R17.88); the 9-month 2026 figure (US$3,503) is derived the same way at R16.37. FX: reported figures as the company converted them; 2026 Q4 at a judged R17.4; future years at R17.7 (spot on 16 Dec 2026, when gold was US$3,678, platinum US$1,279 and palladium US$877). Gaps: (1) there is no 30 Sep 2026 balance sheet, so capital is at 30 Jun 2026 and leaves out the September dividend and Q3 cash flow. (2) How many bonds converted by the 11 Dec 2026 deadline was not yet announced; the diluted count assumes full conversion. (3) The composition of the R1.78B of Level 1 investments is not itemised. (4) Burnstone's NPV gold price and the year-by-year split of its R3.5B capital are not disclosed; the timing is judgment. (5) No end date is disclosed for Cooke's underground care and maintenance. (6) Kloof beyond 2026 is not modelled; management is studying it with hedging. Other-asset multiples (3.5x mining EBITDA, 4.5x recycling, 1x Century) and the risk factors (0.5 on Keliber and Mt Lyell, 0.75 on unlisted book values) are judgment, set conservatively given the PGM price fall since mid-2026. Portfolio changes in 2025-2026: ioneer stake sold, Metallix bought (Sep 2025), Century disposal agreed (Dec 2026), Beatrix 4 shaft sale pending, Kwezi shaft extended on a limited basis (Dec 2026), Sandouville under review."
+    },
+    {
       "slug": "ssr-mining",
       "name": "SSR Mining",
       "legalName": "SSR Mining Inc.",
