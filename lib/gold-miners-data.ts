@@ -2,10 +2,14 @@
 import minersJson from "@/data/gold-miners.json";
 import pricesJson from "@/data/gold-miner-prices.json";
 import historyJson from "@/data/gold-miner-history.json";
+import dailyJson from "@/data/gold-miner-daily.json";
 import {
+  canadaListing,
   compsRow,
   defaultInputs,
+  inMarket,
   modelCompany,
+  usListing,
   type CompanyResult,
   type CompsRow,
   type MinerCompany,
@@ -26,10 +30,21 @@ import {
   type PeerMedian,
   type RoicYear,
 } from "@/lib/gold-miner-history";
+import {
+  goldGrid,
+  interpolate,
+  marketCaps,
+  shareScale,
+  yieldHistory,
+  type IndexCompany,
+  type MinerDaily,
+  type YieldHistory,
+} from "@/lib/gold-miner-market";
 
 const miners = minersJson as unknown as MinersFile;
 const prices = pricesJson as unknown as MinerPrices;
 const history = historyJson as unknown as MinerHistory;
+const daily = dailyJson as unknown as MinerDaily;
 
 export function minerPrices(): MinerPrices {
   return prices;
@@ -102,4 +117,54 @@ export function compsRows(): CompsRow[] {
       tsr3y: series.length ? (trailingReturns(series)[3]?.annualized ?? null) : null,
     };
   });
+}
+
+// ---------------------------------------------------------------------------
+// Implied free cash flow yield over time
+// ---------------------------------------------------------------------------
+
+/** Groups the yield history is cut by: everything, each tier, and each listing. */
+export const YIELD_GROUPS = ["All", "Senior", "Mid-tier", "Junior", "Developer", "Royalty", "US", "TSX", "TSXV"] as const;
+
+export function minerDaily(): MinerDaily {
+  return daily;
+}
+
+let yieldCache: YieldHistory | null = null;
+
+/**
+ * Median implied free cash flow yield per group and day. Each company's model
+ * runs on a US$25 gold grid spanning the window, and each day reads its cash
+ * flow off that grid, so 500 days cost about a hundred model runs a company.
+ */
+export function yieldHistoryData(): YieldHistory {
+  if (yieldCache) return yieldCache;
+  const todayGold = daily.gold[daily.gold.length - 1];
+  const grid = goldGrid([...daily.gold, todayGold]);
+  const firstYear = Number(daily.dates[0].slice(0, 4));
+  const companies: IndexCompany[] = [];
+  for (const c of miners.companies) {
+    const d = daily.companies[c.slug];
+    const shares = c.capital.sharesDilutedM ?? c.capital.sharesBasicM;
+    if (!d || !shares) continue;
+    const byYear = new Map<number, number[]>();
+    for (const g of grid) {
+      for (const y of modelCompany(c, defaultInputs(g), null).years) {
+        if (y.year < firstYear || y.year > 2031) continue;
+        byYear.set(y.year, [...(byYear.get(y.year) ?? []), y.freeCashFlow]);
+      }
+    }
+    const listing = { usListing: usListing(c.listings), canadaListing: canadaListing(c.listings) };
+    companies.push({
+      slug: c.slug,
+      groups: ["All", c.tier, ...(["US", "TSX", "TSXV"] as const).filter((m) => inMarket(listing, m))],
+      marketCap: marketCaps(d.closeUsd, shareScale(daily.dates, d.shares), shares),
+      fcf: (gold, year) => {
+        const ys = byYear.get(year);
+        return ys ? interpolate(grid, ys, gold) : null;
+      },
+    });
+  }
+  yieldCache = yieldHistory(daily.dates, daily.gold, todayGold, companies);
+  return yieldCache;
 }

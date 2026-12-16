@@ -1,6 +1,6 @@
 # Trader Noah
 
-Personal site. Analytics has a sidebar of sections: Macro (`/analytics/macro`) and Gold (`/analytics/gold` for central banks, `/analytics/gold/miners` for the miners comps sheet); `/analytics` redirects to Macro. Macro includes a global inflation heatmap rendered from a committed snapshot, not a live request.
+Personal site. Analytics has a sidebar of sections: Macro (`/analytics/macro`) and Gold (`/analytics/gold` for central banks, `/analytics/gold/miners` for the miners comps sheet, `/analytics/gold/market` for market analytics); `/analytics` redirects to Macro. Macro includes a global inflation heatmap rendered from a committed snapshot, not a live request.
 
 ## Inflation snapshot
 
@@ -50,13 +50,18 @@ Data: International Monetary Fund, International Liquidity (IL). IMF data may be
 - `data/gold-miner-prices.json` holds the gold price (COMEX front month, `GC=F`), each company's last share price, and the FX rates used to put them in US dollars, from Yahoo Finance's chart endpoint. A symbol that fails keeps its previous quote; the script fails if fewer than 70% refresh.
 - `data/gold-miner-history.json` holds each company's month-end dividend-adjusted share price in US dollars back to December 2005 (or its listing), the same for GDX and gold, and the last four fiscal years of reported financials (EBIT, tax, invested capital, dividends, buybacks, free cash flow) in the reporting currency, from Yahoo Finance's chart and fundamentals endpoints. A company that fails keeps its previous entry; the script fails if fewer than 70% refresh.
 
+- `data/gold-miner-daily.json` holds COMEX gold's daily closes since January 2025 (the calendar), each company's daily close in US dollars on that calendar (split-adjusted, converted at each day's FX, carried over exchange holidays), and its reported share counts from quarterly and annual balance sheets, from Yahoo Finance. A company that fails keeps its previous closes; the script fails if fewer than 70% refresh.
+
 ```bash
 npm run miners:prices
+npm run miners:daily
 npm run miners:history
 npm test
 ```
 
-The daily workflow runs the price fetch after the gold reserves fetch and commits the file when a price changed. It runs the history fetch on Mondays and on manual runs.
+The daily workflow runs the price and daily fetches after the gold reserves fetch and commits the files that changed. It runs the history fetch on Mondays and on manual runs.
+
+`/analytics/gold/market` (Market analytics) charts the sector's implied free cash flow yield day by day, for the next twelve months and each year from 2027 to 2030, by tier and by listing. Each day takes today's model cash flow for the year at that day's gold price (the model runs on a US$25 gold grid and is read off by interpolation) over that day's market value (close x today's diluted shares x the reported share count then over the latest), and the line is the median of the group. Next twelve months blends this year and next by the share of the year left. A company counts from the first day it had at least half of today's shares, and past share counts above 1.25x the latest are dropped as unadjusted for a consolidation. A second NTM line holds gold at today's price, so only share prices move it. The pure functions are in `lib/gold-miner-market.ts`.
 
 The Overview tab's returns section and the Management tab's track record come from `lib/gold-miner-history.ts`. ROIC is EBIT after the year's effective tax rate (held between 0% and 60%, and 0% on a loss) over the average of opening and closing invested capital (equity plus debt, cash not netted off), compared with the median of the company's tier for fiscal years ending in the same calendar year (shown where at least three companies report). Over several years ROIC is pooled, total after-tax operating profit over total capital, so a year on very little capital cannot swamp the rest. Total shareholder return is the change in the dividend-adjusted US$ price. The track record runs from the month before the chief executive's start date in the management research (or the year before, if only the year is known); with no start date it shows the last five years. The comps table adds four-year pooled ROIC and three-year TSR.
 

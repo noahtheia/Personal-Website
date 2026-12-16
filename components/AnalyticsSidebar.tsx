@@ -13,10 +13,11 @@ const SECTIONS: { href: string; label: string; detail: string; pages?: Page[] }[
   {
     href: "/analytics/gold",
     label: "Gold",
-    detail: "Central banks · miners",
+    detail: "Central banks · miners · market",
     pages: [
       { href: "/analytics/gold", label: "Central banks", exact: true },
       { href: "/analytics/gold/miners", label: "Miners comps" },
+      { href: "/analytics/gold/market", label: "Market analytics" },
     ],
   },
 ];
