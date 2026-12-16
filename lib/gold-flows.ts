@@ -399,6 +399,22 @@ export type GoldHoldingsView = {
   retrieved: string;
 };
 
+/** Months between a value and the one it is compared with for year-on-year change. */
+export const YOY_LAG = 12;
+
+/**
+ * Percent change on the same month a year earlier. Null unless both months were
+ * reported and the earlier one is above zero, so a bank's first purchase or a
+ * gap in its reports never reads as growth.
+ */
+export function yoyPercent(values: (number | null)[], lag = YOY_LAG): (number | null)[] {
+  return values.map((v, i) => {
+    const prev = i >= lag ? values[i - lag] : null;
+    if (v == null || prev == null || prev <= 0) return null;
+    return Math.round((v / prev - 1) * 10000) / 100;
+  });
+}
+
 /** Reported steps that are disclosures of earlier buying, not a month's purchases. */
 const DISCLOSURES = [{ code: "CHN", month: "2015-06", name: "China" }];
 

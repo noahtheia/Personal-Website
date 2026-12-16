@@ -13,6 +13,7 @@ import {
   legendGoldFlows,
   monthlyFlows,
   shortName,
+  yoyPercent,
   type GoldCountry,
   type GoldReservesSnapshot,
 } from "./gold-flows.ts";
@@ -178,6 +179,22 @@ describe("gold holdings: line chart", () => {
     assert.equal(new Set(Object.values(color)).size, 4);
     assert.deepEqual(pins.map((p) => p.code), ["USA", "DEU", "RUS", "CHN"]);
     assert.equal(colorFor("XYZ", [...LINE_PALETTE]), null);
+  });
+});
+
+describe("gold holdings: year-on-year change", () => {
+  it("compares each month with the same month a year earlier, only where both were reported", () => {
+    const values: (number | null)[] = Array.from({ length: 15 }, (_, i) => 100 + i);
+    values[13] = null; // a missing report
+    values[2] = null; // the base month is missing
+    const yoy = yoyPercent(values);
+    assert.equal(yoy.length, 15);
+    assert.deepEqual(yoy.slice(0, 12), Array(12).fill(null), "no year-earlier month yet");
+    assert.equal(yoy[12], 12, "112 t against 100 t");
+    assert.equal(yoy[13], null, "this month unreported");
+    assert.equal(yoy[14], null, "year-earlier month unreported");
+    assert.equal(yoyPercent([0, 50], 1)[1], null, "growth from zero is undefined");
+    assert.equal(yoyPercent([200, 150], 1)[1], -25);
   });
 });
 

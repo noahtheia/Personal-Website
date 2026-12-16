@@ -7,8 +7,10 @@ import { formatMonth } from "@/lib/inflation-stats";
 import {
   DEFAULT_PINNED,
   MAX_PINNED,
+  YOY_LAG,
   colorFor,
   initialPins,
+  yoyPercent,
   type GoldHoldingsView,
 } from "@/lib/gold-flows";
 
@@ -17,8 +19,8 @@ const TOTAL_NAME = "All central banks";
 const INK = "#0a1628";
 const MUTED = "#5a6478";
 const GRID = "#e5e1d6";
-const HEIGHT = 320;
-const PAD = { l: 58, r: 14, t: 18, b: 26 };
+const HEIGHT = 332;
+const PAD = { l: 58, r: 14, t: 30, b: 26 };
 
 const RANGES = [
   { id: "1Y", months: 12 },
@@ -29,11 +31,37 @@ const RANGES = [
 ] as const;
 type RangeId = (typeof RANGES)[number]["id"];
 
-type Series = { key: string; name: string; color: string; values: (number | null)[]; isTotal: boolean };
+const MODES = [
+  { id: "level", label: "Tonnes" },
+  { id: "yoy", label: "Change on a year earlier" },
+] as const;
+type Mode = (typeof MODES)[number]["id"];
+
+/** `values` is what is plotted (tonnes, or % change on a year earlier); `tonnes` is always the reported holdings. */
+type Series = { key: string; name: string; color: string; values: (number | null)[]; tonnes: (number | null)[]; isTotal: boolean };
 
 
 function tonnes(n: number, digits = 0): string {
   return n.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+}
+
+/** A signed percentage with a true minus sign: +2.1%, −0.4%, 0%. */
+function signedPct(v: number, digits = 1): string {
+  const r = Number(v.toFixed(digits));
+  if (r === 0) return `${(0).toFixed(digits)}%`;
+  return `${r > 0 ? "+" : "−"}${Math.abs(r).toFixed(digits)}%`;
+}
+
+function signedTonnes(v: number): string {
+  const digits = Math.abs(v) < 10 ? 1 : 0;
+  const r = Number(v.toFixed(digits));
+  if (r === 0) return "no change";
+  return `${r > 0 ? "+" : "−"}${tonnes(Math.abs(r), digits)} t`;
+}
+
+function lastValue(values: (number | null)[], upTo = values.length - 1): number | null {
+  for (let i = upTo; i >= 0; i--) if (values[i] != null) return values[i];
+  return null;
 }
 
 function pathFor(values: (number | null)[], from: number, to: number, x: (i: number) => number, y: (v: number) => number): string {
@@ -58,25 +86,27 @@ export function GoldHoldingsChart({ view }: { view: GoldHoldingsView }) {
   const defaults = useMemo(() => DEFAULT_PINNED.filter((c) => banksByCode.has(c)), [banksByCode]);
 
   const [range, setRange] = useState<RangeId>("All");
+  const [mode, setMode] = useState<Mode>("level");
   const [pins, setPins] = useState(() => initialPins(defaults));
   const vis = useHiddenSet(defaults);
   const [hover, setHover] = useState<number | null>(null);
 
-  const series: Series[] = useMemo(
-    () => [
-      { key: TOTAL, name: TOTAL_NAME, color: INK, values: view.total, isTotal: true },
+  const series: Series[] = useMemo(() => {
+    const plot = (v: (number | null)[]) => (mode === "yoy" ? yoyPercent(v) : v);
+    return [
+      { key: TOTAL, name: TOTAL_NAME, color: INK, values: plot(view.total), tonnes: view.total, isTotal: true },
       ...pins.flatMap((p) => {
         const bank = banksByCode.get(p.code);
-        return bank ? [{ key: p.code, name: bank.name, color: p.color, values: bank.values, isTotal: false }] : [];
+        return bank ? [{ key: p.code, name: bank.name, color: p.color, values: plot(bank.values), tonnes: bank.values, isTotal: false }] : [];
       }),
-    ],
-    [pins, banksByCode, view.total],
-  );
+    ];
+  }, [pins, banksByCode, view.total, mode]);
   const shown = series.filter((s) => vis.isOn(s.key));
 
   const n = view.months.length;
   const spanMonths = RANGES.find((r) => r.id === range)!.months;
-  const i0 = Math.max(0, n - Math.min(n, spanMonths));
+  // Year-on-year change needs a year of history, so that view starts a year later.
+  const i0 = Math.max(mode === "yoy" ? YOY_LAG : 0, n - Math.min(n, spanMonths));
   const iEnd = n - 1;
   const partialFrom = view.partialFrom;
 
@@ -87,6 +117,11 @@ export function GoldHoldingsChart({ view }: { view: GoldHoldingsView }) {
     if (!values.length) return null;
     let lo = Math.min(...values);
     let hi = Math.max(...values);
+    if (mode === "yoy") {
+      // Growth reads against zero, so zero is always on the axis.
+      lo = Math.min(lo, 0);
+      hi = Math.max(hi, 0);
+    }
     if (hi - lo < Math.max(1e-6, Math.abs(hi) * 0.01)) {
       const pad = Math.max(0.5, Math.abs(hi) * 0.02);
       lo -= pad;
@@ -131,10 +166,20 @@ export function GoldHoldingsChart({ view }: { view: GoldHoldingsView }) {
       return [];
     });
     return { x, y, ticks, digits, xLabels, lines, ends, innerW, plotH };
-  }, [shown, width, i0, iEnd, partialFrom, view.months]);
+  }, [shown, width, i0, iEnd, partialFrom, view.months, mode]);
 
   const allKeys = series.map((s) => s.key);
   const lastComplete = partialFrom != null ? partialFrom - 1 : iEnd;
+  const tickText = (t: number, digits: number) => (mode === "yoy" ? signedPct(t, digits) : tonnes(t, digits));
+  const chipDetail = (s: Series) => {
+    if (mode === "yoy") {
+      const v = lastValue(s.values, s.isTotal ? lastComplete : undefined);
+      return v == null ? "n/a" : `${signedPct(v)} y/y`;
+    }
+    if (s.isTotal) return `${tonnes(view.total[lastComplete])} t`;
+    const latest = banksByCode.get(s.key)!.latest;
+    return `${tonnes(latest, latest < 10 ? 1 : 0)} t`;
+  };
 
   const pin = (code: string) => {
     const color = colorFor(code, pins.map((p) => p.color));
@@ -159,6 +204,25 @@ export function GoldHoldingsChart({ view }: { view: GoldHoldingsView }) {
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+        <div role="group" aria-label="Show holdings as" className="inline-flex overflow-hidden rounded-sm border border-rule text-[11px]">
+          {MODES.map((m) => (
+            <button
+              key={m.id}
+              type="button"
+              aria-pressed={mode === m.id}
+              onClick={() => {
+                setMode(m.id);
+                setHover(null);
+              }}
+              className={`border-r border-rule px-2.5 py-1 last:border-r-0 ${
+                mode === m.id ? "bg-fg font-semibold text-bg" : "bg-surface text-fg-soft hover:bg-bg hover:text-fg"
+              }`}
+            >
+              {m.label}
+            </button>
+          ))}
+        </div>
         <div role="group" aria-label="Time range" className="inline-flex overflow-hidden rounded-sm border border-rule text-[11px]">
           {RANGES.map((r) => (
             <button
@@ -170,9 +234,10 @@ export function GoldHoldingsChart({ view }: { view: GoldHoldingsView }) {
                 range === r.id ? "bg-fg font-semibold text-bg" : "bg-surface text-fg-soft hover:bg-bg hover:text-fg"
               }`}
             >
-              {r.id === "All" ? `Since ${view.months[0].slice(0, 4)}` : r.id}
+              {r.id === "All" ? `Since ${view.months[mode === "yoy" ? YOY_LAG : 0].slice(0, 4)}` : r.id}
             </button>
           ))}
+        </div>
         </div>
         <BankPicker view={view} pins={pins.map((p) => p.code)} onPin={pin} onUnpin={unpin} />
       </div>
@@ -187,11 +252,7 @@ export function GoldHoldingsChart({ view }: { view: GoldHoldingsView }) {
             color={s.color}
             shape="line"
             label={s.name}
-            detail={
-              s.isTotal
-                ? `${tonnes(view.total[lastComplete])} t`
-                : `${tonnes(banksByCode.get(s.key)!.latest, banksByCode.get(s.key)!.latest < 10 ? 1 : 0)} t`
-            }
+            detail={chipDetail(s)}
           >
             {s.isTotal ? null : (
               <button
@@ -215,7 +276,7 @@ export function GoldHoldingsChart({ view }: { view: GoldHoldingsView }) {
           height={HEIGHT}
           viewBox={`0 0 ${width} ${HEIGHT}`}
           role="img"
-          aria-label={`Official gold holdings in tonnes, ${formatMonth(view.months[i0], "long")} to ${formatMonth(view.months[iEnd], "long")}: ${shown.map((s) => s.name).join(", ") || "nothing selected"}.`}
+          aria-label={`Official gold holdings ${mode === "yoy" ? "as percent change on a year earlier" : "in tonnes"}, ${formatMonth(view.months[i0], "long")} to ${formatMonth(view.months[iEnd], "long")}: ${shown.map((s) => s.name).join(", ") || "nothing selected"}.`}
           className="block select-none"
           onPointerMove={(event) => setHover(indexAt(event.clientX, event.currentTarget))}
           onPointerLeave={() => setHover(null)}
@@ -244,14 +305,21 @@ export function GoldHoldingsChart({ view }: { view: GoldHoldingsView }) {
               ) : null}
               {model.ticks.map((t) => (
                 <g key={t}>
-                  <line x1={PAD.l} x2={width - PAD.r} y1={model.y(t)} y2={model.y(t)} stroke={GRID} strokeWidth={1} />
+                  <line
+                    x1={PAD.l}
+                    x2={width - PAD.r}
+                    y1={model.y(t)}
+                    y2={model.y(t)}
+                    stroke={mode === "yoy" && t === 0 ? MUTED : GRID}
+                    strokeWidth={1}
+                  />
                   <text x={PAD.l - 6} y={model.y(t) + 3} textAnchor="end" fill={MUTED} fontSize="10" className="tabular-nums">
-                    {tonnes(t, model.digits)}
+                    {tickText(t, model.digits)}
                   </text>
                 </g>
               ))}
-              <text x={PAD.l - 6} y={PAD.t - 6} textAnchor="end" fill={MUTED} fontSize="10">
-                t
+              <text x={PAD.l - 6} y={PAD.t - 16} textAnchor="end" fill={MUTED} fontSize="10">
+                {mode === "yoy" ? "% y/y" : "t"}
               </text>
               {view.annotations
                 .filter(() => shown.some((s) => s.key === TOTAL || s.key === "CHN"))
@@ -314,6 +382,7 @@ export function GoldHoldingsChart({ view }: { view: GoldHoldingsView }) {
             left={hoverX}
             flip={hoverX > width * 0.6}
             partial={partialFrom != null && hover >= partialFrom}
+            mode={mode}
           />
         ) : null}
       </div>
@@ -328,6 +397,7 @@ function HoverCard({
   left,
   flip,
   partial,
+  mode,
 }: {
   view: GoldHoldingsView;
   index: number;
@@ -335,28 +405,45 @@ function HoverCard({
   left: number;
   flip: boolean;
   partial: boolean;
+  mode: Mode;
 }) {
   const rows = [...series].sort((a, b) => (b.values[index] ?? -1) - (a.values[index] ?? -1));
   const carried = view.carried[index];
   return (
     <div
       role="tooltip"
-      className="pointer-events-none absolute top-3 z-20 w-60 rounded-sm border border-rule bg-surface px-2.5 py-2 text-[11px] leading-snug shadow-sm"
+      className="pointer-events-none absolute top-3 z-20 w-64 rounded-sm border border-rule bg-surface px-2.5 py-2 text-[11px] leading-snug shadow-sm"
       style={flip ? { left: left - 12, transform: "translateX(-100%)" } : { left: left + 12 }}
     >
       <div className="font-semibold text-fg">
         {formatMonth(view.months[index], "long")}
         {partial ? <span className="ml-1 font-normal text-muted">(partial)</span> : null}
       </div>
+      {mode === "yoy" ? <div className="text-[10px] text-muted">vs {formatMonth(view.months[index - YOY_LAG], "long")}</div> : null}
       <ul className="mt-1 space-y-0.5 tabular-nums">
         {rows.map((s) => {
           const v = s.values[index];
+          const now = s.tonnes[index];
+          const before = index >= YOY_LAG ? s.tonnes[index - YOY_LAG] : null;
           return (
             <li key={s.key} className="flex items-center gap-1.5">
               <span className="inline-block h-0.5 w-3 shrink-0" style={{ background: s.color }} />
               <span className="truncate text-fg-soft">{s.name}</span>
-              <span className={`ml-auto ${v == null ? "text-muted" : "text-fg"}`}>
-                {v == null ? "not reported" : `${tonnes(v, v < 10 ? 1 : 0)} t`}
+              <span className={`ml-auto whitespace-nowrap ${v == null ? "text-muted" : "text-fg"}`}>
+                {mode === "yoy" ? (
+                  v == null ? (
+                    now == null ? "not reported" : "n/a"
+                  ) : (
+                    <>
+                      {signedPct(v)}
+                      {now != null && before != null ? <span className="ml-1 text-muted">{signedTonnes(now - before)}</span> : null}
+                    </>
+                  )
+                ) : v == null ? (
+                  "not reported"
+                ) : (
+                  `${tonnes(v, v < 10 ? 1 : 0)} t`
+                )}
               </span>
             </li>
           );

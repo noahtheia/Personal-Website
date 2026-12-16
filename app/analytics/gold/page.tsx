@@ -53,7 +53,7 @@ export default function GoldAnalyticsPage() {
           <figcaption className="border-b border-rule pb-3">
             <div className="font-display text-lg font-semibold text-fg">Central bank gold holdings</div>
             <div className="mt-1 text-[11px] font-medium uppercase tracking-wider text-muted">
-              Official gold reserves, end of month · tonnes
+              Official gold reserves, end of month · tonnes or change on a year earlier
             </div>
           </figcaption>
           <div className="mt-4">
@@ -66,7 +66,9 @@ export default function GoldAnalyticsPage() {
               its last reported holdings, so the total does not drop when a country files late or stops reporting; the
               hover card says how much of each month is carried that way. The dashed stretch is the months marked
               partial in the purchases chart below. Add up to {MAX_PINNED} central banks with the picker to plot their own
-              reported holdings; each key turns its line on or off, and the axis rescales to what is shown. Data through{" "}
+              reported holdings; each key turns its line on or off, and the axis rescales to what is shown. Switch to change on
+              a year earlier to plot each line as the percentage change from the same month a year before (the hover card
+              adds the change in tonnes); a bank&rsquo;s line breaks where either month was not reported. Data through{" "}
               {formatMonth(holdings.end, "long")}. Retrieved {holdings.retrieved}.
             </p>
             <p className="mt-1">{source}</p>

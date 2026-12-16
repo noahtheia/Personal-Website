@@ -63,10 +63,22 @@ const P_NAV_MAX = 3;
 export function CompsTable({ rows }: { rows: CompsRow[] }) {
   const router = useRouter();
   const [tier, setTier] = useState<Tier | "All">("All");
+  const [usOnly, setUsOnly] = useState(false);
+  const [query, setQuery] = useState("");
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: "marketCap", dir: -1 });
 
+  // Search and the US filter narrow the rows the tier chips count.
+  const pool = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return rows.filter((r) => {
+      if (usOnly && !r.usListing) return false;
+      if (!q) return true;
+      return [r.name, r.ticker, r.usListing ?? "", ...r.countries].some((t) => t.toLowerCase().includes(q));
+    });
+  }, [rows, usOnly, query]);
+
   const shown = useMemo(() => {
-    const list = rows.filter((r) => tier === "All" || r.tier === tier);
+    const list = pool.filter((r) => tier === "All" || r.tier === tier);
     const value = (r: CompsRow) => (sort.key === "name" ? r.name : r[sort.key]);
     return [...list].sort((a, b) => {
       const va = value(a);
@@ -77,7 +89,7 @@ export function CompsTable({ rows }: { rows: CompsRow[] }) {
       if (typeof va === "string" && typeof vb === "string") return va.localeCompare(vb) * sort.dir;
       return ((va as number) - (vb as number)) * sort.dir;
     });
-  }, [rows, tier, sort]);
+  }, [pool, tier, sort]);
 
   const toggleSort = (key: SortKey) =>
     setSort((s) => (s.key === key ? { key, dir: s.dir === 1 ? -1 : 1 } : { key, dir: key === "name" ? 1 : -1 }));
@@ -87,10 +99,11 @@ export function CompsTable({ rows }: { rows: CompsRow[] }) {
 
   return (
     <div>
+      <div className="flex flex-wrap items-center justify-between gap-2">
       <div role="group" aria-label="Filter by size" className="flex flex-wrap items-center gap-1.5">
         {TIERS.map((t) => {
-          const count = t === "All" ? rows.length : rows.filter((r) => r.tier === t).length;
-          if (!count) return null;
+          const count = t === "All" ? pool.length : pool.filter((r) => r.tier === t).length;
+          if (!count && t !== "All" && tier !== t) return null;
           return (
             <button
               key={t}
@@ -106,6 +119,29 @@ export function CompsTable({ rows }: { rows: CompsRow[] }) {
             </button>
           );
         })}
+      </div>
+      <div className="flex flex-wrap items-center gap-1.5">
+        <button
+          type="button"
+          aria-pressed={usOnly}
+          onClick={() => setUsOnly((v) => !v)}
+          title="Listed on the NYSE, NYSE American or Nasdaq (not OTC)"
+          className={`rounded-sm border px-2.5 py-1 text-[11px] ${
+            usOnly ? "border-fg bg-fg text-bg" : "border-rule bg-surface text-fg-soft hover:border-rule-strong hover:text-fg"
+          }`}
+        >
+          US-listed only
+          <span className={`ml-1.5 tabular-nums ${usOnly ? "opacity-70" : "text-muted"}`}>{rows.filter((r) => r.usListing).length}</span>
+        </button>
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Search name, ticker, country"
+          aria-label="Search companies by name, ticker or country"
+          className="w-52 rounded-sm border border-rule bg-surface px-2 py-1 text-[12px] text-fg placeholder:text-muted focus:border-rule-strong focus:outline-none"
+        />
+      </div>
       </div>
 
       <div className="mt-3 overflow-x-auto rounded-sm border border-rule">
@@ -154,9 +190,7 @@ export function CompsTable({ rows }: { rows: CompsRow[] }) {
                     <Link href={href} className="font-semibold text-fg no-underline hover:underline">
                       {r.name}
                     </Link>
-                    <span className="ml-1.5 text-[10px] text-muted">
-                      {r.exchange}: {r.ticker}
-                    </span>
+                    <span className="ml-1.5 text-[10px] text-muted">{r.usListing ?? `${r.exchange}: ${r.ticker}`}</span>
                     <span className="block text-[10px] text-muted">
                       {r.tier} · {r.producingMines} producing of {r.mines}
                     </span>
@@ -188,11 +222,18 @@ export function CompsTable({ rows }: { rows: CompsRow[] }) {
                 </tr>
               );
             })}
+            {!shown.length ? (
+              <tr>
+                <td colSpan={COLUMNS.length + 3} className="px-3 py-6 text-center text-[12px] text-muted">
+                  No company matches. Clear the search or filters.
+                </td>
+              </tr>
+            ) : null}
           </tbody>
         </table>
       </div>
       <p className="mt-2 text-[10px] text-muted">
-        Click a column to sort · click a company for its profile · the P / NAV bar marks 1.0×
+        {shown.length} of {rows.length} companies · click a column to sort · click a company for its profile · the P / NAV bar marks 1.0×
       </p>
     </div>
   );
