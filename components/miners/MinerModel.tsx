@@ -27,7 +27,7 @@ import {
   type Source,
 } from "@/lib/gold-miners";
 
-const DISCOUNTS = [0.05, 0.075, 0.1];
+const DISCOUNTS = [0.05, 0.075, 0.1, 0.125];
 const GROWTH = [0, 0.02, 0.04];
 const GOLD_PRESETS = [3000, 4000, 5000];
 

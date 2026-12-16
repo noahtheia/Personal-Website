@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { TenureSection } from "@/components/miners/TenureSection";
 import type { Person } from "@/lib/gold-miners";
 import { getMiner } from "@/lib/gold-miners-data";
 
@@ -66,6 +67,8 @@ export default async function MinerManagement({ params }: { params: Promise<{ sl
 
   return (
     <div className="space-y-8">
+      <TenureSection company={company} />
+
       <section>
         <h2 className="font-display text-xl font-semibold tracking-tight">Ownership and governance</h2>
         <dl className="mt-3 grid grid-cols-2 gap-px overflow-hidden rounded-sm border border-rule bg-rule text-[12px] sm:max-w-xl">

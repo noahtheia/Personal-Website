@@ -28,7 +28,7 @@ export const LAST_YEAR = 2045;
 export const YEARS: number[] = Array.from({ length: LAST_YEAR - FIRST_YEAR + 1 }, (_, i) => FIRST_YEAR + i);
 /** First full year valued; the stub of the year before counts from the balance-sheet date. */
 export const VALUE_FROM = 2027;
-export const DEFAULT_DISCOUNT = 0.05;
+export const DEFAULT_DISCOUNT = 0.1;
 
 // ---------------------------------------------------------------------------
 // Data shape (data/gold-miners.json)
@@ -176,27 +176,42 @@ export const COUNTRY_HAIRCUT: Record<string, number> = {
   Canada: 0,
   Finland: 0,
   "New Zealand": 0,
+  Sweden: 0,
   "United States": 0,
   Botswana: 0.05,
   Brazil: 0.05,
+  Bulgaria: 0.05,
   Chile: 0.05,
   "Côte d'Ivoire": 0.05,
   "Dominican Republic": 0.05,
+  Greenland: 0.05,
   Namibia: 0.05,
+  Portugal: 0.05,
   Senegal: 0.05,
+  Spain: 0.05,
   Argentina: 0.1,
   Ecuador: 0.1,
+  Fiji: 0.1,
   Ghana: 0.1,
   Greece: 0.1,
   Guyana: 0.1,
+  Malaysia: 0.1,
   Mauritania: 0.1,
   Mexico: 0.1,
   Peru: 0.1,
   Philippines: 0.1,
+  Romania: 0.1,
+  "Saudi Arabia": 0.1,
   Serbia: 0.1,
   "South Africa": 0.1,
+  Armenia: 0.15,
+  "Bosnia and Herzegovina": 0.15,
+  China: 0.15,
   Colombia: 0.15,
   Egypt: 0.15,
+  Indonesia: 0.15,
+  Kenya: 0.15,
+  Mongolia: 0.15,
   "Papua New Guinea": 0.15,
   Tanzania: 0.15,
   Türkiye: 0.15,
@@ -204,13 +219,20 @@ export const COUNTRY_HAIRCUT: Record<string, number> = {
   Ethiopia: 0.2,
   Guinea: 0.2,
   Honduras: 0.2,
+  Kazakhstan: 0.2,
+  Liberia: 0.2,
   Nicaragua: 0.2,
+  "Sierra Leone": 0.2,
+  Uganda: 0.2,
   Zambia: 0.2,
   "Burkina Faso": 0.25,
   "Democratic Republic of the Congo": 0.25,
   Guatemala: 0.25,
+  Kyrgyzstan: 0.25,
   Mali: 0.25,
+  Nigeria: 0.25,
   Zimbabwe: 0.3,
+  Niger: 0.4,
   Sudan: 0.4,
 };
 export const DEFAULT_HAIRCUT = 0.1;
@@ -218,13 +240,17 @@ export const DEFAULT_HAIRCUT = 0.1;
 /** Effective income plus mining tax on operating profit, when a mine gives none. */
 export const COUNTRY_TAX: Record<string, number> = {
   Argentina: 0.35,
+  Armenia: 0.18,
   Australia: 0.3,
   Bolivia: 0.375,
+  "Bosnia and Herzegovina": 0.15,
   Botswana: 0.22,
   Brazil: 0.25,
+  Bulgaria: 0.15,
   "Burkina Faso": 0.275,
   Canada: 0.32,
   Chile: 0.3,
+  China: 0.25,
   Colombia: 0.35,
   "Côte d'Ivoire": 0.25,
   "Democratic Republic of the Congo": 0.3,
@@ -232,28 +258,46 @@ export const COUNTRY_TAX: Record<string, number> = {
   Ecuador: 0.33,
   Egypt: 0.225,
   Ethiopia: 0.25,
+  Fiji: 0.2,
   Finland: 0.2,
   Ghana: 0.35,
   Greece: 0.22,
+  Greenland: 0.25,
   Guatemala: 0.25,
   Guinea: 0.3,
   Guyana: 0.27,
   Honduras: 0.25,
+  Indonesia: 0.22,
+  Kazakhstan: 0.2,
+  Kenya: 0.3,
+  Kyrgyzstan: 0.2,
+  Liberia: 0.25,
+  Malaysia: 0.24,
   Mali: 0.3,
   Mauritania: 0.25,
   Mexico: 0.37,
+  Mongolia: 0.25,
   Namibia: 0.375,
   "New Zealand": 0.28,
   Nicaragua: 0.3,
+  Niger: 0.3,
+  Nigeria: 0.3,
   "Papua New Guinea": 0.3,
   Peru: 0.32,
   Philippines: 0.25,
+  Portugal: 0.25,
+  Romania: 0.16,
+  "Saudi Arabia": 0.2,
   Senegal: 0.3,
   Serbia: 0.15,
+  "Sierra Leone": 0.25,
   "South Africa": 0.3,
+  Spain: 0.25,
   Sudan: 0.3,
+  Sweden: 0.206,
   Tanzania: 0.3,
   Türkiye: 0.25,
+  Uganda: 0.3,
   "United States": 0.25,
   Zambia: 0.3,
   Zimbabwe: 0.25,
@@ -274,18 +318,28 @@ export const STAGE_PROBABILITY: Record<MineStage, number> = {
 const COUNTRY_ALIAS: Record<string, string> = {
   DRC: "Democratic Republic of the Congo",
   "DR Congo": "Democratic Republic of the Congo",
+  Bosnia: "Bosnia and Herzegovina",
+  BiH: "Bosnia and Herzegovina",
   "Ivory Coast": "Côte d'Ivoire",
   "Cote d'Ivoire": "Côte d'Ivoire",
   "Côte d’Ivoire": "Côte d'Ivoire",
   PNG: "Papua New Guinea",
+  PRC: "China",
+  "People's Republic of China": "China",
   Turkey: "Türkiye",
   USA: "United States",
   US: "United States",
 };
 
+/** Country names that contain "and", kept whole when a mine lists several countries. */
+const COUNTRIES_WITH_AND = ["Bosnia and Herzegovina", "Trinidad and Tobago"];
+
 export function countries(country: string): string[] {
-  return country
+  let text = country;
+  COUNTRIES_WITH_AND.forEach((name, i) => (text = text.split(name).join(`\u0000${i}`)));
+  return text
     .split(/,| and /)
+    .map((c) => c.replace(/\u0000(\d)/g, (_, i: string) => COUNTRIES_WITH_AND[Number(i)]))
     .map((c) => c.trim())
     .filter(Boolean)
     .map((c) => COUNTRY_ALIAS[c] ?? c);
@@ -635,6 +689,8 @@ export type CompsRow = {
   exchange: string;
   /** The company's NYSE, NYSE American or Nasdaq line, if it has one (OTC does not count). */
   usListing: string | null;
+  /** The company's Toronto line, "TSX: X" or "TSXV: X", if it has one. */
+  canadaListing: string | null;
   tier: Tier;
   countries: string[];
   price: number | null;
@@ -651,6 +707,12 @@ export type CompsRow = {
   navPerShare: number | null;
   priceToNav: number | null;
   fcfYield2027: number | null;
+  fcfYield2028: number | null;
+  fcfYield2029: number | null;
+  /** ROIC over the last four reported fiscal years pooled (filled from the history file). */
+  roic4y: number | null;
+  /** Annualized three-year total shareholder return in US$ (filled from the history file). */
+  tsr3y: number | null;
   producingMines: number;
   mines: number;
 };
@@ -659,6 +721,28 @@ export type CompsRow = {
 export function usListing(listings: string[]): string | null {
   return listings.find((l) => /^(NYSE( American)?|Nasdaq)\s*:/.test(l.trim())) ?? null;
 }
+
+/** First Toronto listing, normalised to "TSX: X" or "TSXV: X" (TSX Venture, TSX-V and TSXV all count as TSXV). */
+export function canadaListing(listings: string[]): string | null {
+  for (const l of listings) {
+    const m = l.trim().match(/^TSX(V| Venture| ?-V)?\s*:\s*(.+)$/i);
+    if (m) return `${m[1] ? "TSXV" : "TSX"}: ${m[2]}`;
+  }
+  return null;
+}
+
+export type Market = "All" | "US" | "TSX" | "TSXV";
+export const MARKETS: { id: Market; label: string; title: string }[] = [
+  { id: "All", label: "All listings", title: "Every company on the sheet" },
+  { id: "US", label: "US", title: "Listed on the NYSE, NYSE American or Nasdaq (not OTC)" },
+  { id: "TSX", label: "TSX", title: "Listed on the Toronto Stock Exchange" },
+  { id: "TSXV", label: "TSXV", title: "Listed on the TSX Venture Exchange" },
+];
+export const inMarket = (r: Pick<CompsRow, "usListing" | "canadaListing">, m: Market): boolean =>
+  m === "All" ||
+  (m === "US" && r.usListing != null) ||
+  (m === "TSX" && r.canadaListing?.startsWith("TSX:") === true) ||
+  (m === "TSXV" && r.canadaListing?.startsWith("TSXV:") === true);
 
 const mid = (r: [number, number] | null | undefined) => (r ? (r[0] + r[1]) / 2 : null);
 
@@ -679,6 +763,7 @@ export function compsRow(company: MinerCompany, result: CompanyResult, quote: Qu
     ticker: company.ticker,
     exchange: company.exchange,
     usListing: usListing(company.listings),
+    canadaListing: canadaListing(company.listings),
     tier: company.tier,
     countries: mainCountries(result),
     price: quote?.price ?? null,
@@ -694,9 +779,53 @@ export function compsRow(company: MinerCompany, result: CompanyResult, quote: Qu
     navPerShare: result.navPerShare,
     priceToNav: result.priceToNav,
     fcfYield2027: result.fcfYield[2027] ?? null,
+    fcfYield2028: result.fcfYield[2028] ?? null,
+    fcfYield2029: result.fcfYield[2029] ?? null,
+    roic4y: null,
+    tsr3y: null,
     producingMines: company.mines.filter((m) => m.stage === "Producing").length,
     mines: company.mines.length,
   };
+}
+
+// ---------------------------------------------------------------------------
+// Sector free cash flow yield index
+// ---------------------------------------------------------------------------
+
+/** The three years after this one, as shown on the comps sheet and the yield index. */
+export const YIELD_YEARS = [2027, 2028, 2029] as const;
+export type YieldYear = (typeof YIELD_YEARS)[number];
+
+const yieldOf = (r: CompsRow, y: YieldYear) => (y === 2027 ? r.fcfYield2027 : y === 2028 ? r.fcfYield2028 : r.fcfYield2029);
+
+export function median(values: number[]): number | null {
+  const v = values.filter((x) => Number.isFinite(x)).sort((a, b) => a - b);
+  if (!v.length) return null;
+  const m = Math.floor(v.length / 2);
+  return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2;
+}
+
+export type YieldIndexLine = {
+  key: Tier | "All";
+  /** Median model free cash flow over market cap, per year; null when no company in the group has a market cap. */
+  median: Record<YieldYear, number | null>;
+  /** Companies behind each median. */
+  count: Record<YieldYear, number>;
+};
+
+/** Median free cash flow yield across all rows and within each tier, for each of the next three years. */
+export function yieldIndex(rows: CompsRow[]): YieldIndexLine[] {
+  const groups: (Tier | "All")[] = ["All", "Senior", "Mid-tier", "Junior", "Developer", "Royalty"];
+  return groups.flatMap((key) => {
+    const members = key === "All" ? rows : rows.filter((r) => r.tier === key);
+    const line: YieldIndexLine = { key, median: {} as YieldIndexLine["median"], count: {} as YieldIndexLine["count"] };
+    for (const y of YIELD_YEARS) {
+      const values = members.map((r) => yieldOf(r, y)).filter((v): v is number => v != null && Number.isFinite(v));
+      line.median[y] = median(values);
+      line.count[y] = values.length;
+    }
+    return YIELD_YEARS.some((y) => line.count[y] > 0) ? [line] : [];
+  });
 }
 
 // ---------------------------------------------------------------------------

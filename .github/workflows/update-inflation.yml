@@ -55,11 +55,24 @@ jobs:
         continue-on-error: true
         run: npm run miners:prices
 
+      # Monthly prices and annual financials move slowly, so this runs on
+      # Mondays (and on manual runs) to keep the history file's churn down.
+      - name: Fetch gold miner price and financial history (Yahoo Finance)
+        id: history
+        continue-on-error: true
+        run: |
+          if [ "$(date -u +%u)" = "1" ] || [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            npm run miners:history
+          else
+            echo "Not Monday: history fetch skipped."
+          fi
+
       - name: Commit the snapshots that changed
         env:
           INFLATION_OK: ${{ steps.inflation.outcome == 'success' }}
           GOLD_OK: ${{ steps.gold.outcome == 'success' }}
           MINERS_OK: ${{ steps.miners.outcome == 'success' }}
+          HISTORY_OK: ${{ steps.history.outcome == 'success' }}
         run: |
           set -euo pipefail
           files=()
@@ -76,6 +89,10 @@ jobs:
             files+=(data/gold-miner-prices.json)
             names+=("gold miner prices")
           fi
+          if [ "$HISTORY_OK" = "true" ] && ! git diff --quiet -- data/gold-miner-history.json; then
+            files+=(data/gold-miner-history.json)
+            names+=("gold miner history")
+          fi
           if [ ${#files[@]} -eq 0 ]; then
             echo "No snapshot changed."
             exit 0
@@ -83,7 +100,11 @@ jobs:
           case ${#names[@]} in
             1) message="Update ${names[0]} snapshot" ;;
             2) message="Update ${names[0]} and ${names[1]} snapshots" ;;
-            *) message="Update ${names[0]}, ${names[1]} and ${names[2]} snapshots" ;;
+            *)
+              head=""
+              for n in "${names[@]:0:${#names[@]}-1}"; do head="${head:+$head, }$n"; done
+              message="Update ${head} and ${names[-1]} snapshots"
+              ;;
           esac
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -92,7 +113,7 @@ jobs:
           git push
 
       - name: Fail the run if a fetch failed
-        if: steps.inflation.outcome == 'failure' || steps.gold.outcome == 'failure' || steps.miners.outcome == 'failure'
+        if: steps.inflation.outcome == 'failure' || steps.gold.outcome == 'failure' || steps.miners.outcome == 'failure' || steps.history.outcome == 'failure'
         run: |
-          echo "inflation: ${{ steps.inflation.outcome }}, gold: ${{ steps.gold.outcome }}, miners: ${{ steps.miners.outcome }}"
+          echo "inflation: ${{ steps.inflation.outcome }}, gold: ${{ steps.gold.outcome }}, miners: ${{ steps.miners.outcome }}, history: ${{ steps.history.outcome }}"
           exit 1

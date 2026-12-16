@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { assetWords, money, multiple, num, pct, usdM, type CompsRow, type Tier } from "@/lib/gold-miners";
+import { MARKETS, assetWords, inMarket, money, multiple, num, pct, usdM, type CompsRow, type Market, type Tier } from "@/lib/gold-miners";
 
 type SortKey =
   | "name"
@@ -16,7 +16,11 @@ type SortKey =
   | "evPerReserveOz"
   | "navPerShare"
   | "priceToNav"
-  | "fcfYield2027";
+  | "fcfYield2027"
+  | "fcfYield2028"
+  | "fcfYield2029"
+  | "roic4y"
+  | "tsr3y";
 
 const COLUMNS: { key: SortKey; label: string; title: string; align?: "left" }[] = [
   { key: "marketCap", label: "Mkt cap", title: "Share price x diluted shares, US$" },
@@ -29,6 +33,10 @@ const COLUMNS: { key: SortKey; label: string; title: string; align?: "left" }[] 
   { key: "navPerShare", label: "NAV / sh", title: "Model NAV per diluted share at spot gold, US$" },
   { key: "priceToNav", label: "P / NAV", title: "Share price (US$) over model NAV per share" },
   { key: "fcfYield2027", label: "FCF yld 27", title: "Model 2027 free cash flow at spot gold over market cap" },
+  { key: "fcfYield2028", label: "FCF yld 28", title: "Model 2028 free cash flow at spot gold over market cap" },
+  { key: "fcfYield2029", label: "FCF yld 29", title: "Model 2029 free cash flow at spot gold over market cap" },
+  { key: "roic4y", label: "ROIC 4y", title: "After-tax operating profit over invested capital, last four reported fiscal years taken together" },
+  { key: "tsr3y", label: "TSR 3y", title: "Total shareholder return over three years, annualized, US$, dividends reinvested" },
 ];
 
 const TIERS: (Tier | "All")[] = ["All", "Senior", "Mid-tier", "Junior", "Developer", "Royalty"];
@@ -60,7 +68,11 @@ function cell(row: CompsRow, key: SortKey): string {
     case "priceToNav":
       return multiple(row.priceToNav);
     case "fcfYield2027":
-      return pct(row.fcfYield2027);
+    case "fcfYield2028":
+    case "fcfYield2029":
+    case "roic4y":
+    case "tsr3y":
+      return pct(row[key]);
     default:
       return "";
   }
@@ -71,19 +83,19 @@ const P_NAV_MAX = 3;
 export function CompsTable({ rows }: { rows: CompsRow[] }) {
   const router = useRouter();
   const [tier, setTier] = useState<Tier | "All">("All");
-  const [usOnly, setUsOnly] = useState(false);
+  const [market, setMarket] = useState<Market>("All");
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: "marketCap", dir: -1 });
 
-  // Search and the US filter narrow the rows the tier chips count.
+  // Search and the listing filter narrow the rows the tier chips count.
   const pool = useMemo(() => {
     const q = query.trim().toLowerCase();
     return rows.filter((r) => {
-      if (usOnly && !r.usListing) return false;
+      if (!inMarket(r, market)) return false;
       if (!q) return true;
-      return [r.name, r.ticker, r.usListing ?? "", ...r.countries].some((t) => t.toLowerCase().includes(q));
+      return [r.name, r.ticker, r.usListing ?? "", r.canadaListing ?? "", ...r.countries].some((t) => t.toLowerCase().includes(q));
     });
-  }, [rows, usOnly, query]);
+  }, [rows, market, query]);
 
   const shown = useMemo(() => {
     const list = pool.filter((r) => tier === "All" || r.tier === tier);
@@ -129,18 +141,27 @@ export function CompsTable({ rows }: { rows: CompsRow[] }) {
         })}
       </div>
       <div className="flex flex-wrap items-center gap-1.5">
-        <button
-          type="button"
-          aria-pressed={usOnly}
-          onClick={() => setUsOnly((v) => !v)}
-          title="Listed on the NYSE, NYSE American or Nasdaq (not OTC)"
-          className={`rounded-sm border px-2.5 py-1 text-[11px] ${
-            usOnly ? "border-fg bg-fg text-bg" : "border-rule bg-surface text-fg-soft hover:border-rule-strong hover:text-fg"
-          }`}
-        >
-          US-listed only
-          <span className={`ml-1.5 tabular-nums ${usOnly ? "opacity-70" : "text-muted"}`}>{rows.filter((r) => r.usListing).length}</span>
-        </button>
+        <div role="group" aria-label="Filter by listing" className="flex items-center">
+          {MARKETS.map((m, i) => (
+            <button
+              key={m.id}
+              type="button"
+              aria-pressed={market === m.id}
+              onClick={() => setMarket(m.id)}
+              title={m.title}
+              className={`border px-2.5 py-1 text-[11px] ${i ? "-ml-px" : "rounded-l-sm"} ${i === MARKETS.length - 1 ? "rounded-r-sm" : ""} ${
+                market === m.id ? "relative z-10 border-fg bg-fg text-bg" : "border-rule bg-surface text-fg-soft hover:text-fg"
+              }`}
+            >
+              {m.label}
+              {m.id !== "All" ? (
+                <span className={`ml-1.5 tabular-nums ${market === m.id ? "opacity-70" : "text-muted"}`}>
+                  {rows.filter((r) => inMarket(r, m.id)).length}
+                </span>
+              ) : null}
+            </button>
+          ))}
+        </div>
         <input
           type="search"
           value={query}
@@ -153,7 +174,7 @@ export function CompsTable({ rows }: { rows: CompsRow[] }) {
       </div>
 
       <div className="mt-3 overflow-x-auto rounded-sm border border-rule">
-        <table className="w-full min-w-[68rem] border-collapse text-[12px] tabular-nums">
+        <table className="w-full min-w-[84rem] border-collapse text-[12px] tabular-nums">
           <thead>
             <tr className="border-b border-rule bg-bg text-[10px] uppercase tracking-wider text-muted">
               <th
@@ -198,7 +219,7 @@ export function CompsTable({ rows }: { rows: CompsRow[] }) {
                     <Link href={href} className="font-semibold text-fg no-underline hover:underline">
                       {r.name}
                     </Link>
-                    <span className="ml-1.5 text-[10px] text-muted">{r.usListing ?? `${r.exchange}: ${r.ticker}`}</span>
+                    <span className="ml-1.5 text-[10px] text-muted">{(market === "TSX" || market === "TSXV" ? r.canadaListing : null) ?? r.usListing ?? r.canadaListing ?? `${r.exchange}: ${r.ticker}`}</span>
                     <span className="block text-[10px] text-muted">
                       {r.tier} · {r.producingMines} producing of {r.mines}
                       {r.tier === "Royalty" ? ` ${assetWords(r.tier).many}` : ""}

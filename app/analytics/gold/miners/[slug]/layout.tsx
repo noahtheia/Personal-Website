@@ -2,7 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ProfileTabs } from "@/components/miners/ProfileTabs";
 import { formatDay } from "@/lib/inflation-stats";
-import { money, multiple, num, usdM } from "@/lib/gold-miners";
+import { asOfLabel } from "@/lib/gold-miner-history";
+import { DEFAULT_DISCOUNT, money, multiple, num, usdM } from "@/lib/gold-miners";
 import { allMiners, getMiner, minerPrices, quoteFor, spotModel } from "@/lib/gold-miners-data";
 
 /** Exchange listings for the header, leaving out OTC lines. */
@@ -46,7 +47,7 @@ export default async function MinerLayout({
     { label: "Enterprise value", value: usdM(result.enterpriseValue) },
     company.capital.cashMusd == null
       ? { label: "Net cash", value: "—", detail: "Latest cash balance not found" }
-      : { label: netCash >= 0 ? "Net cash" : "Net debt", value: usdM(Math.abs(netCash)), detail: `at ${formatDay(company.capital.asOf)}` },
+      : { label: netCash >= 0 ? "Net cash" : "Net debt", value: usdM(Math.abs(netCash)), detail: `at ${asOfLabel(company.capital.asOf)}` },
     {
       label: "52-week range",
       value: quote?.low52 != null && quote.high52 != null ? `${money(quote.low52, ccy)} – ${money(quote.high52, ccy)}` : "—",
@@ -54,7 +55,7 @@ export default async function MinerLayout({
         quote?.low52 != null && quote.high52 != null ? <RangeBar low={quote.low52} high={quote.high52} value={quote.price} /> : undefined,
     },
     { label: "NAV / share", value: result.navPerShare != null ? `US$${num(result.navPerShare, 2)}` : "—", detail: `Gold US$${num(prices.gold.price)}` },
-    { label: "P / NAV", value: multiple(result.priceToNav), detail: "Model, 5% discount" },
+    { label: "P / NAV", value: multiple(result.priceToNav), detail: `Model, ${(DEFAULT_DISCOUNT * 100).toFixed(0)}% discount` },
   ];
 
   return (

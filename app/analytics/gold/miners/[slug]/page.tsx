@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ReturnsSection } from "@/components/miners/ReturnsSection";
+import { asOfLabel, findCeo } from "@/lib/gold-miner-history";
 import { notFound } from "next/navigation";
 import { formatDay } from "@/lib/inflation-stats";
-import { assetWords, mineColors, multiple, num, pct, usdM, type Source } from "@/lib/gold-miners";
+import { DEFAULT_DISCOUNT, assetWords, mineColors, multiple, num, pct, usdM, type Source } from "@/lib/gold-miners";
 import { getMiner, minerPrices, spotModel } from "@/lib/gold-miners-data";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
@@ -60,7 +62,7 @@ export default async function MinerOverview({ params }: { params: Promise<{ slug
   const result = spotModel(company);
   const prices = minerPrices();
   const colors = mineColors(result);
-  const ceo = company.management.people.find((p) => /chief executive|ceo/i.test(p.title));
+  const ceo = findCeo(company.management.people);
   const producing = company.mines.filter((m) => m.stage === "Producing").length;
   const g = company.results.guidance2026;
   const ytd = company.results.ytd2026;
@@ -171,9 +173,11 @@ export default async function MinerOverview({ params }: { params: Promise<{ slug
             </table>
           </div>
           <p className="mt-1.5 text-[10px] text-muted">
-            Value is the {words.one}&apos;s risked, after-tax NAV at US${num(prices.gold.price)} gold and a 5% discount rate, after build capital.
+            Value is the {words.one}&apos;s risked, after-tax NAV at US${num(prices.gold.price)} gold and a {(DEFAULT_DISCOUNT * 100).toFixed(0)}% discount rate, after build capital.
           </p>
         </section>
+
+        <ReturnsSection company={company} />
       </div>
 
       <aside className="space-y-4">
@@ -212,7 +216,7 @@ export default async function MinerOverview({ params }: { params: Promise<{ slug
           <p className="mt-1 text-[10px] text-muted">Free cash flow before interest; yield on market cap.</p>
         </Card>
 
-        <Card title="Capital structure" aside={formatDay(cap.asOf)}>
+        <Card title="Capital structure" aside={asOfLabel(cap.asOf)}>
           <Rows
             rows={[
               ["Shares, basic", cap.sharesBasicM != null ? `${num(cap.sharesBasicM, 1)}M` : "—"],
@@ -230,7 +234,7 @@ export default async function MinerOverview({ params }: { params: Promise<{ slug
           </p>
         </Card>
 
-        <Card title="Reserves and resources" aside={company.reserves.asOf ? formatDay(company.reserves.asOf) : undefined}>
+        <Card title="Reserves and resources" aside={company.reserves.asOf ? asOfLabel(company.reserves.asOf) : undefined}>
           <Rows
             rows={[
               ["Proven and probable", company.reserves.provenProbableMoz != null ? `${num(company.reserves.provenProbableMoz, 2)} Moz` : "—"],
