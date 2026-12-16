@@ -596,6 +596,8 @@ export type CompsRow = {
   name: string;
   ticker: string;
   exchange: string;
+  /** The company's NYSE, NYSE American or Nasdaq line, if it has one (OTC does not count). */
+  usListing: string | null;
   tier: Tier;
   countries: string[];
   price: number | null;
@@ -616,6 +618,11 @@ export type CompsRow = {
   mines: number;
 };
 
+/** First listing on a US national exchange: "NYSE: X", "NYSE American: X" or "Nasdaq: X" (not OTC, not Nasdaq Stockholm). */
+export function usListing(listings: string[]): string | null {
+  return listings.find((l) => /^(NYSE( American)?|Nasdaq)\s*:/.test(l.trim())) ?? null;
+}
+
 const mid = (r: [number, number] | null | undefined) => (r ? (r[0] + r[1]) / 2 : null);
 
 /** Countries by attributable value, largest first. */
@@ -634,6 +641,7 @@ export function compsRow(company: MinerCompany, result: CompanyResult, quote: Qu
     name: company.name,
     ticker: company.ticker,
     exchange: company.exchange,
+    usListing: usListing(company.listings),
     tier: company.tier,
     countries: mainCountries(result),
     price: quote?.price ?? null,

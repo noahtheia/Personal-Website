@@ -5,6 +5,11 @@ import { formatDay } from "@/lib/inflation-stats";
 import { money, multiple, num, usdM } from "@/lib/gold-miners";
 import { allMiners, getMiner, minerPrices, quoteFor, spotModel } from "@/lib/gold-miners-data";
 
+/** Exchange listings for the header, leaving out OTC lines. */
+function exchangeListings(listings: string[]): string[] {
+  return listings.filter((l) => !/OTC/i.test(l)).slice(0, 3);
+}
+
 export const dynamicParams = false;
 
 export function generateStaticParams() {
@@ -63,7 +68,7 @@ export default async function MinerLayout({
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b border-rule px-4 py-4 sm:px-5">
           <div>
             <p className="eyebrow">
-              {company.exchange}: {company.ticker} · {company.tier}
+              {[...exchangeListings(company.listings), company.tier].join(" · ")}
             </p>
             <h1 className="mt-1 font-display text-3xl font-semibold tracking-tight sm:text-4xl">{company.name}</h1>
             <p className="mt-1 text-[12px] text-muted">

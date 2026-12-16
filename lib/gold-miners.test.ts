@@ -8,6 +8,7 @@ import {
   expandProfile,
   goldSensitivity,
   mineKey,
+  usListing,
   modelCompany,
   modelMine,
   valuedShare,
@@ -93,6 +94,14 @@ describe("gold miners: profiles and defaults", () => {
     assert.equal(defaultHaircut({ country: "Atlantis", haircut: null }), 0.1, "unknown countries get the default");
     assert.ok(Math.abs(defaultTax({ country: "Canada, Mexico", taxRate: null }) - (0.32 + 0.37) / 2) < 1e-9);
     assert.equal(defaultTax({ country: "Mexico", taxRate: 0.3 }), 0.3);
+  });
+
+  it("finds a US exchange listing and ignores OTC and Nasdaq Stockholm", () => {
+    assert.equal(usListing(["TSX: BTO", "NYSE American: BTG"]), "NYSE American: BTG");
+    assert.equal(usListing(["JSE: HAR", "NYSE: HMY (ADS)"]), "NYSE: HMY (ADS)");
+    assert.equal(usListing(["Nasdaq: AUGO", "TSX: ORA"]), "Nasdaq: AUGO");
+    assert.equal(usListing(["TSX: LUG", "Nasdaq Stockholm: LUG", "OTCQX: LUGDF"]), null);
+    assert.equal(usListing(["TSX: KNT", "US OTC: KNTNF"]), null);
   });
 
   it("maps other spellings to one country name", () => {
