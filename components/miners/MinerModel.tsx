@@ -242,20 +242,27 @@ export function MinerModel({
   const netCash = result.cash - result.debt + result.investments;
   const ccy = quote?.currency ?? company.priceCurrency;
 
-  const waterfall = [
-    { label: words.Many, value: result.minesOperatingValue },
-    ...(result.minesBuildValue > 0.5 ? [{ label: "Build", value: -result.minesBuildValue }] : []),
-    ...(Math.abs(result.otherAssetsValue) > 0.5 ? [{ label: "Other", value: result.otherAssetsValue }] : []),
-    ...(result.corporateValue > 0.5 ? [{ label: "Corporate", value: -result.corporateValue }] : []),
-    { label: netCash >= 0 ? "Net cash" : "Net debt", value: netCash },
-    { label: "NAV", value: result.nav, total: true },
-  ];
+  // With nothing to model there are no mines to value, so show only what is known: cash against overhead.
+  const waterfall = !result.modelled
+    ? [
+        ...(result.corporateValue > 0.5 ? [{ label: "Corporate", value: -result.corporateValue }] : []),
+        { label: netCash >= 0 ? "Net cash" : "Net debt", value: netCash },
+        { label: "Cash less overhead", value: netCash - result.corporateValue, total: true },
+      ]
+    : [
+        { label: words.Many, value: result.minesOperatingValue },
+        ...(result.minesBuildValue > 0.5 ? [{ label: "Build", value: -result.minesBuildValue }] : []),
+        ...(Math.abs(result.otherAssetsValue) > 0.5 ? [{ label: "Other", value: result.otherAssetsValue }] : []),
+        ...(result.corporateValue > 0.5 ? [{ label: "Corporate", value: -result.corporateValue }] : []),
+        { label: netCash >= 0 ? "Net cash" : "Net debt", value: netCash },
+        { label: "NAV", value: result.nav, total: true },
+      ];
 
   const navLinks: [string, string, string?][] = [
     ["summary", "Summary"],
     ["cash-flow", "Cash flow"],
-    ["mines", words.Many, usdM(result.minesValue)],
-    ...minesByValue.map((m) => [`mine-${m.key}`, m.mine.name, usdM(m.value)] as [string, string, string]),
+    ["mines", words.Many, result.modelled ? usdM(result.minesValue) : undefined],
+    ...minesByValue.map((m) => [`mine-${m.key}`, m.mine.name, result.modelled ? usdM(m.value) : undefined] as [string, string, string?]),
     ["production", "Production and costs"],
     ["sensitivity", "Sensitivity"],
     ["sources", "Sources and notes"],
@@ -374,6 +381,13 @@ export function MinerModel({
         </div>
 
         <Section id="summary" title="Summary" aside={`Valued from ${result.valuationDate}`}>
+          {!result.modelled ? (
+            <p className="mb-4 rounded-sm border border-rule bg-surface px-3 py-2 text-[12.5px] leading-relaxed text-fg-soft">
+              This company has no resource estimate or study yet, so there is nothing to model: NAV and cash flow
+              yields are left empty, and the market value is a bet on drilling. The figures below are its balance
+              sheet and overhead only.
+            </p>
+          ) : null}
           <div className="grid gap-6 xl:grid-cols-2">
             <div>
               <Facts
@@ -381,7 +395,7 @@ export function MinerModel({
                   ["NAV per share", result.navPerShare != null ? `US$${num(result.navPerShare, 2)}` : "—"],
                   ["Share price", quote ? `US$${num(quote.priceUsd, 2)}${ccy !== "USD" ? ` (${money(quote.price, ccy)})` : ""}` : "—"],
                   ["Price to NAV", multiple(result.priceToNav)],
-                  ["NAV", `${usdM(result.nav)}${result.sharesM ? ` (${num(result.sharesM, 1)}M shares)` : ""}`],
+                  ["NAV", result.modelled ? `${usdM(result.nav)}${result.sharesM ? ` (${num(result.sharesM, 1)}M shares)` : ""}` : "—"],
                   ["Market cap", usdM(result.marketCap)],
                   ["Enterprise value", usdM(result.enterpriseValue)],
                   ["Free cash flow yield, 2027", pct(result.fcfYield[2027])],
@@ -397,23 +411,27 @@ export function MinerModel({
               </p>
             </div>
             <div className="space-y-4">
+              {result.modelled ? (
+                <div>
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-muted">Value by {words.one}</p>
+                  <ul className="mt-1.5 space-y-1 text-[12px]">
+                    {minesByValue.map((m) => (
+                      <li key={m.key} className="grid grid-cols-[minmax(0,1fr)_4.5rem_5rem_2.5rem] items-center gap-2">
+                        <a href={`#mine-${m.key}`} className="truncate text-fg no-underline hover:underline">
+                          {m.mine.name}
+                        </a>
+                        <span className="text-right tabular-nums text-fg">{usdM(m.value)}</span>
+                        <span aria-hidden className="h-1.5 rounded-sm" style={{ width: `${(Math.max(0, m.value) / maxMineValue) * 100}%`, background: colors[m.key] }} />
+                        <span className="text-right text-[11px] tabular-nums text-muted">{pct(Math.max(0, m.value) / totalMineValue, 0)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
               <div>
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-muted">Value by {words.one}</p>
-                <ul className="mt-1.5 space-y-1 text-[12px]">
-                  {minesByValue.map((m) => (
-                    <li key={m.key} className="grid grid-cols-[minmax(0,1fr)_4.5rem_5rem_2.5rem] items-center gap-2">
-                      <a href={`#mine-${m.key}`} className="truncate text-fg no-underline hover:underline">
-                        {m.mine.name}
-                      </a>
-                      <span className="text-right tabular-nums text-fg">{usdM(m.value)}</span>
-                      <span aria-hidden className="h-1.5 rounded-sm" style={{ width: `${(Math.max(0, m.value) / maxMineValue) * 100}%`, background: colors[m.key] }} />
-                      <span className="text-right text-[11px] tabular-nums text-muted">{pct(Math.max(0, m.value) / totalMineValue, 0)}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-              <div>
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-muted">{words.Many} to NAV</p>
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-muted">
+                  {result.modelled ? `${words.Many} to NAV` : "Cash against overhead"}
+                </p>
                 <NavWaterfall steps={waterfall} />
               </div>
             </div>
@@ -465,7 +483,7 @@ export function MinerModel({
           </div>
         </Section>
 
-        <Section id="mines" title={words.Many} aside={`${result.mines.length} modelled · ${usdM(result.minesValue)} after build`}>
+        <Section id="mines" title={words.Many} aside={result.modelled ? `${result.mines.length} modelled · ${usdM(result.minesValue)} after build` : "No resource or study to value yet"}>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[46rem] text-[12px] tabular-nums">
               <thead>

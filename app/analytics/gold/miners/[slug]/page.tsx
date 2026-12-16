@@ -210,10 +210,15 @@ export default async function MinerOverview({ params }: { params: Promise<{ slug
               ["FCF yield 2027", pct(result.fcfYield[2027])],
               ["FCF yield 2028", pct(result.fcfYield[2028])],
               ["EV / reserve oz", result.evPerReserveOz != null ? `US$${num(result.evPerReserveOz)}` : "—"],
-              ["NAV", usdM(result.nav)],
+              ["EV / resource oz", result.evPerResourceOz != null ? `US$${num(result.evPerResourceOz)}` : "—"],
+              ["NAV", result.modelled ? usdM(result.nav) : "—"],
             ]}
           />
-          <p className="mt-1 text-[10px] text-muted">Free cash flow before interest; yield on market cap.</p>
+          <p className="mt-1 text-[10px] text-muted">
+            {result.modelled
+              ? "Free cash flow before interest; yield on market cap. Resource ounces are measured, indicated and inferred, reserves included."
+              : "No resource or study to model yet, so NAV and cash flow yields are left empty; see the project notes."}
+          </p>
         </Card>
 
         <Card title="Capital structure" aside={asOfLabel(cap.asOf)}>

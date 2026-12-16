@@ -14,6 +14,7 @@ type SortKey =
   | "aisc2026"
   | "reservesMoz"
   | "evPerReserveOz"
+  | "evPerResourceOz"
   | "navPerShare"
   | "priceToNav"
   | "fcfYield2027"
@@ -30,7 +31,8 @@ const COLUMNS: { key: SortKey; label: string; title: string; align?: "left" }[] 
   { key: "production2026", label: "2026E koz", title: "Attributable gold, midpoint of 2026 guidance (gold-equivalent ounces for royalty companies)" },
   { key: "aisc2026", label: "2026E AISC", title: "Midpoint of 2026 AISC guidance, US$/oz (cash cost per gold-equivalent ounce for royalty companies)" },
   { key: "reservesMoz", label: "Reserves", title: "Attributable proven and probable gold, Moz (gold-equivalent where a royalty company reports it)" },
-  { key: "evPerReserveOz", label: "EV / oz", title: "Enterprise value per reserve ounce, US$" },
+  { key: "evPerReserveOz", label: "EV / rsv oz", title: "Enterprise value per reserve ounce, US$" },
+  { key: "evPerResourceOz", label: "EV / res oz", title: "Enterprise value per resource ounce (measured, indicated and inferred, reserves included), US$: the usual yardstick for explorers and developers" },
   { key: "navPerShare", label: "NAV / sh", title: "Model NAV per diluted share at spot gold, US$" },
   { key: "priceToNav", label: "P / NAV", title: "Share price (US$) over model NAV per share" },
   { key: "fcfYield2027", label: "FCF yld 27", title: "Model 2027 free cash flow at spot gold over market cap" },
@@ -64,7 +66,8 @@ function cell(row: CompsRow, key: SortKey): string {
     case "reservesMoz":
       return num(row.reservesMoz, 1);
     case "evPerReserveOz":
-      return row.evPerReserveOz != null ? `$${num(row.evPerReserveOz)}` : "—";
+    case "evPerResourceOz":
+      return row[key] != null ? `$${num(row[key])}` : "—";
     case "navPerShare":
       return row.navPerShare != null ? num(row.navPerShare, 2) : "—";
     case "priceToNav":
@@ -178,7 +181,7 @@ export function CompsTable({ rows }: { rows: CompsRow[] }) {
       </div>
 
       <div className="mt-3 overflow-x-auto rounded-sm border border-rule">
-        <table className="w-full min-w-[88rem] border-collapse text-[12px] tabular-nums">
+        <table className="w-full min-w-[93rem] border-collapse text-[12px] tabular-nums">
           <thead>
             <tr className="border-b border-rule bg-bg text-[10px] uppercase tracking-wider text-muted">
               <th

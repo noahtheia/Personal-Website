@@ -15,6 +15,7 @@ import {
   yieldIndex,
   type CompsRow,
   modelCompany,
+  totalResourceMoz,
   modelMine,
   valuedShare,
   YEARS,
@@ -240,6 +241,28 @@ describe("gold miners: company NAV and comps", () => {
     assert.equal(s[1].gold, 3000);
   });
 
+  it("prices resource ounces, adding reserves only when the resource excludes them", () => {
+    const base = { asOf: null, provenProbableMoz: 2, measuredIndicatedMoz: 3, inferredMoz: 1, source: null };
+    assert.equal(totalResourceMoz({ ...base, basis: "M&I inclusive of reserves" }), 4);
+    assert.equal(totalResourceMoz({ ...base, basis: "M&I exclusive of reserves" }), 6);
+    assert.equal(totalResourceMoz({ ...base, measuredIndicatedMoz: null, inferredMoz: null, basis: null }), 2);
+    assert.equal(totalResourceMoz({ ...base, provenProbableMoz: null, measuredIndicatedMoz: null, inferredMoz: null, basis: null }), null);
+    const r = modelCompany(company([mine()], { reserves: { ...base, basis: "inclusive" } }), { ...defaultInputs(3000), discountRate: 0 }, quote);
+    assert.equal(r.resourceMoz, 4);
+    assert.equal(r.evPerResourceOz, 470 / 4);
+  });
+
+  it("leaves NAV and FCF yields empty for a discovery with nothing to model", () => {
+    const discovery = mine({ stage: "Resource", production: {}, aisc: {} });
+    const r = modelCompany(company([discovery], { corporate: { gaMusd: 5, gaInAisc: false, note: "" } }), defaultInputs(3000), quote);
+    assert.equal(r.modelled, false);
+    assert.equal(r.navPerShare, null);
+    assert.equal(r.priceToNav, null);
+    assert.equal(r.fcfYield[2027], null);
+    assert.equal(r.marketCap, 500, "market values still work");
+    assert.equal(modelCompany(company([mine()]), defaultInputs(3000), quote).modelled, true);
+  });
+
   it("leaves market multiples empty without a quote", () => {
     const r = modelCompany(company([mine()]), defaultInputs(3000), null);
     assert.equal(r.marketCap, null);
@@ -268,6 +291,7 @@ describe("sector yield index", () => {
     aisc2026: null,
     reservesMoz: null,
     evPerReserveOz: null,
+    evPerResourceOz: null,
     navPerShare: null,
     priceToNav: null,
     fcfYield2027: y27,
