@@ -75,6 +75,17 @@ export default async function NavFundPage({ params }: { params: Promise<{ fund: 
           company with no public price moves with its latest priced funding round as Forge or Clarity list it, and a company with
           neither stays at the fund&apos;s mark. A holding that has listed on an exchange moves with its closing price.
         </p>
+        {view.proxy ? (
+          <p>
+            <span className="font-semibold text-fg">Between prints.</span> Forge prices often sit unchanged for weeks, and funding
+            rounds and the fund&apos;s own marks change a few times a year, so a holding&apos;s last price can be old news. With
+            drift on (the default), a holding moves with the {view.proxy.label} ({view.proxy.symbol}) from its last price change,
+            or from the filing if that is later, until its own price moves again; it then takes that price and the drift starts
+            over. A price that changes most days, as Clarity&apos;s do, barely drifts. The index stands in for the market&apos;s
+            general direction; it is not a measured link between these companies and it, and the tracking check shows whether
+            it has helped. Switch to &ldquo;Hold last price&rdquo; to see the estimate without it.
+          </p>
+        ) : null}
         <p>
           <span className="font-semibold text-fg">Cash and costs.</span> Cash in the money market fund earns the 13-week Treasury
           bill yield each day. Expenses accrue at {pct(fund.fees.expenseRatio, 2)} of net assets a year. {fund.fees.basis} Other
@@ -89,7 +100,7 @@ export default async function NavFundPage({ params }: { params: Promise<{ fund: 
         </p>
         <p>
           Holdings: SEC EDGAR, checked daily. Prices: Forge and Clarity company pages and Yahoo Finance ({fund.ticker}, listed
-          holdings and the bill yield), refreshed each weekday. Latest {fund.ticker} close {usd(view.price.close)} on{" "}
+          holdings, the bill yield{view.proxy ? ` and the ${view.proxy.label}` : ""}), refreshed each weekday. Latest {fund.ticker} close {usd(view.price.close)} on{" "}
           {dayLabel(view.price.date)}. Other funds: <Link href="/analytics/nav">NAV trackers</Link>.
         </p>
       </section>

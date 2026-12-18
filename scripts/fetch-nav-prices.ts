@@ -1,9 +1,10 @@
 // Refresh the prices behind each tracked fund's daily NAV estimate into
 // data/nav-prices.json.
 //
-// - The fund's own share price, each listed holding's price, and the 13-week
-//   Treasury bill yield (^IRX, what the fund's cash earns): Yahoo Finance's
-//   chart endpoint, daily closes.
+// - The fund's own share price, each listed holding's price, the 13-week
+//   Treasury bill yield (^IRX, what the fund's cash earns) and the fund's proxy
+//   index (what a holding drifts with between prints, e.g. ^NDX): Yahoo
+//   Finance's chart endpoint, daily closes.
 // - Secondary-market prices of the private holdings: the public company pages
 //   of Forge (forgeglobal.com, "Forge Price") and Clarity (clarity.com, the
 //   "Clarity Price"; Clarity was Hiive). Both pages carry the price's full
@@ -207,6 +208,16 @@ async function refreshFund(fund: NavFund, previous: NavFundPrices | undefined): 
     bills = previous.bills;
   }
 
+  let proxy: ListedQuote | undefined;
+  if (fund.proxy) {
+    try {
+      proxy = await yahooCloses(fund.proxy.symbol, fund.historyStart);
+    } catch (error) {
+      failures.push(`proxy (${fund.proxy.symbol}): ${error instanceof Error ? error.message : error}`);
+      proxy = previous?.proxy;
+    }
+  }
+
   const listed: Record<string, ListedQuote> = {};
   for (const issuer of fund.issuers.filter((i) => i.listed)) {
     try {
@@ -247,9 +258,9 @@ async function refreshFund(fund: NavFund, previous: NavFundPrices | undefined): 
     .map(([k, v]) => `${k} ${(["forge", "clarity"] as SourceKey[]).filter((s) => v[s]?.points.length).join("+") || "rounds only"}`)
     .join(", ");
   console.log(
-    `${fund.slug}: ${fund.quoteSymbol} ${market.closes[market.closes.length - 1].join(" ")}, ${Object.keys(listed).length} listed, ${fresh}/${tried} secondary pages (${priced})`,
+    `${fund.slug}: ${fund.quoteSymbol} ${market.closes[market.closes.length - 1].join(" ")}${proxy ? `, ${proxy.symbol} ${proxy.closes[proxy.closes.length - 1].join(" ")}` : ""}, ${Object.keys(listed).length} listed, ${fresh}/${tried} secondary pages (${priced})`,
   );
-  return { retrievedAt: new Date().toISOString(), since: fund.historyStart, market, bills, listed, secondary };
+  return { retrievedAt: new Date().toISOString(), since: fund.historyStart, market, bills, ...(proxy ? { proxy } : {}), listed, secondary };
 }
 
 async function main() {

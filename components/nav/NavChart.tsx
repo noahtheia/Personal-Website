@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { stepAxis } from "@/lib/chart-helpers";
 import { LegendChip, LegendHint, useElementWidth, useHiddenSet } from "@/components/charts/LegendToggle";
-import { dayLabel, estimateOn, pct, premium, usd, type Basis, type NavHistory } from "@/lib/nav-tracker";
+import { dayLabel, estimateOn, pct, premium, usd, type Basis, type Gap, type NavHistory } from "@/lib/nav-tracker";
 
 const INK = "#0a1628";
 const MUTED = "#5a6478";
@@ -35,12 +35,15 @@ export function NavChart({
   history,
   quarterNavs,
   basis,
+  gap,
   basisLabel,
   ticker,
 }: {
   history: NavHistory;
   quarterNavs: { asOf: string; nav: number }[];
   basis: Basis;
+  gap: Gap;
+  /** How the estimate is built, for the legend: "Forge + Clarity · Nasdaq-100 drift". */
   basisLabel: string;
   ticker: string;
 }) {
@@ -52,7 +55,7 @@ export function NavChart({
   const { dates, price, reported } = history;
   const last = dates.length - 1;
 
-  const estimate = useMemo(() => dates.map((_, i) => estimateOn(history, basis, i)), [history, basis, dates]);
+  const estimate = useMemo(() => dates.map((_, i) => estimateOn(history, basis, i, gap)), [history, basis, gap, dates]);
   const premEst = useMemo(() => price.map((p, i) => premium(p, estimate[i])), [price, estimate]);
   const premRep = useMemo(() => price.map((p, i) => premium(p, reported[i])), [price, reported]);
 
@@ -130,7 +133,7 @@ export function NavChart({
 
   // Estimated NAV, one path per quarter's window so a new filing starts a new line.
   const estimatePaths = history.windows.map((w) => {
-    const values = dates.map((_, i) => (i >= w.start && i <= w.end ? w.nav[basis][i - w.start] : null));
+    const values = dates.map((_, i) => (i >= w.start && i <= w.end ? w.nav[gap][basis][i - w.start] : null));
     return { key: w.quarter, d: path(values, model.y, w.start, w.end) };
   });
   const anchors = quarterNavs

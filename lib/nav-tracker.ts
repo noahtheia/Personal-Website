@@ -3,7 +3,10 @@
 // positions and their fair values; between filings this module moves each
 // position by the change in its secondary-market price (Forge, Clarity), its
 // exchange price if it has listed, or its latest priced funding round, to
-// estimate today's NAV and compare it with the fund's share price.
+// estimate today's NAV and compare it with the fund's share price. Optionally,
+// a holding whose price has not printed since a given day drifts with a
+// public index (the fund's proxy, e.g. the Nasdaq-100) from that day until it
+// prints again.
 //
 // Pure functions and types only: no imports from the app, so the fetch
 // scripts can share the types under `node --experimental-strip-types`.
@@ -29,6 +32,15 @@ export type NavIssuer = {
   clarity?: string;
 };
 
+/** A public index standing in for a holding between prints of its price. */
+export type NavProxy = {
+  /** Yahoo Finance symbol. */
+  symbol: string;
+  label: string;
+  /** A holding's assumed move per unit move of the index; 1 if omitted. */
+  beta?: number;
+};
+
 export type NavFund = {
   slug: string;
   name: string;
@@ -43,6 +55,7 @@ export type NavFund = {
   fundUrl: string;
   historyStart: string;
   fees: { expenseRatio: number; basis: string };
+  proxy?: NavProxy;
   issuers: NavIssuer[];
 };
 
@@ -136,6 +149,8 @@ export type NavFundPrices = {
   market: ListedQuote;
   /** 13-week Treasury bill yield (Yahoo ^IRX), percent: what the fund's cash earns. */
   bills: ListedQuote;
+  /** The fund's proxy index (NavFund.proxy), daily closes. */
+  proxy?: ListedQuote;
   listed: Record<string, ListedQuote>;
   secondary: Record<string, Partial<Record<SourceKey, SecondarySource>>>;
 };
@@ -221,9 +236,35 @@ const PRIORITY: Record<Basis, SourceKey[][]> = {
   rounds: [],
 };
 
+/** What a holding does between prints of its price: hold the last one, or drift with the fund's proxy index. */
+export type Gap = "hold" | "proxy";
+export const GAPS: Gap[] = ["hold", "proxy"];
+
+/** The proxy's move since a holding last printed (or since the filing, if later), beta applied. */
+export type Drift = { since: string; change: number };
+
+/** The proxy's move from `since` to `to`, scaled by `beta`; null without a proxy or a gap. */
+export function proxyDrift(proxy: Series | undefined, beta: number, since: string, to: string): Drift | null {
+  if (!proxy?.length || since >= to) return null;
+  const a = valueAt(proxy, since);
+  const b = valueAt(proxy, to);
+  return a == null || b == null ? null : { since, change: beta * (b / a - 1) };
+}
+
 export type Method = "cash" | "listed" | "secondary" | "round" | "mark";
 
-export type SourceMove = { source: SourceKey; from: number; to: number; toDate: string; change: number };
+export type SourceMove = {
+  source: SourceKey;
+  from: number;
+  to: number;
+  toDate: string;
+  /** Date the price last changed, on or before the estimate date. */
+  printed: string;
+  /** Change in the price since the filing. */
+  change: number;
+  /** Proxy drift since `printed` (or the filing, if later); null when holding prices between prints. */
+  drift: Drift | null;
+};
 export type RoundMove = { source: SourceKey; from: FundingRound; to: FundingRound; change: number };
 
 export type HoldingMove = {
@@ -243,9 +284,13 @@ export type HoldingMove = {
   skipped: { source: SourceKey; reason: string }[];
   round: RoundMove | null;
   listed: { symbol: string; from: number | null; to: number; toDate: string } | null;
+  /** Proxy drift on a holding moved by its last round or held at the fund's mark (secondary prices carry their own). */
+  drift: Drift | null;
   /** Estimated value over the value at the filing. */
   factor: number;
   value: number;
+  /** The part of value − value0 that comes from proxy drift. */
+  driftValue: number;
 };
 
 export type Estimate = {
@@ -253,7 +298,10 @@ export type Estimate = {
   /** Period end of the holdings used. */
   quarter: string;
   basis: Basis;
+  gap: Gap;
   holdings: HoldingMove[];
+  /** Sum of the holdings' proxy drift, US$. */
+  drift: number;
   /** Receivables less liabilities at the filing, held flat. */
   other: number;
   /** Treasury bill yield earned on the filing's cash since then. */
@@ -317,7 +365,7 @@ export function sourceMove(src: SecondarySource | undefined, from: string, to: s
     return { reason: moved === src.points[0][0] ? `Unchanged since at least ${moved}` : `Unchanged since ${moved}` };
   }
   const [toDate, b] = src.points[i];
-  return { source, from: a, to: b, toDate, change: b / a - 1 };
+  return { source, from: a, to: b, toDate, printed: moved ?? toDate, change: b / a - 1, drift: null };
 }
 
 /** One company's estimated value on `date`, moved from its fair value at the filing. */
@@ -328,6 +376,7 @@ export function moveHolding(
   quarter: NavQuarter,
   date: string,
   basis: Basis,
+  gap: Gap = "hold",
 ): HoldingMove {
   const { issuer, key, positions } = group;
   const value0 = positions.reduce((s, p) => s + p.value, 0);
@@ -344,11 +393,17 @@ export function moveHolding(
     skipped: [],
     round: null,
     listed: null,
+    drift: null,
     factor: 1,
     value: value0,
+    driftValue: 0,
   };
   const d0 = quarter.asOf;
   if (issuer?.cash) return { ...base, method: "cash" };
+  // Between prints: drift with the proxy from the last print, or from the filing if the print is older.
+  const proxy = gap === "proxy" ? prices.proxy?.closes : undefined;
+  const driftFrom = (printed: string) => proxyDrift(proxy, fund.proxy?.beta ?? 1, printed > d0 ? printed : d0, date);
+  const grow = (d: Drift | null) => 1 + (d?.change ?? 0);
 
   if (issuer?.listed) {
     const q = prices.listed[issuer.key];
@@ -371,17 +426,24 @@ export function moveHolding(
       if (!issuer?.[source]) continue;
       const m = sourceMove(secondary?.[source], d0, date, source);
       if ("reason" in m) skipped.push({ source, reason: m.reason });
-      else moves.push(m);
+      else moves.push({ ...m, drift: driftFrom(m.printed) });
     }
     if (moves.length) {
-      const factor = moves.reduce((s, m) => s + (1 + m.change), 0) / moves.length;
-      return { ...base, method: "secondary", sources: moves, skipped, factor, value: value0 * factor };
+      const average = (f: (m: SourceMove) => number) => moves.reduce((s, m) => s + f(m), 0) / moves.length;
+      const factor = average((m) => (1 + m.change) * grow(m.drift));
+      const printed = average((m) => 1 + m.change);
+      return { ...base, method: "secondary", sources: moves, skipped, factor, value: value0 * factor, driftValue: value0 * (factor - printed) };
     }
   }
 
   const round = roundMove(secondary, d0, date);
-  if (round) return { ...base, method: "round", skipped, round, factor: 1 + round.change, value: value0 * (1 + round.change) };
-  return { ...base, skipped };
+  if (round) {
+    const drift = driftFrom(round.to.date);
+    const factor = (1 + round.change) * grow(drift);
+    return { ...base, method: "round", skipped, round, drift, factor, value: value0 * factor, driftValue: value0 * (factor - 1 - round.change) };
+  }
+  const drift = driftFrom(d0);
+  return { ...base, skipped, drift, factor: grow(drift), value: value0 * grow(drift), driftValue: value0 * (grow(drift) - 1) };
 }
 
 /** Bill yield earned on `cash` from `from` to `to`, a day at a time at each day's 13-week bill rate. */
@@ -397,8 +459,8 @@ export function accruedInterest(cash: number, bills: Series, from: string, to: s
 }
 
 /** The fund's NAV on `date`, estimated from the holdings filed for `quarter`. */
-export function estimateNav(fund: NavFund, prices: NavFundPrices, quarter: NavQuarter, date: string, basis: Basis): Estimate {
-  const holdings = groupPositions(fund, quarter).map((g) => moveHolding(fund, prices, g, quarter, date, basis));
+export function estimateNav(fund: NavFund, prices: NavFundPrices, quarter: NavQuarter, date: string, basis: Basis, gap: Gap = "hold"): Estimate {
+  const holdings = groupPositions(fund, quarter).map((g) => moveHolding(fund, prices, g, quarter, date, basis, gap));
   const invested0 = quarter.positions.reduce((s, p) => s + p.value, 0);
   const other = quarter.netAssets - invested0;
   const cash = holdings.filter((h) => h.method === "cash").reduce((s, h) => s + h.value0, 0);
@@ -410,7 +472,9 @@ export function estimateNav(fund: NavFund, prices: NavFundPrices, quarter: NavQu
     date,
     quarter: quarter.asOf,
     basis,
+    gap,
     holdings,
+    drift: holdings.reduce((s, h) => s + h.driftValue, 0),
     other,
     interest,
     expenses,
@@ -429,8 +493,8 @@ export type NavWindow = {
   /** Indexes into `dates`: the quarter end (or the first trading day after it) to the next quarter end or the last date. */
   start: number;
   end: number;
-  /** Estimated NAV per share for dates[start..end], by basis. */
-  nav: Record<Basis, number[]>;
+  /** Estimated NAV per share for dates[start..end], by what holdings do between prints, then by basis. */
+  nav: Record<Gap, Record<Basis, number[]>>;
 };
 
 export type NavHistory = {
@@ -474,9 +538,11 @@ export function navHistory(fund: NavFund, holdings: NavFundHoldings, prices: Nav
       if (i < start) return;
       end = i;
     }
-    const nav = {} as Record<Basis, number[]>;
-    for (const { id } of BASES) {
-      nav[id] = dates.slice(start, end + 1).map((d) => estimateNav(fund, prices, q, d, id).navPerShare);
+    const nav = { hold: {}, proxy: {} } as NavWindow["nav"];
+    for (const gap of GAPS) {
+      for (const { id } of BASES) {
+        nav[gap][id] = dates.slice(start, end + 1).map((d) => estimateNav(fund, prices, q, d, id, gap).navPerShare);
+      }
     }
     windows.push({ quarter: q.asOf, start, end, nav });
   });
@@ -491,10 +557,10 @@ export function navHistory(fund: NavFund, holdings: NavFundHoldings, prices: Nav
 }
 
 /** Estimated NAV on dates[i]: from the latest window covering it (a quarter end starts the next window at the filed NAV). */
-export function estimateOn(history: NavHistory, basis: Basis, i: number): number | null {
+export function estimateOn(history: NavHistory, basis: Basis, i: number, gap: Gap = "hold"): number | null {
   for (let w = history.windows.length - 1; w >= 0; w--) {
     const win = history.windows[w];
-    if (i >= win.start && i <= win.end) return win.nav[basis][i - win.start];
+    if (i >= win.start && i <= win.end) return win.nav[gap][basis][i - win.start];
   }
   return null;
 }
@@ -504,7 +570,9 @@ export type TrackingCheck = {
   to: string;
   start: number;
   reported: number;
-  estimates: Record<Basis, number>;
+  estimates: Record<Gap, Record<Basis, number>>;
+  /** The starting NAV moved with the proxy index alone (beta applied); null without a proxy. */
+  proxyOnly: number | null;
 };
 
 /** Each quarter's holdings carried to the next quarter end, against the NAV the fund then reported. */
@@ -512,9 +580,19 @@ export function trackingChecks(fund: NavFund, holdings: NavFundHoldings, prices:
   const qs = holdings.quarters;
   return qs.slice(1).map((next, k) => {
     const q = qs[k];
-    const estimates = {} as Record<Basis, number>;
-    for (const { id } of BASES) estimates[id] = estimateNav(fund, prices, q, next.asOf, id).navPerShare;
-    return { from: q.asOf, to: next.asOf, start: q.navPerShare, reported: next.navPerShare, estimates };
+    const estimates = { hold: {}, proxy: {} } as TrackingCheck["estimates"];
+    for (const gap of GAPS) {
+      for (const { id } of BASES) estimates[gap][id] = estimateNav(fund, prices, q, next.asOf, id, gap).navPerShare;
+    }
+    const drift = proxyDrift(prices.proxy?.closes, fund.proxy?.beta ?? 1, q.asOf, next.asOf);
+    return {
+      from: q.asOf,
+      to: next.asOf,
+      start: q.navPerShare,
+      reported: next.navPerShare,
+      estimates,
+      proxyOnly: drift ? q.navPerShare * (1 + drift.change) : null,
+    };
   });
 }
 

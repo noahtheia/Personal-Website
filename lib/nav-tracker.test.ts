@@ -9,6 +9,7 @@ import {
   moveHolding,
   navHistory,
   premium,
+  proxyDrift,
   roundMove,
   securityClass,
   sourceMove,
@@ -39,6 +40,7 @@ const fund: NavFund = {
   fundUrl: "https://example.com",
   historyStart: "2026-01-01",
   fees: { expenseRatio: 0.0365, basis: "test" },
+  proxy: { symbol: "^IDX", label: "Index" },
   issuers: [
     { key: "cash", name: "Cash", match: ["Money Market"], cash: true },
     { key: "alpha", name: "Alpha", match: ["Alpha"], forge: "alpha_stock", clarity: "alpha-stock" },
@@ -97,6 +99,12 @@ const prices = (over: Partial<NavFundPrices> = {}): NavFundPrices => ({
   since: "2026-01-01",
   market: { symbol: "TST", currency: "USD", retrievedAt: "", closes: [["2026-03-31", 9], ["2026-04-01", 9.5], ["2026-04-02", 8]] },
   bills: { symbol: "^IRX", currency: "USD", retrievedAt: "", closes: [["2026-01-01", 3.65]] },
+  proxy: {
+    symbol: "^IDX",
+    currency: "USD",
+    retrievedAt: "",
+    closes: [["2026-03-31", 100], ["2026-04-01", 102], ["2026-04-02", 110], ["2026-04-10", 121], ["2026-04-30", 100], ["2026-05-01", 105]],
+  },
   listed: { gamma: { symbol: "GMMA", currency: "USD", retrievedAt: "", closes: [["2026-03-31", 10], ["2026-04-02", 12]] } },
   secondary: {
     alpha: {
@@ -199,6 +207,62 @@ describe("holdings", () => {
   });
 });
 
+describe("proxy drift between prints", () => {
+  const q = quarter("2026-03-31");
+  const groups = groupPositions(fund, q);
+  const g = (key: string) => groups.find((x) => x.key === key)!;
+  const idx = prices().proxy!.closes;
+
+  it("measures the index from a day to another, beta applied, and nothing over no time", () => {
+    assert.ok(close(proxyDrift(idx, 1, "2026-04-02", "2026-04-10")!.change, 0.1));
+    assert.ok(close(proxyDrift(idx, 0.5, "2026-04-02", "2026-04-10")!.change, 0.05));
+    // Carries the last close over days without one.
+    assert.ok(close(proxyDrift(idx, 1, "2026-04-05", "2026-04-12")!.change, 0.1));
+    assert.equal(proxyDrift(idx, 1, "2026-04-10", "2026-04-10"), null);
+    assert.equal(proxyDrift(undefined, 1, "2026-04-02", "2026-04-10"), null);
+  });
+
+  it("drifts each secondary price from its last print, leaving the printed change alone", () => {
+    // Both venues last moved on 2 Apr; the index is +10% since: (1.10 × 1.10 + 1.20 × 1.10) / 2.
+    const m = moveHolding(fund, prices(), g("alpha"), q, "2026-04-10", "blend", "proxy");
+    assert.ok(close(m.factor, 1.265) && close(m.value, 379.5));
+    assert.ok(close(m.driftValue, 300 * (1.265 - 1.15)));
+    assert.ok(m.sources.every((s) => s.printed === "2026-04-02" && s.drift?.since === "2026-04-02"));
+    // Holding the last price ignores the index.
+    const hold = moveHolding(fund, prices(), g("alpha"), q, "2026-04-10", "blend", "hold");
+    assert.ok(close(hold.factor, 1.15) && hold.driftValue === 0 && hold.sources.every((s) => s.drift === null));
+  });
+
+  it("drifts from the filing when the last print is older", () => {
+    const p = prices({ secondary: { alpha: { forge: src([["2026-03-30", 100], ["2026-04-10", 100]]) } } });
+    const m = moveHolding(fund, p, g("alpha"), q, "2026-04-10", "forge", "proxy");
+    assert.equal(m.sources[0].printed, "2026-03-30");
+    assert.equal(m.sources[0].drift?.since, "2026-03-31");
+    assert.ok(close(m.factor, 1.21));
+  });
+
+  it("drifts a round from its date and a fund mark from the filing; listed holdings and cash do not drift", () => {
+    // Series D on 30 Apr at +50%; the index is +5% since.
+    const round = moveHolding(fund, prices(), g("beta"), q, "2026-05-01", "blend", "proxy");
+    assert.ok(round.method === "round" && round.drift?.since === "2026-04-30" && close(round.value, 200 * 1.5 * 1.05));
+    assert.ok(close(round.driftValue, 200 * 1.5 * 0.05));
+    const mark = moveHolding(fund, prices({ secondary: {} }), g("beta"), q, "2026-05-01", "blend", "proxy");
+    assert.ok(mark.method === "mark" && mark.drift?.since === "2026-03-31" && close(mark.value, 210));
+    const half = moveHolding({ ...fund, proxy: { ...fund.proxy!, beta: 0.5 } }, prices({ secondary: {} }), g("beta"), q, "2026-05-01", "blend", "proxy");
+    assert.ok(close(half.value, 205));
+    assert.ok(close(moveHolding(fund, prices(), g("gamma"), q, "2026-04-02", "blend", "proxy").value, 120));
+    assert.equal(moveHolding(fund, prices(), g("cash"), q, "2026-04-10", "blend", "proxy").value, 400);
+  });
+
+  it("adds the drift to the NAV, and changes nothing without the index's closes", () => {
+    const e = estimateNav(fund, prices(), q, "2026-04-10", "blend", "proxy");
+    const hold = estimateNav(fund, prices(), q, "2026-04-10", "blend", "hold");
+    assert.ok(close(e.netAssets - hold.netAssets, e.drift) && e.drift > 0);
+    const none = estimateNav(fund, prices({ proxy: undefined }), q, "2026-04-10", "blend", "proxy");
+    assert.ok(close(none.netAssets, hold.netAssets) && none.drift === 0);
+  });
+});
+
 describe("NAV", () => {
   it("accrues bill interest a day at a time", () => {
     assert.ok(close(accruedInterest(365, [["2026-01-01", 1]], "2026-01-01", "2026-01-11"), 0.1));
@@ -232,14 +296,17 @@ describe("NAV", () => {
       ],
     );
     // A window starts at the filed NAV: nothing has moved yet on its first day.
-    assert.ok(close(h.windows[0].nav.blend[0], 10));
+    assert.ok(close(h.windows[0].nav.hold.blend[0], 10));
+    assert.ok(close(h.windows[0].nav.proxy.blend[0], 10));
     // The quarter end belongs to the new window.
     assert.ok(close(estimateOn(h, "blend", 1)!, 10.5));
     // NAV is "reported" from the date it was filed.
     assert.deepEqual(h.reported, [null, 10, 10]);
     const [check] = trackingChecks(fund, holdings, prices());
     assert.ok(check.from === "2026-03-31" && check.to === "2026-04-01" && check.reported === 10.5);
-    assert.ok(check.estimates.blend > 0);
+    assert.ok(check.estimates.hold.blend > 0 && check.estimates.proxy.blend > 0);
+    // The whole NAV moved with the index: 10 × 102 / 100.
+    assert.ok(close(check.proxyOnly!, 10.2));
   });
 
   it("measures premium and discount to NAV", () => {

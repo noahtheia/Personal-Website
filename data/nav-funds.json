@@ -1,5 +1,5 @@
 {
-  "note": "Funds tracked under /analytics/nav. Hand-maintained. Each issuer maps the names a fund files in its schedule of investments (case-insensitive substrings in `match`) to the places its price is read: `listed` is a Yahoo Finance symbol for a holding that trades on an exchange; `forge` is the slug of its forgeglobal.com page (forgeglobal.com/<slug>/); `clarity` is the slug of its clarity.com page (clarity.com/browse-companies/<slug>), Clarity being Hiive's new name. A holding the schedule lists but no issuer matches is carried at the fund's own mark until it is added here.",
+  "note": "Funds tracked under /analytics/nav. Hand-maintained. Each issuer maps the names a fund files in its schedule of investments (case-insensitive substrings in `match`) to the places its price is read: `listed` is a Yahoo Finance symbol for a holding that trades on an exchange; `forge` is the slug of its forgeglobal.com page (forgeglobal.com/<slug>/); `clarity` is the slug of its clarity.com page (clarity.com/browse-companies/<slug>), Clarity being Hiive's new name. A holding the schedule lists but no issuer matches is carried at the fund's own mark until it is added here. `proxy` is the index (a Yahoo Finance symbol) a holding moves with between prints of its own price, when the page is set to drift; `beta`, if given, scales the index's moves (1 if omitted).",
   "funds": [
     {
       "slug": "rvi",
@@ -18,6 +18,7 @@
         "expenseRatio": 0.0281,
         "basis": "Gross expense ratio for the six months to 30 September 2026 (N-CSRS), annualized, without the management fee waiver, which expired on 9 September 2026. The management fee is 2.00% a year of net assets, paid quarterly."
       },
+      "proxy": { "symbol": "^NDX", "label": "Nasdaq-100" },
       "issuers": [
         { "key": "cash", "name": "Cash (government money market)", "match": ["Government Obligations Fund", "Treasury Obligations", "Money Market"], "cash": true },
         { "key": "airwallex", "name": "Airwallex", "match": ["Airwallex"], "forge": "airwallex_stock", "clarity": "airwallex-stock" },
