@@ -91,11 +91,14 @@ export default function NavTrackersPage() {
       <section className="mt-8 max-w-3xl space-y-3 border-t border-rule pt-4 text-[12px] leading-relaxed text-fg-soft">
         <h2 className="font-display text-base font-semibold text-fg">How the trackers work</h2>
         <p>
-          Each fund&apos;s quarterly schedule of investments (SEC Form NPORT-P) gives its positions and their fair values. Between
-          filings, each private holding moves by the change in its secondary-market price on Forge and Clarity (formerly Hiive),
-          or with its latest priced funding round where neither venue quotes it; a holding that has listed moves with its share
-          price. Cash earns the Treasury bill yield and expenses accrue. Each fund&apos;s page shows how close the method came to
-          the NAV the fund went on to report.
+          Each fund&apos;s quarterly schedule of investments (SEC Form NPORT-P for a registered fund, Form 10-Q or 10-K for a
+          business development company) gives its positions and their fair values. Between filings, each private holding moves
+          by the change in its secondary-market price on Forge and Clarity (formerly Hiive), or with its latest priced funding
+          round where neither venue quotes it, or stays at the fund&apos;s mark; a holding that has listed moves with its share
+          price, and holdings can drift with the Nasdaq-100 until their own price next changes. Cash earns the Treasury bill
+          yield, and the fund&apos;s management fee, other expenses and any incentive fee on gains are charged as they accrue,
+          so the estimate falls behind the holdings&apos; own moves by what the fund costs. Each fund&apos;s page shows how close
+          the method came to the NAV the fund went on to report.
         </p>
         <p>These are estimates for research, not investment advice.</p>
       </section>

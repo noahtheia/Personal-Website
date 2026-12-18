@@ -31,22 +31,80 @@ function ImpactBar({ value, max }: { value: number; max: number }) {
   );
 }
 
+/** The fee lines of the bridge: label and change in NAV per share. */
+function feeLines(view: FundView, b: FundView["today"]["hold"]["blend"]): [string, number][] {
+  const { fund, quarter, price, running } = view;
+  const shares = quarter.sharesOutstanding;
+  const m = fund.fees.management;
+  const passed = (m.steps ?? []).filter((x) => x.until >= quarter.asOf && x.until < price.date);
+  const lines: [string, number][] = [
+    [
+      `Management fee at ${pct(running.managementRate, 2)} a year of net assets${passed.map((x) => `, ${pct(x.rate, 2)} through ${dayLabel(x.until)}`).join("")}${
+        m.from && m.from > quarter.asOf ? `, from ${dayLabel(m.from)}` : ""
+      }`,
+      -b.fees.management / shares,
+    ],
+    [
+      `Other operating expenses${fund.fees.other.perYear ? `, ${usdMillions(fund.fees.other.perYear, 2)} a year` : ""}${
+        fund.fees.other.rate ? `${fund.fees.other.perYear ? " plus" : ","} ${pct(fund.fees.other.rate, 2)} of net assets` : ""
+      }`,
+      -b.fees.other / shares,
+    ],
+  ];
+  if (fund.fees.incentive) {
+    lines.push([`Incentive fee, ${pct(fund.fees.incentive.rate, 0)} of cumulative gains, accrued on unrealized gains`, -b.fees.incentive / shares]);
+  }
+  return lines;
+}
+
+function HoldingRows({ r, maxImpact, nested = false }: { r: HoldingRow; maxImpact: number; nested?: boolean }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <tr className={`align-top ${nested ? "bg-bg/60 text-[11px]" : ""}`}>
+        <th scope="row" className={`max-w-[16rem] py-1.5 pr-2 text-left font-normal ${nested ? "pl-4" : ""}`}>
+          <span className="font-medium text-fg">{r.name}</span>
+          {r.level != null && r.method !== "cash" ? (
+            <span title={LEVEL_NOTE[r.level]} className="ml-1.5 rounded-sm border border-rule px-1 text-[9px] uppercase tracking-wider text-muted">
+              L{r.level}
+            </span>
+          ) : null}
+          <span className="block text-[10px] leading-snug text-muted">{r.classes.join(" · ")}</span>
+          {r.members ? (
+            <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="mt-0.5 text-[10px] text-fg-soft underline decoration-rule-strong underline-offset-2 hover:text-fg">
+              {open ? "Hide them" : `Show all ${r.members.length}`}
+            </button>
+          ) : null}
+        </th>
+        <td className="px-2 py-1.5 text-right text-fg-soft">{usdMillions(r.value0, r.value0 < 1e6 ? 2 : 1)}</td>
+        <td className="px-2 py-1.5 text-right text-fg-soft">{pct(r.pct0 / 100, r.pct0 < 1 ? 2 : 1)}</td>
+        <td className="max-w-[18rem] px-2 py-1.5 text-left">
+          <span className="text-fg-soft">{r.basisLabel}</span>
+          <span className="block text-[10px] leading-snug text-muted" title={r.skipped || undefined}>
+            {r.detail}
+            {r.drift ? <span className="block text-fg-soft">{r.drift}</span> : null}
+            {r.skipped ? <span className="block">{r.skipped}</span> : null}
+          </span>
+        </td>
+        <td className="px-2 py-1.5 text-right text-fg">{r.method === "cash" ? "—" : pct(r.change, 1, true)}</td>
+        <td className="px-2 py-1.5 text-right text-fg">{usdMillions(r.value, r.value < 1e6 ? 2 : 1)}</td>
+        <td className="px-2 py-1.5 text-right text-fg-soft">{pct(r.pct, r.pct < 0.01 ? 2 : 1)}</td>
+        <td className="w-24 py-1.5 pl-2 align-middle">
+          <ImpactBar value={r.impact} max={maxImpact} />
+        </td>
+        <td className="w-16 px-2 py-1.5 text-right text-fg">{r.method === "cash" ? "—" : signed(r.impact)}</td>
+      </tr>
+      {open && r.members ? r.members.map((m) => <HoldingRows key={m.key} r={m} maxImpact={maxImpact} nested />) : null}
+    </>
+  );
+}
+
 function HoldingsTable({ view, basis, gap }: { view: FundView; basis: Basis; gap: Gap }) {
   const b = view.today[gap][basis];
   const shares = view.quarter.sharesOutstanding;
-  const maxImpact = Math.max(...b.rows.map((r) => Math.abs(r.impact)), b.expenses / shares, b.interest / shares);
+  const fees = feeLines(view, b);
+  const maxImpact = Math.max(...b.rows.map((r) => Math.abs(r.impact)), ...fees.map(([, v]) => Math.abs(v)), b.interest / shares);
   const start = view.quarter.netAssets / shares;
-  const nameCell = (r: HoldingRow) => (
-    <>
-      <span className="font-medium text-fg">{r.name}</span>
-      {r.level != null && r.method !== "cash" ? (
-        <span title={LEVEL_NOTE[r.level]} className="ml-1.5 rounded-sm border border-rule px-1 text-[9px] uppercase tracking-wider text-muted">
-          L{r.level}
-        </span>
-      ) : null}
-      <span className="block text-[10px] leading-snug text-muted">{r.classes.join(" · ")}</span>
-    </>
-  );
   return (
     <div className="overflow-x-auto">
       <table className="w-full min-w-[56rem] text-[12px] tabular-nums">
@@ -80,28 +138,7 @@ function HoldingsTable({ view, basis, gap }: { view: FundView; basis: Basis; gap
         </thead>
         <tbody className="divide-y divide-rule">
           {b.rows.map((r) => (
-            <tr key={r.key} className="align-top">
-              <th scope="row" className="max-w-[16rem] py-1.5 pr-2 text-left font-normal">
-                {nameCell(r)}
-              </th>
-              <td className="px-2 py-1.5 text-right text-fg-soft">{usdMillions(r.value0)}</td>
-              <td className="px-2 py-1.5 text-right text-fg-soft">{pct(r.pct0 / 100)}</td>
-              <td className="max-w-[18rem] px-2 py-1.5 text-left">
-                <span className="text-fg-soft">{r.basisLabel}</span>
-                <span className="block text-[10px] leading-snug text-muted" title={r.skipped || undefined}>
-                  {r.detail}
-                  {r.drift ? <span className="block text-fg-soft">{r.drift}</span> : null}
-                  {r.skipped ? <span className="block">{r.skipped}</span> : null}
-                </span>
-              </td>
-              <td className="px-2 py-1.5 text-right text-fg">{r.method === "cash" ? "—" : pct(r.change, 1, true)}</td>
-              <td className="px-2 py-1.5 text-right text-fg">{usdMillions(r.value)}</td>
-              <td className="px-2 py-1.5 text-right text-fg-soft">{pct(r.pct)}</td>
-              <td className="w-24 py-1.5 pl-2 align-middle">
-                <ImpactBar value={r.impact} max={maxImpact} />
-              </td>
-              <td className="w-16 px-2 py-1.5 text-right text-fg">{r.method === "cash" ? "—" : signed(r.impact)}</td>
-            </tr>
+            <HoldingRows key={r.key} r={r} maxImpact={maxImpact} />
           ))}
           <tr className="text-fg-soft">
             <th scope="row" colSpan={7} className="py-1.5 pr-2 text-left font-normal">
@@ -112,15 +149,17 @@ function HoldingsTable({ view, basis, gap }: { view: FundView; basis: Basis; gap
             </td>
             <td className="px-2 py-1.5 text-right text-fg">{signed(b.interest / shares)}</td>
           </tr>
-          <tr className="text-fg-soft">
-            <th scope="row" colSpan={7} className="py-1.5 pr-2 text-left font-normal">
-              Fund expenses accrued at {pct(view.fund.fees.expenseRatio, 2)} a year
-            </th>
-            <td className="w-24 py-1.5 pl-2 align-middle">
-              <ImpactBar value={-b.expenses / shares} max={maxImpact} />
-            </td>
-            <td className="px-2 py-1.5 text-right text-fg">{signed(-b.expenses / shares)}</td>
-          </tr>
+          {fees.map(([label, v]) => (
+            <tr key={label} className="text-fg-soft">
+              <th scope="row" colSpan={7} className="py-1.5 pr-2 text-left font-normal">
+                {label}
+              </th>
+              <td className="w-24 py-1.5 pl-2 align-middle">
+                <ImpactBar value={v} max={maxImpact} />
+              </td>
+              <td className="px-2 py-1.5 text-right text-fg">{signed(v)}</td>
+            </tr>
+          ))}
           <tr className="text-fg-soft">
             <th scope="row" colSpan={5} className="py-1.5 pr-2 text-left font-normal">
               Receivables less liabilities, held at the filing
@@ -144,7 +183,7 @@ function HoldingsTable({ view, basis, gap }: { view: FundView; basis: Basis; gap
             <td className="px-2 py-2 text-right">{usdMillions(b.netAssets)}</td>
             <td className="px-2 py-2 text-right">100%</td>
             <td />
-            <td className="px-2 py-2 text-right">{signed(b.nav - start)}</td>
+            <td className="whitespace-nowrap px-2 py-2 text-right">{signed(b.nav - start)}</td>
           </tr>
         </tfoot>
       </table>
@@ -153,7 +192,15 @@ function HoldingsTable({ view, basis, gap }: { view: FundView; basis: Basis; gap
 }
 
 function TrackingTable({ view, basis, gap }: { view: FundView; basis: Basis; gap: Gap }) {
-  if (!view.checks.length) return <p className="text-[12px] text-muted">The check needs two filed quarters.</p>;
+  const bases = view.secondary ? BASES : BASES.filter((x) => x.id === basis).map((x) => ({ ...x, label: "Estimate" }));
+  if (!view.checks.length) {
+    return (
+      <p className="text-[12px] text-muted">
+        The check needs two filed quarters. The first comes with the {view.next.form} for {dayLabel(view.next.quarter)}, due by{" "}
+        {dayLabel(view.next.due)}.
+      </p>
+    );
+  }
   const baselines: [string, (c: FundView["checks"][number]) => number | null][] = [["Holding the NAV flat", (c) => c.start]];
   if (view.proxy) baselines.push([`Moving the whole NAV with the ${view.proxy.label}`, (c) => c.proxyOnly]);
   return (
@@ -170,7 +217,7 @@ function TrackingTable({ view, basis, gap }: { view: FundView; basis: Basis; gap
             <th scope="col" className="px-2 py-1.5 text-right font-semibold">
               Reported at next quarter
             </th>
-            {BASES.map((x) => (
+            {bases.map((x) => (
               <th key={x.id} scope="col" className={`px-2 py-1.5 text-right font-semibold ${x.id === basis ? "text-fg" : ""}`}>
                 {x.label}
               </th>
@@ -185,7 +232,7 @@ function TrackingTable({ view, basis, gap }: { view: FundView; basis: Basis; gap
               </th>
               <td className="px-2 py-1.5 text-right text-fg-soft">{usd(c.start)}</td>
               <td className="px-2 py-1.5 text-right font-semibold text-fg">{usd(c.reported)}</td>
-              {BASES.map((x) => {
+              {bases.map((x) => {
                 const e = c.estimates[gap][x.id];
                 return (
                   <td key={x.id} className={`px-2 py-1.5 text-right ${x.id === basis ? "bg-bg font-semibold text-fg" : "text-fg-soft"}`}>
@@ -200,7 +247,7 @@ function TrackingTable({ view, basis, gap }: { view: FundView; basis: Basis; gap
               <th scope="row" colSpan={3} className="py-1.5 pr-2 text-left font-normal">
                 {label}
               </th>
-              <td colSpan={BASES.length} className="px-2 py-1.5 text-right">
+              <td colSpan={bases.length} className="px-2 py-1.5 text-right">
                 {view.checks
                   .map((c) => {
                     const v = f(c);
@@ -221,7 +268,7 @@ export function NavTracker({ view }: { view: FundView }) {
   const [gap, setGap] = useState<Gap>(view.defaultGap);
   const b = view.today[gap][basis];
   const basisInfo = BASES.find((x) => x.id === basis)!;
-  const { price, quarter, fund, proxy } = view;
+  const { price, quarter, fund, proxy, running } = view;
   const drifting = gap === "proxy" && proxy != null;
   const gaps: { id: Gap; label: string; detail: string }[] = proxy
     ? [
@@ -257,7 +304,14 @@ export function NavTracker({ view }: { view: FundView }) {
           [
             "Estimated NAV",
             usd(b.nav),
-            `${pct(b.nav / quarter.navPerShare - 1, 1, true)} since ${dayLabel(quarter.asOf)} · ${basisInfo.label}${drifting ? ` · ${proxy.label} drift ${signed(b.drift)}` : ""}`,
+            [
+              `${pct(b.nav / quarter.navPerShare - 1, 1, true)} since ${dayLabel(quarter.asOf)}`,
+              view.secondary ? basisInfo.label : null,
+              `after fees of ${signed(-b.fees.total / quarter.sharesOutstanding)}`,
+              drifting ? `${proxy.label} drift ${signed(b.drift)}` : null,
+            ]
+              .filter(Boolean)
+              .join(" · "),
           ],
           ["To estimated NAV", pct(toEstimate, 1, true), toEstimate != null && toEstimate < 0 ? "Discount: the shares trade below it" : "Premium: the shares trade above it"],
           ["To reported NAV", pct(toReported, 1, true), `${usd(quarter.navPerShare)} at ${dayLabel(quarter.asOf)}, the latest filed`],
@@ -271,16 +325,18 @@ export function NavTracker({ view }: { view: FundView }) {
       </dl>
 
       <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-[11px]">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-          <span className="text-muted">Price holdings by</span>
-          <div role="group" aria-label="Price basis" className="flex items-center">
-            {BASES.map((x, i) => (
-              <button key={x.id} type="button" aria-pressed={basis === x.id} title={x.detail} onClick={() => setBasis(x.id)} className={seg(basis === x.id, i, BASES.length)}>
-                {x.label}
-              </button>
-            ))}
+        {view.secondary ? (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+            <span className="text-muted">Price holdings by</span>
+            <div role="group" aria-label="Price basis" className="flex items-center">
+              {BASES.map((x, i) => (
+                <button key={x.id} type="button" aria-pressed={basis === x.id} title={x.detail} onClick={() => setBasis(x.id)} className={seg(basis === x.id, i, BASES.length)}>
+                  {x.label}
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
+        ) : null}
         {gaps.length ? (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
             <span className="text-muted">Between prints</span>
@@ -295,7 +351,8 @@ export function NavTracker({ view }: { view: FundView }) {
         ) : null}
       </div>
       <p className="mt-1.5 text-[11px] text-muted">
-        {basisInfo.detail} {gapInfo?.detail}
+        {view.secondary ? basisInfo.detail : "No holding trades on a secondary market, so each starts at the fund's last mark."}{" "}
+        {gapInfo?.detail}
       </p>
 
       <section className="mt-4 rounded-sm border border-rule bg-surface p-4 sm:p-5">
@@ -309,7 +366,7 @@ export function NavTracker({ view }: { view: FundView }) {
             quarterNavs={view.quarterNavs}
             basis={basis}
             gap={gap}
-            basisLabel={drifting ? `${basisInfo.label} · ${proxy.label} drift` : basisInfo.label}
+            basisLabel={[view.secondary ? basisInfo.label : drifting ? null : "Fund's marks", drifting ? `${proxy.label} drift` : null].filter(Boolean).join(" · ")}
             ticker={fund.ticker}
           />
         </div>
@@ -317,7 +374,8 @@ export function NavTracker({ view }: { view: FundView }) {
           Each quarter&apos;s estimate starts at the NAV the fund reported for that quarter end (the open circles) and moves each
           day with its holdings&apos; prices until the next quarter end, where a new line starts from the next reported NAV. The gap
           between where a line ends and the next circle is the estimate&apos;s miss. The dashed line is the latest NAV the fund had
-          filed with the SEC on each day, which is what the market could see.
+          filed with the SEC on each day, which is what the market could see. The dotted line is the same estimate before the
+          fees charged since each filing: the widening gap is what the fees cost.
           {drifting
             ? ` With ${proxy.label} drift on, a holding that has not printed moves with the index each day and snaps to its own price when it next prints.`
             : ""}
@@ -332,14 +390,25 @@ export function NavTracker({ view }: { view: FundView }) {
           </p>
         </div>
         <p className="mt-3 max-w-3xl text-[12px] leading-relaxed text-fg-soft">
-          The holdings and fair values the fund filed for {dayLabel(quarter.asOf)}, each moved by its price since then. Of the
-          fund&apos;s investments other than cash, {pct(coverage.priced, 0)} by value move with a secondary-market or exchange
-          price, {pct(coverage.round, 0)} with their latest priced funding round (no venue quotes them)
-          {coverage.mark > 0.0005 ? `, and ${pct(coverage.mark, 0)} stay at the fund's mark` : ""}.
+          The holdings and fair values the fund filed for {dayLabel(quarter.asOf)}, each moved by its price since then.
+          {coverage.mark > 0.9995
+            ? " None of the fund's investments other than cash has a secondary-market or exchange price, so each stays at the fund's mark."
+            : ` Of the fund's investments other than cash, ${pct(coverage.priced, 0)} by value move with a secondary-market or exchange price, ${pct(coverage.round, 0)} with their latest priced funding round (no venue quotes them)${coverage.mark > 0.0005 ? `, and ${pct(coverage.mark, 0)} stay at the fund's mark` : ""}.`}
           {drifting
             ? ` Between prints each holding also moves with the ${proxy.label} (${usd(proxy.close, 0)} on ${dayLabel(proxy.date)}), from its last price change or the filing, whichever is later; that drift is ${signed(b.drift)} of the ${signed(b.nav - start)} change per share.`
-            : ""}{" "}
-          Hover a source line for any price left out.
+            : ""}
+          {view.secondary ? " Hover a source line for any price left out." : ""}
+        </p>
+        <p className="mt-2 max-w-3xl text-[12px] leading-relaxed text-fg-soft">
+          Fees and expenses are charged whatever the holdings do. At today&apos;s rates {fund.ticker} costs{" "}
+          {pct(running.rate, 2)} of its net assets a year, {usd(running.perShare)} a share: the management fee at{" "}
+          {pct(running.managementRate, 2)} and {usdMillions(running.other, 2)} of other expenses
+          {fund.fees.incentive ? `, before ${pct(fund.fees.incentive.rate, 0)} of any gains as an incentive fee` : ""}. Against that,
+          its {usdMillions(running.cash)} of cash earns {pct(running.billYield, 2)} at today&apos;s bill yield,{" "}
+          {usd(running.cashIncome / quarter.sharesOutstanding)} a share a year
+          {running.cashIncome >= running.total
+            ? ", enough for now to cover the costs."
+            : `, leaving ${usd((running.total - running.cashIncome) / quarter.sharesOutstanding)} a share a year for the holdings to make up.`}
         </p>
         <div className="mt-3">
           <HoldingsTable view={view} basis={basis} gap={gap} />
@@ -356,7 +425,7 @@ export function NavTracker({ view }: { view: FundView }) {
           made during a quarter is invisible until the next filing, so a holding bought and marked up within the quarter shows
           up as a miss.
           {proxy && view.checks.length
-            ? ` Over the ${view.checks.length === 1 ? "quarter" : `${view.checks.length} quarters`} checked, ${basisInfo.label} missed by ${pct(miss("hold"), 1)} on average holding the last price between prints, and by ${pct(miss("proxy"), 1)} drifting with the ${proxy.label}.`
+            ? ` Over the ${view.checks.length === 1 ? "quarter" : `${view.checks.length} quarters`} checked, ${view.secondary ? basisInfo.label : "the estimate"} missed by ${pct(miss("hold"), 1)} on average holding the last price between prints, and by ${pct(miss("proxy"), 1)} drifting with the ${proxy.label}.`
             : ""}
         </p>
         <div className="mt-3">

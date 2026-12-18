@@ -8,6 +8,12 @@
 // public index (the fund's proxy, e.g. the Nasdaq-100) from that day until it
 // prints again.
 //
+// The estimate is net of what the fund charges between filings: the
+// management fee (with any waiver or start date), other operating expenses,
+// and, where the fund has one, the incentive fee on capital gains, which is
+// accrued on unrealized gains as if they were realized. Fees are why a fund's
+// NAV drifts below its holdings' marks over time.
+//
 // Pure functions and types only: no imports from the app, so the fetch
 // scripts can share the types under `node --experimental-strip-types`.
 
@@ -41,12 +47,26 @@ export type NavProxy = {
   beta?: number;
 };
 
+/** What a fund charges between filings. */
+export type NavFees = {
+  /** Base management fee, a fraction of net assets a year: `rate`, or a step's rate through its `until` date; nothing before `from`. */
+  management: { rate: number; from?: string; steps?: { until: string; rate: number }[] };
+  /** Other operating expenses (legal, audit, administration, trustees): US$ a year, a fraction of net assets a year, or both. */
+  other: { perYear?: number; rate?: number };
+  /** Incentive fee on cumulative capital gains, net of losses and unrealized depreciation; accrued on unrealized gains. */
+  incentive?: { rate: number };
+  /** Where the numbers come from. */
+  basis: string;
+};
+
 export type NavFund = {
   slug: string;
   name: string;
   shortName: string;
   ticker: string;
   exchange: string;
+  /** One sentence on what the fund is, for its page. */
+  description: string;
   quoteSymbol: string;
   cik: string;
   adviser: string;
@@ -54,7 +74,11 @@ export type NavFund = {
   ipoPrice: number;
   fundUrl: string;
   historyStart: string;
-  fees: { expenseRatio: number; basis: string };
+  /** The form that carries the fund's quarterly schedule of investments: NPORT-P (registered funds) or 10-Q/10-K (BDCs). */
+  holdingsForm: "NPORT-P" | "10-Q";
+  /** Month and day the fiscal year ends, "MM-DD": a BDC files a 10-K instead of a 10-Q for that quarter. */
+  fiscalYearEnd: string;
+  fees: NavFees;
   proxy?: NavProxy;
   issuers: NavIssuer[];
 };
@@ -93,6 +117,10 @@ export type NavQuarter = {
   /** NAV per share: as reported when a shareholder report covers the date, otherwise net assets over shares. */
   navPerShare: number;
   navReported: boolean;
+  /** Fair value less cost of the positions other than cash, where the filing gives cost: the base of an incentive fee. */
+  unrealized?: number;
+  /** Incentive fee accrued at the period end, US$ (a liability already inside net assets). */
+  incentiveAccrued?: number;
   positions: NavPosition[];
 };
 
@@ -306,11 +334,18 @@ export type Estimate = {
   other: number;
   /** Treasury bill yield earned on the filing's cash since then. */
   interest: number;
-  /** Fund expenses accrued since the filing, as a positive number. */
-  expenses: number;
+  /** Fees accrued since the filing, US$, as costs (an incentive fee reversal is negative). */
+  fees: FeeAccrual;
   netAssets: number;
   navPerShare: number;
+  /** NAV per share before the fees accrued since the filing: the holdings' moves alone. */
+  beforeFees: number;
 };
+
+export type FeeAccrual = { management: number; other: number; incentive: number; total: number };
+
+/** "Limrun, Inc. (Series Seed Preferred Stock)" → "Limrun, Inc."; a trailing "(d/b/a …)" is part of the name. */
+export const companyName = (name: string) => name.replace(/\s*\((?!d\/b\/a )[^()]*\)\s*$/i, "").trim() || name;
 
 export function issuerFor(fund: NavFund, securityName: string): NavIssuer | null {
   const n = securityName.toLowerCase();
@@ -327,7 +362,7 @@ export function groupPositions(fund: NavFund, quarter: NavQuarter): { issuer: Na
   const groups = new Map<string, { issuer: NavIssuer | null; key: string; positions: NavPosition[] }>();
   for (const p of quarter.positions) {
     const issuer = issuerFor(fund, p.name);
-    const key = issuer?.key ?? `unmapped:${p.name}`;
+    const key = issuer?.key ?? `unmapped:${companyName(p.name)}`;
     const g = groups.get(key) ?? { issuer, key, positions: [] };
     g.positions.push(p);
     groups.set(key, g);
@@ -383,7 +418,7 @@ export function moveHolding(
   const levels = positions.map((p) => p.level).filter((l): l is number => l != null);
   const base: HoldingMove = {
     key,
-    name: issuer?.name ?? positions[0].name,
+    name: issuer?.name ?? companyName(positions[0].name),
     securities: positions.map((p) => p.name),
     value0,
     pct0: positions.reduce((s, p) => s + p.pct, 0),
@@ -458,16 +493,52 @@ export function accruedInterest(cash: number, bills: Series, from: string, to: s
   return total;
 }
 
-/** The fund's NAV on `date`, estimated from the holdings filed for `quarter`. */
+/** The management fee's annual rate on `day`. */
+export function managementRate(fees: NavFees, day: string): number {
+  const m = fees.management;
+  if (m.from && day < m.from) return 0;
+  for (const step of m.steps ?? []) if (day <= step.until) return step.rate;
+  return m.rate;
+}
+
+/**
+ * Fees accrued over the days from `from` to `to` (the first counted, the last not).
+ * `netAssets` is the average net assets over the span, before these fees; `gains0` the
+ * cumulative net gains at `from` and `gainsChange` their change since.
+ */
+export function accrueFees(fees: NavFees, from: string, to: string, netAssets: number, gains0: number, gainsChange: number): FeeAccrual {
+  let rateDays = 0;
+  let days = 0;
+  const end = Date.parse(to);
+  for (let t = Date.parse(from); t < end; t += DAY_MS) {
+    rateDays += managementRate(fees, new Date(t).toISOString().slice(0, 10));
+    days++;
+  }
+  const management = (rateDays / 365) * netAssets;
+  const other = ((fees.other.perYear ?? 0) * days) / 365 + ((fees.other.rate ?? 0) * days * netAssets) / 365;
+  const rate = fees.incentive?.rate ?? 0;
+  const incentive = rate * (Math.max(0, gains0 + gainsChange) - Math.max(0, gains0));
+  return { management, other, incentive, total: management + other + incentive };
+}
+
+/** Cumulative net gains behind the incentive fee at a filing: from the fee accrued if any, else the unrealized gain. */
+export function gainsAtFiling(fees: NavFees, quarter: NavQuarter): number {
+  const rate = fees.incentive?.rate ?? 0;
+  if (rate > 0 && (quarter.incentiveAccrued ?? 0) > 0) return quarter.incentiveAccrued! / rate;
+  return quarter.unrealized ?? 0;
+}
+
+/** The fund's NAV on `date`, estimated from the holdings filed for `quarter`, net of fees accrued since. */
 export function estimateNav(fund: NavFund, prices: NavFundPrices, quarter: NavQuarter, date: string, basis: Basis, gap: Gap = "hold"): Estimate {
   const holdings = groupPositions(fund, quarter).map((g) => moveHolding(fund, prices, g, quarter, date, basis, gap));
   const invested0 = quarter.positions.reduce((s, p) => s + p.value, 0);
   const other = quarter.netAssets - invested0;
   const cash = holdings.filter((h) => h.method === "cash").reduce((s, h) => s + h.value0, 0);
-  const days = Math.max(0, daysBetween(quarter.asOf, date));
   const interest = accruedInterest(cash, prices.bills.closes, quarter.asOf, date);
-  const expenses = (quarter.netAssets * fund.fees.expenseRatio * days) / 365;
-  const netAssets = holdings.reduce((s, h) => s + h.value, 0) + other + interest - expenses;
+  const gross = holdings.reduce((s, h) => s + h.value, 0) + other + interest;
+  const gainsChange = holdings.filter((h) => h.method !== "cash").reduce((s, h) => s + h.value - h.value0, 0);
+  const fees = accrueFees(fund.fees, quarter.asOf, date, (quarter.netAssets + gross) / 2, gainsAtFiling(fund.fees, quarter), gainsChange);
+  const netAssets = gross - fees.total;
   return {
     date,
     quarter: quarter.asOf,
@@ -477,10 +548,34 @@ export function estimateNav(fund: NavFund, prices: NavFundPrices, quarter: NavQu
     drift: holdings.reduce((s, h) => s + h.driftValue, 0),
     other,
     interest,
-    expenses,
+    fees,
     netAssets,
     navPerShare: netAssets / quarter.sharesOutstanding,
+    beforeFees: gross / quarter.sharesOutstanding,
   };
+}
+
+/** What the fund costs a year at `day`'s fee rates on `netAssets`, before any incentive fee. */
+export function runningCosts(fees: NavFees, day: string, netAssets: number): { management: number; other: number; total: number; rate: number } {
+  const management = managementRate(fees, day) * netAssets;
+  const other = (fees.other.perYear ?? 0) + (fees.other.rate ?? 0) * netAssets;
+  return { management, other, total: management + other, rate: netAssets > 0 ? (management + other) / netAssets : 0 };
+}
+
+/**
+ * The next schedule of investments after `asOf` and when it is due: NPORT-P 60 days after
+ * each quarter end; a BDC's 10-Q 45 days after, or its 10-K 90 days after the fiscal year
+ * end (the deadlines for a non-accelerated filer).
+ */
+export function nextFiling(fund: NavFund, asOf: string): { quarter: string; due: string; form: string } {
+  const y = Number(asOf.slice(0, 4));
+  const m = Number(asOf.slice(5, 7)) + 3;
+  const quarter = new Date(Date.UTC(y + Math.floor((m - 1) / 12), ((m - 1) % 12) + 1, 0)).toISOString().slice(0, 10);
+  const annual = quarter.slice(5) === fund.fiscalYearEnd;
+  const form = fund.holdingsForm === "NPORT-P" ? "NPORT-P" : annual ? "10-K" : "10-Q";
+  const days = form === "NPORT-P" ? 60 : form === "10-K" ? 90 : 45;
+  const due = new Date(Date.parse(quarter) + days * 86400000).toISOString().slice(0, 10);
+  return { quarter, due, form };
 }
 
 // ---------------------------------------------------------------------------
@@ -495,6 +590,8 @@ export type NavWindow = {
   end: number;
   /** Estimated NAV per share for dates[start..end], by what holdings do between prints, then by basis. */
   nav: Record<Gap, Record<Basis, number[]>>;
+  /** The same before the fees accrued since the filing. */
+  beforeFees: Record<Gap, Record<Basis, number[]>>;
 };
 
 export type NavHistory = {
@@ -539,12 +636,15 @@ export function navHistory(fund: NavFund, holdings: NavFundHoldings, prices: Nav
       end = i;
     }
     const nav = { hold: {}, proxy: {} } as NavWindow["nav"];
+    const beforeFees = { hold: {}, proxy: {} } as NavWindow["beforeFees"];
     for (const gap of GAPS) {
       for (const { id } of BASES) {
-        nav[gap][id] = dates.slice(start, end + 1).map((d) => estimateNav(fund, prices, q, d, id, gap).navPerShare);
+        const estimates = dates.slice(start, end + 1).map((d) => estimateNav(fund, prices, q, d, id, gap));
+        nav[gap][id] = estimates.map((e) => e.navPerShare);
+        beforeFees[gap][id] = estimates.map((e) => e.beforeFees);
       }
     }
-    windows.push({ quarter: q.asOf, start, end, nav });
+    windows.push({ quarter: q.asOf, start, end, nav, beforeFees });
   });
 
   return {
@@ -557,10 +657,10 @@ export function navHistory(fund: NavFund, holdings: NavFundHoldings, prices: Nav
 }
 
 /** Estimated NAV on dates[i]: from the latest window covering it (a quarter end starts the next window at the filed NAV). */
-export function estimateOn(history: NavHistory, basis: Basis, i: number, gap: Gap = "hold"): number | null {
+export function estimateOn(history: NavHistory, basis: Basis, i: number, gap: Gap = "hold", series: "nav" | "beforeFees" = "nav"): number | null {
   for (let w = history.windows.length - 1; w >= 0; w--) {
     const win = history.windows[w];
-    if (i >= win.start && i <= win.end) return win.nav[gap][basis][i - win.start];
+    if (i >= win.start && i <= win.end) return win[series][gap][basis][i - win.start];
   }
   return null;
 }

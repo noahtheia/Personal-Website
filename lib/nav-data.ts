@@ -9,7 +9,10 @@ import {
   SOURCE_LABEL,
   dayLabel,
   estimateNav,
+  managementRate,
+  nextFiling,
   pct,
+  runningCosts,
   navHistory,
   premium,
   securityClass,
@@ -18,6 +21,7 @@ import {
   type Basis,
   type Drift,
   type Estimate,
+  type FeeAccrual,
   type Gap,
   type HoldingMove,
   type Method,
@@ -44,15 +48,6 @@ export function getFund(slug: string): NavFund | null {
   return trackedFunds().find((f) => f.slug === slug) ?? null;
 }
 
-/** NPORT-P is due 60 days after each fiscal quarter end. */
-export function nextFiling(asOf: string): { quarter: string; due: string } {
-  const y = Number(asOf.slice(0, 4));
-  const m = Number(asOf.slice(5, 7)) + 3;
-  const quarter = new Date(Date.UTC(y + Math.floor((m - 1) / 12), ((m - 1) % 12) + 1, 0)).toISOString().slice(0, 10);
-  const due = new Date(Date.parse(quarter) + 60 * 86400000).toISOString().slice(0, 10);
-  return { quarter, due };
-}
-
 export type HoldingRow = {
   key: string;
   name: string;
@@ -77,6 +72,8 @@ export type HoldingRow = {
   impact: number;
   /** The part of `impact` that comes from proxy drift. */
   driftImpact: number;
+  /** Positions folded into this row (the many small holdings of a fund like RVII), shown on request. */
+  members?: HoldingRow[];
 };
 
 export type BasisView = {
@@ -84,13 +81,53 @@ export type BasisView = {
   netAssets: number;
   rows: HoldingRow[];
   interest: number;
-  expenses: number;
+  /** Fees accrued since the filing, US$. */
+  fees: FeeAccrual;
   other: number;
   /** Proxy drift between prints, US$ per share. */
   drift: number;
+  /** NAV per share before the fees accrued since the filing. */
+  beforeFees: number;
 };
 
 const METHOD_ORDER: Record<Method, number> = { secondary: 0, round: 0, mark: 0, listed: 1, cash: 2 };
+
+/** Holdings at the fund's mark below this share of net assets fold into one row when there are more than FOLD_MIN of them. */
+const FOLD_BELOW = 1;
+const FOLD_MIN = 8;
+
+function fold(rows: HoldingRow[], netAssets: number): HoldingRow[] {
+  const small = rows.filter((r) => r.method === "mark" && r.pct0 < FOLD_BELOW);
+  if (small.length <= FOLD_MIN) return rows;
+  const sum = (f: (r: HoldingRow) => number) => small.reduce((s, r) => s + f(r), 0);
+  const classes = new Map<string, number>();
+  for (const r of small) for (const c of r.classes) classes.set(c, (classes.get(c) ?? 0) + 1);
+  const value0 = sum((r) => r.value0);
+  const value = sum((r) => r.value);
+  const drifts = new Set(small.map((r) => r.drift));
+  const row: HoldingRow = {
+    key: "folded",
+    name: `${small.length} smaller holdings`,
+    classes: [...classes].sort((a, b) => b[1] - a[1]).map(([c, n]) => (n > 1 ? `${c} × ${n}` : c)),
+    level: null,
+    method: "mark",
+    basisLabel: "Fund's marks",
+    detail: `Each under ${FOLD_BELOW}% of net assets, held at the fund's last fair value`,
+    skipped: "",
+    drift: drifts.size === 1 ? [...drifts][0] : "",
+    value0,
+    pct0: sum((r) => r.pct0),
+    value,
+    pct: value / netAssets,
+    change: value / value0 - 1,
+    impact: sum((r) => r.impact),
+    driftImpact: sum((r) => r.driftImpact),
+    members: small,
+  };
+  const kept = rows.filter((r) => !small.includes(r));
+  const at = kept.findIndex((r) => r.method === "listed" || r.method === "cash");
+  return at < 0 ? [...kept, row] : [...kept.slice(0, at), row, ...kept.slice(at)];
+}
 
 /** "Nasdaq-100", or "1.5× Nasdaq-100" when a beta is set. */
 export function proxyLabel(fund: NavFund): string | null {
@@ -162,13 +199,17 @@ function basisView(e: Estimate, shares: number, proxy: string | null): BasisView
   return {
     nav: e.navPerShare,
     netAssets: e.netAssets,
-    rows,
+    rows: fold(rows, e.netAssets),
     interest: e.interest,
-    expenses: e.expenses,
+    fees: e.fees,
     other: e.other,
     drift: e.drift / shares,
+    beforeFees: e.beforeFees,
   };
 }
+
+/** Whether any holding has a secondary-market price, so the choice of price basis changes anything. */
+export const hasSecondary = (fund: NavFund) => fund.issuers.some((i) => i.forge || i.clarity);
 
 /** What holdings do between prints unless the reader changes it: drift with the proxy where the fund has one. */
 export const defaultGap = (fund: NavFund): Gap => (fund.proxy ? "proxy" : "hold");
@@ -177,6 +218,7 @@ export type FundView = {
   fund: NavFund;
   quarter: {
     asOf: string;
+    form: string;
     filed: string;
     url: string;
     navPerShare: number;
@@ -186,11 +228,28 @@ export type FundView = {
     sharesSource: string;
     positions: number;
   };
-  next: { quarter: string; due: string };
+  next: { quarter: string; due: string; form: string };
   price: { date: string; close: number };
   /** The proxy index, as labelled on the page (beta included); null when the fund has none or no closes are on file. */
   proxy: { label: string; symbol: string; date: string; close: number } | null;
   defaultGap: Gap;
+  /** Whether any holding has a secondary-market price; without one every price basis gives the same estimate. */
+  secondary: boolean;
+  /**
+   * What the fund costs a year at today's rates on the latest filed net assets, and what
+   * its cash earns at today's bill yield: the drag the estimate charges between filings.
+   */
+  running: {
+    managementRate: number;
+    management: number;
+    other: number;
+    total: number;
+    rate: number;
+    perShare: number;
+    cash: number;
+    billYield: number;
+    cashIncome: number;
+  };
   history: NavHistory;
   /** Each quarter's NAV per share at its period end. */
   quarterNavs: { asOf: string; nav: number; reported: boolean }[];
@@ -217,10 +276,14 @@ export function fundView(slug: string): FundView | null {
     for (const { id } of BASES) today[gap][id] = basisView(estimateNav(fund, p, q, date, id, gap), q.sharesOutstanding, label);
   }
   const proxyLast = p.proxy?.closes[p.proxy.closes.length - 1];
+  const costs = runningCosts(fund.fees, date, q.netAssets);
+  const cash = today.hold.blend.rows.filter((r) => r.method === "cash").reduce((s, r) => s + r.value0, 0);
+  const billYield = (p.bills.closes[p.bills.closes.length - 1]?.[1] ?? 0) / 100;
   const view: FundView = {
     fund,
     quarter: {
       asOf: q.asOf,
+      form: q.form,
       filed: q.filed,
       url: q.url,
       navPerShare: q.navPerShare,
@@ -230,10 +293,19 @@ export function fundView(slug: string): FundView | null {
       sharesSource: q.sharesSource,
       positions: q.positions.length,
     },
-    next: nextFiling(q.asOf),
+    next: nextFiling(fund, q.asOf),
     price: { date, close },
     proxy: label && proxyLast ? { label, symbol: p.proxy!.symbol, date: proxyLast[0], close: proxyLast[1] } : null,
     defaultGap: label ? defaultGap(fund) : "hold",
+    secondary: hasSecondary(fund),
+    running: {
+      managementRate: managementRate(fund.fees, date),
+      ...costs,
+      perShare: costs.total / q.sharesOutstanding,
+      cash,
+      billYield,
+      cashIncome: cash * billYield,
+    },
     history: navHistory(fund, h, p),
     quarterNavs: h.quarters.map((x) => ({ asOf: x.asOf, nav: x.navPerShare, reported: x.navReported })),
     today,

@@ -1,20 +1,27 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
+  accrueFees,
   accruedInterest,
+  companyName,
   estimateNav,
   estimateOn,
+  gainsAtFiling,
   groupPositions,
   lastChange,
+  managementRate,
   moveHolding,
   navHistory,
+  nextFiling,
   premium,
   proxyDrift,
   roundMove,
+  runningCosts,
   securityClass,
   sourceMove,
   trackingChecks,
   valueAt,
+  type NavFees,
   type NavFund,
   type NavFundHoldings,
   type NavFundPrices,
@@ -32,6 +39,7 @@ const fund: NavFund = {
   shortName: "Test",
   ticker: "TST",
   exchange: "NYSE",
+  description: "A test fund.",
   quoteSymbol: "TST",
   cik: "1",
   adviser: "Adviser",
@@ -39,7 +47,10 @@ const fund: NavFund = {
   ipoPrice: 10,
   fundUrl: "https://example.com",
   historyStart: "2026-01-01",
-  fees: { expenseRatio: 0.0365, basis: "test" },
+  holdingsForm: "NPORT-P",
+  fiscalYearEnd: "03-31",
+  // 3.65% a year: a cent a day on $100.
+  fees: { management: { rate: 0.0365 }, other: {}, basis: "test" },
   proxy: { symbol: "^IDX", label: "Index" },
   issuers: [
     { key: "cash", name: "Cash", match: ["Money Market"], cash: true },
@@ -203,7 +214,18 @@ describe("holdings", () => {
     const odd = quarter("2026-03-31", { positions: [...q.positions, pos("Unknown Co (Series A)", 50)] });
     const u = groupPositions(fund, odd).find((x) => x.key.startsWith("unmapped:"))!;
     const m = moveHolding(fund, prices(), u, odd, "2026-04-02", "blend");
-    assert.ok(m.method === "mark" && m.value === 50 && m.name === "Unknown Co (Series A)");
+    assert.ok(m.method === "mark" && m.value === 50 && m.name === "Unknown Co");
+  });
+
+  it("names a company without its share class, keeping a d/b/a", () => {
+    assert.equal(companyName("Limrun, Inc. (Series Seed Preferred Stock)"), "Limrun, Inc.");
+    assert.equal(companyName("Carnot AI, Inc. (d/b/a Jinba) (SAFE)"), "Carnot AI, Inc. (d/b/a Jinba)");
+    assert.equal(companyName("Carnot AI, Inc. (d/b/a Jinba)"), "Carnot AI, Inc. (d/b/a Jinba)");
+    // Two share classes of one unlisted company are one holding.
+    const two = quarter("2026-03-31", { positions: [pos("Limrun, Inc. (Series Seed Preferred Stock)", 10), pos("Limrun, Inc. (Series Seed-7 Preferred Stock)", 20)] });
+    const groups = groupPositions(fund, two);
+    assert.equal(groups.length, 1);
+    assert.equal(groups[0].positions.length, 2);
   });
 });
 
@@ -257,9 +279,76 @@ describe("proxy drift between prints", () => {
   it("adds the drift to the NAV, and changes nothing without the index's closes", () => {
     const e = estimateNav(fund, prices(), q, "2026-04-10", "blend", "proxy");
     const hold = estimateNav(fund, prices(), q, "2026-04-10", "blend", "hold");
-    assert.ok(close(e.netAssets - hold.netAssets, e.drift) && e.drift > 0);
+    // Before fees the difference is the drift; the management fee then charges a little more on the larger estimate.
+    assert.ok(close((e.beforeFees - hold.beforeFees) * 100, e.drift) && e.drift > 0);
+    assert.ok(e.fees.management > hold.fees.management);
     const none = estimateNav(fund, prices({ proxy: undefined }), q, "2026-04-10", "blend", "proxy");
     assert.ok(close(none.netAssets, hold.netAssets) && none.drift === 0);
+  });
+});
+
+describe("fees", () => {
+  const fees: NavFees = {
+    management: { rate: 0.02, from: "2026-08-14", steps: [{ until: "2026-09-09", rate: 0.01 }] },
+    other: { perYear: 365_000, rate: 0.00365 },
+    incentive: { rate: 0.2 },
+    basis: "test",
+  };
+
+  it("charges the management fee from its start, at a reduced rate through a step's date", () => {
+    assert.equal(managementRate(fees, "2026-08-13"), 0);
+    assert.equal(managementRate(fees, "2026-08-14"), 0.01);
+    assert.equal(managementRate(fees, "2026-09-09"), 0.01);
+    assert.equal(managementRate(fees, "2026-09-10"), 0.02);
+  });
+
+  it("accrues each day at that day's rate, other expenses by the year and on net assets", () => {
+    // 12 and 13 August before the start, then 14 to 17 August at the reduced 1%.
+    const f = accrueFees(fees, "2026-08-12", "2026-08-18", 36_500, 0, 0);
+    assert.ok(close(f.management, ((0.01 * 4) / 365) * 36_500));
+    const g = accrueFees(fees, "2026-09-08", "2026-09-12", 36_500, 0, 0);
+    assert.ok(close(g.management, ((0.01 * 2 + 0.02 * 2) / 365) * 36_500));
+    // Other: $1,000 a day plus 0.365% a year (a hundredth of a percent a day) on 36,500.
+    assert.ok(close(g.other, 4 * 1000 + 4 * 0.00001 * 36_500));
+    assert.ok(close(g.total, g.management + g.other + g.incentive));
+  });
+
+  it("accrues the incentive fee on gains above cost, and releases it as they fall back", () => {
+    // From 1,000 of gains to 1,500: 20% of the 500 added.
+    assert.ok(close(accrueFees(fees, "2026-10-01", "2026-10-01", 0, 1000, 500).incentive, 100));
+    // Back below cost: the 200 accrued on the 1,000 is released.
+    assert.ok(close(accrueFees(fees, "2026-10-01", "2026-10-01", 0, 1000, -1500).incentive, -200));
+    // Starting below cost, only the gain above cost counts.
+    assert.ok(close(accrueFees(fees, "2026-10-01", "2026-10-01", 0, -300, 500).incentive, 40));
+    assert.equal(accrueFees({ ...fees, incentive: undefined }, "2026-10-01", "2026-10-01", 0, 1000, 500).incentive, 0);
+  });
+
+  it("reads the gains behind the incentive fee off the filing", () => {
+    const q = quarter("2026-09-30", { unrealized: 209_076, incentiveAccrued: 41_815.2 });
+    assert.ok(close(gainsAtFiling(fees, q), 209_076));
+    // With nothing accrued (gains at or below cost), the unrealized gain or loss itself.
+    assert.equal(gainsAtFiling(fees, quarter("2026-09-30", { unrealized: -5000, incentiveAccrued: 0 })), -5000);
+  });
+
+  it("charges a fund with an incentive fee 20% of its holdings' gains", () => {
+    const withFee: NavFund = { ...fund, fees: { management: { rate: 0 }, other: {}, incentive: { rate: 0.2 }, basis: "" } };
+    const q = quarter("2026-03-31", { unrealized: 0 });
+    const e = estimateNav(withFee, prices(), q, "2026-04-02", "blend");
+    // Alpha +45 and Gamma +20 above the filing: 20% of 65 is set aside.
+    assert.ok(close(e.fees.incentive, 13));
+    assert.ok(close(e.beforeFees * 100 - e.netAssets, 13));
+  });
+
+  it("states the yearly cost at a day's rates", () => {
+    const c = runningCosts(fees, "2026-12-18", 1_000_000);
+    assert.ok(close(c.management, 20_000) && close(c.other, 365_000 + 3650) && close(c.rate, (20_000 + 368_650) / 1_000_000));
+  });
+
+  it("knows when the next schedule of investments is due", () => {
+    assert.deepEqual(nextFiling(fund, "2026-09-30"), { quarter: "2026-12-31", due: "2027-03-01", form: "NPORT-P" });
+    const bdc: NavFund = { ...fund, holdingsForm: "10-Q" };
+    assert.deepEqual(nextFiling(bdc, "2026-09-30"), { quarter: "2026-12-31", due: "2027-02-14", form: "10-Q" });
+    assert.deepEqual(nextFiling(bdc, "2026-12-31"), { quarter: "2027-03-31", due: "2027-06-29", form: "10-K" });
   });
 });
 
@@ -269,14 +358,17 @@ describe("NAV", () => {
     assert.equal(accruedInterest(365, [["2026-01-01", 1]], "2026-01-11", "2026-01-01"), 0);
   });
 
-  it("adds the holdings' moves, interest on cash and other net assets, less expenses", () => {
+  it("adds the holdings' moves, interest on cash and other net assets, less fees", () => {
     const q = quarter("2026-03-31", { netAssets: 990 }); // other net assets −10
     const e = estimateNav(fund, prices(), q, "2026-04-02", "blend");
-    // Cash 400, Alpha 345, Beta 200 (no round yet), Gamma 120 = 1,065; interest 400 × 3.65% × 2/365 = 0.08;
-    // expenses 990 × 3.65% × 2/365 = 0.198.
-    assert.ok(close(e.netAssets, 1065 - 10 + 0.08 - 0.198, 1e-9));
-    assert.ok(close(e.navPerShare, e.netAssets / 100));
-    assert.ok(close(e.interest, 0.08) && close(e.expenses, 0.198) && e.other === -10);
+    // Cash 400, Alpha 345, Beta 200 (no round yet), Gamma 120 = 1,065; interest 400 × 3.65% × 2/365 = 0.08.
+    const gross = 1065 - 10 + 0.08;
+    // Management fee: 3.65% a year for 2 days on the average of 990 and the gross estimate.
+    const fee = 0.0002 * ((990 + gross) / 2);
+    assert.ok(close(e.fees.management, fee) && e.fees.other === 0 && e.fees.incentive === 0);
+    assert.ok(close(e.netAssets, gross - fee, 1e-9));
+    assert.ok(close(e.navPerShare, e.netAssets / 100) && close(e.beforeFees, gross / 100));
+    assert.ok(close(e.interest, 0.08) && e.other === -10);
   });
 
   it("starts each quarter's window at its filed NAV and checks it against the next", () => {

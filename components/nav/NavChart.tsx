@@ -29,7 +29,7 @@ const RANGES = [
 ] as const;
 type Range = (typeof RANGES)[number]["id"];
 
-type Key = "price" | "estimate" | "reported";
+type Key = "price" | "estimate" | "gross" | "reported";
 
 export function NavChart({
   history,
@@ -56,6 +56,8 @@ export function NavChart({
   const last = dates.length - 1;
 
   const estimate = useMemo(() => dates.map((_, i) => estimateOn(history, basis, i, gap)), [history, basis, gap, dates]);
+  // The same estimate before the fees accrued since each filing: the gap between the two is the fee drag.
+  const gross = useMemo(() => dates.map((_, i) => estimateOn(history, basis, i, gap, "beforeFees")), [history, basis, gap, dates]);
   const premEst = useMemo(() => price.map((p, i) => premium(p, estimate[i])), [price, estimate]);
   const premRep = useMemo(() => price.map((p, i) => premium(p, reported[i])), [price, reported]);
 
@@ -75,6 +77,7 @@ export function NavChart({
     const values = [
       ...pick(vis.isOn("price"), price),
       ...pick(vis.isOn("estimate"), estimate),
+      ...pick(vis.isOn("gross"), gross),
       ...pick(vis.isOn("reported"), reported),
     ];
     const axis = values.length ? stepAxis(Math.min(...values), Math.max(...values), 5) : null;
@@ -95,7 +98,7 @@ export function NavChart({
       }
     }
     return { x, y, axis, py, pAxis, pTop, ticks, innerW, span };
-  }, [start, last, width, vis, price, estimate, reported, premEst, premRep, dates]);
+  }, [start, last, width, vis, price, estimate, gross, reported, premEst, premRep, dates]);
 
   /** Path through the non-null values of dates[from..to], lifting the pen at gaps. */
   const path = (values: (number | null)[], f: (v: number) => number, from = start, to = last) => {
@@ -132,10 +135,13 @@ export function NavChart({
   };
 
   // Estimated NAV, one path per quarter's window so a new filing starts a new line.
-  const estimatePaths = history.windows.map((w) => {
-    const values = dates.map((_, i) => (i >= w.start && i <= w.end ? w.nav[gap][basis][i - w.start] : null));
-    return { key: w.quarter, d: path(values, model.y, w.start, w.end) };
-  });
+  const windowPaths = (series: "nav" | "beforeFees") =>
+    history.windows.map((w) => {
+      const values = dates.map((_, i) => (i >= w.start && i <= w.end ? w[series][gap][basis][i - w.start] : null));
+      return { key: w.quarter, d: path(values, model.y, w.start, w.end) };
+    });
+  const estimatePaths = windowPaths("nav");
+  const grossPaths = windowPaths("beforeFees");
   const anchors = quarterNavs
     .map((q) => ({ ...q, i: dates.findIndex((d) => d >= q.asOf) }))
     .filter((q) => q.i >= start && q.i <= last);
@@ -147,9 +153,10 @@ export function NavChart({
     return Math.min(last, Math.max(start, i));
   };
 
-  const legend: { key: Key; label: string; color: string; shape: "line" | "dashed"; detail: string }[] = [
+  const legend: { key: Key; label: string; color: string; shape: "line" | "dashed" | "dotted"; detail: string }[] = [
     { key: "price", label: `${ticker} share price`, color: PRICE_COLOR, shape: "line", detail: usd(price[last]) },
     { key: "estimate", label: `Estimated NAV · ${basisLabel}`, color: ESTIMATE_COLOR, shape: "line", detail: usd(estimate[last]) },
+    { key: "gross", label: "Before fees", color: ESTIMATE_COLOR, shape: "dotted", detail: usd(gross[last]) },
     { key: "reported", label: "Last reported NAV", color: REPORTED_COLOR, shape: "dashed", detail: usd(reported[last]) },
   ];
   const keys = legend.map((l) => l.key);
@@ -233,6 +240,11 @@ export function NavChart({
           {model.axis && vis.isOn("reported") ? (
             <path d={stepPath(reported, model.y)} fill="none" stroke={REPORTED_COLOR} strokeWidth={1.5} strokeDasharray="5 3" />
           ) : null}
+          {model.axis && vis.isOn("gross")
+            ? grossPaths.map((p) => (
+                <path key={p.key} d={p.d} fill="none" stroke={ESTIMATE_COLOR} strokeWidth={1.5} strokeDasharray="1.5 3" strokeLinecap="round" strokeOpacity={0.85} />
+              ))
+            : null}
           {model.axis && vis.isOn("estimate")
             ? estimatePaths.map((p) => <path key={p.key} d={p.d} fill="none" stroke={ESTIMATE_COLOR} strokeWidth={2} strokeLinejoin="round" />)
             : null}
@@ -290,6 +302,7 @@ export function NavChart({
                 [
                   ["price", price[hover!], PRICE_COLOR, model.y],
                   ["estimate", estimate[hover!], ESTIMATE_COLOR, model.y],
+                  ["gross", gross[hover!], ESTIMATE_COLOR, model.y],
                   ["reported", reported[hover!], REPORTED_COLOR, model.y],
                   ["estimate", premEst[hover!], ESTIMATE_COLOR, model.py],
                   ["reported", premRep[hover!], REPORTED_COLOR, model.py],
@@ -314,11 +327,12 @@ export function NavChart({
                 [
                   [PRICE_COLOR, "line", `${ticker} close`, usd(price[hover])],
                   [ESTIMATE_COLOR, "line", "Estimated NAV", usd(estimate[hover])],
+                  [ESTIMATE_COLOR, "dotted", "Before fees", usd(gross[hover])],
                   [REPORTED_COLOR, "dashed", `Reported NAV${history.reportedAsOf[hover] ? `, ${dayLabel(history.reportedAsOf[hover]!)}` : ""}`, usd(reported[hover])],
                 ] as const
               ).map(([color, shape, label, value]) => (
                 <li key={label} className="flex items-center gap-1.5">
-                  <span className="inline-block w-3 shrink-0" style={{ borderTop: `2px ${shape === "dashed" ? "dashed" : "solid"} ${color}` }} />
+                  <span className="inline-block w-3 shrink-0" style={{ borderTop: `2px ${shape === "line" ? "solid" : shape} ${color}` }} />
                   <span className="truncate text-fg-soft">{label}</span>
                   <span className="ml-auto whitespace-nowrap text-fg">{value}</span>
                 </li>
@@ -354,6 +368,9 @@ export function NavChart({
                   Estimated NAV
                 </th>
                 <th scope="col" className="px-2 py-1 text-right font-semibold">
+                  Before fees
+                </th>
+                <th scope="col" className="px-2 py-1 text-right font-semibold">
                   To estimate
                 </th>
                 <th scope="col" className="px-2 py-1 text-right font-semibold">
@@ -372,6 +389,7 @@ export function NavChart({
                   </th>
                   <td className="px-2 py-1 text-right text-fg">{usd(price[i])}</td>
                   <td className="px-2 py-1 text-right text-fg">{usd(estimate[i])}</td>
+                  <td className="px-2 py-1 text-right text-fg-soft">{usd(gross[i])}</td>
                   <td className="px-2 py-1 text-right text-fg-soft">{pct(premEst[i], 1, true)}</td>
                   <td className="px-2 py-1 text-right text-fg-soft">{usd(reported[i])}</td>
                   <td className="px-2 py-1 text-right text-fg-soft">{pct(premRep[i], 1, true)}</td>

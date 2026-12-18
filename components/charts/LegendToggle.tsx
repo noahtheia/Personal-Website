@@ -5,17 +5,17 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-export type SwatchShape = "box" | "line" | "dashed" | "triangle";
+export type SwatchShape = "box" | "line" | "dashed" | "dotted" | "triangle";
 
 export function Swatch({ color, shape = "box", off = false }: { color: string; shape?: SwatchShape; off?: boolean }) {
-  if (shape === "line" || shape === "dashed") {
+  if (shape === "line" || shape === "dashed" || shape === "dotted") {
     return (
       <span
         aria-hidden
         className="inline-block w-3.5 shrink-0"
         style={{
           borderTopWidth: 2,
-          borderTopStyle: shape === "dashed" ? "dashed" : "solid",
+          borderTopStyle: shape === "line" ? "solid" : shape,
           borderTopColor: color,
           opacity: off ? 0.35 : 1,
         }}
