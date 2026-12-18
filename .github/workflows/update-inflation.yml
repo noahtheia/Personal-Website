@@ -74,7 +74,7 @@ jobs:
           fi
 
       # Quarterly holdings from SEC EDGAR: a no-op until a fund files a new
-      # NPORT-P. SEC refuses undeclared automated requests, so this needs the
+      # NPORT-P, 10-Q or 10-K. SEC refuses undeclared automated requests, so this needs the
       # SEC_USER_AGENT secret ("Name contact@email").
       - name: Fetch NAV tracker holdings (SEC EDGAR)
         id: navholdings
