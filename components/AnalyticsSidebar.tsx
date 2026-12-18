@@ -8,7 +8,8 @@ import { usePathname } from "next/navigation";
 // can list `pages` of its own; they show under it on wide screens and as a
 // second row of tabs on phones while the section is open.
 type Page = { href: string; label: string; exact?: boolean };
-const SECTIONS: { href: string; label: string; detail: string; pages?: Page[] }[] = [
+type Section = { href: string; label: string; detail: string; pages?: Page[] };
+const SECTIONS: Section[] = [
   { href: "/analytics/macro", label: "Macro", detail: "Inflation · rates · labor" },
   {
     href: "/analytics/gold",
@@ -22,6 +23,18 @@ const SECTIONS: { href: string; label: string; detail: string; pages?: Page[] }[
     ],
   },
 ];
+
+/** NAV trackers: one page per fund with data on file, passed in by the layout. */
+function navSection(funds: NavFundLink[]): Section {
+  return {
+    href: "/analytics/nav",
+    label: "NAV trackers",
+    detail: "Private-market funds",
+    pages: [{ href: "/analytics/nav", label: "All funds", exact: true }, ...funds.map((f) => ({ href: `/analytics/nav/${f.slug}`, label: f.label }))],
+  };
+}
+
+export type NavFundLink = { slug: string; label: string };
 
 const isActive = (pathname: string, href: string, exact = false) =>
   pathname === href || (!exact && pathname.startsWith(href + "/"));
@@ -49,9 +62,10 @@ function PageLinks({ pages, pathname, className }: { pages: Page[]; pathname: st
   );
 }
 
-export function AnalyticsSidebar() {
+export function AnalyticsSidebar({ navFunds = [] }: { navFunds?: NavFundLink[] }) {
   const pathname = usePathname() ?? "";
-  const open = SECTIONS.find((s) => isActive(pathname, s.href) && s.pages);
+  const sections = [...SECTIONS, navSection(navFunds)];
+  const open = sections.find((s) => isActive(pathname, s.href) && s.pages);
   return (
     <aside className="lg:sticky lg:top-6 lg:self-start">
       <nav aria-label="Analytics sections" className="rounded-sm border border-rule bg-surface">
@@ -59,7 +73,7 @@ export function AnalyticsSidebar() {
           <p className="font-display text-sm font-semibold tracking-tight text-fg">Analytics</p>
         </div>
         <ul className="flex lg:block lg:py-2">
-          {SECTIONS.map((section) => {
+          {sections.map((section) => {
             const active = isActive(pathname, section.href);
             return (
               <li key={section.href} className="flex-1 lg:flex-none">
@@ -72,7 +86,7 @@ export function AnalyticsSidebar() {
                       : "border-transparent !text-fg-soft hover:border-rule-strong hover:bg-bg hover:!text-fg"
                   }`}
                 >
-                  <span className={`block text-sm ${active ? "font-semibold" : "font-medium"}`}>
+                  <span className={`block whitespace-nowrap text-sm ${active ? "font-semibold" : "font-medium"}`}>
                     {section.label}
                   </span>
                   <span className="mt-0.5 hidden text-[10px] uppercase tracking-wider text-muted lg:block">

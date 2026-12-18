@@ -1,0 +1,74 @@
+{
+  "note": "Funds tracked under /analytics/nav. Hand-maintained. Each issuer maps the names a fund files in its schedule of investments (case-insensitive substrings in `match`) to the places its price is read: `listed` is a Yahoo Finance symbol for a holding that trades on an exchange; `forge` is the slug of its forgeglobal.com page (forgeglobal.com/<slug>/); `clarity` is the slug of its clarity.com page (clarity.com/browse-companies/<slug>), Clarity being Hiive's new name. A holding the schedule lists but no issuer matches is carried at the fund's own mark until it is added here. `holdingsForm` is the filing that carries the schedule of investments: NPORT-P for a registered fund, 10-Q (and 10-K for the fiscal year end) for a business development company. `fees` sets what the estimate charges between filings: the management fee's annual rate (with `from` for its start and `steps` for a reduced rate through a date), other operating expenses (`perYear` in US$, or `rate` on net assets) and any incentive fee on gains. `proxy` is the index (a Yahoo Finance symbol) a holding moves with between prints of its own price, when the page is set to drift; `beta`, if given, scales the index's moves (1 if omitted).",
+  "funds": [
+    {
+      "slug": "rvi",
+      "name": "Robinhood Ventures Fund I",
+      "shortName": "Robinhood Ventures I",
+      "ticker": "RVI",
+      "exchange": "NYSE",
+      "quoteSymbol": "RVI",
+      "cik": "0002085091",
+      "description": "RVI is a closed-end fund on the NYSE that owns stakes in late-stage private companies.",
+      "adviser": "Robinhood Ventures DE, LLC",
+      "listedOn": "2026-03-06",
+      "ipoPrice": 25,
+      "fundUrl": "https://robinhood.com/us/en/ventures/rvi/",
+      "historyStart": "2026-01-01",
+      "holdingsForm": "NPORT-P",
+      "fiscalYearEnd": "03-31",
+      "fees": {
+        "management": { "rate": 0.02, "steps": [{ "until": "2026-09-09", "rate": 0.01 }] },
+        "other": { "perYear": 4746182 },
+        "basis": "Management fee 2.00% a year of net assets, computed quarterly, cut to 1.00% from the March 2026 IPO through 9 September 2026 (not recoupable). Other operating expenses $4.75M a year: the six months to 30 September 2026 doubled (N-CSRS), being legal $636K, administration $578K, professional $280K, offering cost amortization $225K, fund administration and custody $188K, trustees $153K and other $313K. No incentive fee."
+      },
+      "proxy": { "symbol": "^NDX", "label": "Nasdaq-100" },
+      "issuers": [
+        { "key": "cash", "name": "Cash (government money market)", "match": ["Government Obligations Fund", "Treasury Obligations", "Money Market"], "cash": true },
+        { "key": "airwallex", "name": "Airwallex", "match": ["Airwallex"], "forge": "airwallex_stock", "clarity": "airwallex-stock" },
+        { "key": "boom", "name": "Boom Supersonic", "match": ["Boom Technology"], "forge": "boom-supersonic_stock", "clarity": "boom-supersonic-stock" },
+        { "key": "canva", "name": "Canva", "match": ["Canva"], "forge": "canva_stock", "clarity": "canva-stock" },
+        { "key": "cognition", "name": "Cognition", "match": ["Cognition AI"], "forge": "cognition_stock", "clarity": "cognition-stock" },
+        { "key": "crusoe", "name": "Crusoe", "match": ["Crusoe"], "forge": "crusoe-energy-systems_stock", "clarity": "crusoe-stock" },
+        { "key": "databricks", "name": "Databricks", "match": ["Databricks"], "forge": "databricks_stock", "clarity": "databricks-stock" },
+        { "key": "elevenlabs", "name": "ElevenLabs", "match": ["Eleven Labs", "ElevenLabs"], "forge": "elevenlabs_stock", "clarity": "elevenlabs-stock" },
+        { "key": "erebor", "name": "Erebor", "match": ["Erebor"], "forge": "erebor_stock", "clarity": "erebor-bank-stock" },
+        { "key": "mercor", "name": "Mercor", "match": ["Mercor"], "forge": "mercor_stock", "clarity": "mercor-stock" },
+        { "key": "openai", "name": "OpenAI", "match": ["OpenAI"], "forge": "openai_stock", "clarity": "openai-stock" },
+        { "key": "oura", "name": "Oura", "match": ["Oura"], "forge": "oura_stock", "clarity": "oura-stock" },
+        { "key": "ramp", "name": "Ramp", "match": ["Ramp Business"], "forge": "ramp_stock", "clarity": "ramp-stock" },
+        { "key": "revolut", "name": "Revolut", "match": ["Revolut"], "forge": "revolut_stock" },
+        { "key": "spacex", "name": "SpaceX", "match": ["Space Exploration Technologies"], "listed": "SPCX" },
+        { "key": "stripe", "name": "Stripe", "match": ["Stripe"], "forge": "stripe_stock", "clarity": "stripe-stock" },
+        { "key": "whatnot", "name": "Whatnot", "match": ["Whatnot"], "forge": "whatnot_stock", "clarity": "whatnot-stock" }
+      ]
+    },
+    {
+      "slug": "rvii",
+      "name": "Robinhood Ventures Fund II",
+      "shortName": "Robinhood Ventures II",
+      "ticker": "RVII",
+      "exchange": "NYSE",
+      "quoteSymbol": "RVII",
+      "cik": "0002131040",
+      "description": "RVII is a business development company on the NYSE that invests in early-stage private companies, most of them from the Y Combinator accelerator, mainly through SAFEs, and holds the rest of its IPO money in cash until it does.",
+      "adviser": "Robinhood Ventures DE, LLC",
+      "listedOn": "2026-08-13",
+      "ipoPrice": 25,
+      "fundUrl": "https://robinhood.com/us/en/ventures/rvii/",
+      "historyStart": "2026-01-01",
+      "holdingsForm": "10-Q",
+      "fiscalYearEnd": "03-31",
+      "fees": {
+        "management": { "rate": 0.02, "from": "2026-08-14" },
+        "other": { "perYear": 2680756 },
+        "incentive": { "rate": 0.2 },
+        "basis": "Base management fee 2.00% a year of net assets, computed quarterly, charged from the IPO closing on 14 August 2026. Incentive fee on capital gains: 20% of cumulative realized gains net of realized losses and unrealized depreciation, accrued on unrealized gains as if they were realized ($41,815 at 30 September 2026). Other operating expenses $2.68M a year: the quarter to 30 September 2026 annualized (10-Q), being professional fees $422K, other administrative $125K, trustees $66K and sub-administration and custody $57K; one-off organizational costs left out. That quarter carried IPO work, so the rate may overstate the fund's running costs."
+      },
+      "proxy": { "symbol": "^NDX", "label": "Nasdaq-100" },
+      "issuers": [
+        { "key": "cash", "name": "Cash (government money market)", "match": ["Government Obligations Fund", "Treasury Obligations", "Money Market"], "cash": true }
+      ]
+    }
+  ]
+}
