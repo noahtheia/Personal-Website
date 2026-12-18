@@ -1,0 +1,42 @@
+{
+  "note": "Funds tracked under /analytics/nav. Hand-maintained. Each issuer maps the names a fund files in its schedule of investments (case-insensitive substrings in `match`) to the places its price is read: `listed` is a Yahoo Finance symbol for a holding that trades on an exchange; `forge` is the slug of its forgeglobal.com page (forgeglobal.com/<slug>/); `clarity` is the slug of its clarity.com page (clarity.com/browse-companies/<slug>), Clarity being Hiive's new name. A holding the schedule lists but no issuer matches is carried at the fund's own mark until it is added here.",
+  "funds": [
+    {
+      "slug": "rvi",
+      "name": "Robinhood Ventures Fund I",
+      "shortName": "Robinhood Ventures I",
+      "ticker": "RVI",
+      "exchange": "NYSE",
+      "quoteSymbol": "RVI",
+      "cik": "0002085091",
+      "adviser": "Robinhood Ventures DE, LLC",
+      "listedOn": "2026-03-06",
+      "ipoPrice": 25,
+      "fundUrl": "https://robinhood.com/us/en/ventures/rvi/",
+      "historyStart": "2026-01-01",
+      "fees": {
+        "expenseRatio": 0.0281,
+        "basis": "Gross expense ratio for the six months to 30 September 2026 (N-CSRS), annualized, without the management fee waiver, which expired on 9 September 2026. The management fee is 2.00% a year of net assets, paid quarterly."
+      },
+      "issuers": [
+        { "key": "cash", "name": "Cash (government money market)", "match": ["Government Obligations Fund", "Treasury Obligations", "Money Market"], "cash": true },
+        { "key": "airwallex", "name": "Airwallex", "match": ["Airwallex"], "forge": "airwallex_stock", "clarity": "airwallex-stock" },
+        { "key": "boom", "name": "Boom Supersonic", "match": ["Boom Technology"], "forge": "boom-supersonic_stock", "clarity": "boom-supersonic-stock" },
+        { "key": "canva", "name": "Canva", "match": ["Canva"], "forge": "canva_stock", "clarity": "canva-stock" },
+        { "key": "cognition", "name": "Cognition", "match": ["Cognition AI"], "forge": "cognition_stock", "clarity": "cognition-stock" },
+        { "key": "crusoe", "name": "Crusoe", "match": ["Crusoe"], "forge": "crusoe-energy-systems_stock", "clarity": "crusoe-stock" },
+        { "key": "databricks", "name": "Databricks", "match": ["Databricks"], "forge": "databricks_stock", "clarity": "databricks-stock" },
+        { "key": "elevenlabs", "name": "ElevenLabs", "match": ["Eleven Labs", "ElevenLabs"], "forge": "elevenlabs_stock", "clarity": "elevenlabs-stock" },
+        { "key": "erebor", "name": "Erebor", "match": ["Erebor"], "forge": "erebor_stock", "clarity": "erebor-bank-stock" },
+        { "key": "mercor", "name": "Mercor", "match": ["Mercor"], "forge": "mercor_stock", "clarity": "mercor-stock" },
+        { "key": "openai", "name": "OpenAI", "match": ["OpenAI"], "forge": "openai_stock", "clarity": "openai-stock" },
+        { "key": "oura", "name": "Oura", "match": ["Oura"], "forge": "oura_stock", "clarity": "oura-stock" },
+        { "key": "ramp", "name": "Ramp", "match": ["Ramp Business"], "forge": "ramp_stock", "clarity": "ramp-stock" },
+        { "key": "revolut", "name": "Revolut", "match": ["Revolut"], "forge": "revolut_stock" },
+        { "key": "spacex", "name": "SpaceX", "match": ["Space Exploration Technologies"], "listed": "SPCX" },
+        { "key": "stripe", "name": "Stripe", "match": ["Stripe"], "forge": "stripe_stock", "clarity": "stripe-stock" },
+        { "key": "whatnot", "name": "Whatnot", "match": ["Whatnot"], "forge": "whatnot_stock", "clarity": "whatnot-stock" }
+      ]
+    }
+  ]
+}

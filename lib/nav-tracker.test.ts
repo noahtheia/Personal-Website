@@ -1,0 +1,249 @@
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import {
+  accruedInterest,
+  estimateNav,
+  estimateOn,
+  groupPositions,
+  lastChange,
+  moveHolding,
+  navHistory,
+  premium,
+  roundMove,
+  securityClass,
+  sourceMove,
+  trackingChecks,
+  valueAt,
+  type NavFund,
+  type NavFundHoldings,
+  type NavFundPrices,
+  type NavPosition,
+  type NavQuarter,
+  type SecondarySource,
+  type Series,
+} from "./nav-tracker.ts";
+
+const close = (a: number, b: number, eps = 1e-9) => Math.abs(a - b) < eps;
+
+const fund: NavFund = {
+  slug: "test",
+  name: "Test Ventures Fund",
+  shortName: "Test",
+  ticker: "TST",
+  exchange: "NYSE",
+  quoteSymbol: "TST",
+  cik: "1",
+  adviser: "Adviser",
+  listedOn: "2026-01-02",
+  ipoPrice: 10,
+  fundUrl: "https://example.com",
+  historyStart: "2026-01-01",
+  fees: { expenseRatio: 0.0365, basis: "test" },
+  issuers: [
+    { key: "cash", name: "Cash", match: ["Money Market"], cash: true },
+    { key: "alpha", name: "Alpha", match: ["Alpha"], forge: "alpha_stock", clarity: "alpha-stock" },
+    { key: "beta", name: "Beta", match: ["Beta"], forge: "beta_stock", clarity: "beta-stock" },
+    { key: "gamma", name: "Gamma", match: ["Gamma"], listed: "GMMA" },
+  ],
+};
+
+const pos = (name: string, value: number, shares = value / 10, pct = value / 10): NavPosition => ({
+  name,
+  shares,
+  units: "NS",
+  value,
+  pct,
+  assetCat: "EP",
+  level: 3,
+  restricted: true,
+});
+
+// Net assets 1,000: cash 400, Alpha 300 in two classes, Beta 200, Gamma 100, other net assets 0.
+const quarter = (asOf: string, extra: Partial<NavQuarter> = {}): NavQuarter => ({
+  asOf,
+  form: "NPORT-P",
+  accession: `acc-${asOf}`,
+  filed: "2026-05-29",
+  url: "",
+  netAssets: 1000,
+  totalAssets: 1010,
+  totalLiabilities: 10,
+  sharesOutstanding: 100,
+  sharesSource: "test",
+  navPerShare: 10,
+  navReported: true,
+  positions: [
+    pos("Government Money Market Fund", 400),
+    pos("Alpha Inc. (Series A Preferred Stock)", 200),
+    pos("Alpha Inc. (Class B Common Stock)", 100),
+    pos("Beta Corp. (Series C Preferred Stock)", 200),
+    pos("Gamma Holdings (Class A Common Stock)", 100, 10),
+  ],
+  ...extra,
+});
+
+const src = (points: Series, rounds: SecondarySource["rounds"] = []): SecondarySource => ({
+  url: "",
+  price: points.length ? points[points.length - 1][1] : null,
+  asOf: points.length ? points[points.length - 1][0] : null,
+  points,
+  rounds,
+  roundDates: "day",
+  retrievedAt: "",
+});
+
+const prices = (over: Partial<NavFundPrices> = {}): NavFundPrices => ({
+  retrievedAt: "",
+  since: "2026-01-01",
+  market: { symbol: "TST", currency: "USD", retrievedAt: "", closes: [["2026-03-31", 9], ["2026-04-01", 9.5], ["2026-04-02", 8]] },
+  bills: { symbol: "^IRX", currency: "USD", retrievedAt: "", closes: [["2026-01-01", 3.65]] },
+  listed: { gamma: { symbol: "GMMA", currency: "USD", retrievedAt: "", closes: [["2026-03-31", 10], ["2026-04-02", 12]] } },
+  secondary: {
+    alpha: {
+      forge: src([["2026-03-30", 100], ["2026-04-02", 110]]),
+      clarity: src([["2026-03-31", 50], ["2026-04-02", 60]]),
+    },
+    beta: {
+      forge: src([]),
+      clarity: src([], [
+        { date: "2026-02-28", round: "Series C", pps: 20, postMoney: null },
+        { date: "2026-04-30", round: "Series D", pps: 30, postMoney: null },
+      ]),
+    },
+  },
+  ...over,
+});
+
+describe("series", () => {
+  const s: Series = [["2026-01-01", 1], ["2026-01-05", 2], ["2026-01-09", 2], ["2026-01-12", 2]];
+  it("carries the last value forward and is null before the first", () => {
+    assert.equal(valueAt(s, "2026-01-07"), 2);
+    assert.equal(valueAt(s, "2026-01-05"), 2);
+    assert.equal(valueAt(s, "2025-12-31"), null);
+  });
+  it("finds when a price last moved", () => {
+    assert.equal(lastChange(s, "2026-01-30"), "2026-01-05");
+    assert.equal(lastChange(s, "2026-01-02"), "2026-01-01");
+  });
+  it("reads the share class off a filed name", () => {
+    assert.equal(securityClass("Databricks, Inc. (Series K Preferred Stock)"), "Series K Preferred Stock");
+    assert.equal(securityClass("Plain name"), "Plain name");
+  });
+});
+
+describe("secondary prices", () => {
+  it("measures the change from the filing date, carrying the earlier print to it", () => {
+    const m = sourceMove(src([["2026-03-30", 100], ["2026-04-02", 110]]), "2026-03-31", "2026-04-02", "forge");
+    assert.ok(!("reason" in m) && close(m.change, 0.1) && m.from === 100);
+  });
+  it("skips a price that starts after the filing, and one that has stopped moving", () => {
+    assert.deepEqual(sourceMove(src([["2026-04-01", 5]]), "2026-03-31", "2026-04-02", "forge"), { reason: "No price on 2026-03-31" });
+    const flat = src([["2026-01-01", 5], ["2026-12-01", 5]]);
+    assert.deepEqual(sourceMove(flat, "2026-09-30", "2026-12-01", "clarity"), { reason: "Unchanged since at least 2026-01-01" });
+    const stopped = src([["2026-01-01", 4], ["2026-02-10", 5], ["2026-12-01", 5]]);
+    assert.deepEqual(sourceMove(stopped, "2026-09-30", "2026-12-01", "forge"), { reason: "Unchanged since 2026-02-10" });
+    assert.deepEqual(sourceMove(src([]), "2026-03-31", "2026-04-02", "forge"), { reason: "No public price" });
+  });
+  it("moves with the latest priced round, from the first source with a round by the filing", () => {
+    const r = roundMove(prices().secondary.beta, "2026-03-31", "2026-05-01");
+    assert.ok(r && r.source === "clarity" && close(r.change, 0.5));
+    assert.equal(roundMove(prices().secondary.beta, "2026-01-31", "2026-05-01"), null);
+  });
+});
+
+describe("holdings", () => {
+  const q = quarter("2026-03-31");
+  const groups = groupPositions(fund, q);
+  const g = (key: string) => groups.find((x) => x.key === key)!;
+
+  it("groups share classes by company, largest first", () => {
+    assert.deepEqual(groups.map((x) => x.key), ["cash", "alpha", "beta", "gamma"]);
+    assert.equal(g("alpha").positions.length, 2);
+  });
+
+  it("averages the venues' changes in the blend, and prefers one venue otherwise", () => {
+    const blend = moveHolding(fund, prices(), g("alpha"), q, "2026-04-02", "blend");
+    assert.equal(blend.method, "secondary");
+    // Forge +10%, Clarity +20%: +15% on 300.
+    assert.ok(close(blend.factor, 1.15) && close(blend.value, 345));
+    assert.ok(close(moveHolding(fund, prices(), g("alpha"), q, "2026-04-02", "forge").factor, 1.1));
+    assert.ok(close(moveHolding(fund, prices(), g("alpha"), q, "2026-04-02", "clarity").factor, 1.2));
+  });
+
+  it("falls back to the next venue, then to the last round, then to the fund's mark", () => {
+    const p = prices({ secondary: { ...prices().secondary, alpha: { clarity: src([["2026-03-31", 50], ["2026-04-02", 60]]) } } });
+    assert.ok(close(moveHolding(fund, p, g("alpha"), q, "2026-04-02", "forge").factor, 1.2));
+    const beta = moveHolding(fund, prices(), g("beta"), q, "2026-05-01", "blend");
+    assert.equal(beta.method, "round");
+    assert.ok(close(beta.value, 300));
+    assert.deepEqual(beta.skipped.map((s) => s.source), ["forge", "clarity"]);
+    assert.equal(moveHolding(fund, prices(), g("beta"), q, "2026-04-02", "blend").factor, 1);
+    const none = prices({ secondary: {} });
+    const mark = moveHolding(fund, none, g("beta"), q, "2026-05-01", "blend");
+    assert.ok(mark.method === "mark" && mark.value === 200);
+  });
+
+  it("uses the exchange price for a listed holding, and values shares held when it listed after the filing", () => {
+    const listed = moveHolding(fund, prices(), g("gamma"), q, "2026-04-02", "rounds");
+    assert.ok(listed.method === "listed" && close(listed.value, 120));
+    const later = prices({ listed: { gamma: { symbol: "GMMA", currency: "USD", retrievedAt: "", closes: [["2026-04-02", 12]] } } });
+    // 10 shares at 12.
+    assert.ok(close(moveHolding(fund, later, g("gamma"), q, "2026-04-02", "blend").value, 120));
+  });
+
+  it("carries a holding the fund list does not know at its mark", () => {
+    const odd = quarter("2026-03-31", { positions: [...q.positions, pos("Unknown Co (Series A)", 50)] });
+    const u = groupPositions(fund, odd).find((x) => x.key.startsWith("unmapped:"))!;
+    const m = moveHolding(fund, prices(), u, odd, "2026-04-02", "blend");
+    assert.ok(m.method === "mark" && m.value === 50 && m.name === "Unknown Co (Series A)");
+  });
+});
+
+describe("NAV", () => {
+  it("accrues bill interest a day at a time", () => {
+    assert.ok(close(accruedInterest(365, [["2026-01-01", 1]], "2026-01-01", "2026-01-11"), 0.1));
+    assert.equal(accruedInterest(365, [["2026-01-01", 1]], "2026-01-11", "2026-01-01"), 0);
+  });
+
+  it("adds the holdings' moves, interest on cash and other net assets, less expenses", () => {
+    const q = quarter("2026-03-31", { netAssets: 990 }); // other net assets −10
+    const e = estimateNav(fund, prices(), q, "2026-04-02", "blend");
+    // Cash 400, Alpha 345, Beta 200 (no round yet), Gamma 120 = 1,065; interest 400 × 3.65% × 2/365 = 0.08;
+    // expenses 990 × 3.65% × 2/365 = 0.198.
+    assert.ok(close(e.netAssets, 1065 - 10 + 0.08 - 0.198, 1e-9));
+    assert.ok(close(e.navPerShare, e.netAssets / 100));
+    assert.ok(close(e.interest, 0.08) && close(e.expenses, 0.198) && e.other === -10);
+  });
+
+  it("starts each quarter's window at its filed NAV and checks it against the next", () => {
+    const holdings: NavFundHoldings = {
+      retrievedAt: "",
+      source: "",
+      reports: [],
+      quarters: [quarter("2026-03-31", { filed: "2026-04-01" }), quarter("2026-04-01", { filed: "2026-05-29", navPerShare: 10.5, netAssets: 1050 })],
+    };
+    const h = navHistory(fund, holdings, prices());
+    assert.deepEqual(h.dates, ["2026-03-31", "2026-04-01", "2026-04-02"]);
+    assert.deepEqual(
+      h.windows.map((w) => [w.quarter, w.start, w.end]),
+      [
+        ["2026-03-31", 0, 1],
+        ["2026-04-01", 1, 2],
+      ],
+    );
+    // A window starts at the filed NAV: nothing has moved yet on its first day.
+    assert.ok(close(h.windows[0].nav.blend[0], 10));
+    // The quarter end belongs to the new window.
+    assert.ok(close(estimateOn(h, "blend", 1)!, 10.5));
+    // NAV is "reported" from the date it was filed.
+    assert.deepEqual(h.reported, [null, 10, 10]);
+    const [check] = trackingChecks(fund, holdings, prices());
+    assert.ok(check.from === "2026-03-31" && check.to === "2026-04-01" && check.reported === 10.5);
+    assert.ok(check.estimates.blend > 0);
+  });
+
+  it("measures premium and discount to NAV", () => {
+    assert.ok(close(premium(8, 10)!, -0.2));
+    assert.equal(premium(null, 10), null);
+  });
+});

@@ -1,6 +1,6 @@
 # Trader Noah
 
-Personal site. Analytics has a sidebar of sections: Macro (`/analytics/macro`) and Gold (`/analytics/gold` for central banks, `/analytics/gold/miners` for the miners comps sheet, `/analytics/gold/market` for market analytics, `/analytics/gold/management` for management scores); `/analytics` redirects to Macro. Macro includes a global inflation heatmap rendered from a committed snapshot, not a live request.
+Personal site. Analytics has a sidebar of sections: Macro (`/analytics/macro`), Gold (`/analytics/gold` for central banks, `/analytics/gold/miners` for the miners comps sheet, `/analytics/gold/market` for market analytics, `/analytics/gold/management` for management scores) and NAV trackers (`/analytics/nav`, one page per fund at `/analytics/nav/<slug>`); `/analytics` redirects to Macro. Macro includes a global inflation heatmap rendered from a committed snapshot, not a live request.
 
 ## Inflation snapshot
 
@@ -72,3 +72,23 @@ The model is in `lib/gold-miners.ts`. Per mine and year after the balance-sheet 
 Royalty and streaming companies (tier `Royalty`) use the same shape: each stream or royalty is an asset whose `production` is the gold-equivalent ounces received, whose `aisc` is any fixed transfer price per ounce, whose optional `costPctSpot` is a transfer price set as a percent of spot, and whose `buildCapex` is deposits still to pay on unbuilt mines.
 
 Model outputs are for research, not investment advice.
+
+## NAV trackers
+
+`/analytics/nav` tracks listed closed-end funds that hold private companies, starting with Robinhood Ventures Fund I (NYSE: RVI) at `/analytics/nav/rvi`. These funds report NAV once a quarter, about two months late, while their shares trade daily. Each page carries the fund's last filed holdings forward with secondary-market prices to estimate today's NAV, and compares it with the share price.
+
+- `data/nav-funds.json` (hand-maintained) lists the funds: SEC CIK, ticker, listing date, expense ratio, and for each portfolio company the substrings that match its filed security names plus where its price is read: `forge` (the slug of its forgeglobal.com page), `clarity` (its clarity.com page; Clarity is Hiive's new name) and `listed` (a Yahoo symbol, once it has listed, e.g. SpaceX as `SPCX`). A holding that matches no issuer is carried at the fund's own mark, so when a new filing adds a company, add it here.
+- `data/nav-holdings.json` holds every quarter's schedule of investments from SEC EDGAR: Form NPORT-P (shares, fair value and % of net assets per position, net assets), with shares outstanding and reported NAV per share from the N-CSR and N-CSRS shareholder reports. A quarter without a shareholder report carries the last share count forward, and the script stops if the NPORT shows shares sold, redeemed or reinvested. Only new filings are downloaded, and the file changes only when one arrives.
+- `data/nav-prices.json` holds the fund's daily closes, each listed holding's closes and the 13-week bill yield (`^IRX`) from Yahoo Finance, and for each private holding the full daily history of its Forge Price and Clarity Price plus its priced funding rounds, read from the two sites' public company pages. A page that fails keeps its previous series; the script fails if the fund's own price fails or fewer than 60% of pages refresh.
+
+```bash
+SEC_USER_AGENT="Your Name you@example.com" npm run nav:holdings
+npm run nav:prices
+npm test
+```
+
+SEC EDGAR refuses requests that do not declare who is making them, so the holdings fetch needs `SEC_USER_AGENT` (a name and a contact email). Set it as a repository secret for Actions. The daily workflow runs both fetches after the miner fetches; the holdings fetch is a no-op until a fund files a new NPORT-P, so new quarterly weights land within a day of filing.
+
+The estimate (`lib/nav-tracker.ts`, view model in `lib/nav-data.ts`) starts from the latest quarter's fair values and moves each company by the percentage change in its price since the filing date, never to the price level, because the fund mostly holds preferred stock while secondary prices often reflect common stock or SPV units. Four bases are offered: the average of the Forge and Clarity changes (default), Forge first, Clarity first, and last priced round only (close to how the fund marks its own book). A price that has not changed in 180 days is dropped as no longer quoted; a company with no usable price moves with its latest priced round, else stays at the fund's mark; a listed holding moves with its close. Cash earns the bill yield daily, expenses accrue at the fund's expense ratio, and other assets less liabilities are held flat. Each page also carries every filing forward to the next quarter end and compares the result with the NAV the fund then reported (the tracking check). New investments made during a quarter are invisible until the next filing.
+
+Estimates are for research, not investment advice.

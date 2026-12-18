@@ -1,7 +1,8 @@
 name: Update inflation and gold snapshots
 
-# Refreshes data/inflation.json, data/gold-reserves.json and data/gold-miner-prices.json
-# and commits whichever actually changed. A market whose source fails keeps its
+# Refreshes data/inflation.json, data/gold-reserves.json, the gold miner files and the
+# NAV tracker files (data/nav-holdings.json, data/nav-prices.json), and commits
+# whichever actually changed. A market whose source fails keeps its
 # previous prints; if the IMF gold request fails, the previous gold file stays; a
 # miner whose quote fails keeps its previous quote. One fetch failing still lets
 # the others commit, and then marks the run as failed.
@@ -72,6 +73,21 @@ jobs:
             echo "Not Monday: history fetch skipped."
           fi
 
+      # Quarterly holdings from SEC EDGAR: a no-op until a fund files a new
+      # NPORT-P. SEC refuses undeclared automated requests, so this needs the
+      # SEC_USER_AGENT secret ("Name contact@email").
+      - name: Fetch NAV tracker holdings (SEC EDGAR)
+        id: navholdings
+        continue-on-error: true
+        env:
+          SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
+        run: npm run nav:holdings
+
+      - name: Fetch NAV tracker prices (Forge, Clarity, Yahoo Finance)
+        id: navprices
+        continue-on-error: true
+        run: npm run nav:prices
+
       - name: Commit the snapshots that changed
         env:
           INFLATION_OK: ${{ steps.inflation.outcome == 'success' }}
@@ -79,6 +95,8 @@ jobs:
           MINERS_OK: ${{ steps.miners.outcome == 'success' }}
           HISTORY_OK: ${{ steps.history.outcome == 'success' }}
           DAILY_OK: ${{ steps.daily.outcome == 'success' }}
+          NAVHOLDINGS_OK: ${{ steps.navholdings.outcome == 'success' }}
+          NAVPRICES_OK: ${{ steps.navprices.outcome == 'success' }}
         run: |
           set -euo pipefail
           files=()
@@ -103,6 +121,14 @@ jobs:
             files+=(data/gold-miner-history.json)
             names+=("gold miner history")
           fi
+          if [ "$NAVHOLDINGS_OK" = "true" ] && ! git diff --quiet -- data/nav-holdings.json; then
+            files+=(data/nav-holdings.json)
+            names+=("NAV tracker holdings")
+          fi
+          if [ "$NAVPRICES_OK" = "true" ] && ! git diff --quiet -- data/nav-prices.json; then
+            files+=(data/nav-prices.json)
+            names+=("NAV tracker prices")
+          fi
           if [ ${#files[@]} -eq 0 ]; then
             echo "No snapshot changed."
             exit 0
@@ -123,7 +149,7 @@ jobs:
           git push
 
       - name: Fail the run if a fetch failed
-        if: steps.inflation.outcome == 'failure' || steps.gold.outcome == 'failure' || steps.miners.outcome == 'failure' || steps.history.outcome == 'failure' || steps.daily.outcome == 'failure'
+        if: steps.inflation.outcome == 'failure' || steps.gold.outcome == 'failure' || steps.miners.outcome == 'failure' || steps.history.outcome == 'failure' || steps.daily.outcome == 'failure' || steps.navholdings.outcome == 'failure' || steps.navprices.outcome == 'failure'
         run: |
-          echo "inflation: ${{ steps.inflation.outcome }}, gold: ${{ steps.gold.outcome }}, miners: ${{ steps.miners.outcome }}, history: ${{ steps.history.outcome }}, daily: ${{ steps.daily.outcome }}"
+          echo "inflation: ${{ steps.inflation.outcome }}, gold: ${{ steps.gold.outcome }}, miners: ${{ steps.miners.outcome }}, history: ${{ steps.history.outcome }}, daily: ${{ steps.daily.outcome }}, NAV holdings: ${{ steps.navholdings.outcome }}, NAV prices: ${{ steps.navprices.outcome }}"
           exit 1
