@@ -12,11 +12,12 @@ import {
   macroRetrieved,
   policyView,
   recessionView,
+  revisionView,
   scorecardView,
   valuationView,
 } from "@/lib/macro-data";
 import { PILLARS, type PillarView } from "@/lib/macro-pillars";
-import { periodLabel } from "@/lib/macro-series";
+import { dayLabel, monthLabel, periodLabel } from "@/lib/macro-series";
 import { regimeOf } from "@/lib/macro-regime";
 import { indexPanels, indexTable, pillarColor, regimeTrail } from "@/lib/macro-views";
 
@@ -130,6 +131,7 @@ export default function MacroOverviewPage() {
   const now = trail[trail.length - 1];
   const regime = now ? regimeOf(now.growth, now.inflation) : null;
   const scorecard = scorecardView();
+  const revisions = revisionView();
 
   return (
     <div>
@@ -301,7 +303,7 @@ export default function MacroOverviewPage() {
         <ol className="mt-3 list-decimal space-y-2 pl-5">
           <li>
             <span className="font-medium text-fg">Pick the indicators.</span> Each pillar reads 4 to 11 indicators that cover its
-            ground from different angles: for growth, GDP, income, spending, hours, an activity index, industry and leading indicators; for
+            ground from different angles: for growth, GDP, income, spending, hours, two activity indexes, GDPNow, industry and leading indicators; for
             financial conditions, credit stress, stocks, volatility, real yields and the dollar. Six of the eight include a global
             reading built from 13 to 16 markets; financial conditions and fiscal are US only.
           </li>
@@ -323,6 +325,12 @@ export default function MacroOverviewPage() {
             that month, equally weighted except in growth: there factory output, capacity use and the regional surveys share one
             component&apos;s weight, and the two global surveys another, so manufacturing does not set the index. A component that publishes late or quarterly stands in with its last print for up to three months
             (six for quarterly data). A month needs at least half the components to have a value.
+          </li>
+          <li>
+            <span className="font-medium text-fg">Fill the edge with nowcasts.</span> Until a month or quarter is published,
+            growth counts GDP at the Atlanta Fed&apos;s GDPNow estimate, and inflation counts CPI and core PCE at the Cleveland
+            Fed&apos;s nowcast. These readings are marked &ldquo;est.&rdquo; on each index panel and do not decide how far the
+            index runs.
           </li>
         </ol>
         <p className="mt-3">
@@ -370,6 +378,44 @@ export default function MacroOverviewPage() {
           change and real consumer spending, and the consumer index includes real consumer spending. Labor, inflation, liquidity, financial conditions and fiscal have no outside series that measures the same thing
           without being one of their inputs.
         </p>
+        <h3 className="mt-5 font-display text-base font-semibold text-fg">How much first readings move</h3>
+        <p className="mt-2">
+          A month&apos;s first reading rests on early releases, carried-forward prints and nowcasts, and moves as the rest of the
+          data comes in. The site logs each index&apos;s latest reading every day
+          {revisions.start ? ` from ${dayLabel(revisions.start)}` : ""}, and compares each month&apos;s first reading with where
+          that month stands now.
+          {revisions.rows.length ? "" : " The comparison appears here once three months have moved past their first reading."}
+        </p>
+        {revisions.rows.length ? (
+          <div className="-mx-4 mt-3 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+            <table className="w-full min-w-[480px] text-[12px] tabular-nums">
+              <thead>
+                <tr className="border-b border-rule-strong text-left text-[10px] font-semibold uppercase tracking-wider text-muted">
+                  <th className="py-2 pr-3 font-semibold">Index</th>
+                  <th className="px-2 py-2 text-right font-semibold">Months</th>
+                  <th className="px-2 py-2 text-right font-semibold">Average revision</th>
+                  <th className="px-2 py-2 text-right font-semibold">Typical size</th>
+                  <th className="px-2 py-2 text-right font-semibold">Largest</th>
+                </tr>
+              </thead>
+              <tbody>
+                {revisions.rows.map(({ key, title, stats }) => (
+                  <tr key={key} className="border-t border-rule">
+                    <td className="py-1.5 pr-3 text-fg">{title}</td>
+                    <td className="px-2 py-1.5 text-right text-fg-soft">{stats.months}</td>
+                    <td className="px-2 py-1.5 text-right text-fg">{signed(stats.mean)}</td>
+                    <td className="px-2 py-1.5 text-right text-fg" title="Root mean square of the revisions">
+                      {stats.rms.toFixed(2)}
+                    </td>
+                    <td className="px-2 py-1.5 text-right text-fg-soft">
+                      {monthLabel(stats.largest.month)}: {signed(stats.largest.first)} → {signed(stats.largest.now)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : null}
       </section>
     </div>
   );

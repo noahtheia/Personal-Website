@@ -8,7 +8,8 @@
 //   Chicago Fed       National Activity Index
 //   New York Fed      Empire State Manufacturing Survey
 //   Philadelphia Fed  Manufacturing Business Outlook Survey; GDPplus, its blend of
-//                     GDP and GDI growth (the yardstick for the growth index)
+//                     GDP and GDI growth (the yardstick for the growth index); the
+//                     Aruoba-Diebold-Scotti daily business conditions index
 //   U. of Michigan    Surveys of Consumers
 //   U.S. Treasury     Monthly Treasury Statement, table 1 (Fiscal Data API)
 //   OECD              composite leading indicators, business and consumer confidence
@@ -36,6 +37,7 @@ import {
   type Fresh,
 } from "./macro-common.ts";
 import type { SeriesPoint } from "../lib/macro-series.ts";
+import { ADS_PAGE, fetchAds } from "./nowcast-sources.ts";
 
 const OUT = path.join(ROOT, "data", "macro-activity.json");
 const FROM = "1960-01-01";
@@ -397,6 +399,7 @@ function meta(): Record<string, Omit<Fresh, "points">> {
     saving_rate: bea("Personal saving rate", "NIPA table 2.6, personal saving as a percentage of disposable personal income (A072RC).", "%", "M"),
     pce_real: bea("Real consumer spending", "NIPA table 2.8.6, real personal consumption expenditures, chained dollars, seasonally adjusted at annual rates (DPCERX), from 2007; before that, table 2.6 spending (DPCERC) deflated by the PCE price index implied by disposable income in current and chained dollars (A067RC, A067RX).", "US$ billions, chained", "M"),
     resinv_real: bea("Real residential investment", "NIPA table 1.1.3, real private residential fixed investment, quantity index, seasonally adjusted (A011RA).", "index, 2017 = 100", "Q"),
+    ads: { name: "ADS business conditions index", source: "Philadelphia Fed", sourceUrl: ADS_PAGE, detail: "Aruoba-Diebold-Scotti business conditions index: a daily estimate of real activity from weekly jobless claims, monthly payrolls, industrial production, real personal income less transfers, real manufacturing and trade sales, and quarterly real GDP. Zero is average growth; units are standard deviations. Stored as monthly averages of the daily readings (the current month averages the days so far); the whole history is re-estimated with each update.", unit: "index", freq: "M" },
     gdpplus: { name: "GDPplus", source: "Philadelphia Fed", sourceUrl: GDPPLUS_PAGE, detail: "GDPplus, the Philadelphia Fed's estimate of quarterly real output growth from GDP and GDI together, percent at an annual rate; latest vintage (GDPplus_Vintages.xlsx).", unit: "% q/q annualized", freq: "Q" },
     fed_receipts: bea("Federal current receipts", "NIPA table 3.2, federal government current receipts, seasonally adjusted at annual rates (W005RC).", "US$ billions", "Q"),
     fed_expenditures: bea("Federal current expenditures", "NIPA table 3.2, federal government current expenditures, seasonally adjusted at annual rates (W013RC).", "US$ billions", "Q"),
@@ -449,6 +452,7 @@ async function main(): Promise<void> {
     ["fed", fetchFed, ["ip_total", "ip_mfg", "ip_equipment", "cap_util", "consumer_credit", "revolving_credit", "delinq_cards", "delinq_consumer"]],
     ["bea", fetchBea, ["gdp_real", "resinv_real", "gdp_nominal", "profits_nonfin", "dpi_real", "income_ex_transfers_real", "saving_rate", "pce_real", "fed_receipts", "fed_expenditures", "fed_net_saving", "fed_interest"]],
     ["gdpplus", fetchGdpplus, ["gdpplus"]],
+    ["ads", fetchAds, ["ads"]],
     ["census", fetchRetail, ["retail_sales", "retail_core"]],
     ["surveys", fetchSurveys, ["cfnai_ma3", "cfnai", "empire", "philly"]],
     ["umich", fetchMichigan, ["umich_sentiment", "umich_current", "umich_expectations"]],

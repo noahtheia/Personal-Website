@@ -8,6 +8,8 @@ import {
   parseGdpnow,
   parseGdpnowArchive,
   parseGdpnowCurrent,
+  parseAds,
+  parseClevelandMonthly,
   parseNyfed,
   parseTrackRecord,
   quarterEnd,
@@ -208,5 +210,35 @@ describe("parseGdpnow", () => {
     const empty: Cell[][] = [["Forecast Date", "Quarter being forecasted", "GDP Nowcast"]];
     const book = new Map<string, Cell[][]>([["TrackingDeepArchives", empty], ["TrackingArchives", empty], ["TrackingHistory", [["GDPNow"]]]]);
     assert.throws(() => parseGdpnow(book), /which quarter GDPNow is tracking/);
+  });
+});
+
+describe("Cleveland Fed inflation nowcasts", () => {
+  const chart = (month: string, cpi: string[], extra: { seriesname: string; data: { value: string }[] }[] = []) => ({
+    chart: { subcaption: month },
+    dataset: [
+      { seriesname: "CPI Inflation", data: cpi.map((value) => ({ value })) },
+      { seriesname: "Actual CPI Inflation", data: cpi.map(() => ({ value: "" })).concat([{ value: "0.9" }]) },
+      ...extra,
+    ],
+  });
+
+  it("keeps each month's latest nowcast, padding the month and skipping blanks and the actuals", () => {
+    const out = parseClevelandMonthly([
+      chart("2026-9", ["0.40", "0.45", "", ""]),
+      chart("2026-10", ["", "0.20"], [{ seriesname: "Core PCE Inflation", data: [{ value: "0.25" }, { value: "0.27" }] }]),
+      chart("not a month", ["1"]),
+    ]);
+    assert.deepEqual(out.get("clev_cpi"), [["2026-09", 0.45], ["2026-10", 0.2]]);
+    assert.deepEqual(out.get("clev_core_pce"), [["2026-10", 0.27]]);
+    assert.deepEqual(out.get("clev_core_cpi"), []);
+    assert.equal(out.has("Actual CPI Inflation"), false);
+  });
+});
+
+describe("ADS business conditions index", () => {
+  it("averages the daily readings by month, skipping the header and blanks", () => {
+    const rows: Cell[][] = [["Date", "ADS_Index", "RECBARS"], ["1960:03:01", -0.5, 0], ["1960:03:02", -0.7, 0], ["1960:04:01", 0.2, 0], ["1960:04:02", null, 0]];
+    assert.deepEqual(parseAds(rows), [["1960-03", -0.6], ["1960-04", 0.2]]);
   });
 });

@@ -12,6 +12,7 @@ import {
   chainSplice,
   diff,
   drawdown,
+  extendByChange,
   median,
   monthLabel,
   pctChange,
@@ -29,7 +30,7 @@ import {
 } from "./macro-series.ts";
 import { buildCentralBankView, buildMoneyView, buildNetLiquidity, asMonthly, netLiquidityMonthly } from "./liquidity.ts";
 import type { InflationSnapshot } from "./inflation-stats.ts";
-import type { NowcastSnapshot } from "./nowcast.ts";
+import { nowcastGdpYoy, type NowcastSnapshot } from "./nowcast.ts";
 
 export type PillarKey = "growth" | "labor" | "consumer" | "housing" | "inflation" | "liquidity" | "financial" | "fiscal";
 
@@ -52,7 +53,7 @@ export type PillarMeta = {
  * draws them as small multiples.
  */
 export const PILLARS: PillarMeta[] = [
-  { key: "growth", title: "Growth", href: "/analytics/macro/growth", section: "real", color: "#1f8a70", positive: "faster growth", negative: "slower growth", blurb: "GDP, real income and spending, hours worked, the Chicago Fed activity index and industry (output, capacity use and factory surveys), with leading indicators and business confidence in 14 economies." },
+  { key: "growth", title: "Growth", href: "/analytics/macro/growth", section: "real", color: "#1f8a70", positive: "faster growth", negative: "slower growth", blurb: "GDP, real income and spending, hours worked, the Chicago Fed and Philadelphia Fed activity indexes, GDPNow and industry (output, capacity use and factory surveys), with leading indicators and business confidence in 14 economies." },
   { key: "labor", title: "Labor", href: "/analytics/macro/labor", section: "real", color: "#2563b8", positive: "a tighter labor market", negative: "a looser labor market", blurb: "Hiring, slack, churn, wages and hours in the US, and unemployment across 16 markets." },
   { key: "consumer", title: "Consumer", href: "/analytics/macro/consumer", section: "real", color: "#c0507e", positive: "stronger consumers", negative: "weaker consumers", blurb: "Real spending, retail sales and income, sentiment, credit growth and card delinquencies, with consumer confidence in 14 economies." },
   { key: "housing", title: "Housing", href: "/analytics/macro/housing", section: "real", color: "#b88a12", positive: "more housing activity", negative: "less housing activity", blurb: "US construction, sales, inventory, prices and mortgage rates, and house prices across 15 markets." },
@@ -91,6 +92,12 @@ export type Def = {
   inIndex?: boolean;
   /** Relative weight in the pillar's index. Default 1. */
   weight?: number;
+  /**
+   * Estimates (a nowcast) for months after the series' last published one. The
+   * index uses them until the official figure is out; the board shows only
+   * published figures.
+   */
+  estimates?: Monthly;
   standardized?: boolean;
   maxCarry?: number;
   minObs?: number;
@@ -293,6 +300,8 @@ export function sahm(unrate: Monthly): Monthly {
 
 // --- pillar definitions --------------------------------------------------------------
 
+const CLEVELAND_FILL = "Until the month is published, the index counts it at the Cleveland Fed's nowcast.";
+
 function inflationDefs(s: Snapshots): Def[] {
   const cpi = us(s, "cpi");
   const core = us(s, "core_cpi");
@@ -303,14 +312,14 @@ function inflationDefs(s: Snapshots): Def[] {
   const fwd = breakeven ? toMonthly({ freq: "D", points: breakeven.points.map((p) => [p.date, p.value]) }) : new Map();
   const markets = cpiMarkets(s);
   return [
-    { id: "cpi_yoy", label: "CPI, all items", measure: "y/y", group: "US consumer prices", series: pctChange(cpi), format: pct(1), sign: 1, inIndex: true, sources: ["cpi"] },
+    { id: "cpi_yoy", label: "CPI, all items", measure: "y/y", group: "US consumer prices", series: pctChange(cpi), estimates: pctChange(extendByChange(cpi, nc(s, "clev_cpi"))), format: pct(1), sign: 1, inIndex: true, sources: ["cpi", "clev_cpi"], note: CLEVELAND_FILL },
     { id: "core_yoy", label: "Core CPI", measure: "y/y", group: "US consumer prices", series: pctChange(core), format: pct(1), sign: 1, sources: ["core_cpi"] },
-    { id: "core_3m", label: "Core CPI", measure: "3m annualized", group: "US consumer prices", series: annualized(core, 3), format: pct(1), sign: 1, inIndex: true, sources: ["core_cpi"] },
+    { id: "core_3m", label: "Core CPI", measure: "3m annualized", group: "US consumer prices", series: annualized(core, 3), estimates: annualized(extendByChange(core, nc(s, "clev_core_cpi")), 3), format: pct(1), sign: 1, inIndex: true, sources: ["core_cpi", "clev_core_cpi"], note: CLEVELAND_FILL },
     { id: "supercore", label: "Services less shelter", measure: "y/y", group: "US consumer prices", series: pctChange(us(s, "supercore")), format: pct(1), sign: 1, inIndex: true, sources: ["supercore"] },
     { id: "core_goods", label: "Core goods", measure: "y/y", group: "US consumer prices", series: pctChange(us(s, "core_goods")), format: pct(1), sign: 1, sources: ["core_goods"] },
     { id: "shelter_yoy", label: "Shelter", measure: "y/y", group: "US consumer prices", series: pctChange(us(s, "shelter")), format: pct(1), sign: 1, sources: ["shelter"] },
     { id: "pce_yoy", label: "PCE price index", measure: "y/y", group: "US consumer prices", series: pctChange(headPce), format: pct(1), sign: 1, sources: ["@pce"] },
-    { id: "core_pce", label: "Core PCE", measure: "y/y", group: "US consumer prices", series: pctChange(corePce), format: pct(1), sign: 1, inIndex: true, sources: ["@pce"], note: "The Fed's target measure." },
+    { id: "core_pce", label: "Core PCE", measure: "y/y", group: "US consumer prices", series: pctChange(corePce), estimates: pctChange(extendByChange(corePce, nc(s, "clev_core_pce"))), format: pct(1), sign: 1, inIndex: true, sources: ["@pce", "clev_core_pce"], note: `The Fed's target measure. ${CLEVELAND_FILL}` },
     { id: "ppi", label: "PPI, final demand", measure: "y/y", group: "US producer and import prices", series: pctChange(us(s, "ppi_fd")), format: pct(1), sign: 1, inIndex: true, sources: ["ppi_fd"] },
     { id: "ppi_core", label: "PPI ex food, energy, trade", measure: "y/y", group: "US producer and import prices", series: pctChange(us(s, "ppi_core")), format: pct(1), sign: 1, sources: ["ppi_core"] },
     { id: "imports", label: "Import prices", measure: "y/y", group: "US producer and import prices", series: pctChange(us(s, "import_prices")), format: pct(1), sign: 1, inIndex: true, sources: ["import_prices"] },
@@ -320,6 +329,9 @@ function inflationDefs(s: Snapshots): Def[] {
     { id: "fwd5y5y", label: "5y5y forward breakeven", measure: "monthly average", group: "Expectations", series: fwd, format: pct(2), sign: 1, sources: ["@breakevens"], note: "Daily history in the snapshot covers three years, too short for a 10-year score." },
     { id: "global_cpi", label: "Global CPI", measure: "median market y/y", group: "Global", series: medianAcross(markets, 10), format: pct(1), sign: 1, sources: ["@cpi"] },
     { id: "global_cpi_z", label: "Global CPI vs trend", measure: "median market z", group: "Global", series: medianZAcross(markets, { minMarkets: 10 }), format: z, sign: 1, inIndex: true, standardized: true, sources: ["@cpi"], note: "Each market's CPI y/y scored against its own prior 10 years; the median of the 16." },
+    { id: "clev_cpi", label: "CPI nowcast", measure: "Cleveland Fed, m/m", group: "Real-time trackers", series: nc(s, "clev_cpi"), format: pct(2), sign: 1, sources: ["clev_cpi"], note: "The Cleveland Fed's estimate for the latest month, from daily oil and gasoline prices and the monthly releases so far. Not in the index on its own; it stands in for CPI until the month is published." },
+    { id: "clev_core_cpi", label: "Core CPI nowcast", measure: "Cleveland Fed, m/m", group: "Real-time trackers", series: nc(s, "clev_core_cpi"), format: pct(2), sign: 1, sources: ["clev_core_cpi"] },
+    { id: "clev_core_pce", label: "Core PCE nowcast", measure: "Cleveland Fed, m/m", group: "Real-time trackers", series: nc(s, "clev_core_pce"), format: pct(2), sign: 1, sources: ["clev_core_pce"], note: "Stands in for core PCE until BEA publishes the month, about two weeks after CPI." },
   ];
 }
 
@@ -415,7 +427,7 @@ function growthDefs(s: Snapshots): Def[] {
   const philly = act(s, "philly");
   const hours = chainSplice(us(s, "agg_hours"), us(s, "agg_hours_prod"));
   return [
-    { id: "gdp", label: "Real GDP", measure: "y/y", group: "Output, income and spending", series: pctChange(gdp), format: spct(1), sign: 1, inIndex: true, quarterly: true, maxCarry: 6, minObs: 20, sources: ["gdp_real"] },
+    { id: "gdp", label: "Real GDP", measure: "y/y", group: "Output, income and spending", series: pctChange(gdp), estimates: nowcastGdpYoy(gdp, s.nowcast.quarters ?? []), format: spct(1), sign: 1, inIndex: true, quarterly: true, maxCarry: 6, minObs: 20, sources: ["gdp_real", "gdpnow"], note: "Until BEA publishes a quarter, the index counts it at GDPNow's latest estimate (BEA's advance estimate once that is out), from the month the estimate was made." },
     { id: "gdp_saar", label: "Real GDP", measure: "q/q annualized", group: "Output, income and spending", series: annualized(gdp, 3), format: spct(1), sign: 1, quarterly: true, minObs: 20, sources: ["gdp_real"] },
     { id: "income", label: "Real income less transfers", measure: MOMENTUM, group: "Output, income and spending", series: momentum(act(s, "income_ex_transfers_real")), format: spct(1), sign: 1, inIndex: true, sources: ["income_ex_transfers_real"], note: "Personal income excluding government transfers, after inflation: one of the series the NBER uses to date recessions." },
     { id: "pce", label: "Real consumer spending", measure: MOMENTUM, group: "Output, income and spending", series: momentum(act(s, "pce_real")), format: spct(1), sign: 1, inIndex: true, sources: ["pce_real"], note: "About two-thirds of GDP, and mostly services. The consumer index uses its year-over-year change." },
@@ -429,8 +441,9 @@ function growthDefs(s: Snapshots): Def[] {
     { id: "regional", label: "Regional Fed manufacturing surveys", measure: "Empire and Philadelphia", group: "Industry", series: meanAligned([empire, philly]), format: snum(1), sign: 1, inIndex: true, weight: THIRD, sources: ["empire", "philly"], note: "Average of the two general-conditions diffusion indexes: the share of manufacturers reporting better conditions less the share reporting worse." },
     { id: "empire", label: "Empire State manufacturing", measure: "general conditions", group: "Industry", series: empire, format: snum(1), sign: 1, sources: ["empire"] },
     { id: "philly", label: "Philadelphia Fed manufacturing", measure: "general activity", group: "Industry", series: philly, format: snum(1), sign: 1, sources: ["philly"] },
-    { id: "gdpnow", label: "GDPNow", measure: "Atlanta Fed, q/q annualized", group: "Nowcasts", series: nc(s, "gdpnow"), format: spct(1), sign: 1, sources: ["gdpnow"], note: "Month-end estimate for the quarter being tracked then. Not in the index: it is built from the same monthly releases." },
-    { id: "nyfed_nowcast", label: "New York Fed Staff Nowcast", measure: "q/q annualized", group: "Nowcasts", series: nc(s, "nyfed"), format: spct(1), sign: 1, sources: ["nyfed"], note: "Month-end estimate for the quarter being tracked then; history starts in late 2022." },
+    { id: "ads", label: "ADS business conditions index", measure: "Philadelphia Fed, daily, monthly average", group: "Real-time trackers", series: act(s, "ads"), format: snum(2), sign: 1, inIndex: true, standardized: true, sources: ["ads"], note: "A daily estimate of real activity from jobless claims, payrolls, industrial production, income, sales and GDP. Zero is average growth and the units are standard deviations, so it enters the index as is. The current month averages the days so far." },
+    { id: "gdpnow", label: "GDPNow", measure: "Atlanta Fed, q/q annualized", group: "Real-time trackers", series: nc(s, "gdpnow"), format: spct(1), sign: 1, inIndex: true, minObs: 36, sources: ["gdpnow"], note: "Month-end estimate for the quarter being tracked then, scored against its history since 2011. It is built from many of the same releases as the rest of the index, but weights them as GDP does and reads them weeks sooner." },
+    { id: "nyfed_nowcast", label: "New York Fed Staff Nowcast", measure: "q/q annualized", group: "Real-time trackers", series: nc(s, "nyfed"), format: spct(1), sign: 1, sources: ["nyfed"], note: "Month-end estimate for the quarter being tracked then. Not in the index: its history starts in late 2022, too short to score." },
     { id: "us_cli", label: "US leading indicator", measure: "OECD, 100 = trend", group: "Global", series: act(s, "cli.US"), format: num(1), sign: 1, sources: ["cli.US"] },
     { id: "global_cli", label: "Global leading indicators vs trend", measure: "median market z", group: "Global", series: medianZAcross(oecdMarkets(s, "cli"), { minMarkets: 8 }), format: z, sign: 1, inIndex: true, weight: 0.5, standardized: true, sources: ["@oecd_cli"], note: "OECD composite leading indicators for 14 economies, each scored against its own prior 10 years; the median." },
     { id: "global_bci", label: "Global business confidence vs trend", measure: "median market z", group: "Global", series: medianZAcross(oecdMarkets(s, "bci"), { minMarkets: 8 }), format: z, sign: 1, inIndex: true, weight: 0.5, standardized: true, sources: ["@oecd_bci"], note: "OECD business confidence indicators for 14 economies, each scored against its own prior 10 years; the median." },
@@ -580,6 +593,16 @@ export function indexWindow(key: PillarKey): number {
   return INDEX_WINDOWS[key] ?? INDEX_WINDOW;
 }
 
+/** A def's series with its estimates appended after the last published month, and where they start. */
+function withEstimates(d: Def): { series: Monthly; estimatedAfter?: string } {
+  if (!d.estimates?.size) return { series: d.series };
+  const last = [...d.series.keys()].sort().pop();
+  if (!last) return { series: d.series };
+  const later = [...d.estimates].filter(([m]) => m > last);
+  if (!later.length) return { series: d.series };
+  return { series: new Map([...d.series, ...later].sort((a, b) => a[0].localeCompare(b[0]))), estimatedAfter: last };
+}
+
 export function compositeOf(defs: Def[], cap: string, start = "2010-01", window = INDEX_WINDOW, minCoverage?: number): IndexView {
   const components: IndexComponentInput[] = defs
     .filter((d) => d.inIndex)
@@ -587,7 +610,7 @@ export function compositeOf(defs: Def[], cap: string, start = "2010-01", window 
       id: d.id,
       label: d.label,
       measure: d.measure,
-      series: d.series,
+      ...withEstimates(d),
       sign: d.sign,
       standardized: d.standardized,
       maxCarry: d.maxCarry,

@@ -54,6 +54,22 @@ describe("macro index: composite", () => {
     assert.deepEqual(index.components.map((c) => [c.id, c.share]), [["prices", 0.75], ["unemployment", 0.25]]);
   });
 
+  it("flags a reading past the last published month as an estimate", () => {
+    const a = series("2010-01", 121, 2);
+    const index = buildCompositeIndex(
+      [component("pub", a), component("est", series("2010-01", 121, 2), 1, { estimatedAfter: "2019-12" }), component("old", a, 1, { estimatedAfter: "2020-01" })],
+      { start: "2016-01" },
+    );
+    assert.deepEqual(index.components.map((c) => [c.id, c.estimated]), [["pub", false], ["est", true], ["old", false]]);
+  });
+
+  it("does not let estimates carry the index into a month too few components have published", () => {
+    const pub = series("2010-01", 121, 2);
+    const ahead = series("2010-01", 122, 2);
+    const index = buildCompositeIndex([component("pub", pub), component("est", ahead, 1, { estimatedAfter: "2020-01" })], { start: "2016-01" });
+    assert.equal(index.latest!.date, "2020-01");
+  });
+
   it("carries a late component forward for a few months, then lets it drop", () => {
     const monthlyA = series("2010-01", 130, 1);
     const quarterly: Monthly = new Map();
@@ -117,6 +133,7 @@ describe("macro index: what moved", () => {
     carried: false,
     scoreChange,
     share: 0.2,
+    estimated: false,
   });
   const components = [reading("a", 0.4), reading("b", -0.2), reading("c", 0.8), reading("d", 0.02), reading("e", null)];
 

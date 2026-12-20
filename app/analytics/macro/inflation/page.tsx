@@ -16,7 +16,7 @@ import { coreMeasures } from "@/lib/macro-views";
 export const metadata: Metadata = {
   title: "Inflation · Macro · Analytics",
   description:
-    "An inflation index built from US consumer, producer and import prices, inflation expectations and 16 markets' CPI, with headline CPI heatmaps, core measures, CPI contributors and daily breakevens.",
+    "An inflation index built from US consumer, producer and import prices, inflation expectations and 16 markets' CPI, with the Cleveland Fed's nowcasts filling months not yet published, headline CPI heatmaps, core measures, CPI contributors and daily breakevens.",
 };
 
 export default function InflationPage() {
@@ -45,7 +45,9 @@ export default function InflationPage() {
           <p>
             Snapshot retrieved {macroRetrieved()}. Each reading is scored against its own prior 120 months with a robust z-score
             (distance from the median in units of the median absolute deviation), so one extreme stretch such as 2021–22 does
-            not flatten every later reading. Sources are listed at the foot of the page.
+            not flatten every later reading. Core PCE comes out about two weeks after CPI; until it does, and for CPI before its
+            own release, the index counts the month at the Cleveland Fed&rsquo;s nowcast, marked &ldquo;est.&rdquo; above.
+            Sources are listed at the foot of the page.
           </p>
         }
       >

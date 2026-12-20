@@ -1,0 +1,29 @@
+{
+  "about": "Each pillar index's latest reading, appended by the daily workflow when the month or the value changes. Used to measure how far first readings are revised.",
+  "readings": {
+    "growth": [
+      {"logged":"2026-12-20","month":"2026-11","value":0.037}
+    ],
+    "labor": [
+      {"logged":"2026-12-20","month":"2026-11","value":0.03}
+    ],
+    "consumer": [
+      {"logged":"2026-12-20","month":"2026-10","value":-0.376}
+    ],
+    "housing": [
+      {"logged":"2026-12-20","month":"2026-10","value":-0.648}
+    ],
+    "inflation": [
+      {"logged":"2026-12-20","month":"2026-11","value":0.959}
+    ],
+    "liquidity": [
+      {"logged":"2026-12-20","month":"2026-11","value":-0.057}
+    ],
+    "financial": [
+      {"logged":"2026-12-20","month":"2026-12","value":-0.739}
+    ],
+    "fiscal": [
+      {"logged":"2026-12-20","month":"2026-09","value":-0.201}
+    ]
+  }
+}

@@ -5,6 +5,7 @@ import {
   annualized,
   bridgeGaps,
   chainSplice,
+  extendByChange,
   diff,
   drawdown,
   pctChange,
@@ -74,6 +75,15 @@ describe("macro series: transforms", () => {
     const older = monthly([["2006-01", 90], ["2006-02", 95], ["2006-03", 100], ["2006-04", 999]]);
     assert.deepEqual([...chainSplice(recent, older)], [["2006-01", 180], ["2006-02", 190], ["2006-03", 200], ["2006-04", 202]]);
     assert.deepEqual([...chainSplice(recent, monthly([["2005-12", 1]]))], [...recent], "no overlap at the join: unchanged");
+  });
+
+  it("carries a level forward by percent changes past its last month", () => {
+    const levels = monthly([["2026-09", 100], ["2026-10", 200]]);
+    const changes = monthly([["2026-10", 50], ["2026-11", 1], ["2026-12", -2], ["2027-02", 5]]);
+    const out = extendByChange(levels, changes);
+    assert.deepEqual([...out.keys()], ["2026-09", "2026-10", "2026-11", "2026-12"], "stops at the first missing month");
+    assert.equal(out.get("2026-10"), 200, "published months are left alone");
+    assert.ok(Math.abs(out.get("2026-12")! - 200 * 1.01 * 0.98) < 1e-9);
   });
 
   it("takes trailing history strictly before the anchor", () => {

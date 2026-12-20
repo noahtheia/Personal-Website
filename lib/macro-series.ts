@@ -208,6 +208,24 @@ export function chainSplice(recent: Monthly, older: Monthly): Monthly {
   return fromEntries(out);
 }
 
+/**
+ * `levels` carried on past its last month by the percent changes in `changes`
+ * (a nowcast of month-over-month inflation, say), one month at a time until
+ * `changes` has no figure for the next month.
+ */
+export function extendByChange(levels: Monthly, changes: Monthly): Monthly {
+  const out = new Map(levels);
+  const last = lastEntry(levels);
+  if (!last) return out;
+  let [month, level] = last;
+  for (let c = changes.get(addMonths(month, 1)); c != null; c = changes.get(addMonths(month, 1))) {
+    month = addMonths(month, 1);
+    level *= 1 + c / 100;
+    out.set(month, level);
+  }
+  return out;
+}
+
 /** a − b on months both have (a yield spread, say). */
 export function spread(a: Monthly, b: Monthly): Monthly {
   const out: [string, number][] = [];

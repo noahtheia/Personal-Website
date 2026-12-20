@@ -95,6 +95,11 @@ export function IndexPanel({ pillar }: { pillar: IndexOwner }) {
                   </span>
                   <span className="text-right tabular-nums text-fg-soft sm:text-left">
                     {c.display}
+                    {c.estimated ? (
+                      <span className="ml-1 text-[10px] text-muted" title="A nowcast standing in until the official figure is published">
+                        est.
+                      </span>
+                    ) : null}
                     {c.carried ? (
                       <span className="ml-1 text-[10px] text-muted" title={`Latest print is ${periodLabel(c.date)}, carried forward`}>
                         {periodLabel(c.date).replace(/ \d{4}$/, "").replace(/^\d+ /, "")}
@@ -122,6 +127,7 @@ export function IndexPanel({ pillar }: { pillar: IndexOwner }) {
             Bars run from −3 to +3 standard deviations. Right pushes the index up, left pulls it down. A month name marks a
             print carried forward until the next release.
             {weighted ? " Percentages are each component's weight in the index; a bar's pull on the index is its length times that weight." : ""}
+            {index.components.some((c) => c.estimated) ? " “est.” marks a nowcast standing in until the official figure is published." : ""}
             {index.missing.length ? ` No reading yet: ${index.missing.join(", ")}.` : ""}
           </p>
         </div>

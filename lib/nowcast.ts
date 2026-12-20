@@ -3,7 +3,7 @@
 // estimate. Reads data/macro-nowcast.json; no I/O of its own.
 
 import type { LineChartModel } from "./macro-views.ts";
-import { periodLabel, type SeriesPoint, type SeriesSnapshot } from "./macro-series.ts";
+import { addMonths, periodLabel, quarterEndMonth, type Monthly, type SeriesPoint, type SeriesSnapshot } from "./macro-series.ts";
 
 export type NowcastSource = "gdpnow" | "nyfed";
 
@@ -49,6 +49,45 @@ export function trackedPath(quarters: NowcastQuarter[], source: NowcastSource): 
     }
   }
   return [...byDay.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+}
+
+/**
+ * Real GDP growth over four quarters, month by month, for the months after the
+ * last quarter BEA has published in `levels` (real GDP on quarter-end months).
+ * Each month chains the unpublished quarters on from the last published level
+ * using only what was out by that month's end: BEA's advance estimate if the
+ * stored levels have not caught up with it, otherwise the model's latest
+ * update. The month's value is the four-quarter growth of the last quarter in
+ * that chain. A month before any estimate, or before a chain reaches a year
+ * past the published data, has none.
+ */
+export function nowcastGdpYoy(levels: Monthly, quarters: NowcastQuarter[], source: NowcastSource = "gdpnow"): Monthly {
+  const out: Monthly = new Map();
+  const last = [...levels.keys()].sort().pop();
+  if (!last) return out;
+  const pending = quarters.filter((q) => quarterEndMonth(q.quarter) > last).sort((a, b) => a.quarter.localeCompare(b.quarter));
+  const days = pending.flatMap((q) => [q.advanceDate, ...q[source].map(([d]) => d)]).filter((d): d is string => d != null);
+  const end = days.sort().pop()?.slice(0, 7);
+  if (!end) return out;
+  for (let m = addMonths(last, 1); m <= end; m = addMonths(m, 1)) {
+    const cutoff = `${m}-31`;
+    const filled = new Map(levels);
+    let prev = last;
+    let yoy: number | null = null;
+    for (const q of pending) {
+      const qEnd = quarterEndMonth(q.quarter);
+      if (qEnd !== addMonths(prev, 3)) break;
+      const growth = q.advance != null && q.advanceDate != null && q.advanceDate <= cutoff ? q.advance : q[source].filter(([d]) => d <= cutoff).pop()?.[1];
+      if (growth == null) break;
+      const level = filled.get(prev)! * (1 + growth / 100) ** 0.25;
+      filled.set(qEnd, level);
+      const base = filled.get(addMonths(qEnd, -12));
+      yoy = base ? (level / base - 1) * 100 : null;
+      prev = qEnd;
+    }
+    if (yoy != null) out.set(m, yoy);
+  }
+  return out;
 }
 
 /**
@@ -120,7 +159,6 @@ export type NowcastView = {
 
 export const NOWCAST_COLORS: Record<NowcastSource, string> = { gdpnow: "#c2502a", nyfed: "#2563b8" };
 
-const quarterEndMonth = (quarter: string) => `${quarter.slice(0, 4)}-${String(Number(quarter.slice(6)) * 3).padStart(2, "0")}`;
 
 export function buildNowcastView(n: NowcastSnapshot | undefined): NowcastView | null {
   const quarters = [...(n?.quarters ?? [])].sort((a, b) => a.quarter.localeCompare(b.quarter));
