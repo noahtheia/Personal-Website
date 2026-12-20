@@ -10,7 +10,6 @@ import { scaleLinear, stepAxis } from "@/lib/chart-helpers";
 import type { LineChartModel } from "@/lib/macro-views";
 import { periodLabel } from "@/lib/macro-series";
 
-const WIDTH = 720;
 const PAD = { l: 44, t: 12, b: 26 };
 const GRID = "#e5e1d6";
 const INK = "#5a6478";
@@ -67,7 +66,24 @@ function spread(items: { key: string; y: number }[], minGap: number, top: number
   return new Map(sorted.map((d) => [d.key, d.y]));
 }
 
-export function MacroLineChart({ model, height = 240, endLabels }: { model: LineChartModel; height?: number; endLabels?: boolean }) {
+export function MacroLineChart({
+  model,
+  height = 240,
+  width: WIDTH = 720,
+  endLabels,
+  table = true,
+  hint = "Hover or tap the chart to read each line on that date.",
+}: {
+  model: LineChartModel;
+  height?: number;
+  /** viewBox width: narrower for small multiples, so the text stays legible. */
+  width?: number;
+  endLabels?: boolean;
+  /** Show the data table under the chart (small multiples share one instead). */
+  table?: boolean;
+  /** Prompt under the chart before anything is hovered. */
+  hint?: string;
+}) {
   const svgRef = useRef<SVGSVGElement>(null);
   const [hover, setHover] = useState<number | null>(null);
   const vis = useHiddenSet();
@@ -77,8 +93,9 @@ export function MacroLineChart({ model, height = 240, endLabels }: { model: Line
   const labelEnds = endLabels ?? (many && model.series.length <= 4);
   const longest = Math.max(0, ...model.series.map((s) => s.label.length));
   const right = labelEnds ? Math.min(170, 22 + longest * 5.6) : 14;
-  const gapMs = (model.daily ? 10 : 45) * 86400000;
-  const tolerance = (model.daily ? 6 : 20) * 86400000;
+  // Quarterly prints sit three months apart: join them, and let the crosshair read a quarter until the next.
+  const gapMs = (model.daily ? 10 : model.quarterly ? 100 : 45) * 86400000;
+  const tolerance = (model.daily ? 6 : model.quarterly ? 92 : 20) * 86400000;
 
   const m = useMemo(() => {
     const shown = model.series.filter((s) => !hidden.has(s.key));
@@ -88,7 +105,8 @@ export function MacroLineChart({ model, height = 240, endLabels }: { model: Line
     const t1 = times[times.length - 1] ?? 1;
     const values = (shown.length ? shown : model.series).flatMap((s) => s.points.map(([, v]) => v));
     for (const r of model.refs ?? []) values.push(r.value);
-    const axis = stepAxis(Math.min(...values), Math.max(...values), 5);
+    if (model.domain) values.push(...model.domain);
+    const axis = stepAxis(Math.min(...values), Math.max(...values), model.domain ? 6 : 5);
     const x = scaleLinear({ domain: [t0, t1], range: [PAD.l, WIDTH - right] });
     const y = scaleLinear({ domain: [axis.lo, axis.hi], range: [height - PAD.b, PAD.t] });
     const y0 = new Date(t0).getUTCFullYear();
@@ -101,21 +119,30 @@ export function MacroLineChart({ model, height = 240, endLabels }: { model: Line
       years.push({ t, label: String(yr) });
     }
     const lines = shown.map((s) => ({ ...s, d: paths(s.points, x, y, gapMs), last: s.points[s.points.length - 1] }));
+    // A shaded month runs from its first day to the next month's first day.
+    const bands = (model.bands ?? [])
+      .map((b) => {
+        const [ty, tm] = b.to.split("-").map(Number);
+        const a = Math.max(t0, toTime(b.from));
+        const z = Math.min(t1, Date.UTC(ty, tm, 1));
+        return { key: b.from, x0: x(a), x1: x(z), from: toTime(b.from), to: Date.UTC(ty, tm, 1) };
+      })
+      .filter((b) => b.x1 > b.x0);
     const ends = spread(
       lines.filter((l) => l.last).map((l) => ({ key: l.key, y: y(l.last![1]) })),
       12,
       PAD.t + 4,
       height - PAD.b - 2,
     );
-    return { times, x, y, axis, years, lines, ends };
-  }, [model, hidden, height, right, gapMs]);
+    return { times, x, y, axis, years, lines, ends, bands };
+  }, [model, hidden, height, right, gapMs, WIDTH]);
 
   const hoverT = hover == null ? null : m.times[hover];
   const nothing = !m.lines.length;
 
   return (
     <div>
-      {many ? (
+      {many || model.bandLabel ? (
         <div className="flex flex-wrap items-center gap-1.5">
           {model.series.map((s) => {
             const last = s.points[s.points.length - 1];
@@ -132,6 +159,12 @@ export function MacroLineChart({ model, height = 240, endLabels }: { model: Line
               />
             );
           })}
+          {model.bandLabel && m.bands.length ? (
+            <span className="inline-flex items-center gap-1.5 px-1 text-[11px] text-fg-soft">
+              <span aria-hidden className="inline-block h-3 w-3 rounded-[2px]" style={{ background: "rgba(10,22,40,0.12)" }} />
+              {model.bandLabel}
+            </span>
+          ) : null}
           {hidden.size ? (
             <button
               type="button"
@@ -141,14 +174,14 @@ export function MacroLineChart({ model, height = 240, endLabels }: { model: Line
               Show all
             </button>
           ) : null}
-          <LegendHint />
+          {many ? <LegendHint /> : null}
         </div>
       ) : null}
 
       <svg
         ref={svgRef}
         viewBox={`0 0 ${WIDTH} ${height}`}
-        className={`${many ? "mt-2" : ""} w-full touch-pan-y`}
+        className={`${many || model.bandLabel ? "mt-2" : ""} w-full touch-pan-y`}
         role="img"
         aria-label={model.label}
         onPointerMove={(event) => {
@@ -171,6 +204,9 @@ export function MacroLineChart({ model, height = 240, endLabels }: { model: Line
         }}
         onPointerLeave={() => setHover(null)}
       >
+        {m.bands.map((b) => (
+          <rect key={`band-${b.key}`} x={b.x0} y={PAD.t} width={b.x1 - b.x0} height={height - PAD.b - PAD.t} fill="#0a1628" fillOpacity="0.08" />
+        ))}
         {m.axis.ticks.map((v) => (
           <g key={v}>
             <line x1={PAD.l} x2={WIDTH - right} y1={m.y(v)} y2={m.y(v)} stroke={GRID} strokeWidth="1" />
@@ -251,12 +287,18 @@ export function MacroLineChart({ model, height = 240, endLabels }: { model: Line
                 </span>
               );
             })}
+            {model.bandLabel && m.bands.some((b) => hoverT >= b.from && hoverT < b.to) ? (
+              <span>
+                <span className="mx-1.5 text-rule-strong">·</span>
+                <span className="text-muted">{model.bandLabel.replace(/s$/, "")}</span>
+              </span>
+            ) : null}
           </>
         ) : (
-          <span className="text-muted">Hover or tap the chart to read each line on that date.</span>
+          <span className="text-muted">{hint}</span>
         )}
       </p>
-      <DataTable model={model} />
+      {table ? <DataTable model={model} /> : null}
     </div>
   );
 }

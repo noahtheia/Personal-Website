@@ -1,25 +1,35 @@
 "use client";
 
 import Link from "next/link";
+import { Fragment } from "react";
 import { usePathname } from "next/navigation";
 
 // Sub-tabs of /analytics. Add an entry here (and a matching route under
 // app/analytics/) to give a new section its own page in the sidebar. A section
 // can list `pages` of its own; they show under it on wide screens and as a
 // second row of tabs on phones while the section is open.
-type Page = { href: string; label: string; exact?: boolean };
+type Page = { href: string; label: string; exact?: boolean; /** Starts a labeled group in the list. */ heading?: string };
 type Section = { href: string; label: string; detail: string; pages?: Page[] };
 const SECTIONS: Section[] = [
   {
     href: "/analytics/macro",
     label: "Macro",
-    detail: "Inflation · labor · housing · liquidity",
+    detail: "Eight indexes · recession risk · policy · valuation",
     pages: [
       { href: "/analytics/macro", label: "Overview", exact: true },
-      { href: "/analytics/macro/inflation", label: "Inflation" },
+      { href: "/analytics/macro/growth", label: "Growth" },
       { href: "/analytics/macro/labor", label: "Labor" },
+      { href: "/analytics/macro/consumer", label: "Consumer" },
       { href: "/analytics/macro/housing", label: "Housing" },
+      { href: "/analytics/macro/inflation", label: "Inflation" },
       { href: "/analytics/macro/liquidity", label: "Liquidity" },
+      { href: "/analytics/macro/financial-conditions", label: "Financial conditions" },
+      { href: "/analytics/macro/fiscal", label: "Fiscal" },
+      { href: "/analytics/macro/recession", label: "Recession risk", heading: "Signals" },
+      { href: "/analytics/macro/policy", label: "Policy stance" },
+      { href: "/analytics/macro/commodities", label: "Commodities" },
+      { href: "/analytics/macro/valuation", label: "Valuation" },
+      { href: "/analytics/macro/analogs", label: "What happened next" },
     ],
   },
   {
@@ -56,17 +66,25 @@ function PageLinks({ pages, pathname, className }: { pages: Page[]; pathname: st
       {pages.map((page) => {
         const active = isActive(pathname, page.href, page.exact);
         return (
-          <li key={page.href}>
-            <Link
-              href={page.href}
-              aria-current={active ? "page" : undefined}
-              className={`block rounded-sm px-2 py-1 text-[13px] no-underline hover:no-underline ${
-                active ? "bg-bg font-semibold !text-fg" : "!text-fg-soft hover:bg-bg hover:!text-fg"
-              }`}
-            >
-              {page.label}
-            </Link>
-          </li>
+          <Fragment key={page.href}>
+            {page.heading ? (
+              <>
+                <li aria-hidden className="mx-1 my-1.5 w-px shrink-0 self-stretch bg-rule lg:hidden" />
+                <li className="hidden px-2 pb-0.5 pt-2.5 text-[10px] font-semibold uppercase tracking-wider text-muted lg:block">{page.heading}</li>
+              </>
+            ) : null}
+            <li>
+              <Link
+                href={page.href}
+                aria-current={active ? "page" : undefined}
+                className={`block whitespace-nowrap rounded-sm px-2 py-1 text-[13px] no-underline hover:no-underline ${
+                  active ? "bg-bg font-semibold !text-fg" : "!text-fg-soft hover:bg-bg hover:!text-fg"
+                }`}
+              >
+                {page.label}
+              </Link>
+            </li>
+          </Fragment>
         );
       })}
     </ul>
@@ -78,7 +96,7 @@ export function AnalyticsSidebar({ navFunds = [] }: { navFunds?: NavFundLink[] }
   const sections = [...SECTIONS, navSection(navFunds)];
   const open = sections.find((s) => isActive(pathname, s.href) && s.pages);
   return (
-    <aside className="lg:sticky lg:top-6 lg:self-start">
+    <aside className="min-w-0 lg:sticky lg:top-6 lg:self-start">
       <nav aria-label="Analytics sections" className="rounded-sm border border-rule bg-surface">
         <div className="hidden border-b border-rule px-4 py-3 lg:block">
           <p className="font-display text-sm font-semibold tracking-tight text-fg">Analytics</p>

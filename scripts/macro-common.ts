@@ -1,6 +1,8 @@
 // Shared by the macro tracker fetch scripts (fetch-macro-us.ts,
-// fetch-macro-global.ts): fetching with retries, CSV and .xlsx reading
-// (no dependencies: the workbook is a zip of XML, read with node:zlib), and
+// fetch-macro-global.ts, fetch-macro-activity.ts, fetch-macro-markets.ts,
+// fetch-macro-signals.ts): fetching with retries, CSV, .xlsx and legacy .xls
+// reading (no dependencies: an .xlsx is a zip of XML, read with node:zlib; an
+// .xls is BIFF8 records in a compound file, read directly), and
 // merging a fresh pull into the previous snapshot so that a source that fails
 // keeps its last good series.
 
@@ -187,10 +189,266 @@ export function readXlsx(buf: Buffer): Map<string, Cell[][]> {
   return sheets;
 }
 
+// ---------------------------------------------------------------------------
+// .xls (BIFF8 in a compound file), for sources that still publish the old format
+// ---------------------------------------------------------------------------
+
+const END_OF_CHAIN = 0xfffffffe;
+
+/** The named stream of an OLE compound file ("Workbook" in an .xls). */
+function compoundStream(buf: Buffer, wanted: string[]): Buffer {
+  if (buf.readUInt32LE(0) !== 0xe011cfd0 || buf.readUInt32LE(4) !== 0xe11ab1a1) throw new Error("not an .xls (compound file) workbook");
+  const sectorSize = 1 << buf.readUInt16LE(0x1e);
+  const miniSize = 1 << buf.readUInt16LE(0x20);
+  const cutoff = buf.readUInt32LE(0x38);
+  const at = (n: number) => (n + 1) * sectorSize;
+  // The FAT's own sectors: 109 listed in the header, the rest in a DIFAT chain.
+  const fatSectors: number[] = [];
+  for (let i = 0; i < 109; i++) {
+    const n = buf.readUInt32LE(0x4c + i * 4);
+    if (n < END_OF_CHAIN - 3) fatSectors.push(n);
+  }
+  for (let d = buf.readUInt32LE(0x44), guard = 0; d < END_OF_CHAIN - 3 && guard < 1e5; guard++) {
+    const per = sectorSize / 4 - 1;
+    for (let i = 0; i < per; i++) {
+      const n = buf.readUInt32LE(at(d) + i * 4);
+      if (n < END_OF_CHAIN - 3) fatSectors.push(n);
+    }
+    d = buf.readUInt32LE(at(d) + per * 4);
+  }
+  const fat: number[] = [];
+  for (const s of fatSectors) for (let i = 0; i < sectorSize / 4; i++) fat.push(buf.readUInt32LE(at(s) + i * 4));
+  const chain = (start: number, table: number[]) => {
+    const out: number[] = [];
+    for (let n = start; n < END_OF_CHAIN - 3 && out.length <= table.length; n = table[n]) out.push(n);
+    return out;
+  };
+  const read = (start: number) => Buffer.concat(chain(start, fat).map((n) => buf.subarray(at(n), at(n) + sectorSize)));
+  const dir = read(buf.readUInt32LE(0x30));
+  const entries: { name: string; type: number; start: number; size: number }[] = [];
+  for (let p = 0; p + 128 <= dir.length; p += 128) {
+    const len = dir.readUInt16LE(p + 0x40);
+    entries.push({
+      name: dir.subarray(p, p + Math.max(0, len - 2)).toString("utf16le"),
+      type: dir[p + 0x42],
+      start: dir.readUInt32LE(p + 0x74),
+      size: dir.readUInt32LE(p + 0x78),
+    });
+  }
+  const entry = entries.find((e) => e.type === 2 && wanted.includes(e.name));
+  if (!entry) throw new Error(`.xls has no ${wanted.join("/")} stream`);
+  if (entry.size >= cutoff) return read(entry.start).subarray(0, entry.size);
+  // Small streams live in the mini stream, addressed through the mini FAT.
+  const root = entries.find((e) => e.type === 5)!;
+  const mini = read(root.start);
+  const miniFat: number[] = [];
+  const mf = read(buf.readUInt32LE(0x3c));
+  for (let i = 0; i + 4 <= mf.length; i += 4) miniFat.push(mf.readUInt32LE(i));
+  return Buffer.concat(chain(entry.start, miniFat).map((n) => mini.subarray(n * miniSize, (n + 1) * miniSize))).subarray(0, entry.size);
+}
+
+function rkValue(rk: number): number {
+  let v: number;
+  if (rk & 2) v = rk >> 2;
+  else {
+    const b = Buffer.alloc(8);
+    b.writeUInt32LE((rk & 0xfffffffc) >>> 0, 4);
+    v = b.readDoubleLE(0);
+  }
+  return rk & 1 ? v / 100 : v;
+}
+
+/** An XLUnicodeString inside one record: u16 count, flags byte, then 8- or 16-bit characters. */
+function recordString(data: Buffer, p: number, countBytes: 1 | 2): string {
+  const cch = countBytes === 2 ? data.readUInt16LE(p) : data[p];
+  const flags = data[p + countBytes];
+  const start = p + countBytes + 1;
+  return flags & 1 ? data.subarray(start, start + cch * 2).toString("utf16le") : data.subarray(start, start + cch).toString("latin1");
+}
+
+/** The shared string table, which may run across CONTINUE records. */
+function sharedStrings(parts: Buffer[]): string[] {
+  const data = Buffer.concat(parts);
+  const bounds = new Set<number>();
+  for (let i = 0, off = 0; i < parts.length - 1; i++) bounds.add((off += parts[i].length));
+  const out: string[] = [];
+  const unique = data.readUInt32LE(4);
+  let p = 8;
+  for (let n = 0; n < unique && p < data.length; n++) {
+    const cch = data.readUInt16LE(p);
+    let flags = data[p + 2];
+    p += 3;
+    const runs = flags & 8 ? data.readUInt16LE(p) : 0;
+    if (flags & 8) p += 2;
+    const ext = flags & 4 ? data.readUInt32LE(p) : 0;
+    if (flags & 4) p += 4;
+    let s = "";
+    for (let c = 0; c < cch; c++) {
+      // Characters that spill into a CONTINUE record restate the width flag first.
+      if (bounds.has(p)) flags = data[p++];
+      if (flags & 1) {
+        s += String.fromCharCode(data.readUInt16LE(p));
+        p += 2;
+      } else s += String.fromCharCode(data[p++]);
+    }
+    p += runs * 4 + ext;
+    out.push(s);
+  }
+  return out;
+}
+
+/** Each sheet of an .xls workbook as rows of cells, like readXlsx (numbers stay numbers; no formats). */
+export function readXls(buf: Buffer): Map<string, Cell[][]> {
+  const wb = compoundStream(buf, ["Workbook", "Book"]);
+  const records = (from: number, onRecord: (type: number, data: Buffer) => boolean | void) => {
+    for (let p = from; p + 4 <= wb.length; ) {
+      const type = wb.readUInt16LE(p);
+      const len = wb.readUInt16LE(p + 2);
+      const data = wb.subarray(p + 4, p + 4 + len);
+      p += 4 + len;
+      if (onRecord(type, data) === false) break;
+    }
+  };
+  const sheetsAt: { name: string; pos: number }[] = [];
+  let sstParts: Buffer[] | null = null;
+  let sst: string[] = [];
+  records(0, (type, data) => {
+    // CONTINUE records directly after the SST belong to it.
+    if (sstParts && type === 0x003c) {
+      sstParts.push(data);
+      return;
+    }
+    if (sstParts) {
+      sst = sharedStrings(sstParts);
+      sstParts = null;
+    }
+    if (type === 0x0085 && data[5] === 0) sheetsAt.push({ pos: data.readUInt32LE(0), name: recordString(data, 6, 1) });
+    else if (type === 0x00fc) sstParts = [data];
+    else if (type === 0x000a) return false;
+  });
+  if (sstParts) sst = sharedStrings(sstParts);
+  const sheets = new Map<string, Cell[][]>();
+  for (const { name, pos } of sheetsAt) {
+    const rows: Cell[][] = [];
+    const put = (r: number, c: number, v: Cell) => {
+      (rows[r] ??= [])[c] = v;
+    };
+    let pendingFormula: [number, number] | null = null;
+    records(pos, (type, data) => {
+      switch (type) {
+        case 0x0203:
+          put(data.readUInt16LE(0), data.readUInt16LE(2), data.readDoubleLE(6));
+          break;
+        case 0x027e:
+          put(data.readUInt16LE(0), data.readUInt16LE(2), rkValue(data.readUInt32LE(6)));
+          break;
+        case 0x00bd: {
+          const row = data.readUInt16LE(0);
+          const first = data.readUInt16LE(2);
+          for (let i = 0; 4 + i * 6 + 6 <= data.length - 2; i++) put(row, first + i, rkValue(data.readUInt32LE(4 + i * 6 + 2)));
+          break;
+        }
+        case 0x00fd:
+          put(data.readUInt16LE(0), data.readUInt16LE(2), sst[data.readUInt32LE(6)] ?? null);
+          break;
+        case 0x0204:
+          put(data.readUInt16LE(0), data.readUInt16LE(2), recordString(data, 6, 2));
+          break;
+        case 0x0006: {
+          const row = data.readUInt16LE(0);
+          const col = data.readUInt16LE(2);
+          if (data.readUInt16LE(12) !== 0xffff) put(row, col, data.readDoubleLE(6));
+          else if (data[6] === 0) pendingFormula = [row, col];
+          break;
+        }
+        case 0x0207:
+          if (pendingFormula) put(pendingFormula[0], pendingFormula[1], recordString(data, 0, 2));
+          pendingFormula = null;
+          break;
+        case 0x000a:
+          return false;
+      }
+    });
+    sheets.set(name, Array.from(rows, (row) => Array.from(row ?? [], (c) => c ?? null)));
+  }
+  return sheets;
+}
+
 /** Excel date serial (1900 system) → "YYYY-MM". */
 export function excelMonth(serial: number): string {
   const d = new Date(Date.UTC(1899, 11, 30) + Math.round(serial) * 86400000);
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+}
+
+/** "2026Q3" → "2026-Q3", "2026M10" → "2026-10"; other dates pass through. */
+export function normalizePeriod(period: string): string {
+  const q = /^(\d{4})Q([1-4])$/.exec(period);
+  if (q) return `${q[1]}-Q${q[2]}`;
+  const m = /^(\d{4})M(\d{2})$/.exec(period);
+  if (m) return `${m[1]}-${m[2]}`;
+  return period;
+}
+
+// ---------------------------------------------------------------------------
+// Federal Reserve Data Download Program
+// ---------------------------------------------------------------------------
+
+export const FED_DDP = "https://www.federalreserve.gov/datadownload/";
+
+/**
+ * Series of a DDP CSV package, by series code. With `units: "billions"` the
+ * package's multiplier row is applied and values come back in billions; with
+ * `"raw"` (rates, indexes, percentages) they come back as published.
+ */
+export async function ddpPackage(
+  rel: string,
+  hash: string,
+  codes: string[],
+  { from = "01/01/2000", units = "billions" }: { from?: string; units?: "billions" | "raw" } = {},
+): Promise<Map<string, SeriesPoint[]>> {
+  const url = `${FED_DDP}Output.aspx?rel=${rel}&series=${hash}&lastobs=&from=${from}&to=12/31/2099&filetype=csv&label=include&layout=seriescolumn&type=package`;
+  // The service answers 200 with an empty body when a request is too large (the
+  // 224-series H.4.1 package over more than about ten years, which is why it is
+  // not used) and, now and then, under load: retry.
+  let rows: string[][] = [];
+  let header = -1;
+  for (let attempt = 0; attempt < 4 && header < 0; attempt++) {
+    if (attempt) await sleep(5000 * attempt);
+    rows = parseCsvRows(await getText(url, { timeout: 120000 }));
+    header = rows.findIndex((r) => r[0] === "Time Period");
+  }
+  const multRow = rows.find((r) => /^Multiplier/.test(r[0]));
+  if (header < 0) throw new Error(`${rel} package has no data header (${rows.length} rows: ${JSON.stringify(rows.slice(0, 2)).slice(0, 200)})`);
+  const out = new Map<string, SeriesPoint[]>();
+  for (const code of codes) {
+    const col = rows[header].indexOf(code);
+    if (col < 0) throw new Error(`${rel} package lacks ${code}`);
+    const mult = units === "billions" ? (Number(multRow?.[col] ?? 1) || 1) / 1e9 : 1;
+    const points: SeriesPoint[] = [];
+    for (const row of rows.slice(header + 1)) {
+      const raw = row[col]?.trim();
+      const value = Number(raw);
+      if (!raw || raw === "ND" || !Number.isFinite(value)) continue;
+      points.push([normalizePeriod(row[0]), value * mult]);
+    }
+    out.set(code, points);
+  }
+  return out;
+}
+
+/** Monthly mean (or last value) of dated observations: "YYYY-MM-DD" → "YYYY-MM". */
+export function monthlyFrom(points: SeriesPoint[], how: "mean" | "last" = "mean"): SeriesPoint[] {
+  const groups = new Map<string, number[]>();
+  for (const [date, value] of [...points].sort((a, b) => a[0].localeCompare(b[0]))) {
+    if (!Number.isFinite(value)) continue;
+    const month = date.slice(0, 7);
+    if (!groups.has(month)) groups.set(month, []);
+    groups.get(month)!.push(value);
+  }
+  return [...groups.entries()].map(([month, xs]) => [
+    month,
+    how === "last" ? xs[xs.length - 1] : xs.reduce((a, b) => a + b, 0) / xs.length,
+  ]);
 }
 
 // ---------------------------------------------------------------------------

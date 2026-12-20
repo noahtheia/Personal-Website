@@ -11,7 +11,10 @@ function signed(v: number | null, digits = 2): string {
   return v > 0 ? `+${body}` : v < 0 ? `−${body}` : body;
 }
 
-export function IndexPanel({ pillar }: { pillar: PillarView }) {
+/** A pillar, or a signal page's own index built the same way. */
+type IndexOwner = Pick<PillarView, "title" | "color" | "positive" | "negative" | "index"> & { key: string };
+
+export function IndexPanel({ pillar }: { pillar: IndexOwner }) {
   const { index } = pillar;
   const latest = index.latest;
   const above = latest ? Math.round((latest.breadth / 100) * latest.n) : 0;

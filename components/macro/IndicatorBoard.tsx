@@ -73,7 +73,7 @@ function ZChip({ row }: { row: BoardRow }) {
   );
 }
 
-export function IndicatorBoard({ groups, color }: { groups: BoardGroup[]; color: string }) {
+export function IndicatorBoard({ groups, color, index = true }: { groups: BoardGroup[]; color: string; /** Rows can feed an index (marks them, adds the key). */ index?: boolean }) {
   const notes = groups.flatMap((g) => g.rows.filter((r) => r.note).map((r) => r));
   const noteIndex = new Map(notes.map((r, i) => [r.id, i + 1]));
   return (
@@ -104,11 +104,13 @@ export function IndicatorBoard({ groups, color }: { groups: BoardGroup[]; color:
                 <tr key={row.id} className="border-t border-rule align-middle">
                   <td className="py-1.5 pr-3">
                     <span className="flex items-baseline gap-1.5">
-                      <span
-                        aria-hidden
-                        className="inline-block h-1.5 w-1.5 shrink-0 -translate-y-px rounded-full"
-                        style={row.inIndex ? { background: color } : { boxShadow: "inset 0 0 0 1px #c9c3b4" }}
-                      />
+                      {index ? (
+                        <span
+                          aria-hidden
+                          className="inline-block h-1.5 w-1.5 shrink-0 -translate-y-px rounded-full"
+                          style={row.inIndex ? { background: color } : { boxShadow: "inset 0 0 0 1px #c9c3b4" }}
+                        />
+                      ) : null}
                       <span>
                         <span className="text-fg">{row.label}</span>
                         {noteIndex.has(row.id) ? <sup className="ml-0.5 text-[9px] text-muted">{noteIndex.get(row.id)}</sup> : null}
@@ -134,12 +136,16 @@ export function IndicatorBoard({ groups, color }: { groups: BoardGroup[]; color:
         </table>
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[10px] text-muted">
-        <span className="inline-flex items-center gap-1.5">
-          <span className="inline-block h-1.5 w-1.5 rounded-full" style={{ background: color }} /> Feeds the index
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span className="inline-block h-1.5 w-1.5 rounded-full" style={{ boxShadow: "inset 0 0 0 1px #c9c3b4" }} /> Shown for context
-        </span>
+        {index ? (
+          <>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="inline-block h-1.5 w-1.5 rounded-full" style={{ background: color }} /> Feeds the index
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="inline-block h-1.5 w-1.5 rounded-full" style={{ boxShadow: "inset 0 0 0 1px #c9c3b4" }} /> Shown for context
+            </span>
+          </>
+        ) : null}
         <span className="inline-flex items-center gap-1.5">
           <span className="inline-block h-2.5 w-6 rounded-sm" style={{ background: legendGradient() }} />
           Below · near · above its own 10-year trend
