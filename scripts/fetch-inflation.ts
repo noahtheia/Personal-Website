@@ -11,6 +11,7 @@ import { fileURLToPath } from "node:url";
 import { fetchBlsCuFlatIndexes, BLS_USER_AGENT } from "./bls-cu-flatfile.ts";
 import { buildContributionsView, type WeightBook } from "../lib/cpi-contributions.ts";
 import { loadPolicyRates, loadUnemployment } from "./labor-data.ts";
+import { withSince } from "../lib/data-status.ts";
 import {
   breakevensFromCurves,
   parseQuarter,
@@ -46,6 +47,10 @@ const CPI_COMPONENT_SERIES = {
 } as const;
 const UA =
   "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36";
+
+// Node's fetch sends "accept-language: *" unless told otherwise, and the OECD's SDMX API answers
+// that with HTTP 500 for any query it has not cached; a real language avoids it.
+const ACCEPT_LANGUAGE = "en";
 
 const KEEP_FROM = "1999-01";
 
@@ -89,6 +94,7 @@ async function getText(
         headers: {
           "user-agent": UA,
           accept: "text/csv, application/json, application/xml, text/plain, */*",
+          "accept-language": ACCEPT_LANGUAGE,
           ...(init?.headers ?? {}),
         },
       });
@@ -120,7 +126,7 @@ async function getBuffer(
     try {
       const res = await fetch(url, {
         signal: AbortSignal.timeout(timeout),
-        headers: { "user-agent": UA, accept: "*/*" },
+        headers: { "user-agent": UA, accept: "*/*", "accept-language": ACCEPT_LANGUAGE },
       });
       if (!res.ok) {
         last = `${res.status} ${new URL(url).pathname}`;
@@ -262,7 +268,7 @@ async function fetchOecdArea(flow: string, area: string): Promise<MonthPoint[]> 
   const url =
     `https://sdmx.oecd.org/public/rest/data/OECD.SDD.TPS,${flow},1.0/` +
     `${area}.M.N.CPI.PA._T.N.GY?startPeriod=1999-01&format=csvfilewithlabels`;
-  // Full-history queries 500 once a handful have landed close together.
+  // Retry a few times: the API still answers the odd request with 500 under load.
   let rows: Record<string, string>[] | null = null;
   let last = "OECD request failed";
   for (let attempt = 0; attempt < 4; attempt++) {
@@ -289,7 +295,7 @@ async function fetchOecdArea(flow: string, area: string): Promise<MonthPoint[]> 
   return dedupeMonths(since(series));
 }
 
-/** One area per request. A combined key returns HTTP 500. */
+/** One area per request, so one market's failure does not cost the others. */
 async function fetchOecdAreas(flow: string, areas: string[]): Promise<Map<string, MonthPoint[]>> {
   const map = new Map<string, MonthPoint[]>();
   const queue = [...areas];
@@ -308,7 +314,7 @@ async function fetchOecdAreas(flow: string, areas: string[]): Promise<Map<string
       await sleep(1500);
     }
   };
-  // The OECD SDMX endpoint returns 500 when several full-history queries overlap.
+  // One at a time, to stay gentle on the OECD API.
   await worker();
   return map;
 }
@@ -1127,9 +1133,11 @@ async function main(): Promise<void> {
   if (contributions.failure) failures.push(contributions.failure);
 
   const policyRates = await loadPolicyRates(prev);
-  const unemployment = await loadUnemployment(prev);
+  const { block: unemployment, failures: unemploymentFailures } = await loadUnemployment(prev);
+  failures.push(...unemploymentFailures);
 
-  const uniqueFailures = dedupeFailures(failures);
+  // `since` carries forward while a failure repeats, for scripts/check-data.ts.
+  const uniqueFailures = withSince(dedupeFailures(failures), prev?.failures, new Date().toISOString());
   const next: InflationSnapshot = {
     generatedAt: prev?.generatedAt ?? new Date().toISOString(),
     markets,

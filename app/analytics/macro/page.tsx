@@ -190,7 +190,11 @@ export default function MacroOverviewPage() {
         subtitle="Standard deviations from each component's own 10-year trend · one shared scale"
         caption={
           <p>
-            Snapshot retrieved {macroRetrieved()}. Each index ends at the latest month at least half its components have
+            Snapshot retrieved {macroRetrieved()} (
+            <Link href="/analytics/macro/data" className="underline decoration-dotted underline-offset-2 hover:text-fg-soft">
+              data status
+            </Link>
+            ). Each index ends at the latest month at least half its components have
             reported, so the panels end at different months. Fiscal moves with the quarterly national accounts.
           </p>
         }

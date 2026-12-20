@@ -13,3 +13,6 @@ dist/
 .vercel
 next-env.d.ts
 *.tsbuildinfo
+
+# Downloads the data scripts keep between runs
+.cache/

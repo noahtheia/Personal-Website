@@ -12,10 +12,9 @@
 
 import path from "node:path";
 import {
-  FED_DDP,
   ROOT,
   cleanPoints,
-  ddpPackage,
+  fedRelease,
   excelMonth,
   getBuffer,
   getText,
@@ -26,7 +25,6 @@ import {
   readXlsx,
   report,
   settle,
-  unzip,
   writeSnapshot,
   type Cell,
   type Fresh,
@@ -159,23 +157,14 @@ const SLOOS_CODES: Record<string, string> = {
 };
 
 async function fetchSloos(): Promise<Map<string, SeriesPoint[]>> {
-  // The package CSV comes back empty for this release (too many series); the zip holds it all as XML.
-  const files = unzip(await getBuffer(`${FED_DDP}Output.aspx?rel=SLOOS&filetype=zip`, { timeout: 180000 }));
-  const xml = files.get("SLOOS_data.xml")?.toString("utf8");
-  if (!xml) throw new Error("SLOOS zip has no SLOOS_data.xml");
+  const series = await fedRelease("SLOOS", Object.values(SLOOS_CODES), { from: "1990-01-01", units: "raw" });
   const out = new Map<string, SeriesPoint[]>();
   for (const [id, code] of Object.entries(SLOOS_CODES)) {
-    const start = xml.indexOf(`SERIES_NAME="${code}"`);
-    if (start < 0) throw new Error(`SLOOS lacks ${code}`);
-    const body = xml.slice(start, xml.indexOf("</kf:Series>", start));
-    const points: SeriesPoint[] = [];
-    for (const m of body.matchAll(/OBS_VALUE="([^"]*)" TIME_PERIOD="(\d{4})-(\d{2})-\d{2}"/g)) {
-      const v = Number(m[1]);
-      if (m[1] === "" || !Number.isFinite(v)) continue;
-      // Each survey is dated by the end of its quarter; it is taken in the quarter's first month.
-      const month = String(Number(m[3]) - 2).padStart(2, "0");
-      points.push([`${m[2]}-${month}`, v]);
-    }
+    // Each survey is dated by its quarter; it is taken in the quarter's first month.
+    const points = series.get(code)!.map(([period, v]): SeriesPoint => {
+      const q = Number(period.slice(-1));
+      return [`${period.slice(0, 4)}-${String(q * 3 - 2).padStart(2, "0")}`, v];
+    });
     out.set(id, points);
   }
   if ((out.get("sloos_ci_large")?.length ?? 0) < 100) throw new Error("SLOOS C&I standards series is short");
@@ -183,7 +172,7 @@ async function fetchSloos(): Promise<Map<string, SeriesPoint[]>> {
 }
 
 async function fetchEquityValue(): Promise<Map<string, SeriesPoint[]>> {
-  const z1 = await ddpPackage("Z1", "a8524445ed461a8257eab6a06d84c9b6", ["LM103164105.Q"], { from: "01/01/1960" });
+  const z1 = await fedRelease("Z1", ["LM103164105.Q"], { from: "1960-01-01" });
   const points = z1.get("LM103164105.Q")!;
   if (points.length < 200) throw new Error(`Z.1 equity value has ${points.length} quarters`);
   return new Map([["eq_nonfin", points]]);

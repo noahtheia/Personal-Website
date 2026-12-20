@@ -147,7 +147,7 @@ export function RoicChart({
                       {fiscalLabel(b.fy)}
                     </text>
                     {vis.isOn("peer") && b.peer != null ? (
-                      <text x={cx} y={HEIGHT - 4} textAnchor="middle" fill={MUTED} fontSize="9" className="tabular-nums">
+                      <text x={cx} y={HEIGHT - 4} textAnchor="middle" fill={MUTED} fontSize="10" className="tabular-nums">
                         {b.peerN} peers
                       </text>
                     ) : null}

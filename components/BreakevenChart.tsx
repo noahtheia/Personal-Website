@@ -1,18 +1,26 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { LegendChip, LegendHint, useHiddenSet } from "@/components/charts/LegendToggle";
+import { LegendChip, LegendHint, useElementWidth, useHiddenSet } from "@/components/charts/LegendToggle";
 import { makeYTicks, niceBounds, scaleLinear } from "@/lib/chart-helpers";
 import { formatDay, formatPp, type AnalyticsView } from "@/lib/inflation-stats";
 
 type Panel = NonNullable<AnalyticsView["breakevens"]>;
 
-const WIDTH = 720;
-const HEIGHT = 220;
+/** Width to draw at before the container is measured (server render). */
+const FALLBACK_WIDTH = 720;
+/** Room per quarter label on the time axis. */
+const LABEL_SLOT = 48;
+const BASE_HEIGHT = 220;
 const PAD = { l: 36, r: 12, t: 12, b: 28 };
 
 export function BreakevenChart({ panel }: { panel: Panel }) {
   const svgRef = useRef<SVGSVGElement>(null);
+  // Draw at the container's real pixel width, so text is 10px on a phone as on a desktop.
+  const [boxRef, measured] = useElementWidth<HTMLDivElement>();
+  const WIDTH = measured || FALLBACK_WIDTH;
+  // Wider than designed, it keeps its proportions; narrower, it keeps its height so the lines have room.
+  const HEIGHT = WIDTH > FALLBACK_WIDTH ? Math.round((BASE_HEIGHT * WIDTH) / FALLBACK_WIDTH) : BASE_HEIGHT;
   const [hover, setHover] = useState<number | null>(null);
   const vis = useHiddenSet();
   const { hidden } = vis;
@@ -35,18 +43,20 @@ export function BreakevenChart({ panel }: { panel: Panel }) {
       range: [HEIGHT - PAD.b, PAD.t],
     });
     const ticks = makeYTicks(bounds.lo, bounds.hi, 4, y);
-    const xLabels = quarterLabels(dates, x);
+    const quarters = quarterLabels(dates, x);
+    const every = Math.max(1, Math.ceil((quarters.length * LABEL_SLOT) / (WIDTH - PAD.l - PAD.r)));
+    const xLabels = quarters.filter((_, i) => i % every === 0);
     const series = shown.map((stat) => ({
       ...stat,
       paths: linePaths(stat.chart, x, y),
     }));
     return { dates, x, y, ticks, xLabels, series };
-  }, [panel, hidden]);
+  }, [panel, hidden, WIDTH, HEIGHT]);
 
   const hovered = hover == null ? null : model.dates[hover];
 
   return (
-    <div>
+    <div ref={boxRef}>
       <div className="grid gap-3 sm:grid-cols-3">
         {panel.stats.map((stat) => (
           <div key={stat.id} className="rounded-sm border border-rule px-3 py-2.5">

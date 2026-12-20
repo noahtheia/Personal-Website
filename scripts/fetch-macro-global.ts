@@ -3,7 +3,7 @@
 //   BIS              residential property prices (WS_SPP), credit to the private
 //                    non-financial sector (WS_TC), central bank total assets (WS_CBTA)
 //   Federal Reserve  H.4.1 balance sheet (weekly), H.6 money stock, H.8 bank credit,
-//                    from the Data Download Program's CSV packages
+//                    from each release's XML file
 //   ECB              euro area M2 and euro reference exchange rates
 //   Bank of Japan    M2 (Time-Series Data Search API)
 //   Bank of England  M4 (Interactive Database)
@@ -11,10 +11,10 @@
 
 import path from "node:path";
 import {
-  FED_DDP,
   ROOT,
   cleanPoints,
-  ddpPackage,
+  fedRelease,
+  fedReleasePage,
   getText,
   mergeSnapshot,
   parseCsv,
@@ -94,15 +94,15 @@ async function fetchCentralBankAssets(): Promise<Map<string, SeriesPoint[]>> {
   return out;
 }
 
-// --- Federal Reserve Data Download Program -----------------------------------
+// --- Federal Reserve (each release's XML file) ----------------------------------
 
 async function fetchFed(): Promise<Map<string, SeriesPoint[]>> {
   const out = new Map<string, SeriesPoint[]>();
-  const assets = await ddpPackage("H41", "ccfdc0c8cb86be87af324da79a6f8826", ["RESPPMA_N.WW", "RESPPLLDT_N.WW", "RESPPLLR_N.WW"], { from: "01/01/2002" });
+  const assets = await fedRelease("H41", ["RESPPMA_N.WW", "RESPPLLDT_N.WW", "RESPPLLR_N.WW"], { from: "2002-01-01" });
   await sleep(1500);
-  const money = await ddpPackage("H6", "798e2796917702a5f8423426ba7e6b42", ["M2.M"]);
+  const money = await fedRelease("H6", ["M2.M"]);
   await sleep(1500);
-  const credit = await ddpPackage("H8", "17951c643555bee48d63bb6957a4a92e", ["B1001NCBA", "B1020NCBA"]);
+  const credit = await fedRelease("H8", ["B1001NCBA", "B1020NCBA"]);
   out.set("fed_assets", assets.get("RESPPMA_N.WW")!);
   out.set("fed_tga", assets.get("RESPPLLDT_N.WW")!);
   out.set("fed_rrp", assets.get("RESPPLLR_N.WW")!);
@@ -204,14 +204,14 @@ function meta(): Record<string, Omit<Fresh, "points">> {
   for (const area of CB_AREAS) {
     out[`cb_usd.${area}`] = { name: `${AREA_NAME[area]} central bank assets`, source: "BIS", sourceUrl: BIS_CBTA, detail: `Central bank total assets, end of month, billions of US dollars (WS_CBTA M.${area}.B.${area === "US" ? "XDC.USD" : "USD._Z"}.N).`, unit: "US$ billions", freq: "M" };
   }
-  const fed = (name: string, detail: string, freq: "W" | "M" = "W") => ({ name, source: "Federal Reserve", sourceUrl: FED_DDP, detail, unit: "US$ billions", freq });
+  const fed = (rel: string, name: string, detail: string, freq: "W" | "M" = "W") => ({ name, source: "Federal Reserve", sourceUrl: fedReleasePage(rel), detail, unit: "US$ billions", freq });
   Object.assign(out, {
-    fed_assets: fed("Fed total assets", "H.4.1, total assets less eliminations from consolidation, Wednesday level (RESPPMA_N.WW)."),
-    fed_tga: fed("Treasury General Account", "H.4.1, U.S. Treasury General Account deposits at the Federal Reserve, Wednesday level (RESPPLLDT_N.WW)."),
-    fed_rrp: fed("Reverse repos", "H.4.1, reverse repurchase agreements, all counterparties (the overnight facility and foreign official accounts), Wednesday level (RESPPLLR_N.WW)."),
-    m2_us: fed("US M2", "H.6 money stock, M2, seasonally adjusted, monthly (M2.M).", "M"),
-    us_bank_credit: fed("US bank credit", "H.8, bank credit, all commercial banks, seasonally adjusted, weekly (B1001NCBA)."),
-    us_bank_loans: fed("US bank loans and leases", "H.8, loans and leases in bank credit, all commercial banks, seasonally adjusted, weekly (B1020NCBA)."),
+    fed_assets: fed("H41", "Fed total assets", "H.4.1, total assets less eliminations from consolidation, Wednesday level (RESPPMA_N.WW)."),
+    fed_tga: fed("H41", "Treasury General Account", "H.4.1, U.S. Treasury General Account deposits at the Federal Reserve, Wednesday level (RESPPLLDT_N.WW)."),
+    fed_rrp: fed("H41", "Reverse repos", "H.4.1, reverse repurchase agreements, all counterparties (the overnight facility and foreign official accounts), Wednesday level (RESPPLLR_N.WW)."),
+    m2_us: fed("H6", "US M2", "H.6 money stock, M2, seasonally adjusted, monthly (M2.M).", "M"),
+    us_bank_credit: fed("H8", "US bank credit", "H.8, bank credit, all commercial banks, seasonally adjusted, weekly (B1001NCBA)."),
+    us_bank_loans: fed("H8", "US bank loans and leases", "H.8, loans and leases in bank credit, all commercial banks, seasonally adjusted, weekly (B1020NCBA)."),
     m2_ea: { name: "Euro area M2", source: "ECB", sourceUrl: "https://data.ecb.europa.eu/", detail: "Monetary aggregate M2, outstanding amounts, seasonally and calendar adjusted (BSI.M.U2.Y.V.M20.X.1.U2.2300.Z01.E).", unit: "€ billions", freq: "M" },
     m2_jp: { name: "Japan M2", source: "Bank of Japan", sourceUrl: "https://www.stat-search.boj.or.jp/", detail: "Money stock, M2, average amounts outstanding, not seasonally adjusted (MD02 MAM1NAM2M2MO).", unit: "¥ billions", freq: "M" },
     m4_uk: { name: "UK M4", source: "Bank of England", sourceUrl: "https://www.bankofengland.co.uk/boeapps/database/", detail: "M4 amounts outstanding, seasonally adjusted, end of month (LPMAUYN). The Bank of England's broad money measure; it publishes no M2.", unit: "£ billions", freq: "M" },

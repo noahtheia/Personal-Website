@@ -9,12 +9,13 @@ const INK = "#0a1628";
 const UP = "#257de0";
 const DOWN = "#f47230";
 
+const WATERFALL_PAD = { l: 50, r: 8, t: 22, b: 34 };
+
 /** NAV build-up: each step floats from the running total; totals sit on zero. */
 export function NavWaterfall({ steps }: { steps: { label: string; value: number; total?: boolean }[] }) {
   const [boxRef, width] = useElementWidth<HTMLDivElement>();
   const W = Math.max(300, width ?? 520);
   const H = 230;
-  const PAD = { l: 50, r: 8, t: 22, b: 34 };
   const model = useMemo(() => {
     let run = 0;
     const bars = steps.map((s) => {
@@ -24,8 +25,8 @@ export function NavWaterfall({ steps }: { steps: { label: string; value: number;
       return { ...s, from, to };
     });
     const axis = stepAxis(Math.min(0, ...bars.flatMap((b) => [b.from, b.to])), Math.max(1, ...bars.flatMap((b) => [b.from, b.to])), 4);
-    const y = (v: number) => PAD.t + ((axis.hi - v) / (axis.hi - axis.lo || 1)) * (H - PAD.t - PAD.b);
-    const slot = (W - PAD.l - PAD.r) / bars.length;
+    const y = (v: number) => WATERFALL_PAD.t + ((axis.hi - v) / (axis.hi - axis.lo || 1)) * (H - WATERFALL_PAD.t - WATERFALL_PAD.b);
+    const slot = (W - WATERFALL_PAD.l - WATERFALL_PAD.r) / bars.length;
     return { bars, axis, y, slot, barW: Math.min(64, slot * 0.62) };
   }, [steps, W]);
   const fmt = (v: number) => (Math.abs(model.axis.hi - model.axis.lo) >= 3000 ? `${num(v / 1000, 0)}B` : `${num(v, 0)}M`);
@@ -34,17 +35,17 @@ export function NavWaterfall({ steps }: { steps: { label: string; value: number;
       <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} className="block max-w-full" role="img" aria-label="NAV build-up from mines to equity value">
         {model.axis.ticks.map((t) => (
           <g key={t}>
-            <line x1={PAD.l} x2={W - PAD.r} y1={model.y(t)} y2={model.y(t)} className="stroke-rule" strokeWidth={t === 0 ? 1 : 0.6} strokeDasharray={t === 0 ? undefined : "2 3"} />
-            <text x={PAD.l - 6} y={model.y(t)} textAnchor="end" dominantBaseline="middle" className="fill-muted text-[10px] tabular-nums">
+            <line x1={WATERFALL_PAD.l} x2={W - WATERFALL_PAD.r} y1={model.y(t)} y2={model.y(t)} className="stroke-rule" strokeWidth={t === 0 ? 1 : 0.6} strokeDasharray={t === 0 ? undefined : "2 3"} />
+            <text x={WATERFALL_PAD.l - 6} y={model.y(t)} textAnchor="end" dominantBaseline="middle" className="fill-muted text-[10px] tabular-nums">
               {fmt(t)}
             </text>
           </g>
         ))}
-        <text x={PAD.l - 6} y={PAD.t - 10} textAnchor="end" className="fill-muted text-[10px]">
+        <text x={WATERFALL_PAD.l - 6} y={WATERFALL_PAD.t - 10} textAnchor="end" className="fill-muted text-[10px]">
           US$
         </text>
         {model.bars.map((b, i) => {
-          const x = PAD.l + i * model.slot + (model.slot - model.barW) / 2;
+          const x = WATERFALL_PAD.l + i * model.slot + (model.slot - model.barW) / 2;
           const top = model.y(Math.max(b.from, b.to));
           const h = Math.max(1, Math.abs(model.y(b.from) - model.y(b.to)));
           const color = b.total ? INK : b.value >= 0 ? UP : DOWN;

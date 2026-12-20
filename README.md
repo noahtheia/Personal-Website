@@ -1,6 +1,14 @@
 # Trader Noah
 
-Personal site. Analytics has a sidebar of sections: Macro (`/analytics/macro` for the overview of eight macro indexes, then `/analytics/macro/growth`, `/analytics/macro/labor`, `/analytics/macro/consumer`, `/analytics/macro/housing`, `/analytics/macro/inflation`, `/analytics/macro/liquidity`, `/analytics/macro/financial-conditions` and `/analytics/macro/fiscal`, then the signal pages `/analytics/macro/recession`, `/analytics/macro/policy`, `/analytics/macro/commodities`, `/analytics/macro/valuation` and `/analytics/macro/analogs`), Gold (`/analytics/gold` for central banks, `/analytics/gold/miners` for the miners comps sheet, `/analytics/gold/market` for market analytics, `/analytics/gold/management` for management scores) and NAV trackers (`/analytics/nav`, one page per fund at `/analytics/nav/<slug>`); `/analytics` redirects to Macro. Every chart is rendered from a committed snapshot, not a live request.
+Personal site. Analytics has a sidebar of sections: Macro (`/analytics/macro` for the overview of eight macro indexes, then `/analytics/macro/growth`, `/analytics/macro/labor`, `/analytics/macro/consumer`, `/analytics/macro/housing`, `/analytics/macro/inflation`, `/analytics/macro/liquidity`, `/analytics/macro/financial-conditions` and `/analytics/macro/fiscal`, then the signal pages `/analytics/macro/recession`, `/analytics/macro/policy`, `/analytics/macro/commodities`, `/analytics/macro/valuation` and `/analytics/macro/analogs`, and `/analytics/macro/data` for data status), Gold (`/analytics/gold` for central banks, `/analytics/gold/miners` for the miners comps sheet, `/analytics/gold/market` for market analytics, `/analytics/gold/drivers` for gold against its macro drivers, `/analytics/gold/management` for management scores) and NAV trackers (`/analytics/nav`, one page per fund at `/analytics/nav/<slug>`); `/analytics` redirects to Macro. Every chart is rendered from a committed snapshot, not a live request.
+
+```bash
+npm run dev
+npm test
+npm run lint
+```
+
+`npm run lint` is ESLint 9 with Next.js's core-web-vitals and TypeScript rules (`eslint.config.mjs`); `next lint` is deprecated in Next 15.5 and asks to be set up interactively.
 
 ## Inflation snapshot
 
@@ -35,7 +43,7 @@ Five more snapshots feed the macro pages:
 - `data/macro-global.json` (`npm run macro:global`, `scripts/fetch-macro-global.ts`): BIS central bank total assets in US dollars (34 central banks), BIS residential property prices (nominal and real, 15 markets) and private non-financial credit (15 markets); Fed H.4.1 total assets, Treasury General Account and reverse repos, H.6 M2 and H.8 bank credit; ECB euro-area M2 and euro reference rates; Bank of Japan M2; Bank of England M4.
 - `data/macro-activity.json` (`npm run macro:activity`, `scripts/fetch-macro-activity.ts`): Fed G.17 industrial production and capacity utilization, G.19 consumer credit and bank delinquency rates; BEA real and nominal GDP and domestic nonfinancial corporate profits (quarterly), real disposable income, real income excluding transfers, the saving rate and real consumer spending (monthly), and federal receipts, expenditures, net borrowing and interest (quarterly), read from the NIPA "Survey" workbooks; Census retail sales; the Chicago Fed National Activity Index; the Empire State and Philadelphia Fed manufacturing surveys; University of Michigan sentiment, current conditions and expectations; Monthly Treasury Statement receipts, outlays and deficit from the Fiscal Data API (from fiscal 2014); OECD composite leading indicators, business confidence and consumer confidence for 14 economies.
 - `data/macro-markets.json` (`npm run macro:markets`, `scripts/fetch-macro-markets.ts`): the Chicago Fed NFCI, adjusted NFCI and its risk, credit and leverage subindexes; the Cboe VIX; S&P 500 month-end closes (Yahoo Finance); the Fed's H.10 broad dollar index and H.15 fed funds, 3-month, 2-year, 10-year and 10-year TIPS yields. Weekly and daily readings are stored as monthly averages, so the current month averages the days so far.
-- `data/macro-signals.json` (`npm run macro:signals`, `scripts/fetch-macro-signals.ts`): for the signal pages. New York Fed recession probability from the yield curve, the curve spread and NBER recession months (`allmonth.xls`), the Laubach-Williams and Holston-Laubach-Williams neutral rates and output gap, the Global Supply Chain Pressure Index and the Adrian-Crump-Moench 10-year term premium; the Fed's Senior Loan Officer Survey (the SLOOS zip from the Data Download Program; its CSV package returns empty bodies) and the Z.1 market value of nonfinancial corporate equity; the World Bank Pink Sheet's monthly commodity price indexes and 12 prices (the page is scraped for the current workbook link, which changes with each release). Four of these files are legacy `.xls`; `readXls` in `scripts/macro-common.ts` reads them without a dependency.
+- `data/macro-signals.json` (`npm run macro:signals`, `scripts/fetch-macro-signals.ts`): for the signal pages. New York Fed recession probability from the yield curve, the curve spread and NBER recession months (`allmonth.xls`), the Laubach-Williams and Holston-Laubach-Williams neutral rates and output gap, the Global Supply Chain Pressure Index and the Adrian-Crump-Moench 10-year term premium; the Fed's Senior Loan Officer Survey and the Z.1 market value of nonfinancial corporate equity; the World Bank Pink Sheet's monthly commodity price indexes and 12 prices (the page is scraped for the current workbook link, which changes with each release). Four of these files are legacy `.xls`; `readXls` in `scripts/macro-common.ts` reads them without a dependency; its tests read two workbooks LibreOffice wrote (`scripts/fixtures/`, rebuilt by `python3 scripts/fixtures/make-readxls-fixture.py`), which cover shared strings that run across CONTINUE records, 16-bit text, RK, MULRK and NUMBER cells, numeric and text formula results, and a workbook small enough to sit in the compound file's mini stream.
 
 ```bash
 npm run macro:us
@@ -43,16 +51,28 @@ npm run macro:global
 npm run macro:activity
 npm run macro:markets
 npm run macro:signals
+npm run data:check
 npm test
 ```
 
 All five scripts are keyless (`BLS_API_KEY` widens the BLS request window, as for CPI). A series whose source fails keeps its previous points, and a refreshed series replaces the stored one only if it ends no earlier and keeps at least 80% of its length; each script exits non-zero if fewer than 70% of series refreshed. The daily workflow runs all five and commits whichever file changed.
 
-What is not covered, and why: China's M2 (the PBoC and NBS block automated requests, and the IMF and DBnomics mirrors are empty or down), so broad money is G4 (US, euro area, Japan, UK) while China is still in central bank assets; US initial jobless claims (the Labor Department site refuses automated requests); anything only on FRED (its keyless CSV does not answer from CI, and its API needs a key); corporate bond spreads (the ICE BofA indexes are licensed and the Fed's H.15 dropped Moody's yields), so credit stress comes through the NFCI credit subindex; ISM surveys (licensed), so the regional Fed surveys and the Chicago Fed index stand in. Fed net liquidity uses total reverse repos, which include foreign official accounts, because the H.4.1 package with the overnight facility alone returns empty bodies for long ranges.
+### Data status
+
+Because a failing source keeps its old points, a fetch can fail for days without the data visibly going missing; in December 2026 ten CPI markets failed this way for two weeks. Each snapshot's `failures` list therefore records `since`, the time of the first run in an unbroken streak of failures (`withSince` in `lib/data-status.ts`, used by `mergeSnapshot` and the CPI fetch). `npm run data:check` (`scripts/check-data.ts`) reads every macro snapshot and `data/inflation.json`, and sorts each series into:
+
+- current: fetched cleanly, and its latest period ended within its source's usual lag (10 days for daily data, 21 for weekly, 100 for monthly, 160 for quarterly; BIS monthly 200 and quarterly 300, OECD monthly 150);
+- late: fetched cleanly but older than that, usually a source that has not published yet;
+- retrying: the latest fetch failed, for under three days;
+- failing: the fetch has failed three days running.
+
+The daily workflow runs the check after committing, writes the problems to the run summary, and fails the run if any series is failing. `/analytics/macro/data` shows the same table, re-rendered at most hourly. Unemployment months filled by carrying an earlier print forward do not count as new data. Each unemployment market's source failing is recorded on its own row (`unemployment.<id>`), and the market keeps its last series. Taiwan comes from DGBAS's SDMX query (key `12.1..M`: the table's empty second classification still needs its place). China comes from NBS's series on DBnomics, with any newer months read from NBS's English monthly "National Economy" releases, since DBnomics has stalled and gone down; it counts as failing only when both fail. Malaysia's data.gov.my query sorts newest first, so its row limit cannot cut off recent months.
+
+What is not covered, and why: China's M2 (the PBoC and NBS block automated requests, and the IMF and DBnomics mirrors are empty or down), so broad money is G4 (US, euro area, Japan, UK) while China is still in central bank assets; US initial jobless claims (the Labor Department site refuses automated requests); anything only on FRED (its keyless CSV does not answer from CI, and its API needs a key); corporate bond spreads (the ICE BofA indexes are licensed and the Fed's H.15 dropped Moody's yields), so credit stress comes through the NFCI credit subindex; ISM surveys (licensed), so the regional Fed surveys and the Chicago Fed index stand in. Fed net liquidity uses total reverse repos (RESPPLLR_N.WW), which include foreign official accounts; the H.4.1 file also has the two parts (RESPPLLRD_N.WW, the overnight facility and other counterparties, and RESPPLLRF_N.WW, foreign official) if the measure is ever narrowed.
 
 The Shiller CAPE is not used: the Yale workbook stopped updating in 2023 and its successor site refuses automated requests, so stock valuation uses the Z.1 equity value against GDP and against after-tax profits instead. There is no futures-implied policy path (fed funds futures are licensed); the 2-year Treasury yield less fed funds stands in.
 
-The Federal Reserve is retiring the Data Download Program: preformatted packages stop on March 31, 2027 and its pages go on July 1, 2027. Every fetcher that reads from it (`ddpPackage` and the SLOOS zip: G.17, G.19, H.4.1, H.6, H.8, H.10, H.15, Z.1, SLOOS, and charge-offs and delinquencies) will need to move to the Fed's replacement before then.
+Federal Reserve Board data (G.17, G.19, H.4.1, H.6, H.8, H.10, H.15, Z.1, the Senior Loan Officer Survey, and charge-offs and delinquencies) comes from the full-history XML file on each release's landing page, read by `fedRelease` in `scripts/macro-common.ts`. The Board is retiring its Data Download Program (packages end March 31, 2027; the pages go July 1, 2027) and keeps these files; its other suggested route, FRED's API, needs a key. The files are streamed and only the series asked for are kept, since some are large (Z.1's is over 600 MB unzipped).
 
 Each pillar page (`lib/macro-pillars.ts`) shows a board of indicators and a composite index (`lib/macro-index.ts`):
 
@@ -85,6 +105,15 @@ The IMF API is keyless. If the request fails or the response looks wrong (too fe
 The holdings total starts in January 2013, the first month Uzbekistan reports, and counts a bank that has not filed a month at its last reported holdings. Flows are changes in reported holdings, so they include swaps, deposits and reclassifications and miss unreported buying. Recent months are incomplete until slower reporters file; the chart marks a month partial until reporters cover 90% of typical gross flows.
 
 Data: International Monetary Fund, International Liquidity (IL). IMF data may be reused with attribution; commercial reuse needs the IMF's permission.
+
+### Gold and its macro drivers
+
+`/analytics/gold/drivers` (`lib/gold-drivers.ts`) reads the macro snapshots and the gold reserves file; it fetches nothing of its own. Gold is the World Bank's monthly average; the drivers are the 10-year TIPS yield (H.15), the broad dollar (H.10) and 10-year breakeven inflation (the nominal 10-year yield less the TIPS yield). Two fits, both over February 2006 to December 2021, before the relationship broke:
+
+- monthly gold log returns on the monthly changes in the three drivers (OLS with an intercept). Each year's change is split into each driver's changes times its sensitivity, the intercept (the trend) and the rest (not explained), scaled so the parts add up to the simple percent change.
+- the log of gold in today's dollars (deflated by CPI, with the missing October 2025 print bridged) on the level of the real yield, for the price that relationship implies and gold's premium over it.
+
+The page also shows 36-month rolling correlations of gold with each driver, and central bank net purchases reported to the IMF over 12 months next to the premium. Reported purchases miss unreported buying, so the page treats them as context, not cause.
 
 ## Gold miners comps
 

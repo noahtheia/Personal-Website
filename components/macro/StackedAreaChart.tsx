@@ -5,19 +5,27 @@
 // layer and the total at the hovered month.
 
 import { useMemo, useRef, useState } from "react";
-import { LegendChip, LegendHint, useHiddenSet } from "@/components/charts/LegendToggle";
+import { LegendChip, LegendHint, useElementWidth, useHiddenSet } from "@/components/charts/LegendToggle";
 import { areaPath, scaleLinear, stepAxis } from "@/lib/chart-helpers";
 import { periodLabel } from "@/lib/macro-series";
 import type { StackModel } from "@/lib/macro-views";
 import { formatValue, toTime } from "./MacroLineChart";
 
-const WIDTH = 720;
+/** Width to draw at before the container is measured (server render). */
+const FALLBACK_WIDTH = 720;
+/** Room per year label on the time axis. */
+const YEAR_SLOT = 44;
 const PAD = { l: 44, r: 14, t: 12, b: 26 };
 const GRID = "#e5e1d6";
 const INK = "#5a6478";
 
-export function StackedAreaChart({ model, height = 260 }: { model: StackModel; height?: number }) {
+export function StackedAreaChart({ model, height: baseHeight = 260 }: { model: StackModel; height?: number }) {
   const svgRef = useRef<SVGSVGElement>(null);
+  // Draw at the container's real pixel width, so text is 10px on a phone as on a desktop.
+  const [boxRef, measured] = useElementWidth<HTMLDivElement>();
+  const WIDTH = measured || FALLBACK_WIDTH;
+  // Wider than designed, it keeps its proportions; narrower, it keeps its height so the layers have room.
+  const height = WIDTH > FALLBACK_WIDTH ? Math.round((baseHeight * WIDTH) / FALLBACK_WIDTH) : baseHeight;
   const [hover, setHover] = useState<number | null>(null);
   const vis = useHiddenSet();
   const { hidden } = vis;
@@ -47,17 +55,18 @@ export function StackedAreaChart({ model, height = 260 }: { model: StackModel; h
     });
     const y0 = Number(months[0]?.slice(0, 4) ?? 2000);
     const y1 = Number(months[months.length - 1]?.slice(0, 4) ?? 2001);
-    const every = Math.max(1, Math.ceil((y1 - y0 + 1) / 9));
+    const slots = Math.max(2, Math.min(9, Math.floor((WIDTH - PAD.r - PAD.l) / YEAR_SLOT)));
+    const every = Math.max(1, Math.ceil((y1 - y0 + 1) / slots));
     const years: number[] = [];
     for (let yr = y0; yr <= y1; yr++) if (Date.UTC(yr, 0, 1) >= toTime(months[0] ?? "") && !((yr - y0) % every)) years.push(yr);
     return { months, shown, stacks, tops, axis, x, y, areas, years };
-  }, [model, hidden, height]);
+  }, [model, hidden, height, WIDTH]);
 
   const hoverMonth = hover == null ? null : m.months[hover];
   const latest = model.layers.map((l) => l.points[l.points.length - 1]?.[1]);
 
   return (
-    <div>
+    <div ref={boxRef}>
       <div className="flex flex-wrap items-center gap-1.5">
         {model.layers.map((l, i) => (
           <LegendChip

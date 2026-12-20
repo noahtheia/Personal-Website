@@ -1,7 +1,7 @@
 // Pull the growth, consumer and fiscal series behind the macro trackers into
 // data/macro-activity.json. Every source is keyless:
 //   Federal Reserve   G.17 industrial production and capacity utilization, G.19
-//                     consumer credit, bank delinquency rates (Data Download Program)
+//                     consumer credit, bank delinquency rates (each release's XML file)
 //   BEA               GDP (NIPA table 1.1.5/1.1.6), personal income and outlays
 //                     (2.6, 2.8.6), federal receipts and expenditures (3.2)
 //   Census            monthly retail and food services sales
@@ -15,10 +15,10 @@
 
 import path from "node:path";
 import {
-  FED_DDP,
   ROOT,
   cleanPoints,
-  ddpPackage,
+  fedRelease,
+  fedReleasePage,
   getBuffer,
   getText,
   mergeSnapshot,
@@ -53,25 +53,17 @@ const num = (raw: Cell | string | undefined): number | null => {
 
 async function fetchFed(): Promise<Map<string, SeriesPoint[]>> {
   const out = new Map<string, SeriesPoint[]>();
-  const ip = await ddpPackage("G17", "809009461b1cba2fd5b4cf5557d9d663", ["IP.B50001.S", "IP.B00004.S", "IP.B52100.S", "CAPUTL.B50001.S"], {
-    from: "01/01/1995",
-    units: "raw",
-  });
+  const ip = await fedRelease("G17", ["IP.B50001.S", "IP.B00004.S", "IP.B52100.S", "CAPUTL.B50001.S"], { from: "1995-01-01", units: "raw" });
   out.set("ip_total", ip.get("IP.B50001.S")!);
   out.set("ip_mfg", ip.get("IP.B00004.S")!);
   out.set("ip_equipment", ip.get("IP.B52100.S")!);
   out.set("cap_util", ip.get("CAPUTL.B50001.S")!);
   await sleep(3000);
-  const credit = await ddpPackage("G19", "696245eb361e0a8bc89b8e5b01cc971b", ["DTCTL.M", "DTCTLR.M"], { from: "01/01/1995" });
+  const credit = await fedRelease("G19", ["DTCTL.M", "DTCTLR.M"], { from: "1995-01-01" });
   out.set("consumer_credit", credit.get("DTCTL.M")!);
   out.set("revolving_credit", credit.get("DTCTLR.M")!);
   await sleep(3000);
-  const delinquency = await ddpPackage(
-    "CHGDEL",
-    "e77af32404312ad2d45dd60dfa36477a",
-    ["STFBQDCC%STFBAILCC_XEOP_MA.Q", "STFBQDC%STFBAILC_XEOP_MA.Q"],
-    { from: "01/01/1995", units: "raw" },
-  );
+  const delinquency = await fedRelease("CHGDEL", ["STFBQDCC%STFBAILCC_XEOP_MA.Q", "STFBQDC%STFBAILC_XEOP_MA.Q"], { from: "1995-01-01", units: "raw" });
   out.set("delinq_cards", delinquency.get("STFBQDCC%STFBAILCC_XEOP_MA.Q")!);
   out.set("delinq_consumer", delinquency.get("STFBQDC%STFBAILC_XEOP_MA.Q")!);
   if ((out.get("ip_total")?.length ?? 0) < 300) throw new Error("G.17 industrial production is short");
@@ -333,7 +325,7 @@ async function fetchOecd(): Promise<Map<string, SeriesPoint[]>> {
 // --- Assemble ----------------------------------------------------------------------
 
 function meta(): Record<string, Omit<Fresh, "points">> {
-  const fed = (name: string, detail: string, unit: string, freq: "M" | "Q" = "M") => ({ name, source: "Federal Reserve", sourceUrl: FED_DDP, detail, unit, freq });
+  const fed = (rel: string, name: string, detail: string, unit: string, freq: "M" | "Q" = "M") => ({ name, source: "Federal Reserve", sourceUrl: fedReleasePage(rel), detail, unit, freq });
   const bea = (name: string, detail: string, unit: string, freq: "M" | "Q") => ({
     name,
     source: "BEA",
@@ -343,14 +335,14 @@ function meta(): Record<string, Omit<Fresh, "points">> {
     freq,
   });
   const out: Record<string, Omit<Fresh, "points">> = {
-    ip_total: fed("Industrial production", "G.17, industrial production, total index, seasonally adjusted (IP.B50001.S).", "index, 2022 = 100"),
-    ip_mfg: fed("Manufacturing output", "G.17, industrial production, manufacturing (SIC), seasonally adjusted (IP.B00004.S).", "index, 2022 = 100"),
-    ip_equipment: fed("Business equipment output", "G.17, industrial production, business equipment, seasonally adjusted (IP.B52100.S).", "index, 2022 = 100"),
-    cap_util: fed("Capacity utilization", "G.17, capacity utilization, total industry, seasonally adjusted (CAPUTL.B50001.S).", "% of capacity"),
-    consumer_credit: fed("Consumer credit", "G.19, total consumer credit owned and securitized, seasonally adjusted, level (DTCTL.M).", "US$ billions"),
-    revolving_credit: fed("Revolving consumer credit", "G.19, revolving consumer credit owned and securitized, seasonally adjusted, level (DTCTLR.M).", "US$ billions"),
-    delinq_cards: fed("Credit card delinquency rate", "Delinquency rate on credit card loans, all commercial banks, seasonally adjusted (STFBQDCC%STFBAILCC_XEOP_MA.Q).", "%", "Q"),
-    delinq_consumer: fed("Consumer loan delinquency rate", "Delinquency rate on consumer loans, all commercial banks, seasonally adjusted (STFBQDC%STFBAILC_XEOP_MA.Q).", "%", "Q"),
+    ip_total: fed("G17", "Industrial production", "G.17, industrial production, total index, seasonally adjusted (IP.B50001.S).", "index, 2022 = 100"),
+    ip_mfg: fed("G17", "Manufacturing output", "G.17, industrial production, manufacturing (SIC), seasonally adjusted (IP.B00004.S).", "index, 2022 = 100"),
+    ip_equipment: fed("G17", "Business equipment output", "G.17, industrial production, business equipment, seasonally adjusted (IP.B52100.S).", "index, 2022 = 100"),
+    cap_util: fed("G17", "Capacity utilization", "G.17, capacity utilization, total industry, seasonally adjusted (CAPUTL.B50001.S).", "% of capacity"),
+    consumer_credit: fed("G19", "Consumer credit", "G.19, total consumer credit owned and securitized, seasonally adjusted, level (DTCTL.M).", "US$ billions"),
+    revolving_credit: fed("G19", "Revolving consumer credit", "G.19, revolving consumer credit owned and securitized, seasonally adjusted, level (DTCTLR.M).", "US$ billions"),
+    delinq_cards: fed("CHGDEL", "Credit card delinquency rate", "Delinquency rate on credit card loans, all commercial banks, seasonally adjusted (STFBQDCC%STFBAILCC_XEOP_MA.Q).", "%", "Q"),
+    delinq_consumer: fed("CHGDEL", "Consumer loan delinquency rate", "Delinquency rate on consumer loans, all commercial banks, seasonally adjusted (STFBQDC%STFBAILC_XEOP_MA.Q).", "%", "Q"),
     gdp_real: bea("Real GDP", "NIPA table 1.1.6, real gross domestic product, chained dollars, seasonally adjusted at annual rates (A191RX).", "US$ billions, chained", "Q"),
     gdp_nominal: bea("Nominal GDP", "NIPA table 1.1.5, gross domestic product, seasonally adjusted at annual rates (A191RC).", "US$ billions", "Q"),
     profits_nonfin: bea("Nonfinancial corporate profits", "NIPA table 1.14, profits after tax with inventory valuation and capital consumption adjustments, domestic nonfinancial corporate business, seasonally adjusted at annual rates (W328RC).", "US$ billions", "Q"),
