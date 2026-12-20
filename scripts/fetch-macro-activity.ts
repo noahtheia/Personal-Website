@@ -105,6 +105,7 @@ async function fetchBea(): Promise<Map<string, SeriesPoint[]>> {
   // Millions of dollars at annual rates → billions.
   out.set("gdp_real", beaLine(gdp, "T10106-Q", "A191RX", 1e-3));
   out.set("gdp_nominal", beaLine(gdp, "T10105-Q", "A191RC", 1e-3));
+  out.set("profits_nonfin", beaLine(gdp, "T11400-Q", "W328RC", 1e-3));
   const income = readXlsx(await getBuffer(`${BEA}Section2All_xls.xlsx`, { timeout: 180000 }));
   out.set("dpi_real", beaLine(income, "T20600-M", "A067RX", 1e-3));
   out.set("income_ex_transfers_real", beaLine(income, "T20600-M", "W875RX", 1e-3));
@@ -352,6 +353,7 @@ function meta(): Record<string, Omit<Fresh, "points">> {
     delinq_consumer: fed("Consumer loan delinquency rate", "Delinquency rate on consumer loans, all commercial banks, seasonally adjusted (STFBQDC%STFBAILC_XEOP_MA.Q).", "%", "Q"),
     gdp_real: bea("Real GDP", "NIPA table 1.1.6, real gross domestic product, chained dollars, seasonally adjusted at annual rates (A191RX).", "US$ billions, chained", "Q"),
     gdp_nominal: bea("Nominal GDP", "NIPA table 1.1.5, gross domestic product, seasonally adjusted at annual rates (A191RC).", "US$ billions", "Q"),
+    profits_nonfin: bea("Nonfinancial corporate profits", "NIPA table 1.14, profits after tax with inventory valuation and capital consumption adjustments, domestic nonfinancial corporate business, seasonally adjusted at annual rates (W328RC).", "US$ billions", "Q"),
     dpi_real: bea("Real disposable income", "NIPA table 2.6, real disposable personal income, chained dollars, seasonally adjusted at annual rates (A067RX).", "US$ billions, chained", "M"),
     income_ex_transfers_real: bea("Real income excluding transfers", "NIPA table 2.6, real personal income excluding current transfer receipts, chained dollars, seasonally adjusted at annual rates (W875RX).", "US$ billions, chained", "M"),
     saving_rate: bea("Personal saving rate", "NIPA table 2.6, personal saving as a percentage of disposable personal income (A072RC).", "%", "M"),
@@ -405,7 +407,7 @@ async function main(): Promise<void> {
 
   const groups = [
     ["fed", fetchFed, ["ip_total", "ip_mfg", "ip_equipment", "cap_util", "consumer_credit", "revolving_credit", "delinq_cards", "delinq_consumer"]],
-    ["bea", fetchBea, ["gdp_real", "gdp_nominal", "dpi_real", "income_ex_transfers_real", "saving_rate", "pce_real", "fed_receipts", "fed_expenditures", "fed_net_saving", "fed_interest"]],
+    ["bea", fetchBea, ["gdp_real", "gdp_nominal", "profits_nonfin", "dpi_real", "income_ex_transfers_real", "saving_rate", "pce_real", "fed_receipts", "fed_expenditures", "fed_net_saving", "fed_interest"]],
     ["census", fetchRetail, ["retail_sales", "retail_core"]],
     ["surveys", fetchSurveys, ["cfnai_ma3", "cfnai", "empire", "philly"]],
     ["umich", fetchMichigan, ["umich_sentiment", "umich_current", "umich_expectations"]],

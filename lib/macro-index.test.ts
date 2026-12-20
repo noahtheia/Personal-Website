@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { buildCompositeIndex, componentScores, describeIndex, medianZAcross, type IndexComponentInput } from "./macro-index.ts";
+import { buildCompositeIndex, componentScores, describeIndex, medianZAcross, moveDrivers, type ComponentReading, type IndexComponentInput } from "./macro-index.ts";
 import { addMonths, type Monthly } from "./macro-series.ts";
 
 /** A series that wobbles around `level` for `months`, then prints `last` values. */
@@ -94,5 +94,47 @@ describe("macro index: bands", () => {
     assert.equal(describeIndex(0).word, "Near trend");
     assert.equal(describeIndex(-0.5).word, "Below trend");
     assert.equal(describeIndex(-1).word, "Well below trend");
+  });
+});
+
+describe("macro index: what moved", () => {
+  const reading = (id: string, scoreChange: number | null): ComponentReading => ({
+    id,
+    label: id,
+    measure: "",
+    date: "2024-01",
+    value: 0,
+    display: "0",
+    score: 0,
+    carried: false,
+    scoreChange,
+  });
+  const components = [reading("a", 0.4), reading("b", -0.2), reading("c", 0.8), reading("d", 0.02), reading("e", null)];
+
+  it("ranks components by what they added to the move, divided across the components", () => {
+    const up = moveDrivers({ components, change: { m1: 0.2, m3: null, m12: null } });
+    assert.equal(up.direction, 1);
+    assert.deepEqual(
+      up.with.map((d) => [d.id, d.contribution]),
+      [
+        ["c", 0.16],
+        ["a", 0.08],
+      ],
+    );
+    assert.deepEqual([up.against?.id, up.against?.contribution], ["b", -0.04]);
+  });
+
+  it("reads a fall the other way and drops contributions under a hundredth", () => {
+    const down = moveDrivers({ components, change: { m1: -0.1, m3: null, m12: null } });
+    assert.deepEqual(
+      down.with.map((d) => d.id),
+      ["b"],
+    );
+    assert.equal(down.against?.id, "c");
+  });
+
+  it("has nothing to say without a change", () => {
+    assert.deepEqual(moveDrivers({ components, change: { m1: null, m3: null, m12: null } }), { direction: 0, with: [], against: null });
+    assert.equal(moveDrivers({ components, change: { m1: 0, m3: null, m12: null } }).with.length, 0);
   });
 });

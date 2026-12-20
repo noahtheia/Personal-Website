@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "test": "node --experimental-strip-types --test lib/inflation-stats.test.ts lib/cpi-contributions.test.ts lib/real-policy-rates.test.ts lib/gold-flows.test.ts lib/chart-helpers.test.ts lib/gold-miners.test.ts lib/gold-miner-history.test.ts lib/gold-miner-market.test.ts lib/management-score.test.ts lib/nav-tracker.test.ts lib/macro-series.test.ts lib/macro-index.test.ts lib/liquidity.test.ts lib/macro-regime.test.ts",
+    "test": "node --experimental-strip-types --test lib/inflation-stats.test.ts lib/cpi-contributions.test.ts lib/real-policy-rates.test.ts lib/gold-flows.test.ts lib/chart-helpers.test.ts lib/gold-miners.test.ts lib/gold-miner-history.test.ts lib/gold-miner-market.test.ts lib/management-score.test.ts lib/nav-tracker.test.ts lib/macro-series.test.ts lib/macro-index.test.ts lib/liquidity.test.ts lib/macro-regime.test.ts lib/macro-signals.test.ts lib/macro-analogs.test.ts",
     "inflation:fetch": "node --experimental-strip-types scripts/fetch-inflation.ts",
     "inflation:fetch-cpi": "node --experimental-strip-types scripts/fetch-cpi-contributions.ts",
     "gold:fetch": "node --experimental-strip-types scripts/fetch-gold-reserves.ts",
@@ -20,7 +20,8 @@
     "macro:global": "node --experimental-strip-types scripts/fetch-macro-global.ts",
     "macro:activity": "node --experimental-strip-types scripts/fetch-macro-activity.ts",
     "macro:markets": "node --experimental-strip-types scripts/fetch-macro-markets.ts",
-    "notify": "node --env-file=.env.local scripts/notify-subscribers.mjs"
+    "notify": "node --env-file=.env.local scripts/notify-subscribers.mjs",
+    "macro:signals": "node --experimental-strip-types scripts/fetch-macro-signals.ts"
   },
   "dependencies": {
     "@vercel/analytics": "^1.4.0",

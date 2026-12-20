@@ -2,11 +2,13 @@
 // committed snapshots. Pure: no I/O.
 
 import { quarterlyYoy, buildQuarterlyHeatmap, type QuarterlyMarket } from "./quarterly-heatmap.ts";
-import { bridgeGaps, diff, pctChange, quarterlyFor, ratio, rollingMean, toMonthly, type Monthly } from "./macro-series.ts";
+import { bridgeGaps, diff, median, monthsBetween, pctChange, quarterlyFor, ratio, rollingMean, toMonthly, type Monthly } from "./macro-series.ts";
 import { buildCentralBankView, buildMoneyView, buildNetLiquidity } from "./liquidity.ts";
-import { PILLARS, SERIES_SLOTS, type PillarKey, type PillarView, type Snapshots } from "./macro-pillars.ts";
+import { PILLARS, SERIES_SLOTS, sahm, type PillarKey, type PillarView, type Snapshots } from "./macro-pillars.ts";
 import type { AnalyticsView } from "./inflation-stats.ts";
 import type { RegimePoint } from "./macro-regime.ts";
+import { COINCIDENT, LENS_COLOR, fallingCount, policySeries, recessionBands, valuationSeries } from "./macro-signals.ts";
+import type { AnalogsView } from "./macro-analogs.ts";
 
 export type LineSeries = {
   key: string;
@@ -33,6 +35,9 @@ export type LineChartModel = {
   quarterly?: boolean;
   /** Values the y-axis must cover, so small multiples share one scale. */
   domain?: [number, number];
+  /** Shaded spans of months (inclusive), e.g. recessions, named once in the legend. */
+  bands?: { from: string; to: string }[];
+  bandLabel?: string;
 };
 
 export type StackModel = {
@@ -519,5 +524,254 @@ export function fiscalImpulse(s: Snapshots, from = "2000-01"): LineChartModel {
     quarterly: true,
     refs: [{ value: 0, label: "" }],
     series: [{ key: "impulse", label: "Fiscal impulse", color: pillarColor("fiscal"), points: since(diff(deficit, 12), from, 2) }],
+  };
+}
+
+// --- recession risk ------------------------------------------------------------------------
+
+const RECESSIONS = "NBER recessions";
+
+function sig(s: Snapshots, id: string): Monthly {
+  const series = s.signals.series[id];
+  return series ? toMonthly(series) : new Map();
+}
+
+export function recessionProbability(s: Snapshots, from = "1960-01"): LineChartModel {
+  return {
+    id: "recession-probability",
+    label: "Probability of a US recession implied by the yield curve 12 months earlier, New York Fed model, with NBER recessions shaded",
+    unit: "%",
+    digits: 0,
+    refs: [{ value: 25, label: "" }],
+    bands: recessionBands(s, from),
+    bandLabel: RECESSIONS,
+    series: [{ key: "prob", label: "Recession probability", color: LENS_COLOR, points: since(sig(s, "rec_prob"), from, 1) }],
+  };
+}
+
+export function sahmHistory(s: Snapshots, from = "2001-01"): LineChartModel {
+  return {
+    id: "sahm-rule",
+    label: "Sahm rule indicator: 3-month average unemployment rate less its low of the prior 12 months, percentage points, with NBER recessions shaded",
+    unit: " pp",
+    digits: 2,
+    refs: [{ value: 0.5, label: "" }],
+    bands: recessionBands(s, from),
+    bandLabel: RECESSIONS,
+    series: [{ key: "sahm", label: "Sahm rule", color: LENS_COLOR, points: since(sahm(us(s, "unrate")), from, 2) }],
+  };
+}
+
+export function lendingStandards(s: Snapshots, from = "1990-01"): LineChartModel {
+  return {
+    id: "lending-standards",
+    label: "Net percentage of US banks tightening lending standards, Senior Loan Officer Opinion Survey, with NBER recessions shaded",
+    unit: "%",
+    digits: 0,
+    quarterly: true,
+    refs: [{ value: 0, label: "" }],
+    bands: recessionBands(s, from),
+    bandLabel: RECESSIONS,
+    series: [
+      { key: "large", label: "Business loans, large firms", color: SERIES_SLOTS[0], points: since(sig(s, "sloos_ci_large"), from, 1) },
+      { key: "small", label: "Business loans, small firms", color: SERIES_SLOTS[1], points: since(sig(s, "sloos_ci_small"), from, 1) },
+      { key: "cards", label: "Credit cards", color: SERIES_SLOTS[2], points: since(sig(s, "sloos_cards"), from, 1) },
+    ],
+  };
+}
+
+export function coincidentBreadth(s: Snapshots, from = "2000-07"): LineChartModel {
+  const series = COINCIDENT.map((c) => (s.us.series[c.id] ? us(s, c.id) : act(s, c.id)));
+  return {
+    id: "coincident-breadth",
+    label: "How many of four coincident indicators (payrolls, real income less transfers, real consumer spending, industrial production) are lower than six months earlier, with NBER recessions shaded",
+    unit: "",
+    digits: 0,
+    bands: recessionBands(s, from),
+    bandLabel: RECESSIONS,
+    series: [{ key: "falling", label: "Falling", color: LENS_COLOR, points: since(fallingCount(series), from, 0) }],
+  };
+}
+
+// --- policy stance --------------------------------------------------------------------------
+
+export function policyVsRule(s: Snapshots, from = "2000-01"): LineChartModel {
+  const p = policySeries(s);
+  return {
+    id: "policy-vs-rule",
+    label: "Effective fed funds rate and a Taylor rule with a moving neutral rate, percent, with NBER recessions shaded",
+    unit: "%",
+    digits: 2,
+    bands: recessionBands(s, from),
+    bandLabel: RECESSIONS,
+    series: [
+      { key: "ff", label: "Fed funds", color: SERIES_SLOTS[0], points: since(p.fedFunds, from, 2) },
+      { key: "taylor", label: "Taylor rule", color: SERIES_SLOTS[1], points: since(p.taylor, from, 2) },
+    ],
+  };
+}
+
+export function realVsNeutral(s: Snapshots, from = "2000-01"): LineChartModel {
+  const p = policySeries(s);
+  return {
+    id: "real-vs-neutral",
+    label: "Real fed funds rate (less core PCE inflation) and two New York Fed estimates of the neutral real rate, percent, with NBER recessions shaded",
+    unit: "%",
+    digits: 2,
+    refs: [{ value: 0, label: "" }],
+    bands: recessionBands(s, from),
+    bandLabel: RECESSIONS,
+    series: [
+      { key: "real", label: "Real fed funds", color: SERIES_SLOTS[0], points: since(p.realRate, from, 2) },
+      { key: "lw", label: "Neutral, LW", color: SERIES_SLOTS[1], points: since(p.rstarLw, from, 2) },
+      { key: "hlw", label: "Neutral, HLW", color: SERIES_SLOTS[2], points: since(p.rstarHlw, from, 2) },
+    ],
+  };
+}
+
+export function marketPath(s: Snapshots, from = "2000-01"): LineChartModel {
+  return {
+    id: "market-path",
+    label: "2-year Treasury yield less the effective fed funds rate, percentage points, with NBER recessions shaded",
+    unit: " pp",
+    digits: 2,
+    refs: [{ value: 0, label: "" }],
+    bands: recessionBands(s, from),
+    bandLabel: RECESSIONS,
+    series: [{ key: "path", label: "2-year less fed funds", color: LENS_COLOR, points: since(policySeries(s).marketPath, from, 2) }],
+  };
+}
+
+// --- commodities ------------------------------------------------------------------------------
+
+export function commodityIndexes(s: Snapshots, from = "2015-01"): LineChartModel {
+  return {
+    id: "commodity-indexes",
+    label: "World Bank commodity price indexes for energy, food, metals and minerals, and fertilizers, nominal US dollars, 2010 = 100",
+    unit: "",
+    digits: 0,
+    series: [
+      { key: "energy", label: "Energy", color: SERIES_SLOTS[0], points: since(sig(s, "wb_energy"), from, 1) },
+      { key: "food", label: "Food", color: SERIES_SLOTS[1], points: since(sig(s, "wb_food"), from, 1) },
+      { key: "metals", label: "Metals and minerals", color: SERIES_SLOTS[2], points: since(sig(s, "wb_metals"), from, 1) },
+      { key: "fertilizers", label: "Fertilizers", color: SERIES_SLOTS[3], points: since(sig(s, "wb_fertilizers"), from, 1) },
+    ],
+  };
+}
+
+export function oilPrices(s: Snapshots, from = "2015-01"): LineChartModel {
+  return {
+    id: "oil-prices",
+    label: "Brent and WTI crude oil, dollars per barrel, monthly average",
+    unit: "",
+    prefix: "$",
+    digits: 0,
+    series: [
+      { key: "brent", label: "Brent", color: SERIES_SLOTS[0], points: since(sig(s, "brent"), from, 2) },
+      { key: "wti", label: "WTI", color: SERIES_SLOTS[1], points: since(sig(s, "wti"), from, 2) },
+    ],
+  };
+}
+
+export function gasPrices(s: Snapshots, from = "2015-01"): LineChartModel {
+  return {
+    id: "gas-prices",
+    label: "Natural gas in the US (Henry Hub) and Europe (TTF), dollars per million British thermal units, monthly average",
+    unit: "",
+    prefix: "$",
+    digits: 1,
+    series: [
+      { key: "eu", label: "Europe", color: SERIES_SLOTS[0], points: since(sig(s, "natgas_eu"), from, 2) },
+      { key: "us", label: "United States", color: SERIES_SLOTS[1], points: since(sig(s, "natgas_us"), from, 2) },
+    ],
+  };
+}
+
+export function supplyChainPressure(s: Snapshots, from = "1998-01"): LineChartModel {
+  return {
+    id: "gscpi",
+    label: "New York Fed Global Supply Chain Pressure Index, standard deviations from the average, with NBER recessions shaded",
+    unit: "σ",
+    digits: 1,
+    refs: [{ value: 0, label: "" }],
+    bands: recessionBands(s, from),
+    bandLabel: RECESSIONS,
+    series: [{ key: "gscpi", label: "Supply chain pressure", color: LENS_COLOR, points: since(sig(s, "gscpi"), from, 2) }],
+  };
+}
+
+// --- valuation -------------------------------------------------------------------------------
+
+export function equityToGdp(s: Snapshots, from = "1960-01"): LineChartModel {
+  const v = valuationSeries(s);
+  const values = [...v.eqGdp].filter(([d]) => d >= from).map(([, x]) => x);
+  return {
+    id: "equity-gdp",
+    label: "Market value of US nonfinancial corporate equity as a percent of GDP, quarterly, with its median since 1960 dashed and NBER recessions shaded",
+    unit: "%",
+    digits: 0,
+    quarterly: true,
+    refs: values.length ? [{ value: Number(median(values).toFixed(1)), label: "" }] : [],
+    bands: recessionBands(s, from),
+    bandLabel: RECESSIONS,
+    series: [{ key: "eq_gdp", label: "Equity value to GDP", color: LENS_COLOR, points: since(v.eqGdp, from, 1) }],
+  };
+}
+
+export function equityYieldGap(s: Snapshots, from = "2003-01"): LineChartModel {
+  const v = valuationSeries(s);
+  return {
+    id: "equity-yield-gap",
+    label: "After-tax nonfinancial corporate profits as a percent of equity market value (quarterly) and the 10-year real Treasury yield (monthly), percent",
+    unit: "%",
+    digits: 1,
+    quarterly: true,
+    series: [
+      { key: "profit_yield", label: "Profit yield on stocks", color: SERIES_SLOTS[0], points: since(v.profitYield, from, 2) },
+      { key: "real", label: "10-year real yield", color: SERIES_SLOTS[1], points: since(v.realYield, from, 2) },
+    ],
+  };
+}
+
+export function termPremiumHistory(s: Snapshots, from = "1961-06"): LineChartModel {
+  return {
+    id: "term-premium",
+    label: "Adrian-Crump-Moench 10-year Treasury term premium, percent, month-end, with NBER recessions shaded",
+    unit: "%",
+    digits: 1,
+    refs: [{ value: 0, label: "" }],
+    bands: recessionBands(s, from),
+    bandLabel: RECESSIONS,
+    series: [{ key: "tp", label: "Term premium", color: LENS_COLOR, points: since(sig(s, "acm_tp10"), from, 2) }],
+  };
+}
+
+export function housingValuation(s: Snapshots, from = "2000-01"): LineChartModel {
+  const v = valuationSeries(s);
+  return {
+    id: "housing-valuation",
+    label: "US house prices (FHFA) relative to consumer prices and to rents, January 2000 = 100",
+    unit: "",
+    digits: 0,
+    refs: [{ value: 100, label: "" }],
+    series: [
+      { key: "real", label: "Real house prices", color: SERIES_SLOTS[0], points: since(v.realHouse, from, 1) },
+      { key: "rent", label: "Prices to rents", color: SERIES_SLOTS[1], points: since(v.priceRent, from, 1) },
+    ],
+  };
+}
+
+// --- analogs ---------------------------------------------------------------------------------
+
+export function analogDistance(s: Snapshots, view: AnalogsView): LineChartModel {
+  const from = view.distance[0]?.[0] ?? "2006-01";
+  return {
+    id: "analog-distance",
+    label: "How far each month's eight index readings sat from today's, root-mean-square distance in standard deviations; lower is more alike",
+    unit: "σ",
+    digits: 2,
+    bands: recessionBands(s, from).filter((b) => monthsBetween(b.from, view.window.to) >= 0),
+    bandLabel: RECESSIONS,
+    series: [{ key: "distance", label: "Distance from today", color: LENS_COLOR, points: view.distance }],
   };
 }

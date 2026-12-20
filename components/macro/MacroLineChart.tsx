@@ -119,13 +119,22 @@ export function MacroLineChart({
       years.push({ t, label: String(yr) });
     }
     const lines = shown.map((s) => ({ ...s, d: paths(s.points, x, y, gapMs), last: s.points[s.points.length - 1] }));
+    // A shaded month runs from its first day to the next month's first day.
+    const bands = (model.bands ?? [])
+      .map((b) => {
+        const [ty, tm] = b.to.split("-").map(Number);
+        const a = Math.max(t0, toTime(b.from));
+        const z = Math.min(t1, Date.UTC(ty, tm, 1));
+        return { key: b.from, x0: x(a), x1: x(z), from: toTime(b.from), to: Date.UTC(ty, tm, 1) };
+      })
+      .filter((b) => b.x1 > b.x0);
     const ends = spread(
       lines.filter((l) => l.last).map((l) => ({ key: l.key, y: y(l.last![1]) })),
       12,
       PAD.t + 4,
       height - PAD.b - 2,
     );
-    return { times, x, y, axis, years, lines, ends };
+    return { times, x, y, axis, years, lines, ends, bands };
   }, [model, hidden, height, right, gapMs, WIDTH]);
 
   const hoverT = hover == null ? null : m.times[hover];
@@ -133,7 +142,7 @@ export function MacroLineChart({
 
   return (
     <div>
-      {many ? (
+      {many || model.bandLabel ? (
         <div className="flex flex-wrap items-center gap-1.5">
           {model.series.map((s) => {
             const last = s.points[s.points.length - 1];
@@ -150,6 +159,12 @@ export function MacroLineChart({
               />
             );
           })}
+          {model.bandLabel && m.bands.length ? (
+            <span className="inline-flex items-center gap-1.5 px-1 text-[11px] text-fg-soft">
+              <span aria-hidden className="inline-block h-3 w-3 rounded-[2px]" style={{ background: "rgba(10,22,40,0.12)" }} />
+              {model.bandLabel}
+            </span>
+          ) : null}
           {hidden.size ? (
             <button
               type="button"
@@ -159,14 +174,14 @@ export function MacroLineChart({
               Show all
             </button>
           ) : null}
-          <LegendHint />
+          {many ? <LegendHint /> : null}
         </div>
       ) : null}
 
       <svg
         ref={svgRef}
         viewBox={`0 0 ${WIDTH} ${height}`}
-        className={`${many ? "mt-2" : ""} w-full touch-pan-y`}
+        className={`${many || model.bandLabel ? "mt-2" : ""} w-full touch-pan-y`}
         role="img"
         aria-label={model.label}
         onPointerMove={(event) => {
@@ -189,6 +204,9 @@ export function MacroLineChart({
         }}
         onPointerLeave={() => setHover(null)}
       >
+        {m.bands.map((b) => (
+          <rect key={`band-${b.key}`} x={b.x0} y={PAD.t} width={b.x1 - b.x0} height={height - PAD.b - PAD.t} fill="#0a1628" fillOpacity="0.08" />
+        ))}
         {m.axis.ticks.map((v) => (
           <g key={v}>
             <line x1={PAD.l} x2={WIDTH - right} y1={m.y(v)} y2={m.y(v)} stroke={GRID} strokeWidth="1" />
@@ -269,6 +287,12 @@ export function MacroLineChart({
                 </span>
               );
             })}
+            {model.bandLabel && m.bands.some((b) => hoverT >= b.from && hoverT < b.to) ? (
+              <span>
+                <span className="mx-1.5 text-rule-strong">·</span>
+                <span className="text-muted">{model.bandLabel.replace(/s$/, "")}</span>
+              </span>
+            ) : null}
           </>
         ) : (
           <span className="text-muted">{hint}</span>

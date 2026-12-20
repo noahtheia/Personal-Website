@@ -2,9 +2,18 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Figure } from "@/components/macro/Figure";
 import { MacroLineChart } from "@/components/macro/MacroLineChart";
+import { SignalCards, WhatMoved } from "@/components/macro/OverviewDigest";
 import { RegimeChart } from "@/components/macro/RegimeChart";
 import { PageHeader } from "@/components/site/PageHeader";
-import { allPillarViews, macroRetrieved } from "@/lib/macro-data";
+import {
+  allPillarViews,
+  analogsView,
+  commodityView,
+  macroRetrieved,
+  policyView,
+  recessionView,
+  valuationView,
+} from "@/lib/macro-data";
 import { PILLARS, type PillarView } from "@/lib/macro-pillars";
 import { periodLabel } from "@/lib/macro-series";
 import { regimeOf } from "@/lib/macro-regime";
@@ -13,7 +22,7 @@ import { indexPanels, indexTable, pillarColor, regimeTrail } from "@/lib/macro-v
 export const metadata: Metadata = {
   title: "Macro · Analytics",
   description:
-    "Eight macro indexes, growth, labor, consumer, housing, inflation, liquidity, financial conditions and fiscal, each built from the indicators that drive it and scored against its own 10-year trend.",
+    "Eight macro indexes, growth, labor, consumer, housing, inflation, liquidity, financial conditions and fiscal, each built from the indicators that drive it and scored against its own 10-year trend, with recession risk, the policy stance, commodity pressure, valuation and historical analogs.",
 };
 
 function signed(v: number | null, digits = 2): string {
@@ -145,6 +154,36 @@ export default function MacroOverviewPage() {
           </div>
         </section>
       ))}
+
+      <Figure
+        title="What moved"
+        subtitle="Each index's change in its latest month, largest first, and the components behind it"
+        caption={
+          <p>
+            A component&apos;s share of a move is its change in score divided by the number of components, which is what it added
+            to the equal-weight average; the shares add up to the move when the same components reported both months. Each index
+            moves on its own latest month, so a quarterly release can move fiscal or growth in a month the others are quiet.
+          </p>
+        }
+      >
+        <WhatMoved pillars={pillars} />
+      </Figure>
+
+      <section aria-labelledby="section-signals" className="mt-10">
+        <div className="flex flex-wrap items-baseline gap-x-3">
+          <h2 id="section-signals" className="font-display text-xl font-semibold text-fg">
+            Signals
+          </h2>
+          <p className="text-[12px] text-muted">Recession warning lights, the Fed&apos;s stance, commodities, valuation and the closest past months.</p>
+        </div>
+        <SignalCards
+          recession={recessionView()}
+          policy={policyView()}
+          commodities={commodityView()}
+          valuation={valuationView()}
+          analogs={analogsView()}
+        />
+      </section>
 
       <Figure
         title="The eight indexes since 2010"

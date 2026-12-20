@@ -1,6 +1,6 @@
 # Trader Noah
 
-Personal site. Analytics has a sidebar of sections: Macro (`/analytics/macro` for the overview of eight macro indexes, then `/analytics/macro/growth`, `/analytics/macro/labor`, `/analytics/macro/consumer`, `/analytics/macro/housing`, `/analytics/macro/inflation`, `/analytics/macro/liquidity`, `/analytics/macro/financial-conditions` and `/analytics/macro/fiscal`), Gold (`/analytics/gold` for central banks, `/analytics/gold/miners` for the miners comps sheet, `/analytics/gold/market` for market analytics, `/analytics/gold/management` for management scores) and NAV trackers (`/analytics/nav`, one page per fund at `/analytics/nav/<slug>`); `/analytics` redirects to Macro. Every chart is rendered from a committed snapshot, not a live request.
+Personal site. Analytics has a sidebar of sections: Macro (`/analytics/macro` for the overview of eight macro indexes, then `/analytics/macro/growth`, `/analytics/macro/labor`, `/analytics/macro/consumer`, `/analytics/macro/housing`, `/analytics/macro/inflation`, `/analytics/macro/liquidity`, `/analytics/macro/financial-conditions` and `/analytics/macro/fiscal`, then the signal pages `/analytics/macro/recession`, `/analytics/macro/policy`, `/analytics/macro/commodities`, `/analytics/macro/valuation` and `/analytics/macro/analogs`), Gold (`/analytics/gold` for central banks, `/analytics/gold/miners` for the miners comps sheet, `/analytics/gold/market` for market analytics, `/analytics/gold/management` for management scores) and NAV trackers (`/analytics/nav`, one page per fund at `/analytics/nav/<slug>`); `/analytics` redirects to Macro. Every chart is rendered from a committed snapshot, not a live request.
 
 ## Inflation snapshot
 
@@ -29,24 +29,30 @@ Set the same names as repository secrets if you want Actions to use them, and in
 
 ## Macro trackers and indexes
 
-Four more snapshots feed the macro pages:
+Five more snapshots feed the macro pages:
 
 - `data/macro-us.json` (`npm run macro:us`, `scripts/fetch-macro-us.ts`): 34 US series. BLS payrolls, unemployment and underemployment, participation, prime-age employment, hours, earnings, temporary help, JOLTS openings, quits, hires and layoffs, CPI detail (core, services less shelter, core goods, shelter, OER, rent), PPI and import prices; Census housing starts, permits, new home sales, homes for sale and months' supply (the `*_cust.xlsx` history files); the FHFA purchase-only house price index; Freddie Mac 30- and 15-year mortgage rates; University of Michigan 1-year and 5-to-10-year inflation expectations.
 - `data/macro-global.json` (`npm run macro:global`, `scripts/fetch-macro-global.ts`): BIS central bank total assets in US dollars (34 central banks), BIS residential property prices (nominal and real, 15 markets) and private non-financial credit (15 markets); Fed H.4.1 total assets, Treasury General Account and reverse repos, H.6 M2 and H.8 bank credit; ECB euro-area M2 and euro reference rates; Bank of Japan M2; Bank of England M4.
-- `data/macro-activity.json` (`npm run macro:activity`, `scripts/fetch-macro-activity.ts`): Fed G.17 industrial production and capacity utilization, G.19 consumer credit and bank delinquency rates; BEA real and nominal GDP (quarterly), real disposable income, real income excluding transfers, the saving rate and real consumer spending (monthly), and federal receipts, expenditures, net borrowing and interest (quarterly), read from the NIPA "Survey" workbooks; Census retail sales; the Chicago Fed National Activity Index; the Empire State and Philadelphia Fed manufacturing surveys; University of Michigan sentiment, current conditions and expectations; Monthly Treasury Statement receipts, outlays and deficit from the Fiscal Data API (from fiscal 2014); OECD composite leading indicators, business confidence and consumer confidence for 14 economies.
+- `data/macro-activity.json` (`npm run macro:activity`, `scripts/fetch-macro-activity.ts`): Fed G.17 industrial production and capacity utilization, G.19 consumer credit and bank delinquency rates; BEA real and nominal GDP and domestic nonfinancial corporate profits (quarterly), real disposable income, real income excluding transfers, the saving rate and real consumer spending (monthly), and federal receipts, expenditures, net borrowing and interest (quarterly), read from the NIPA "Survey" workbooks; Census retail sales; the Chicago Fed National Activity Index; the Empire State and Philadelphia Fed manufacturing surveys; University of Michigan sentiment, current conditions and expectations; Monthly Treasury Statement receipts, outlays and deficit from the Fiscal Data API (from fiscal 2014); OECD composite leading indicators, business confidence and consumer confidence for 14 economies.
 - `data/macro-markets.json` (`npm run macro:markets`, `scripts/fetch-macro-markets.ts`): the Chicago Fed NFCI, adjusted NFCI and its risk, credit and leverage subindexes; the Cboe VIX; S&P 500 month-end closes (Yahoo Finance); the Fed's H.10 broad dollar index and H.15 fed funds, 3-month, 2-year, 10-year and 10-year TIPS yields. Weekly and daily readings are stored as monthly averages, so the current month averages the days so far.
+- `data/macro-signals.json` (`npm run macro:signals`, `scripts/fetch-macro-signals.ts`): for the signal pages. New York Fed recession probability from the yield curve, the curve spread and NBER recession months (`allmonth.xls`), the Laubach-Williams and Holston-Laubach-Williams neutral rates and output gap, the Global Supply Chain Pressure Index and the Adrian-Crump-Moench 10-year term premium; the Fed's Senior Loan Officer Survey (the SLOOS zip from the Data Download Program; its CSV package returns empty bodies) and the Z.1 market value of nonfinancial corporate equity; the World Bank Pink Sheet's monthly commodity price indexes and 12 prices (the page is scraped for the current workbook link, which changes with each release). Four of these files are legacy `.xls`; `readXls` in `scripts/macro-common.ts` reads them without a dependency.
 
 ```bash
 npm run macro:us
 npm run macro:global
 npm run macro:activity
 npm run macro:markets
+npm run macro:signals
 npm test
 ```
 
-All four scripts are keyless (`BLS_API_KEY` widens the BLS request window, as for CPI). A series whose source fails keeps its previous points, and a refreshed series replaces the stored one only if it ends no earlier and keeps at least 80% of its length; each script exits non-zero if fewer than 70% of series refreshed. The daily workflow runs all four and commits whichever file changed.
+All five scripts are keyless (`BLS_API_KEY` widens the BLS request window, as for CPI). A series whose source fails keeps its previous points, and a refreshed series replaces the stored one only if it ends no earlier and keeps at least 80% of its length; each script exits non-zero if fewer than 70% of series refreshed. The daily workflow runs all five and commits whichever file changed.
 
 What is not covered, and why: China's M2 (the PBoC and NBS block automated requests, and the IMF and DBnomics mirrors are empty or down), so broad money is G4 (US, euro area, Japan, UK) while China is still in central bank assets; US initial jobless claims (the Labor Department site refuses automated requests); anything only on FRED (its keyless CSV does not answer from CI, and its API needs a key); corporate bond spreads (the ICE BofA indexes are licensed and the Fed's H.15 dropped Moody's yields), so credit stress comes through the NFCI credit subindex; ISM surveys (licensed), so the regional Fed surveys and the Chicago Fed index stand in. Fed net liquidity uses total reverse repos, which include foreign official accounts, because the H.4.1 package with the overnight facility alone returns empty bodies for long ranges.
+
+The Shiller CAPE is not used: the Yale workbook stopped updating in 2023 and its successor site refuses automated requests, so stock valuation uses the Z.1 equity value against GDP and against after-tax profits instead. There is no futures-implied policy path (fed funds futures are licensed); the 2-year Treasury yield less fed funds stands in.
+
+The Federal Reserve is retiring the Data Download Program: preformatted packages stop on March 31, 2027 and its pages go on July 1, 2027. Every fetcher that reads from it (`ddpPackage` and the SLOOS zip: G.17, G.19, H.4.1, H.6, H.8, H.10, H.15, Z.1, SLOOS, and charge-offs and delinquencies) will need to move to the Fed's replacement before then.
 
 Each pillar page (`lib/macro-pillars.ts`) shows a board of indicators and a composite index (`lib/macro-index.ts`):
 
@@ -55,7 +61,15 @@ Each pillar page (`lib/macro-pillars.ts`) shows a board of indicators and a comp
 3. The index is the equal-weight mean of the components with a reading that month, starting in 2010. A late component carries its last print for up to 3 months (6 for quarterly data); a month needs half the components; the index ends at the latest month at least half have printed.
 4. Global components are the median across markets of each market's own z-score (`medianZAcross`), so market membership changing from month to month does not move the reading.
 
-Central bank, G4 money and net liquidity aggregates are in `lib/liquidity.ts`; the BIS house price and credit heatmaps in `lib/quarterly-heatmap.ts`; chart view models in `lib/macro-views.ts`. The overview draws the eight indexes as small multiples on one scale (eight hues cannot share one chart and stay distinguishable) and places each month on a growth-versus-inflation grid (`lib/macro-regime.ts`).
+Central bank, G4 money and net liquidity aggregates are in `lib/liquidity.ts`; the BIS house price and credit heatmaps in `lib/quarterly-heatmap.ts`; chart view models in `lib/macro-views.ts`. The overview draws the eight indexes as small multiples on one scale (eight hues cannot share one chart and stay distinguishable), places each month on a growth-versus-inflation grid (`lib/macro-regime.ts`), and lists what moved each index in its latest month (`moveDrivers` in `lib/macro-index.ts`: each component's score change over the number of components).
+
+The signal pages are built in `lib/macro-signals.ts` and `lib/macro-analogs.ts`:
+
+- Recession risk: six warning lights (yield-curve probability, the Sahm rule, the Chicago Fed index, banks tightening business lending, the OECD leading indicator, and how many of payrolls, real income less transfers, real spending and industrial production are falling). Watch and warning levels are set by hand from how each behaved before past recessions, not fitted.
+- Policy stance: the real fed funds rate (less core PCE inflation) against the average of the two New York Fed neutral-rate estimates, a Taylor (1993) rule with a moving r*, and the 2-year yield less fed funds.
+- Commodities: a commodity pressure index built like the pillars, from the year-over-year change in the World Bank energy, food, metals and fertilizer indexes and the supply chain pressure index.
+- Valuation: each measure's percentile in its own history (equity value to GDP and to profits, the profit yield less the real 10-year yield, the real yield, the term premium, real house prices and price to rent, and oil and gold in today's dollars), averaged by asset class.
+- What happened next: the five months since 2006 whose eight index readings are closest to today's (root-mean-square distance, at least a year apart, and not in the last two years), with the S&P 500, unemployment, core CPI, the 10-year yield and recessions over the next 12 months against the average for every month searched.
 
 ## Gold reserves snapshot
 

@@ -46,6 +46,8 @@ export type ComponentReading = {
   score: number;
   /** The print is older than the index month (carried forward). */
   carried: boolean;
+  /** Change in this component's score since the previous index month, or null. */
+  scoreChange: number | null;
 };
 
 export type CompositeIndex = {
@@ -145,6 +147,8 @@ export function buildCompositeIndex(components: IndexComponentInput[], opts: Ind
       const at = printAt(s.scores, latest.date, s.carry);
       if (!at) continue;
       const value = s.c.series.get(at)!;
+      const prevAt = printAt(s.scores, addMonths(latest.date, -1), s.carry);
+      const score = s.scores.get(at)!;
       readings.push({
         id: s.c.id,
         label: s.c.label,
@@ -152,8 +156,9 @@ export function buildCompositeIndex(components: IndexComponentInput[], opts: Ind
         date: at,
         value,
         display: s.c.format(value),
-        score: Math.round(s.scores.get(at)! * 100) / 100,
+        score: Math.round(score * 100) / 100,
         carried: at < latest.date,
+        scoreChange: prevAt ? Math.round((score - s.scores.get(prevAt)!) * 100) / 100 : null,
       });
     }
     readings.sort((a, b) => b.score - a.score);
@@ -179,6 +184,33 @@ export function buildCompositeIndex(components: IndexComponentInput[], opts: Ind
  * the typical market sits from its own trend. A market counts in a month only
  * with at least `minObs` prior readings; a month needs `minMarkets` markets.
  */
+export type MoveDriver = { id: string; label: string; display: string; contribution: number };
+
+/**
+ * The components behind the index's latest one-month move. A component's
+ * contribution is its score change over the number of components, which is
+ * what it added to the equal-weight mean when the set of reporting components
+ * is unchanged. Returns the largest contributions in the move's direction and
+ * the largest pushing the other way; contributions under 0.01 are dropped.
+ */
+export function moveDrivers(
+  index: Pick<CompositeIndex, "components" | "change">,
+  count = 2,
+): { direction: 1 | -1 | 0; with: MoveDriver[]; against: MoveDriver | null } {
+  const n = index.components.length;
+  const move = index.change.m1;
+  if (!n || move == null) return { direction: 0, with: [], against: null };
+  const direction = move > 0 ? 1 : move < 0 ? -1 : 0;
+  const all: MoveDriver[] = index.components
+    .filter((c) => c.scoreChange != null)
+    .map((c) => ({ id: c.id, label: c.label, display: c.display, contribution: Math.round((c.scoreChange! / n) * 100) / 100 }))
+    .filter((d) => Math.abs(d.contribution) >= 0.01);
+  if (direction === 0) return { direction, with: [], against: null };
+  const along = all.filter((d) => d.contribution * direction > 0).sort((a, b) => (b.contribution - a.contribution) * direction);
+  const other = all.filter((d) => d.contribution * direction < 0).sort((a, b) => (a.contribution - b.contribution) * direction);
+  return { direction, with: along.slice(0, count), against: other[0] ?? null };
+}
+
 export function medianZAcross(
   markets: Monthly[],
   { window = INDEX_WINDOW, minObs = 60, minMarkets = 6, from = "2000-01" }: { window?: number; minObs?: number; minMarkets?: number; from?: string } = {},

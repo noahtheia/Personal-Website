@@ -71,9 +71,11 @@ export type Snapshots = {
   activity: SeriesSnapshot;
   /** Financial market series, monthly (data/macro-markets.json). */
   markets: SeriesSnapshot;
+  /** Recession, policy, commodity and valuation inputs (data/macro-signals.json). */
+  signals: SeriesSnapshot;
 };
 
-type Def = {
+export type Def = {
   id: string;
   label: string;
   measure: string;
@@ -138,6 +140,9 @@ const z = (v: number) => `${v > 0 ? "+" : ""}${v.toFixed(2)}σ`;
 const snum = (d = 1) => (v: number) => `${v > 0 ? "+" : ""}${v.toFixed(d)}`;
 const pp = (d = 2) => (v: number) => `${v > 0 ? "+" : ""}${v.toFixed(d)} pp`;
 
+/** Value formatters shared with the signal pages. */
+export const fmt = { pct, spct, num, z, snum, pp, tn };
+
 // --- series access ---------------------------------------------------------------
 
 function us(s: Snapshots, id: string, how: "mean" | "last" = "mean"): Monthly {
@@ -158,6 +163,12 @@ function act(s: Snapshots, id: string): Monthly {
 function mk(s: Snapshots, id: string): Monthly {
   const series = s.markets.series[id];
   return series ? toMonthly(series) : new Map();
+}
+
+/** A stored series by id from whichever snapshot holds it, as months. */
+export function monthlyOf(s: Snapshots, id: string, how: "mean" | "last" = "mean"): Monthly {
+  const series = s.us.series[id] ?? s.global.series[id] ?? s.activity.series[id] ?? s.markets.series[id] ?? s.signals.series[id];
+  return series ? toMonthly(series, how) : new Map();
 }
 
 /** Sum of the trailing 12 months, for flows that are not seasonally adjusted. */
@@ -251,7 +262,8 @@ function paymentIndex(s: Snapshots): Monthly {
   return out;
 }
 
-function sahm(unrate: Monthly): Monthly {
+/** Sahm rule: 3-month average unemployment rate less its low of the prior 12 months. */
+export function sahm(unrate: Monthly): Monthly {
   const avg = rollingMean(unrate, 3);
   const out: Monthly = new Map();
   for (const [m, v] of avg) {
@@ -466,7 +478,7 @@ const DEFS: Record<PillarKey, (s: Snapshots) => Def[]> = {
 
 const SPARK_MONTHS = 60;
 
-function boardRow(def: Def): BoardRow | null {
+export function boardRow(def: Def): BoardRow | null {
   const entries = [...def.series.entries()].sort((a, b) => a[0].localeCompare(b[0]));
   const last = entries[entries.length - 1];
   if (!last) return null;
@@ -501,7 +513,24 @@ function boardRow(def: Def): BoardRow | null {
   };
 }
 
-function indexOf(defs: Def[], cap: string): IndexView {
+/** Board rows grouped as the defs list them. */
+export function boardGroups(defs: Def[]): BoardGroup[] {
+  const groups: BoardGroup[] = [];
+  for (const def of defs) {
+    const row = boardRow(def);
+    if (!row) continue;
+    let group = groups.find((g) => g.label === def.group);
+    if (!group) groups.push((group = { label: def.group, rows: [] }));
+    group.rows.push(row);
+  }
+  return groups;
+}
+
+export function currentMonth(now = new Date()): string {
+  return `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, "0")}`;
+}
+
+export function compositeOf(defs: Def[], cap: string, start = "2010-01"): IndexView {
   const components: IndexComponentInput[] = defs
     .filter((d) => d.inIndex)
     .map((d) => ({
@@ -515,7 +544,7 @@ function indexOf(defs: Def[], cap: string): IndexView {
       minObs: d.minObs,
       format: d.format,
     }));
-  const index = buildCompositeIndex(components, { start: "2010-01", cap });
+  const index = buildCompositeIndex(components, { start, cap });
   const band = index.latest ? describeIndex(index.latest.value) : { word: "No reading", tone: "neutral" as const };
   return { ...index, word: band.word, tone: band.tone };
 }
@@ -527,7 +556,14 @@ function groupSource(s: Snapshots, key: string): SourceLine | null {
     case "@cpi":
       return { name: "Headline CPI, 16 markets", source: "National statistics offices and central banks", sourceUrl: "/analytics/macro/inflation", detail: "Year-over-year consumer price inflation; each market's source is listed on the inflation page." };
     case "@pce":
-      return inf.cpiContributions ? { name: "PCE and core PCE price indexes", source: inf.cpiContributions.source, sourceUrl: inf.cpiContributions.sourceUrl, detail: inf.cpiContributions.sourceDetail } : null;
+      return inf.cpiContributions?.indexes.corePce?.length
+        ? {
+            name: "PCE and core PCE price indexes",
+            source: "BEA",
+            sourceUrl: "https://apps.bea.gov/iTable/?reqid=19&step=2&isuri=1&categories=underlying",
+            detail: "NIPA table 2.8.4 (underlying detail), price indexes for personal consumption expenditures (DPCERG) and PCE excluding food and energy (DPCCRG), monthly.",
+          }
+        : null;
     case "@breakevens":
       return { name: "5y5y forward breakeven", source: inf.breakevens.source, sourceUrl: inf.breakevens.sourceUrl, detail: inf.breakevens.sourceDetail };
     case "@unemployment":
@@ -560,12 +596,12 @@ function groupSource(s: Snapshots, key: string): SourceLine | null {
   }
 }
 
-function sourcesOf(s: Snapshots, defs: Def[]): SourceLine[] {
+export function sourcesOf(s: Snapshots, defs: Def[]): SourceLine[] {
   const ids = [...new Set(defs.flatMap((d) => d.sources))];
   return ids
     .map((id) => {
       if (id.startsWith("@")) return groupSource(s, id);
-      const x = s.us.series[id] ?? s.global.series[id] ?? s.activity.series[id] ?? s.markets.series[id];
+      const x = s.us.series[id] ?? s.global.series[id] ?? s.activity.series[id] ?? s.markets.series[id] ?? s.signals.series[id];
       return x ? { name: x.name, source: x.source, sourceUrl: x.sourceUrl, detail: x.detail } : null;
     })
     .filter((x): x is SourceLine => x != null);
@@ -574,29 +610,25 @@ function sourcesOf(s: Snapshots, defs: Def[]): SourceLine[] {
 export function buildPillar(key: PillarKey, s: Snapshots, now = new Date()): PillarView {
   const meta = PILLARS.find((p) => p.key === key)!;
   const defs = DEFS[key](s);
-  const cap = `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, "0")}`;
-  const groups: BoardGroup[] = [];
-  for (const def of defs) {
-    const row = boardRow(def);
-    if (!row) continue;
-    let group = groups.find((g) => g.label === def.group);
-    if (!group) groups.push((group = { label: def.group, rows: [] }));
-    group.rows.push(row);
-  }
   return {
     key,
     title: meta.title,
     color: meta.color,
     positive: meta.positive,
     negative: meta.negative,
-    index: indexOf(defs, cap),
-    board: groups,
+    index: compositeOf(defs, currentMonth(now)),
+    board: boardGroups(defs),
     sources: sourcesOf(s, defs),
   };
 }
 
 export function buildAllPillars(s: Snapshots, now = new Date()): PillarView[] {
   return PILLARS.map((p) => buildPillar(p.key, s, now));
+}
+
+/** A pillar's index from an earlier start than the pages show, for the analog search. */
+export function pillarIndexSince(key: PillarKey, s: Snapshots, start: string, now = new Date()): IndexView {
+  return compositeOf(DEFS[key](s), currentMonth(now), start);
 }
 
 /** Short month label for chart axes and tooltips. */
