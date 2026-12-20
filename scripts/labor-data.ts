@@ -1,15 +1,11 @@
 // Policy rates and unemployment for data/inflation.json (free APIs).
 
-import { readFileSync } from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
 import type { PolicyRateMarket, PolicyRatePoint, PolicyRatesBlock } from "../lib/real-policy-rates.ts";
 import type { UnemploymentBlock, UnemploymentMarket, UnemploymentPoint } from "../lib/unemployment-stats.ts";
 import type { InflationSnapshot, SnapshotMarket } from "../lib/inflation-stats.ts";
 
 type Group = SnapshotMarket["group"];
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const UA =
   "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36";
 

@@ -6,7 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint",
+    "lint": "eslint .",
     "test": "node --experimental-strip-types --test lib/inflation-stats.test.ts lib/cpi-contributions.test.ts lib/real-policy-rates.test.ts lib/gold-flows.test.ts lib/chart-helpers.test.ts lib/gold-miners.test.ts lib/gold-miner-history.test.ts lib/gold-miner-market.test.ts lib/management-score.test.ts lib/nav-tracker.test.ts lib/macro-series.test.ts lib/macro-index.test.ts lib/liquidity.test.ts lib/macro-regime.test.ts lib/macro-signals.test.ts lib/macro-analogs.test.ts lib/data-status.test.ts lib/gold-drivers.test.ts scripts/macro-common.test.ts",
     "inflation:fetch": "node --experimental-strip-types scripts/fetch-inflation.ts",
     "inflation:fetch-cpi": "node --experimental-strip-types scripts/fetch-cpi-contributions.ts",
@@ -36,11 +36,14 @@
     "zod": "^3.23.8"
   },
   "devDependencies": {
+    "@eslint/eslintrc": "^3.3.7",
     "@tailwindcss/typography": "^0.5.15",
     "@types/node": "^22.9.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "autoprefixer": "^10.4.20",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^15.5.15",
     "postcss": "^8.4.49",
     "tailwindcss": "^3.4.15",
     "typescript": "^5.6.3"

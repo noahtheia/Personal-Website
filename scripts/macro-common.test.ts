@@ -1,6 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { fedPeriod, fedXmlSeries, mergeSnapshot, type Fresh } from "./macro-common.ts";
+import { readFileSync } from "node:fs";
+import { fedPeriod, fedXmlSeries, mergeSnapshot, readXls, type Fresh } from "./macro-common.ts";
 
 const XML = `<?xml version="1.0" encoding="UTF-8"?>
 <message:MessageGroup>
@@ -87,5 +88,54 @@ describe("merging a fetch into the snapshot", () => {
     const next = mergeSnapshot(base.snapshot, new Map([["a", fresh([["2026-10", 1]])]]), ["a", "b"], new Map([["b", "500"]]), day(2));
     assert.equal(next.changed, false);
     assert.equal(next.snapshot.generatedAt, day(1));
+  });
+});
+
+// Workbooks LibreOffice wrote as Excel 97-2003 files (scripts/fixtures/make-readxls-fixture.py
+// rebuilds them), so the reader is checked against an independent writer.
+describe("reading legacy .xls workbooks", () => {
+  const fixture = (name: string) => readFileSync(new URL(`./fixtures/${name}`, import.meta.url));
+  const book = readXls(fixture("readxls.xls"));
+  const filler = (i: number) => `row ${String(i).padStart(3, "0")} Ω ` + Array(3).fill(i % 3 === 0 ? "ünïcödé" : "plain").join(" ");
+
+  it("lists the sheets in order", () => {
+    assert.deepEqual([...book.keys()], ["Data", "Second"]);
+  });
+
+  it("reads numbers, shared strings and formula results", () => {
+    const rows = book.get("Data")!;
+    assert.deepEqual(rows.slice(0, 7), [
+      ["Date", "Value", "Label", null, "Note"],
+      [1, 0.5, "alpha", null, "Zürich — café"],
+      [2, -3.25, "東京 (Tokyo)"],
+      [3, 123456789.125, "alpha", null, "€ 100"],
+      [4, 1e-7, "x".repeat(300)],
+      [5, 42, 84, null, "abcd"],
+      [6, 1.23],
+    ]);
+  });
+
+  it("follows the shared string table across CONTINUE records", () => {
+    // 400 unique 16-bit strings; three of them straddle a record boundary.
+    const rows = book.get("Data")!.slice(7);
+    assert.equal(rows.length, 400);
+    rows.forEach((row, i) => assert.deepEqual(row, [100 + i, i * 0.25, filler(i)], `filler row ${i}`));
+  });
+
+  it("keeps empty rows and leading gaps", () => {
+    assert.deepEqual(book.get("Second"), [["Second sheet"], [null, 7, "seven"], [], [null, null, null, 2026]]);
+  });
+
+  it("reads a workbook small enough to sit in the mini stream", () => {
+    const small = readXls(fixture("readxls-small.xls"));
+    assert.deepEqual(small.get("Rates"), [
+      ["Month", "Rate"],
+      ["2026-01", 4.25],
+      ["2026-02", 4],
+    ]);
+  });
+
+  it("refuses a file that is not a compound document", () => {
+    assert.throws(() => readXls(Buffer.from("not a workbook, just text padding it out to a header")), /not an \.xls/);
   });
 });

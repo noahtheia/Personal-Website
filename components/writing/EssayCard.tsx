@@ -13,6 +13,8 @@ export function EssayCard({
     <article className="group border-b border-rule py-8 last:border-b-0">
       <a href={post.url} className="block no-underline">
         {featured && post.imageUrl ? (
+          // Substack serves covers from changing CDN hosts, which next/image would need listed one by one.
+          // eslint-disable-next-line @next/next/no-img-element
           <img
             src={post.imageUrl}
             alt=""
