@@ -11,7 +11,7 @@ import { leadingIndicators, outputGrowth, regionalSurveys } from "@/lib/macro-vi
 export const metadata: Metadata = {
   title: "Growth · Macro · Analytics",
   description:
-    "A growth index built from US industrial production, capacity utilization, GDP, real income, the Chicago Fed activity index and regional surveys, with OECD leading indicators and business confidence in 14 economies, and the Atlanta Fed and New York Fed GDP nowcasts for the quarter in progress.",
+    "A growth index built from GDP, real income and spending, hours worked, the Chicago Fed and Philadelphia Fed activity indexes, the Atlanta Fed's GDPNow, industrial production, capacity utilization and regional surveys, with OECD leading indicators and business confidence in 14 economies, and the Atlanta Fed and New York Fed GDP nowcasts for the quarter in progress.",
 };
 
 export default function GrowthPage() {
@@ -24,7 +24,7 @@ export default function GrowthPage() {
       <PageHeader
         eyebrow="Analytics · Macro"
         title="Growth"
-        lede="How fast the economy is running against its pace over the last 20 years: GDP, household income before government transfers, consumer spending, hours worked, the Chicago Fed's 85-indicator activity index, industry (factory output, capacity use and regional surveys, which share one component's weight), and leading indicators and business confidence in 14 economies. Below the index, the Atlanta Fed's and New York Fed's running estimates of this quarter's GDP."
+        lede="How fast the economy is running against its pace over the last 20 years: GDP, household income before government transfers, consumer spending, hours worked, the Chicago Fed's 85-indicator activity index, two real-time trackers (the Philadelphia Fed's daily business conditions index and the Atlanta Fed's GDPNow), industry (factory output, capacity use and regional surveys, which share one component's weight), and leading indicators and business confidence in 14 economies. Until BEA publishes a quarter, GDP counts at GDPNow's estimate. Below the index, the Atlanta Fed's and New York Fed's running estimates of this quarter's GDP."
       />
 
       <IndexPanel pillar={pillar} />
@@ -34,9 +34,10 @@ export default function GrowthPage() {
         subtitle={`United States and global · latest reading against its own ${pillar.window / 12}-year trend`}
         caption={
           <p>
-            Snapshot retrieved {macroRetrieved()}. Every reading here pushes the index up when it is higher. GDP is quarterly and
-            stands in for up to six months until the next release. The two nowcasts are shown for context and left out of the
-            index: they are built from the same monthly releases.
+            Snapshot retrieved {macroRetrieved()}. Every reading here pushes the index up when it is higher. GDP is quarterly; until BEA publishes
+            a quarter the index counts it at GDPNow&apos;s latest estimate (BEA&apos;s advance estimate once out), marked “est.” above.
+            GDPNow is also a component in its own right: it weights the monthly releases the way GDP does and reads them weeks
+            sooner. The New York Fed&apos;s nowcast is shown for context; its history is too short to score.
           </p>
         }
       >

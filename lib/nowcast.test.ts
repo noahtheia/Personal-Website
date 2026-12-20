@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { accuracy, buildNowcastView, errors, finalNowcast, trackedPath, type NowcastQuarter, type NowcastSnapshot } from "./nowcast.ts";
+import { accuracy, buildNowcastView, errors, finalNowcast, nowcastGdpYoy, trackedPath, type NowcastQuarter, type NowcastSnapshot } from "./nowcast.ts";
 
 function quarter(q: string, parts: Partial<NowcastQuarter> = {}): NowcastQuarter {
   return { quarter: q, advance: null, advanceDate: null, gdpnow: [], gdpnowReleases: [], nyfed: [], ...parts };
@@ -124,5 +124,34 @@ describe("buildNowcastView", () => {
   it("returns null without a quarter in progress", () => {
     assert.equal(buildNowcastView(undefined), null);
     assert.equal(buildNowcastView({ ...snapshot, quarters: [Q2, Q3] }), null);
+  });
+});
+
+describe("GDP growth with nowcasts for unpublished quarters", () => {
+  const levels = new Map([
+    ["2025-09", 100],
+    ["2025-12", 101],
+    ["2026-03", 102],
+    ["2026-06", 103],
+  ]);
+  const q = (quarter: string, advance: number | null, gdpnow: [string, number][]): NowcastQuarter => ({ quarter, advance, advanceDate: advance == null ? null : "2026-10-30", gdpnow, gdpnowReleases: gdpnow.map(() => ""), nyfed: [] });
+
+  it("chains unpublished quarters month by month from what was out by each month's end", () => {
+    const out = nowcastGdpYoy(levels, [
+      q("2026-Q3", 4, [["2026-08-10", 1], ["2026-10-29", 3]]),
+      q("2026-Q4", null, [["2026-11-05", 1], ["2026-11-20", 2], ["2026-12-02", 5]]),
+    ]);
+    const yoy = (level: number, base: number) => (level / base - 1) * 100;
+    const q3 = (g: number) => 103 * (1 + g / 100) ** 0.25;
+    assert.deepEqual([...out.keys()], ["2026-08", "2026-09", "2026-10", "2026-11", "2026-12"]);
+    assert.ok(Math.abs(out.get("2026-09")! - yoy(q3(1), 100)) < 1e-9, "August's update still stands in September");
+    assert.ok(Math.abs(out.get("2026-10")! - yoy(q3(4), 100)) < 1e-9, "the advance estimate wins once out");
+    assert.ok(Math.abs(out.get("2026-11")! - yoy(q3(4) * 1.02 ** 0.25, 101)) < 1e-9, "November's last update, not December's");
+    assert.ok(Math.abs(out.get("2026-12")! - yoy(q3(4) * 1.05 ** 0.25, 101)) < 1e-9);
+  });
+
+  it("stops at the first quarter without an estimate, and adds nothing once BEA has published", () => {
+    assert.equal(nowcastGdpYoy(levels, [q("2026-Q4", null, [["2026-11-05", 1]])]).size, 0);
+    assert.equal(nowcastGdpYoy(levels, [q("2026-Q2", 2, [["2026-07-01", 2]])]).size, 0);
   });
 });

@@ -2,7 +2,8 @@ name: Update inflation, macro and gold snapshots
 
 # Refreshes data/inflation.json, the macro tracker files (data/macro-us.json,
 # data/macro-global.json, data/macro-activity.json, data/macro-markets.json,
-# data/macro-signals.json, data/macro-nowcast.json),
+# data/macro-signals.json, data/macro-nowcast.json) and the log of each macro
+# index's latest reading (data/macro-index-log.json),
 # data/gold-reserves.json, the gold miner files and the
 # NAV tracker files (data/nav-holdings.json, data/nav-prices.json), and commits
 # whichever actually changed. A market whose source fails keeps its
@@ -86,10 +87,16 @@ jobs:
         continue-on-error: true
         run: npm run macro:signals
 
-      - name: Fetch GDP nowcasts (Atlanta Fed GDPNow, New York Fed Staff Nowcast)
+      - name: Fetch nowcasts (Atlanta Fed GDPNow, New York Fed Staff Nowcast, Cleveland Fed inflation)
         id: macronowcast
         continue-on-error: true
         run: npm run macro:nowcast
+
+      # After the macro fetches, so it logs what this run's snapshots show.
+      - name: Log each macro index's latest reading
+        id: indexlog
+        continue-on-error: true
+        run: npm run index:log
 
       - name: Fetch central bank gold reserves (IMF)
         id: gold
@@ -142,6 +149,7 @@ jobs:
           MACROMARKETS_OK: ${{ steps.macromarkets.outcome == 'success' }}
           MACROSIGNALS_OK: ${{ steps.macrosignals.outcome == 'success' }}
           MACRONOWCAST_OK: ${{ steps.macronowcast.outcome == 'success' }}
+          INDEXLOG_OK: ${{ steps.indexlog.outcome == 'success' }}
           GOLD_OK: ${{ steps.gold.outcome == 'success' }}
           MINERS_OK: ${{ steps.miners.outcome == 'success' }}
           HISTORY_OK: ${{ steps.history.outcome == 'success' }}
@@ -178,7 +186,11 @@ jobs:
           fi
           if [ "$MACRONOWCAST_OK" = "true" ] && ! git diff --quiet -- data/macro-nowcast.json; then
             files+=(data/macro-nowcast.json)
-            names+=("GDP nowcasts")
+            names+=("nowcasts")
+          fi
+          if [ "$INDEXLOG_OK" = "true" ] && ! git diff --quiet -- data/macro-index-log.json; then
+            files+=(data/macro-index-log.json)
+            names+=("index log")
           fi
           if [ "$GOLD_OK" = "true" ] && ! git diff --quiet -- data/gold-reserves.json; then
             files+=(data/gold-reserves.json)
@@ -233,7 +245,7 @@ jobs:
         run: npm run data:check
 
       - name: Fail the run if a fetch failed
-        if: steps.freshness.outcome == 'failure' || steps.inflation.outcome == 'failure' || steps.macrous.outcome == 'failure' || steps.macroglobal.outcome == 'failure' || steps.macroactivity.outcome == 'failure' || steps.macromarkets.outcome == 'failure' || steps.macrosignals.outcome == 'failure' || steps.macronowcast.outcome == 'failure' || steps.gold.outcome == 'failure' || steps.miners.outcome == 'failure' || steps.history.outcome == 'failure' || steps.daily.outcome == 'failure' || steps.navholdings.outcome == 'failure' || steps.navprices.outcome == 'failure'
+        if: steps.freshness.outcome == 'failure' || steps.inflation.outcome == 'failure' || steps.macrous.outcome == 'failure' || steps.macroglobal.outcome == 'failure' || steps.macroactivity.outcome == 'failure' || steps.macromarkets.outcome == 'failure' || steps.macrosignals.outcome == 'failure' || steps.macronowcast.outcome == 'failure' || steps.indexlog.outcome == 'failure' || steps.gold.outcome == 'failure' || steps.miners.outcome == 'failure' || steps.history.outcome == 'failure' || steps.daily.outcome == 'failure' || steps.navholdings.outcome == 'failure' || steps.navprices.outcome == 'failure'
         run: |
-          echo "data check: ${{ steps.freshness.outcome }}, inflation: ${{ steps.inflation.outcome }}, US macro: ${{ steps.macrous.outcome }}, global macro: ${{ steps.macroglobal.outcome }}, macro activity: ${{ steps.macroactivity.outcome }}, macro markets: ${{ steps.macromarkets.outcome }}, macro signals: ${{ steps.macrosignals.outcome }}, GDP nowcasts: ${{ steps.macronowcast.outcome }}, gold: ${{ steps.gold.outcome }}, miners: ${{ steps.miners.outcome }}, history: ${{ steps.history.outcome }}, daily: ${{ steps.daily.outcome }}, NAV holdings: ${{ steps.navholdings.outcome }}, NAV prices: ${{ steps.navprices.outcome }}"
+          echo "data check: ${{ steps.freshness.outcome }}, inflation: ${{ steps.inflation.outcome }}, US macro: ${{ steps.macrous.outcome }}, global macro: ${{ steps.macroglobal.outcome }}, macro activity: ${{ steps.macroactivity.outcome }}, macro markets: ${{ steps.macromarkets.outcome }}, macro signals: ${{ steps.macrosignals.outcome }}, nowcasts: ${{ steps.macronowcast.outcome }}, index log: ${{ steps.indexlog.outcome }}, gold: ${{ steps.gold.outcome }}, miners: ${{ steps.miners.outcome }}, history: ${{ steps.history.outcome }}, daily: ${{ steps.daily.outcome }}, NAV holdings: ${{ steps.navholdings.outcome }}, NAV prices: ${{ steps.navprices.outcome }}"
           exit 1

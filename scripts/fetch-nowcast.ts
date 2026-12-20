@@ -1,17 +1,26 @@
-// Pull the Atlanta Fed's GDPNow and the New York Fed Staff Nowcast into
-// data/macro-nowcast.json (readers in nowcast-sources.ts). Both are keyless.
+// Pull the Atlanta Fed's GDPNow, the New York Fed Staff Nowcast and the
+// Cleveland Fed's inflation nowcasts into data/macro-nowcast.json (readers in
+// nowcast-sources.ts). All are keyless.
 // A source that fails, or comes back shorter or older than the stored copy,
 // keeps its stored quarters. Run: `npm run macro:nowcast`.
 
 import path from "node:path";
 import { readFileSync } from "node:fs";
 import { ROOT, cleanPoints, mergeSnapshot, report, settle, writeSnapshot, type Fresh } from "./macro-common.ts";
-import { GDPNOW_PAGE, NYFED_PAGE, assembleQuarters, fetchGdpnow, fetchNyfed, type GdpnowData } from "./nowcast-sources.ts";
+import { CLEVELAND_PAGE, CLEVELAND_SERIES, GDPNOW_PAGE, NYFED_PAGE, assembleQuarters, fetchCleveland, fetchGdpnow, fetchNyfed, type GdpnowData } from "./nowcast-sources.ts";
 import { trackedPath, type NowcastQuarter, type NowcastSnapshot, type NowcastSource } from "../lib/nowcast.ts";
 import type { SeriesPoint } from "../lib/macro-series.ts";
 
 const OUT = path.join(ROOT, "data", "macro-nowcast.json");
-const EXPECTED = ["gdpnow", "nyfed", "gdp_advance"];
+const CLEVELAND_IDS = Object.values(CLEVELAND_SERIES);
+const EXPECTED = ["gdpnow", "nyfed", "gdp_advance", ...CLEVELAND_IDS];
+
+const CLEVELAND_NAMES: Record<string, string> = {
+  clev_cpi: "CPI",
+  clev_core_cpi: "core CPI",
+  clev_pce: "PCE price index",
+  clev_core_pce: "core PCE price index",
+};
 
 function readPrevious(): NowcastSnapshot | null {
   try {
@@ -36,7 +45,7 @@ function pick(
 
 async function main() {
   const prev = readPrevious();
-  const [gdpnow, nyfed] = await Promise.all([settle("gdpnow", fetchGdpnow), settle("nyfed", fetchNyfed)]);
+  const [gdpnow, nyfed, cleveland] = await Promise.all([settle("gdpnow", fetchGdpnow), settle("nyfed", fetchNyfed), settle("cleveland", fetchCleveland)]);
   const freshQuarters = assembleQuarters(
     gdpnow.ok ? gdpnow.value : ({ updates: new Map(), advance: new Map() } satisfies GdpnowData),
     nyfed.ok ? nyfed.value : new Map(),
@@ -87,6 +96,22 @@ async function main() {
     });
   } else {
     failures.set("nyfed", nyfed.error);
+  }
+
+  for (const id of CLEVELAND_IDS) {
+    if (!cleveland.ok) {
+      failures.set(id, cleveland.error);
+      continue;
+    }
+    fresh.set(id, {
+      name: `Inflation nowcast: ${CLEVELAND_NAMES[id]}`,
+      source: "Federal Reserve Bank of Cleveland",
+      sourceUrl: CLEVELAND_PAGE,
+      detail: `Cleveland Fed nowcast of the month's change in the ${CLEVELAND_NAMES[id]}, percent month over month, seasonally adjusted, not annualized. Each month keeps its latest estimate: the one standing when the official figure came out, or today's for months not yet published. Not an official forecast of the Cleveland Fed.`,
+      unit: "% m/m",
+      freq: "M",
+      points: cleanPoints(cleveland.value.get(id) ?? []),
+    });
   }
 
   const { snapshot, refreshed, changed } = mergeSnapshot(prev, fresh, EXPECTED, failures);

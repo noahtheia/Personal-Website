@@ -33,6 +33,8 @@ export type IndexComponentInput = {
   measure?: string;
   /** Relative weight in the index. Default 1. */
   weight?: number;
+  /** Months after this one are estimates (a nowcast) standing in until the official figure comes out. */
+  estimatedAfter?: string;
 };
 
 export type IndexPoint = { date: string; value: number; breadth: number; n: number };
@@ -53,6 +55,8 @@ export type ComponentReading = {
   scoreChange: number | null;
   /** This component's share of the index's weight at its latest month, 0–1. */
   share: number;
+  /** The reading is an estimate standing in for a figure not yet published. */
+  estimated: boolean;
 };
 
 export type CompositeIndex = {
@@ -120,8 +124,11 @@ export function buildCompositeIndex(components: IndexComponentInput[], opts: Ind
   const need = Math.max(1, Math.ceil(usable.length * minCoverage));
 
   // The index runs to the latest month at least half the components have printed.
+  // Estimates fill in months inside that span but do not count toward it.
   const fresh = new Map<string, number>();
-  for (const s of usable) for (const m of s.scores.keys()) fresh.set(m, (fresh.get(m) ?? 0) + 1);
+  for (const s of usable) {
+    for (const m of s.scores.keys()) if (!s.c.estimatedAfter || m <= s.c.estimatedAfter) fresh.set(m, (fresh.get(m) ?? 0) + 1);
+  }
   let end = "";
   for (const [m, n] of fresh) {
     if (n >= Math.max(1, Math.ceil(usable.length / 2)) && m > end && (!opts.cap || m <= opts.cap)) end = m;
@@ -174,6 +181,7 @@ export function buildCompositeIndex(components: IndexComponentInput[], opts: Ind
         carried: at < latest.date,
         scoreChange: prevAt ? Math.round((score - s.scores.get(prevAt)!) * 100) / 100 : null,
         share: total > 0 ? (s.c.weight ?? 1) / total : 0,
+        estimated: s.c.estimatedAfter != null && at > s.c.estimatedAfter,
       });
     }
     readings.sort((a, b) => b.score - a.score);

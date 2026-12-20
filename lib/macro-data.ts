@@ -8,6 +8,7 @@ import nowcastJson from "@/data/macro-nowcast.json";
 import signalsJson from "@/data/macro-signals.json";
 import usJson from "@/data/macro-us.json";
 import inflationJson from "@/data/inflation.json";
+import indexLogJson from "@/data/macro-index-log.json";
 import type { InflationSnapshot } from "./inflation-stats";
 import { buildPillar, PILLARS, type PillarKey, type PillarView, type Snapshots } from "./macro-pillars";
 import type { SeriesSnapshot } from "./macro-series";
@@ -15,6 +16,7 @@ import { buildNowcastView, type NowcastSnapshot, type NowcastView } from "./nowc
 import { buildCommodities, buildPolicy, buildRecession, buildValuation, type LensView, type PolicyView, type RecessionView, type ValuationView } from "./macro-signals";
 import { buildAnalogs, type AnalogsView } from "./macro-analogs";
 import { buildScorecard, type ScoreRow } from "./index-scorecard";
+import { logStart, revisionStats, type IndexLog, type RevisionStats } from "./index-log";
 
 let snapshots: Snapshots | null = null;
 const pillars = new Map<PillarKey, PillarView>();
@@ -85,6 +87,19 @@ export function analogsView(): AnalogsView {
 /** How closely the growth, consumer and housing indexes track outcomes measured outside them. */
 export function scorecardView(): ScoreRow[] {
   return (scorecard ??= buildScorecard(macroSnapshots()));
+}
+
+export type RevisionView = { start: string | null; rows: { key: PillarKey; title: string; stats: RevisionStats }[] };
+
+/** How far each index's logged first readings have since moved; rows only for pillars with enough settled months. */
+export function revisionView(): RevisionView {
+  const log = indexLogJson as unknown as IndexLog;
+  const rows = PILLARS.flatMap((p) => {
+    const current = new Map(pillarView(p.key).index.points.map((x) => [x.date, x.value]));
+    const stats = revisionStats(log.readings[p.key] ?? [], current);
+    return stats ? [{ key: p.key, title: p.title, stats }] : [];
+  });
+  return { start: logStart(log), rows };
 }
 
 export function nowcastView(): NowcastView | null {

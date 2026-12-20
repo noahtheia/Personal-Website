@@ -1,14 +1,18 @@
-// Readers for the two GDP nowcasts in data/macro-nowcast.json. Both workbooks
-// are keyless downloads:
+// Readers for the real-time trackers. All are keyless downloads:
 //   Atlanta Fed GDPNow           GDPTrackingModelDataAndForecasts.xlsx: every
 //                                nowcast since July 2011 with the releases behind
 //                                it, and BEA's advance estimate for each quarter
 //   New York Fed Staff Nowcast   the "Chart Data" download: each quarter's weekly
 //                                nowcasts since the model's 2023 relaunch
+//   Cleveland Fed                inflation nowcasts (nowcast_month.json, the data
+//                                behind its chart): daily estimates of each month's
+//                                CPI, core CPI, PCE and core PCE change since 2013
+//   Philadelphia Fed ADS index   daily business conditions since 1960 (stored in
+//                                data/macro-activity.json as monthly averages)
 
 import type { SeriesPoint } from "../lib/macro-series.ts";
 import type { NowcastQuarter } from "../lib/nowcast.ts";
-import { getBuffer, readXlsx, type Cell } from "./macro-common.ts";
+import { getBuffer, getText, monthlyFrom, readXlsx, type Cell } from "./macro-common.ts";
 
 export const GDPNOW_FILE =
   "https://www.atlantafed.org/-/media/Project/Atlanta/FRBA/Documents/research-and-data/data/gdpnow/GDPTrackingModelDataAndForecasts.xlsx";
@@ -16,6 +20,10 @@ export const GDPNOW_PAGE = "https://www.atlantafed.org/cqer/research/gdpnow";
 export const NYFED_FILE =
   "https://www.newyorkfed.org/medialibrary/Research/Interactives/Data/NowCast/downloads/New-York-Fed-Staff-Nowcast_download_data.xlsx";
 export const NYFED_PAGE = "https://www.newyorkfed.org/research/policy/nowcast";
+export const CLEVELAND_FILE = "https://www.clevelandfed.org/-/media/files/webcharts/inflationnowcasting/nowcast_month.json";
+export const CLEVELAND_PAGE = "https://www.clevelandfed.org/indicators-and-data/inflation-nowcasting";
+export const ADS_FILE = "https://www.philadelphiafed.org/-/media/FRBP/Assets/Surveys-And-Data/ads/ADS_Index_Most_Current_Vintage.xlsx";
+export const ADS_PAGE = "https://www.philadelphiafed.org/surveys-and-data/real-time-data-research/ads";
 
 const DAY = 86400000;
 const EXCEL_EPOCH = Date.UTC(1899, 11, 30);
@@ -186,6 +194,68 @@ export function parseNyfed(book: Map<string, Cell[][]>): Map<string, SeriesPoint
   }
   for (const points of out.values()) points.sort((a, b) => a[0].localeCompare(b[0]));
   return out;
+}
+
+/** Stored ids of the Cleveland Fed's four month-over-month nowcasts, by the chart's series name. */
+export const CLEVELAND_SERIES: Record<string, string> = {
+  "CPI Inflation": "clev_cpi",
+  "Core CPI Inflation": "clev_core_cpi",
+  "PCE Inflation": "clev_pce",
+  "Core PCE Inflation": "clev_core_pce",
+};
+
+type ClevelandChart = {
+  chart?: { subcaption?: string };
+  dataset?: { seriesname?: string; data?: { value?: string }[] }[];
+};
+
+/**
+ * The Cleveland Fed's month chart file: one chart per target month ("2026-12"),
+ * each with a daily path of nowcasts of that month's percent change. The stored
+ * point for a month is its latest nowcast, the one standing when the official
+ * figure came out (or today, for months not yet published). The "Actual" lines
+ * are left out: the official figures come from BLS and BEA.
+ */
+export function parseClevelandMonthly(charts: ClevelandChart[]): Map<string, SeriesPoint[]> {
+  const out = new Map<string, SeriesPoint[]>(Object.values(CLEVELAND_SERIES).map((id) => [id, []]));
+  for (const chart of charts) {
+    const m = /^(\d{4})-(\d{1,2})$/.exec(String(chart.chart?.subcaption ?? "").trim());
+    if (!m) continue;
+    const month = `${m[1]}-${m[2].padStart(2, "0")}`;
+    for (const ds of chart.dataset ?? []) {
+      const id = CLEVELAND_SERIES[String(ds.seriesname ?? "").trim()];
+      if (!id) continue;
+      const values = (ds.data ?? []).map((d) => (d.value == null || d.value === "" ? NaN : Number(d.value))).filter(Number.isFinite);
+      if (values.length) out.get(id)!.push([month, values[values.length - 1]]);
+    }
+  }
+  for (const points of out.values()) points.sort((a, b) => a[0].localeCompare(b[0]));
+  return out;
+}
+
+/** The ADS workbook's daily rows ("1960:03:01", value) as monthly averages; the current month averages the days so far. */
+export function parseAds(rows: Cell[][]): SeriesPoint[] {
+  const daily: SeriesPoint[] = [];
+  for (const row of rows) {
+    const m = /^(\d{4})[:-](\d{2})[:-](\d{2})$/.exec(text(row[0]));
+    const v = num(row[1]);
+    if (m && v != null) daily.push([`${m[1]}-${m[2]}-${m[3]}`, v]);
+  }
+  return monthlyFrom(daily);
+}
+
+export async function fetchCleveland(): Promise<Map<string, SeriesPoint[]>> {
+  const out = parseClevelandMonthly(JSON.parse(await getText(CLEVELAND_FILE, { timeout: 120000 })) as ClevelandChart[]);
+  const cpi = out.get("clev_cpi") ?? [];
+  if (cpi.length < 100) throw new Error(`Cleveland Fed CPI nowcast has ${cpi.length} months`);
+  return out;
+}
+
+export async function fetchAds(): Promise<Map<string, SeriesPoint[]>> {
+  const book = readXlsx(await getBuffer(ADS_FILE, { timeout: 120000 }));
+  const points = parseAds([...book.values()][0] ?? []);
+  if (points.length < 600) throw new Error(`ADS index has ${points.length} months`);
+  return new Map([["ads", points]]);
 }
 
 export async function fetchGdpnow(): Promise<GdpnowData> {
