@@ -2,6 +2,7 @@
 // macro pages. Server-side only.
 
 import activityJson from "@/data/macro-activity.json";
+import assetsJson from "@/data/macro-assets.json";
 import globalJson from "@/data/macro-global.json";
 import marketsJson from "@/data/macro-markets.json";
 import nowcastJson from "@/data/macro-nowcast.json";
@@ -17,6 +18,7 @@ import { buildCommodities, buildPolicy, buildRecession, buildValuation, type Len
 import { buildAnalogs, type AnalogsView } from "./macro-analogs";
 import { buildScorecard, type ScoreRow } from "./index-scorecard";
 import { logStart, revisionStats, type IndexLog, type RevisionStats } from "./index-log";
+import { buildMarketViews, type MarketViews } from "./market-views";
 
 let snapshots: Snapshots | null = null;
 const pillars = new Map<PillarKey, PillarView>();
@@ -30,6 +32,7 @@ export function macroSnapshots(): Snapshots {
     markets: marketsJson as unknown as SeriesSnapshot,
     signals: signalsJson as unknown as SeriesSnapshot,
     nowcast: nowcastJson as unknown as NowcastSnapshot,
+    assets: assetsJson as unknown as SeriesSnapshot,
   };
   return snapshots;
 }
@@ -87,6 +90,13 @@ export function analogsView(): AnalogsView {
 /** How closely the growth, consumer and housing indexes track outcomes measured outside them. */
 export function scorecardView(): ScoreRow[] {
   return (scorecard ??= buildScorecard(macroSnapshots()));
+}
+
+let market: MarketViews | null = null;
+
+/** The market-versus-macro gaps and the signal track record, built once per build. */
+export function marketViews(): MarketViews {
+  return (market ??= buildMarketViews(macroSnapshots()));
 }
 
 export type RevisionView = { start: string | null; rows: { key: PillarKey; title: string; stats: RevisionStats }[] };
