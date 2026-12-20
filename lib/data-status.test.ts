@@ -22,7 +22,7 @@ const emptyInflation = {
 
 function inputs(parts: Partial<DataSnapshots>): DataSnapshots {
   const blank = snap({});
-  return { us: blank, global: blank, activity: blank, markets: blank, signals: blank, inflation: emptyInflation, ...parts };
+  return { us: blank, global: blank, activity: blank, markets: blank, signals: blank, nowcast: blank, inflation: emptyInflation, ...parts };
 }
 
 const status = (rows: ReturnType<typeof dataFreshness>, id: string) => rows.find((r) => r.id === id)!.status;

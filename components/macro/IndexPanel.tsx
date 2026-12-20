@@ -18,6 +18,9 @@ export function IndexPanel({ pillar }: { pillar: IndexOwner }) {
   const { index } = pillar;
   const latest = index.latest;
   const above = latest ? Math.round((latest.breadth / 100) * latest.n) : 0;
+  // Weights are shown only when some components count for more than others.
+  const shares = index.components.map((c) => c.share);
+  const weighted = shares.length > 1 && Math.max(...shares) - Math.min(...shares) > 0.005;
   return (
     <section aria-labelledby={`${pillar.key}-index`} className="mt-10 rounded-sm border border-rule bg-surface p-4 sm:p-5">
       <div className="grid gap-6 lg:grid-cols-[minmax(0,14rem)_minmax(0,1fr)]">
@@ -84,8 +87,11 @@ export function IndexPanel({ pillar }: { pillar: IndexOwner }) {
               const w = (Math.min(3, Math.abs(c.score)) / 3) * 50;
               return (
                 <li key={c.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 py-1.5 text-[12px] sm:grid-cols-[minmax(0,19rem)_5.5rem_minmax(0,1fr)_3rem]">
-                  <span className="min-w-0 truncate text-fg" title={`${c.label} (${c.measure})`}>
-                    {c.label} <span className="text-[10px] text-muted">{c.measure}</span>
+                  <span className="flex min-w-0 items-baseline gap-1.5" title={`${c.label} (${c.measure})${weighted ? `, ${Math.round(c.share * 100)}% of the index` : ""}`}>
+                    <span className="min-w-0 truncate text-fg">
+                      {c.label} <span className="text-[10px] text-muted">{c.measure}</span>
+                    </span>
+                    {weighted ? <span className="shrink-0 text-[10px] tabular-nums text-muted">{Math.round(c.share * 100)}%</span> : null}
                   </span>
                   <span className="text-right tabular-nums text-fg-soft sm:text-left">
                     {c.display}
@@ -115,6 +121,7 @@ export function IndexPanel({ pillar }: { pillar: IndexOwner }) {
           <p className="mt-2 text-[10px] text-muted">
             Bars run from −3 to +3 standard deviations. Right pushes the index up, left pulls it down. A month name marks a
             print carried forward until the next release.
+            {weighted ? " Percentages are each component's weight in the index; a bar's pull on the index is its length times that weight." : ""}
             {index.missing.length ? ` No reading yet: ${index.missing.join(", ")}.` : ""}
           </p>
         </div>

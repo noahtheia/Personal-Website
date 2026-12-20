@@ -7,10 +7,12 @@
 //   Census            monthly retail and food services sales
 //   Chicago Fed       National Activity Index
 //   New York Fed      Empire State Manufacturing Survey
-//   Philadelphia Fed  Manufacturing Business Outlook Survey
+//   Philadelphia Fed  Manufacturing Business Outlook Survey; GDPplus, its blend of
+//                     GDP and GDI growth (the yardstick for the growth index)
 //   U. of Michigan    Surveys of Consumers
 //   U.S. Treasury     Monthly Treasury Statement, table 1 (Fiscal Data API)
 //   OECD              composite leading indicators, business and consumer confidence
+// Monthly history runs from 1960 where the source has it.
 // A series whose source fails keeps its stored copy. Run: `npm run macro:activity`.
 
 import path from "node:path";
@@ -36,6 +38,7 @@ import {
 import type { SeriesPoint } from "../lib/macro-series.ts";
 
 const OUT = path.join(ROOT, "data", "macro-activity.json");
+const FROM = "1960-01-01";
 
 const MONTHS: Record<string, string> = {
   jan: "01", feb: "02", mar: "03", apr: "04", may: "05", jun: "06",
@@ -53,17 +56,17 @@ const num = (raw: Cell | string | undefined): number | null => {
 
 async function fetchFed(): Promise<Map<string, SeriesPoint[]>> {
   const out = new Map<string, SeriesPoint[]>();
-  const ip = await fedRelease("G17", ["IP.B50001.S", "IP.B00004.S", "IP.B52100.S", "CAPUTL.B50001.S"], { from: "1995-01-01", units: "raw" });
+  const ip = await fedRelease("G17", ["IP.B50001.S", "IP.B00004.S", "IP.B52100.S", "CAPUTL.B50001.S"], { from: FROM, units: "raw" });
   out.set("ip_total", ip.get("IP.B50001.S")!);
   out.set("ip_mfg", ip.get("IP.B00004.S")!);
   out.set("ip_equipment", ip.get("IP.B52100.S")!);
   out.set("cap_util", ip.get("CAPUTL.B50001.S")!);
   await sleep(3000);
-  const credit = await fedRelease("G19", ["DTCTL.M", "DTCTLR.M"], { from: "1995-01-01" });
+  const credit = await fedRelease("G19", ["DTCTL.M", "DTCTLR.M"], { from: FROM });
   out.set("consumer_credit", credit.get("DTCTL.M")!);
   out.set("revolving_credit", credit.get("DTCTLR.M")!);
   await sleep(3000);
-  const delinquency = await fedRelease("CHGDEL", ["STFBQDCC%STFBAILCC_XEOP_MA.Q", "STFBQDC%STFBAILC_XEOP_MA.Q"], { from: "1995-01-01", units: "raw" });
+  const delinquency = await fedRelease("CHGDEL", ["STFBQDCC%STFBAILCC_XEOP_MA.Q", "STFBQDC%STFBAILC_XEOP_MA.Q"], { from: FROM, units: "raw" });
   out.set("delinq_cards", delinquency.get("STFBQDCC%STFBAILCC_XEOP_MA.Q")!);
   out.set("delinq_consumer", delinquency.get("STFBQDC%STFBAILC_XEOP_MA.Q")!);
   if ((out.get("ip_total")?.length ?? 0) < 300) throw new Error("G.17 industrial production is short");
@@ -96,13 +99,27 @@ async function fetchBea(): Promise<Map<string, SeriesPoint[]>> {
   const gdp = readXlsx(await getBuffer(`${BEA}Section1All_xls.xlsx`, { timeout: 180000 }));
   // Millions of dollars at annual rates → billions.
   out.set("gdp_real", beaLine(gdp, "T10106-Q", "A191RX", 1e-3));
+  // Chained-dollar components start in 2007; the quantity index runs from 1947.
+  out.set("resinv_real", beaLine(gdp, "T10103-Q", "A011RA"));
   out.set("gdp_nominal", beaLine(gdp, "T10105-Q", "A191RC", 1e-3));
   out.set("profits_nonfin", beaLine(gdp, "T11400-Q", "W328RC", 1e-3));
   const income = readXlsx(await getBuffer(`${BEA}Section2All_xls.xlsx`, { timeout: 180000 }));
   out.set("dpi_real", beaLine(income, "T20600-M", "A067RX", 1e-3));
   out.set("income_ex_transfers_real", beaLine(income, "T20600-M", "W875RX", 1e-3));
   out.set("saving_rate", beaLine(income, "T20600-M", "A072RC"));
-  out.set("pce_real", beaLine(income, "T20806-M", "DPCERX", 1e-3));
+  // Monthly chained-dollar spending starts in 2007. Before that, nominal spending
+  // deflated by the PCE price index implied by table 2.6's disposable income in
+  // current and chained dollars, which matches DPCERX to a millionth since 2007.
+  const chained = beaLine(income, "T20806-M", "DPCERX", 1e-3);
+  const nominalDpi = new Map(beaLine(income, "T20600-M", "A067RC", 1e-3));
+  const realDpi = new Map(out.get("dpi_real")!);
+  const firstChained = chained[0]?.[0] ?? "9999";
+  const deflated = beaLine(income, "T20600-M", "DPCERC", 1e-3).flatMap(([d, v]): SeriesPoint[] => {
+    const n = nominalDpi.get(d);
+    const r = realDpi.get(d);
+    return d < firstChained && n && r ? [[d, (v * r) / n]] : [];
+  });
+  out.set("pce_real", [...deflated, ...chained]);
   const fiscal = readXlsx(await getBuffer(`${BEA}Section3All_xls.xlsx`, { timeout: 180000 }));
   // Current receipts and expenditures, and their difference (net saving),
   // leave out capital transfers: one-offs such as the 2017 repatriation tax
@@ -304,7 +321,7 @@ const OECD_URL = "https://data-explorer.oecd.org/";
 async function fetchOecd(): Promise<Map<string, SeriesPoint[]>> {
   const areas = Object.keys(OECD_AREAS).join("+");
   const csv = await getText(
-    `https://sdmx.oecd.org/public/rest/data/OECD.SDD.STES,DSD_STES@DF_CLI,4.1/${areas}.M.LI+BCICP+CCICP.IX..AA.IX..H?startPeriod=1999-01&dimensionAtObservation=AllDimensions&format=csvfile`,
+    `https://sdmx.oecd.org/public/rest/data/OECD.SDD.STES,DSD_STES@DF_CLI,4.1/${areas}.M.LI+BCICP+CCICP.IX..AA.IX..H?startPeriod=1960-01&dimensionAtObservation=AllDimensions&format=csvfile`,
     // The OECD service answers 500 now and then; it clears on a retry.
     { timeout: 180000, tries: 5 },
   );
@@ -320,6 +337,35 @@ async function fetchOecd(): Promise<Map<string, SeriesPoint[]>> {
   }
   if ((out.get("cli.US")?.length ?? 0) < 200) throw new Error("OECD US leading indicator is short");
   return out;
+}
+
+// --- Philadelphia Fed GDPplus -------------------------------------------------------
+
+const GDPPLUS_PAGE = "https://www.philadelphiafed.org/surveys-and-data/real-time-data-research/gdpplus";
+const GDPPLUS_FILE = "https://www.philadelphiafed.org/-/media/FRBP/Assets/Surveys-And-Data/gdpplus/GDPplus_Vintages.xlsx";
+
+/** One column per vintage, oldest first: each quarter's latest estimate is the last number in its row. */
+function parseGdpplus(rows: Cell[][]): SeriesPoint[] {
+  const out: SeriesPoint[] = [];
+  for (const row of rows) {
+    const m = /^(\d{4}):0?([1-4])$/.exec(String(row[0] ?? "").trim());
+    if (!m) continue;
+    for (let c = row.length - 1; c >= 1; c--) {
+      const v = row[c];
+      if (typeof v === "number" && Number.isFinite(v)) {
+        out.push([`${m[1]}-Q${m[2]}`, v]);
+        break;
+      }
+    }
+  }
+  return out;
+}
+
+async function fetchGdpplus(): Promise<Map<string, SeriesPoint[]>> {
+  const book = readXlsx(await getBuffer(GDPPLUS_FILE, { timeout: 120000 }));
+  const points = parseGdpplus([...book.values()][0] ?? []);
+  if (points.length < 200) throw new Error(`GDPplus has ${points.length} quarters`);
+  return new Map([["gdpplus", points]]);
 }
 
 // --- Assemble ----------------------------------------------------------------------
@@ -349,7 +395,9 @@ function meta(): Record<string, Omit<Fresh, "points">> {
     dpi_real: bea("Real disposable income", "NIPA table 2.6, real disposable personal income, chained dollars, seasonally adjusted at annual rates (A067RX).", "US$ billions, chained", "M"),
     income_ex_transfers_real: bea("Real income excluding transfers", "NIPA table 2.6, real personal income excluding current transfer receipts, chained dollars, seasonally adjusted at annual rates (W875RX).", "US$ billions, chained", "M"),
     saving_rate: bea("Personal saving rate", "NIPA table 2.6, personal saving as a percentage of disposable personal income (A072RC).", "%", "M"),
-    pce_real: bea("Real consumer spending", "NIPA table 2.8.6, real personal consumption expenditures, chained dollars, seasonally adjusted at annual rates (DPCERX).", "US$ billions, chained", "M"),
+    pce_real: bea("Real consumer spending", "NIPA table 2.8.6, real personal consumption expenditures, chained dollars, seasonally adjusted at annual rates (DPCERX), from 2007; before that, table 2.6 spending (DPCERC) deflated by the PCE price index implied by disposable income in current and chained dollars (A067RC, A067RX).", "US$ billions, chained", "M"),
+    resinv_real: bea("Real residential investment", "NIPA table 1.1.3, real private residential fixed investment, quantity index, seasonally adjusted (A011RA).", "index, 2017 = 100", "Q"),
+    gdpplus: { name: "GDPplus", source: "Philadelphia Fed", sourceUrl: GDPPLUS_PAGE, detail: "GDPplus, the Philadelphia Fed's estimate of quarterly real output growth from GDP and GDI together, percent at an annual rate; latest vintage (GDPplus_Vintages.xlsx).", unit: "% q/q annualized", freq: "Q" },
     fed_receipts: bea("Federal current receipts", "NIPA table 3.2, federal government current receipts, seasonally adjusted at annual rates (W005RC).", "US$ billions", "Q"),
     fed_expenditures: bea("Federal current expenditures", "NIPA table 3.2, federal government current expenditures, seasonally adjusted at annual rates (W013RC).", "US$ billions", "Q"),
     fed_net_saving: bea("Federal net saving", "NIPA table 3.2, net federal government saving: current receipts less current expenditures, seasonally adjusted at annual rates (A923RC).", "US$ billions", "Q"),
@@ -399,7 +447,8 @@ async function main(): Promise<void> {
 
   const groups = [
     ["fed", fetchFed, ["ip_total", "ip_mfg", "ip_equipment", "cap_util", "consumer_credit", "revolving_credit", "delinq_cards", "delinq_consumer"]],
-    ["bea", fetchBea, ["gdp_real", "gdp_nominal", "profits_nonfin", "dpi_real", "income_ex_transfers_real", "saving_rate", "pce_real", "fed_receipts", "fed_expenditures", "fed_net_saving", "fed_interest"]],
+    ["bea", fetchBea, ["gdp_real", "resinv_real", "gdp_nominal", "profits_nonfin", "dpi_real", "income_ex_transfers_real", "saving_rate", "pce_real", "fed_receipts", "fed_expenditures", "fed_net_saving", "fed_interest"]],
+    ["gdpplus", fetchGdpplus, ["gdpplus"]],
     ["census", fetchRetail, ["retail_sales", "retail_core"]],
     ["surveys", fetchSurveys, ["cfnai_ma3", "cfnai", "empire", "philly"]],
     ["umich", fetchMichigan, ["umich_sentiment", "umich_current", "umich_expectations"]],

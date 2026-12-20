@@ -4,6 +4,7 @@ import {
   addMonths,
   annualized,
   bridgeGaps,
+  chainSplice,
   diff,
   drawdown,
   pctChange,
@@ -66,6 +67,13 @@ describe("macro series: transforms", () => {
     assert.deepEqual([...diff(m)], [["2026-02", 3], ["2026-03", 6]]);
     assert.deepEqual([...rollingMean(m, 3)], [["2026-03", 14]]);
     assert.deepEqual([...ratio(m, monthly([["2026-02", 2], ["2026-04", 4]]))], [["2026-02", 6.5]]);
+  });
+
+  it("extends a series back with an older one, rescaled to meet it", () => {
+    const recent = monthly([["2006-03", 200], ["2006-04", 202]]);
+    const older = monthly([["2006-01", 90], ["2006-02", 95], ["2006-03", 100], ["2006-04", 999]]);
+    assert.deepEqual([...chainSplice(recent, older)], [["2006-01", 180], ["2006-02", 190], ["2006-03", 200], ["2006-04", 202]]);
+    assert.deepEqual([...chainSplice(recent, monthly([["2005-12", 1]]))], [...recent], "no overlap at the join: unchanged");
   });
 
   it("takes trailing history strictly before the anchor", () => {

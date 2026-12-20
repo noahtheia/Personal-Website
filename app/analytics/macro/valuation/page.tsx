@@ -60,7 +60,7 @@ export default function ValuationPage() {
         caption={
           <p>
             Snapshot retrieved {macroRetrieved()}. Histories differ in length: equity measures from 1960, the term premium
-            from 1961, TIPS yields from 2003, house prices and the CPI-adjusted commodity prices from 2000. A percentile only
+            from 1961, TIPS yields from 2003, the CPI-adjusted commodity prices from 1985 and house prices from 1991. A percentile only
             compares a measure with its own past, and the past includes regimes (high inflation, zero rates) that may not
             return.
           </p>

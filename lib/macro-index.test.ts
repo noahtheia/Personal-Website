@@ -46,6 +46,14 @@ describe("macro index: composite", () => {
     assert.deepEqual(index.components.map((c) => [c.id, c.score]), [["prices", 3], ["unemployment", -3]]);
   });
 
+  it("weights components and reports each one's share of the weight", () => {
+    const hot = series("2010-01", 120, 2, [4]);
+    const loose = series("2010-01", 120, 4, [6]);
+    const index = buildCompositeIndex([component("prices", hot, 1, { weight: 3 }), component("unemployment", loose, -1)], { start: "2016-01" });
+    assert.equal(index.latest!.value, 1.5, "(3 × 3 + 1 × −3) / 4");
+    assert.deepEqual(index.components.map((c) => [c.id, c.share]), [["prices", 0.75], ["unemployment", 0.25]]);
+  });
+
   it("carries a late component forward for a few months, then lets it drop", () => {
     const monthlyA = series("2010-01", 130, 1);
     const quarterly: Monthly = new Map();
@@ -108,6 +116,7 @@ describe("macro index: what moved", () => {
     score: 0,
     carried: false,
     scoreChange,
+    share: 0.2,
   });
   const components = [reading("a", 0.4), reading("b", -0.2), reading("c", 0.8), reading("d", 0.02), reading("e", null)];
 

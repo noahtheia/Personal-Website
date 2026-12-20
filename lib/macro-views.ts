@@ -33,6 +33,10 @@ export type LineChartModel = {
   prefix?: string;
   /** Holds quarterly series: points three months apart are joined. */
   quarterly?: boolean;
+  /** Every point is a quarter, dated by its last month: read and tabulate it as the quarter. */
+  byQuarter?: boolean;
+  /** Days a reading stands until the next: lines join across shorter gaps and the crosshair reads it that long. */
+  holdDays?: number;
   /** Values the y-axis must cover, so small multiples share one scale. */
   domain?: [number, number];
   /** Shaded spans of months (inclusive), e.g. recessions, named once in the legend. */

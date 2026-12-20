@@ -647,6 +647,55 @@ export function mergeSnapshot(
   };
 }
 
+/**
+ * One series from several fetches of it: points by date, a later list
+ * overriding an earlier one on the same date. Used to lay a refreshed recent
+ * window over the stored history it does not re-fetch.
+ */
+export function splicePoints(...lists: SeriesPoint[][]): SeriesPoint[] {
+  const byDate = new Map<string, number>();
+  for (const list of lists) for (const [date, value] of list) byDate.set(date, value);
+  return [...byDate.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+}
+
+export type HistoryWindow = { start: number; end: number; codes: string[] };
+
+/**
+ * Requests for a source that serves at most `span` years per request and
+ * `perQuery` series at a time (the BLS API): the last `span` years of every
+ * series, which picks up revisions, plus each series' history from `since` up
+ * to where its stored copy begins. Once the history is stored, only the recent
+ * window is fetched.
+ */
+export function historyPlan(
+  series: { code: string; since: number }[],
+  storedFrom: Map<string, number | null>,
+  end: number,
+  span: number,
+  perQuery: number,
+): HistoryWindow[] {
+  const recentStart = end - span + 1;
+  const need = series.map((s) => {
+    const stored = storedFrom.get(s.code) ?? null;
+    const to = Math.min(stored == null ? recentStart - 1 : stored - 1, recentStart - 1);
+    return { code: s.code, from: s.since, to };
+  });
+  const windows: HistoryWindow[] = [];
+  const batch = (start: number, stop: number, codes: string[]) => {
+    for (let i = 0; i < codes.length; i += perQuery) windows.push({ start, end: stop, codes: codes.slice(i, i + perQuery) });
+  };
+  const old = need.filter((n) => n.from <= n.to);
+  if (old.length) {
+    const first = Math.min(...old.map((n) => n.from));
+    for (let y = first; y < recentStart; y += span) {
+      const stop = Math.min(y + span - 1, recentStart - 1);
+      batch(y, stop, old.filter((n) => n.from <= stop && n.to >= y).map((n) => n.code));
+    }
+  }
+  batch(recentStart, end, series.map((s) => s.code));
+  return windows.filter((w) => w.codes.length);
+}
+
 /** Points of each series on one line, so a daily refresh is a few-line diff. */
 export function writeSnapshot(file: string, snapshot: SeriesSnapshot): void {
   writeFileSync(file, `${layoutJson(snapshot, 3)}\n`);

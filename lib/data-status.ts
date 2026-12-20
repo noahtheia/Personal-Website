@@ -7,7 +7,7 @@
 import type { InflationSnapshot } from "./inflation-stats.ts";
 import type { Freq, SeriesSnapshot } from "./macro-series.ts";
 
-export type DatasetKey = "us" | "global" | "activity" | "markets" | "signals" | "inflation";
+export type DatasetKey = "us" | "global" | "activity" | "markets" | "signals" | "nowcast" | "inflation";
 
 export const DATASETS: { key: DatasetKey; label: string; file: string }[] = [
   { key: "us", label: "US labor, prices and housing", file: "data/macro-us.json" },
@@ -15,6 +15,7 @@ export const DATASETS: { key: DatasetKey; label: string; file: string }[] = [
   { key: "activity", label: "Growth, consumer and fiscal", file: "data/macro-activity.json" },
   { key: "markets", label: "Financial conditions", file: "data/macro-markets.json" },
   { key: "signals", label: "Recession, policy, commodity and valuation inputs", file: "data/macro-signals.json" },
+  { key: "nowcast", label: "GDP nowcasts", file: "data/macro-nowcast.json" },
   { key: "inflation", label: "CPI, breakevens, policy rates and unemployment", file: "data/inflation.json" },
 ];
 

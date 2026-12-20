@@ -3,42 +3,47 @@ import { Figure, SourceList } from "@/components/macro/Figure";
 import { IndexPanel } from "@/components/macro/IndexPanel";
 import { IndicatorBoard } from "@/components/macro/IndicatorBoard";
 import { MacroLineChart } from "@/components/macro/MacroLineChart";
+import { NowcastAccuracyFigure, NowcastFigure } from "@/components/macro/NowcastPanel";
 import { PageHeader } from "@/components/site/PageHeader";
-import { macroRetrieved, macroSnapshots, pillarView } from "@/lib/macro-data";
+import { macroRetrieved, macroSnapshots, nowcastView, pillarView } from "@/lib/macro-data";
 import { leadingIndicators, outputGrowth, regionalSurveys } from "@/lib/macro-views";
 
 export const metadata: Metadata = {
   title: "Growth · Macro · Analytics",
   description:
-    "A growth index built from US industrial production, capacity utilization, GDP, real income, the Chicago Fed activity index and regional surveys, with OECD leading indicators and business confidence in 14 economies.",
+    "A growth index built from US industrial production, capacity utilization, GDP, real income, the Chicago Fed activity index and regional surveys, with OECD leading indicators and business confidence in 14 economies, and the Atlanta Fed and New York Fed GDP nowcasts for the quarter in progress.",
 };
 
 export default function GrowthPage() {
   const s = macroSnapshots();
   const pillar = pillarView("growth");
+  const nowcast = nowcastView();
 
   return (
     <div>
       <PageHeader
         eyebrow="Analytics · Macro"
         title="Growth"
-        lede="How fast the economy is running against its own recent pace: what factories produce and what GDP adds up to, household income before government transfers, the Chicago Fed's 85-indicator activity index, regional manufacturing surveys, and leading indicators and business confidence in 14 economies."
+        lede="How fast the economy is running against its pace over the last 20 years: GDP, household income before government transfers, consumer spending, hours worked, the Chicago Fed's 85-indicator activity index, industry (factory output, capacity use and regional surveys, which share one component's weight), and leading indicators and business confidence in 14 economies. Below the index, the Atlanta Fed's and New York Fed's running estimates of this quarter's GDP."
       />
 
       <IndexPanel pillar={pillar} />
 
       <Figure
         title="Growth indicators"
-        subtitle="United States and global · latest reading against its own 10-year trend"
+        subtitle={`United States and global · latest reading against its own ${pillar.window / 12}-year trend`}
         caption={
           <p>
             Snapshot retrieved {macroRetrieved()}. Every reading here pushes the index up when it is higher. GDP is quarterly and
-            stands in for up to six months until the next release.
+            stands in for up to six months until the next release. The two nowcasts are shown for context and left out of the
+            index: they are built from the same monthly releases.
           </p>
         }
       >
-        <IndicatorBoard groups={pillar.board} color={pillar.color} />
+        <IndicatorBoard groups={pillar.board} color={pillar.color} years={pillar.window / 12} />
       </Figure>
+
+      {nowcast ? <NowcastFigure view={nowcast} /> : null}
 
       <Figure
         title="Output and income"
@@ -78,6 +83,8 @@ export default function GrowthPage() {
       >
         <MacroLineChart model={leadingIndicators(s)} />
       </Figure>
+
+      {nowcast ? <NowcastAccuracyFigure view={nowcast} /> : null}
 
       <SourceList lines={pillar.sources} />
     </div>

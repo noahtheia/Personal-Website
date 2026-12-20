@@ -12,6 +12,7 @@ import {
   macroRetrieved,
   policyView,
   recessionView,
+  scorecardView,
   valuationView,
 } from "@/lib/macro-data";
 import { PILLARS, type PillarView } from "@/lib/macro-pillars";
@@ -22,7 +23,7 @@ import { indexPanels, indexTable, pillarColor, regimeTrail } from "@/lib/macro-v
 export const metadata: Metadata = {
   title: "Macro · Analytics",
   description:
-    "Eight macro indexes, growth, labor, consumer, housing, inflation, liquidity, financial conditions and fiscal, each built from the indicators that drive it and scored against its own 10-year trend, with recession risk, the policy stance, commodity pressure, valuation and historical analogs.",
+    "Eight macro indexes, growth, labor, consumer, housing, inflation, liquidity, financial conditions and fiscal, each built from the indicators that drive it and scored against its own trend, with recession risk, the policy stance, commodity pressure, valuation and historical analogs.",
 };
 
 function signed(v: number | null, digits = 2): string {
@@ -128,13 +129,14 @@ export default function MacroOverviewPage() {
   const trail = regimeTrail(pillars, 24);
   const now = trail[trail.length - 1];
   const regime = now ? regimeOf(now.growth, now.inflation) : null;
+  const scorecard = scorecardView();
 
   return (
     <div>
       <PageHeader
         eyebrow="Analytics · Macro"
         title="Macro"
-        lede="Eight indexes, one per part of the economy that moves markets: how fast output grows, how tight the labor market is, how strong consumers are, how busy housing is, whether prices run hot, how freely money and credit flow, how easy financial conditions are, and how much the federal budget adds. Each is scored against its own 10-year trend, so zero is normal for the past decade."
+        lede="Eight indexes, one per part of the economy that moves markets: how fast output grows, how tight the labor market is, how strong consumers are, how busy housing is, whether prices run hot, how freely money and credit flow, how easy financial conditions are, and how much the federal budget adds. Each is scored against its own trend over the last 10 years (20 for growth and consumer), so zero is normal for that stretch."
       />
 
       {SECTIONS.map((section) => (
@@ -187,7 +189,7 @@ export default function MacroOverviewPage() {
 
       <Figure
         title="The eight indexes since 2010"
-        subtitle="Standard deviations from each component's own 10-year trend · one shared scale"
+        subtitle="Standard deviations from each component's own trend · one shared scale"
         caption={
           <p>
             Snapshot retrieved {macroRetrieved()} (
@@ -287,7 +289,7 @@ export default function MacroOverviewPage() {
               </tbody>
             </table>
             <p className="mt-3 text-[11px] leading-snug text-muted">
-              Growth reads output, income, activity surveys and leading indicators; inflation reads consumer, producer and import
+              Growth reads GDP, income, spending, hours, an activity index, industry and leading indicators; inflation reads consumer, producer and import
               prices, expectations and 16 markets. Both are on their own pages.
             </p>
           </div>
@@ -299,13 +301,14 @@ export default function MacroOverviewPage() {
         <ol className="mt-3 list-decimal space-y-2 pl-5">
           <li>
             <span className="font-medium text-fg">Pick the indicators.</span> Each pillar reads 4 to 11 indicators that cover its
-            ground from different angles: for growth, output, income, an activity index, surveys and leading indicators; for
+            ground from different angles: for growth, GDP, income, spending, hours, an activity index, industry and leading indicators; for
             financial conditions, credit stress, stocks, volatility, real yields and the dollar. Six of the eight include a global
             reading built from 13 to 16 markets; financial conditions and fiscal are US only.
           </li>
           <li>
             <span className="font-medium text-fg">Score each one against its own history.</span> The latest reading is compared with
-            the indicator&apos;s prior 10 years using a robust z-score: the distance from the median, in units of the median
+            the indicator&apos;s prior 10 years (20 for growth and consumer, which read growth rates whose trend moves slowly)
+            using a robust z-score: the distance from the median, in units of the median
             absolute deviation scaled to match a standard deviation. Robust scoring keeps one extreme stretch, such as the 2020
             lockdown or the 2022 inflation spike, from flattening the decade after it. Scores are clipped at ±3.
           </li>
@@ -316,15 +319,56 @@ export default function MacroOverviewPage() {
             delinquencies, mortgage rates, real policy rates, the VIX, real yields, the dollar and tax receipts count negatively.
           </li>
           <li>
-            <span className="font-medium text-fg">Average them.</span> The index is the equal-weight mean of the components with a
-            reading that month. A component that publishes late or quarterly stands in with its last print for up to three months
+            <span className="font-medium text-fg">Average them.</span> The index is the mean of the components with a reading
+            that month, equally weighted except in growth: there factory output, capacity use and the regional surveys share one
+            component&apos;s weight, and the two global surveys another, so manufacturing does not set the index. A component that publishes late or quarterly stands in with its last print for up to three months
             (six for quarterly data). A month needs at least half the components to have a value.
           </li>
         </ol>
         <p className="mt-3">
-          Read the result as &ldquo;how unusual is this, compared with the last 10 years&rdquo;. Because each index averages
+          Read the result as &ldquo;how unusual is this, compared with the last 10 (or 20) years&rdquo;. Because each index averages
           indicators that rarely all move together, a reading beyond ±1 means most of them agree. The indexes describe
           conditions, not forecasts, and a pillar can sit above trend for years when the trend itself was unusual.
+        </p>
+        <h3 className="mt-5 font-display text-base font-semibold text-fg">How closely they track</h3>
+        <p className="mt-2">
+          Three indexes have an outside measure of the same thing to check against. Each quarter&apos;s average index reading is
+          compared with that quarter&apos;s growth in the measure; r² is the share of the measure&apos;s ups and downs the index
+          lines up with. The pandemic quarters, 2020 Q1 to 2021 Q1, are left out so a few extreme swings do not set the fit.
+          GDPplus is the Philadelphia Fed&apos;s blend of GDP and GDI, which measures the same growth with less noise.
+        </p>
+        <div className="-mx-4 mt-3 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+          <table className="w-full min-w-[480px] text-[12px] tabular-nums">
+            <thead>
+              <tr className="border-b border-rule-strong text-left text-[10px] font-semibold uppercase tracking-wider text-muted">
+                <th className="py-2 pr-3 font-semibold">Index</th>
+                <th className="px-2 py-2 font-semibold">Checked against</th>
+                {scorecard[0]?.periods.map((p) => (
+                  <th key={p.from} className="whitespace-nowrap px-2 py-2 text-right font-semibold">
+                    r² since {p.from.slice(0, 4)}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {scorecard.map((row) => (
+                <tr key={`${row.pillar}-${row.target}`} className="border-t border-rule">
+                  <td className="py-1.5 pr-3 text-fg">{PILLARS.find((p) => p.key === row.pillar)?.title}</td>
+                  <td className="px-2 py-1.5 text-fg-soft">{row.label}</td>
+                  {row.periods.map(({ from, fit }) => (
+                    <td key={from} className="px-2 py-1.5 text-right text-fg" title={fit ? `${fit.n} quarters, correlation ${fit.r.toFixed(2)}` : undefined}>
+                      {fit ? fit.r2.toFixed(2) : "—"}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="mt-2 text-[11px] text-muted">
+          Some inputs overlap their check, which flatters those fits a little: the growth index includes GDP&apos;s year-over-year
+          change and real consumer spending, and the consumer index includes real consumer spending. Labor, inflation, liquidity, financial conditions and fiscal have no outside series that measures the same thing
+          without being one of their inputs.
         </p>
       </section>
     </div>

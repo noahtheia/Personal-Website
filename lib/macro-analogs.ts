@@ -1,24 +1,29 @@
 // "What happened next": the past months whose eight pillar index readings sit
 // closest to today's, and what markets and the economy did in the 12 months
-// after each. The search itself is pure; buildAnalogs reads the snapshots.
+// after each. The search reaches back to 1970: before every series starts, a
+// pillar's index rests on the components it has (at least a third of them),
+// and a month is compared on the pillars it has, at least six of the eight
+// (liquidity starts in 2006). The search itself is pure; buildAnalogs reads
+// the snapshots.
 
-import { PILLARS, pillarIndexSince, type PillarKey, type Snapshots, monthlyOf } from "./macro-pillars.ts";
+import { currentMonth, PILLARS, pillarIndexSince, type PillarKey, type Snapshots, monthlyOf } from "./macro-pillars.ts";
 import { addMonths, lastEntry, monthsBetween, pctChange, type Monthly } from "./macro-series.ts";
 
 export type AnalogMonth = { month: string; distance: number; values: Record<string, number> };
 
 /**
- * Months between `from` and `to` with a reading for every key, ranked by
- * root-mean-square distance from `target` (in index units), keeping only
- * months at least `minGap` months from a closer pick so each is its own episode.
+ * Months between `from` and `to` with a reading for at least `minKeys` of the
+ * keys (default all), ranked by root-mean-square distance from `target` (in
+ * index units) over the keys each month has, keeping only months at least
+ * `minGap` months from a closer pick so each is its own episode.
  */
 export function findAnalogs(
   histories: Record<string, Monthly>,
   target: Record<string, number>,
-  { from, to, count = 5, minGap = 12 }: { from: string; to: string; count?: number; minGap?: number },
+  { from, to, count = 5, minGap = 12, minKeys }: { from: string; to: string; count?: number; minGap?: number; minKeys?: number },
 ): AnalogMonth[] {
   const picked: AnalogMonth[] = [];
-  for (const a of distances(histories, target, { from, to }).sort((x, y) => x.distance - y.distance)) {
+  for (const a of distances(histories, target, { from, to, minKeys }).sort((x, y) => x.distance - y.distance)) {
     if (picked.some((p) => Math.abs(monthsBetween(p.month, a.month)) < minGap)) continue;
     picked.push(a);
     if (picked.length === count) break;
@@ -26,24 +31,27 @@ export function findAnalogs(
   return picked;
 }
 
-/** Every month's distance from `target`, in date order. */
-export function distances(histories: Record<string, Monthly>, target: Record<string, number>, { from, to }: { from: string; to: string }): AnalogMonth[] {
+/** Every month's distance from `target` over the keys it has (at least `minKeys`, default all), in date order. */
+export function distances(
+  histories: Record<string, Monthly>,
+  target: Record<string, number>,
+  { from, to, minKeys }: { from: string; to: string; minKeys?: number },
+): AnalogMonth[] {
   const keys = Object.keys(target);
+  const need = Math.max(1, Math.min(keys.length, minKeys ?? keys.length));
   const out: AnalogMonth[] = [];
   for (let m = from; m <= to; m = addMonths(m, 1)) {
     const values: Record<string, number> = {};
     let sum = 0;
-    let ok = true;
+    let n = 0;
     for (const k of keys) {
       const v = histories[k]?.get(m);
-      if (v == null) {
-        ok = false;
-        break;
-      }
+      if (v == null) continue;
       values[k] = v;
       sum += (v - target[k]) ** 2;
+      n += 1;
     }
-    if (ok && keys.length) out.push({ month: m, distance: Math.sqrt(sum / keys.length), values });
+    if (keys.length && n >= need) out.push({ month: m, distance: Math.sqrt(sum / n), values });
   }
   return out;
 }
@@ -75,6 +83,10 @@ export type AnalogsView = {
   analogMean: (number | null)[];
   baseMean: (number | null)[];
   window: { from: string; to: string; months: number };
+  /** First month each pillar has a reading in the search, for pillars that start after it. */
+  lateStarts: { key: PillarKey; title: string; from: string }[];
+  /** Pillars a month needs to be compared. */
+  minPillars: number;
   distance: [string, number][];
   /** Months excluded at the end for being too recent to compare. */
   recentGap: number;
@@ -82,13 +94,22 @@ export type AnalogsView = {
 
 const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
 
-export function buildAnalogs(s: Snapshots, now = new Date(), { start = "2006-01", recentGap = 24, horizon = 12 } = {}): AnalogsView {
+/** Share of a pillar's components a month needs for its index in the search (the pages need half). */
+export const ANALOG_COVERAGE = 1 / 3;
+
+export function buildAnalogs(
+  s: Snapshots,
+  now = new Date(),
+  { start = "1970-01", recentGap = 24, horizon = 12, minPillars = 6 }: { start?: string; recentGap?: number; horizon?: number; minPillars?: number } = {},
+): AnalogsView {
   const histories: Record<string, Monthly> = {};
   const today: AnalogsView["today"] = [];
   for (const p of PILLARS) {
-    const index = pillarIndexSince(p.key, s, start, now);
+    // Today's readings are the pages' own; the history may rest on fewer components.
+    const latest = pillarIndexSince(p.key, s, addMonths(currentMonth(now), -24), now).latest;
+    const index = pillarIndexSince(p.key, s, start, now, { minCoverage: ANALOG_COVERAGE });
     histories[p.key] = new Map(index.points.map((x) => [x.date, x.value]));
-    if (index.latest) today.push({ key: p.key, title: p.title, color: p.color, value: index.latest.value, date: index.latest.date });
+    if (latest) today.push({ key: p.key, title: p.title, color: p.color, value: latest.value, date: latest.date });
   }
   const target = Object.fromEntries(today.map((t) => [t.key, t.value]));
   const latest = today.map((t) => t.date).sort().pop() ?? start;
@@ -106,9 +127,9 @@ export function buildAnalogs(s: Snapshots, now = new Date(), { start = "2006-01"
   const outcomeEnd = addMonths(ends[0], -horizon);
   const recentEnd = addMonths(latest, -recentGap);
   const to = outcomeEnd < recentEnd ? outcomeEnd : recentEnd;
-  const all = distances(histories, target, { from: start, to });
+  const all = distances(histories, target, { from: start, to, minKeys: minPillars });
   const from = all[0]?.month ?? start;
-  const analogs = findAnalogs(histories, target, { from, to }).map((a) => ({ ...a, outcomes: outcomeDefs.map((o) => outcomeAfter(o, a.month, horizon)) }));
+  const analogs = findAnalogs(histories, target, { from, to, minKeys: minPillars }).map((a) => ({ ...a, outcomes: outcomeDefs.map((o) => outcomeAfter(o, a.month, horizon)) }));
   const avg = (rows: (number | null)[][], i: number) => mean(rows.map((r) => r[i]).filter((v): v is number => v != null));
   const baseRows = all.map((a) => outcomeDefs.map((o) => outcomeAfter(o, a.month, horizon)));
   return {
@@ -118,6 +139,11 @@ export function buildAnalogs(s: Snapshots, now = new Date(), { start = "2006-01"
     analogMean: outcomeDefs.map((_, i) => avg(analogs.map((a) => a.outcomes), i)),
     baseMean: outcomeDefs.map((_, i) => avg(baseRows, i)),
     window: { from, to, months: all.length },
+    lateStarts: PILLARS.flatMap((p) => {
+      const first = all.find((a) => a.values[p.key] != null)?.month;
+      return first && first > from ? [{ key: p.key, title: p.title, from: first }] : [];
+    }),
+    minPillars,
     distance: all.map((a) => [a.month, Number(a.distance.toFixed(3))]),
     recentGap,
   };
