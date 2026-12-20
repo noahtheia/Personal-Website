@@ -10,7 +10,18 @@ import { usePathname } from "next/navigation";
 type Page = { href: string; label: string; exact?: boolean };
 type Section = { href: string; label: string; detail: string; pages?: Page[] };
 const SECTIONS: Section[] = [
-  { href: "/analytics/macro", label: "Macro", detail: "Inflation · rates · labor" },
+  {
+    href: "/analytics/macro",
+    label: "Macro",
+    detail: "Inflation · labor · housing · liquidity",
+    pages: [
+      { href: "/analytics/macro", label: "Overview", exact: true },
+      { href: "/analytics/macro/inflation", label: "Inflation" },
+      { href: "/analytics/macro/labor", label: "Labor" },
+      { href: "/analytics/macro/housing", label: "Housing" },
+      { href: "/analytics/macro/liquidity", label: "Liquidity" },
+    ],
+  },
   {
     href: "/analytics/gold",
     label: "Gold",

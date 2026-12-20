@@ -1,10 +1,10 @@
 # Trader Noah
 
-Personal site. Analytics has a sidebar of sections: Macro (`/analytics/macro`), Gold (`/analytics/gold` for central banks, `/analytics/gold/miners` for the miners comps sheet, `/analytics/gold/market` for market analytics, `/analytics/gold/management` for management scores) and NAV trackers (`/analytics/nav`, one page per fund at `/analytics/nav/<slug>`); `/analytics` redirects to Macro. Macro includes a global inflation heatmap rendered from a committed snapshot, not a live request.
+Personal site. Analytics has a sidebar of sections: Macro (`/analytics/macro` for the overview of four macro indexes, then `/analytics/macro/inflation`, `/analytics/macro/labor`, `/analytics/macro/housing` and `/analytics/macro/liquidity`), Gold (`/analytics/gold` for central banks, `/analytics/gold/miners` for the miners comps sheet, `/analytics/gold/market` for market analytics, `/analytics/gold/management` for management scores) and NAV trackers (`/analytics/nav`, one page per fund at `/analytics/nav/<slug>`); `/analytics` redirects to Macro. Every chart is rendered from a committed snapshot, not a live request.
 
 ## Inflation snapshot
 
-`data/inflation.json` holds monthly headline CPI year-over-year for 16 markets, daily US breakevens, and (after fetch) US CPI contribution indexes. The page at `/analytics/macro` reads that file. Quarterly averages and z-scores are computed in `lib/inflation-stats.ts`.
+`data/inflation.json` holds monthly headline CPI year-over-year for 16 markets, daily US breakevens, and (after fetch) US CPI contribution indexes. The inflation page (`/analytics/macro/inflation`) reads that file; the labor and liquidity pages read its unemployment and policy-rate blocks. Quarterly averages and z-scores are computed in `lib/inflation-stats.ts`.
 
 December CPI-U relative-importance weights for the contributors panel live in `data/cpi-relative-importance.json` (update manually when BLS publishes a new December table; automated BLS RI pages often block bots).
 
@@ -26,6 +26,32 @@ No API key is required. Optional keys, also listed in `.env.example`:
 | `FRED_API_KEY` | Used when FRED's keyless CSV (`fredgraph.csv?id=T5YIE`) does not respond. Without either, breakevens are Treasury constant-maturity nominal yields minus TIPS real yields, which are the inputs to FRED `T5YIE`, `T10YIE`, and `T5YIFR`. |
 
 Set the same names as repository secrets if you want Actions to use them, and in the Vercel project only if a runtime ever needs them. The deployed site does not call these APIs; it serves the committed JSON.
+
+## Macro trackers and indexes
+
+Two more snapshots feed the macro pages:
+
+- `data/macro-us.json` (`npm run macro:us`, `scripts/fetch-macro-us.ts`): 34 US series. BLS payrolls, unemployment and underemployment, participation, prime-age employment, hours, earnings, temporary help, JOLTS openings, quits, hires and layoffs, CPI detail (core, services less shelter, core goods, shelter, OER, rent), PPI and import prices; Census housing starts, permits, new home sales, homes for sale and months' supply (the `*_cust.xlsx` history files); the FHFA purchase-only house price index; Freddie Mac 30- and 15-year mortgage rates; University of Michigan 1-year and 5-to-10-year inflation expectations.
+- `data/macro-global.json` (`npm run macro:global`, `scripts/fetch-macro-global.ts`): BIS central bank total assets in US dollars (34 central banks), BIS residential property prices (nominal and real, 15 markets) and private non-financial credit (15 markets); Fed H.4.1 total assets, Treasury General Account and reverse repos, H.6 M2 and H.8 bank credit; ECB euro-area M2 and euro reference rates; Bank of Japan M2; Bank of England M4.
+
+```bash
+npm run macro:us
+npm run macro:global
+npm test
+```
+
+Both scripts are keyless (`BLS_API_KEY` widens the BLS request window, as for CPI). A series whose source fails keeps its previous points, and a refreshed series replaces the stored one only if it ends no earlier and keeps at least 80% of its length; each script exits non-zero if fewer than 70% of series refreshed. The daily workflow runs both and commits whichever file changed.
+
+What is not covered, and why: China's M2 (the PBoC and NBS block automated requests, and the IMF and DBnomics mirrors are empty or down), so broad money is G4 (US, euro area, Japan, UK) while China is still in central bank assets; US initial jobless claims (the Labor Department site refuses automated requests); anything only on FRED (its keyless CSV does not answer from CI, and its API needs a key). Fed net liquidity uses total reverse repos, which include foreign official accounts, because the H.4.1 package with the overnight facility alone returns empty bodies for long ranges.
+
+Each pillar page (`lib/macro-pillars.ts`) shows a board of indicators and a composite index (`lib/macro-index.ts`):
+
+1. Each indicator's latest reading is scored against its own prior 120 months with a robust z-score (median and 1.4826 × median absolute deviation, falling back to the standard deviation), needing 60 prior months (20 quarters for quarterly BIS data), clipped at ±3.
+2. The score is signed so positive always means hotter prices, a tighter labor market, more housing activity or easier liquidity.
+3. The index is the equal-weight mean of the components with a reading that month, starting in 2010. A late component carries its last print for up to 3 months (6 for quarterly data); a month needs half the components; the index ends at the latest month at least half have printed.
+4. Global components are the median across markets of each market's own z-score (`medianZAcross`), so market membership changing from month to month does not move the reading.
+
+Central bank, G4 money and net liquidity aggregates are in `lib/liquidity.ts`; the BIS house price and credit heatmaps in `lib/quarterly-heatmap.ts`; chart view models in `lib/macro-views.ts`.
 
 ## Gold reserves snapshot
 
