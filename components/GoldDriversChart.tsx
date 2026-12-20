@@ -6,13 +6,16 @@
 // switch parts on and off; hover or tap a year to read it.
 
 import { useMemo, useState } from "react";
-import { LegendChip, LegendHint, useHiddenSet } from "@/components/charts/LegendToggle";
+import { LegendChip, LegendHint, useElementWidth, useHiddenSet } from "@/components/charts/LegendToggle";
 import { scaleLinear, stepAxis } from "@/lib/chart-helpers";
 import type { YearSplit } from "@/lib/gold-drivers";
 
 export type DriverPart = { key: string; label: string; color: string };
 
-const W = 720;
+/** Width to draw at before the container is measured (server render). */
+const FALLBACK_W = 720;
+/** Narrowest it draws: below this the chart scrolls sideways rather than squeezing the years together. */
+const MIN_W = 600;
 const H = 300;
 const PAD = { l: 40, r: 8, t: 12, b: 26 };
 const ACTUAL = "actual";
@@ -32,6 +35,9 @@ export function GoldDriversChart({ years, parts, actualColor }: { years: YearSpl
   const vis = useHiddenSet();
   const { hidden } = vis;
   const [hover, setHover] = useState<number | null>(null);
+  // Draw at the container's real pixel width (or MIN_W, scrolling), so text is 10px at any width.
+  const [boxRef, measured] = useElementWidth<HTMLDivElement>();
+  const W = Math.max(MIN_W, measured || FALLBACK_W);
   const keys = parts.map((p) => p.key);
   const actualOn = !hidden.has(ACTUAL);
 
@@ -67,14 +73,14 @@ export function GoldDriversChart({ years, parts, actualColor }: { years: YearSpl
       return { cx, rects };
     });
     return { axis, y, band, bar, bars };
-  }, [years, parts, hidden]);
+  }, [years, parts, hidden, W]);
 
   const active = years[hover ?? years.length - 1];
   const label = (yr: YearSplit) => (yr.partial ? `${yr.year}*` : yr.year);
   const every = model.band < 26 ? 2 : 1;
 
   return (
-    <div>
+    <div ref={boxRef}>
       <div className="flex flex-wrap items-center gap-1.5">
         {parts.map((p) => (
           <LegendChip key={p.key} on={vis.isOn(p.key)} onToggle={() => vis.toggle(p.key)} onOnly={() => vis.only(p.key, keys)} color={p.color} label={p.label} />
@@ -91,7 +97,8 @@ export function GoldDriversChart({ years, parts, actualColor }: { years: YearSpl
       <div className="-mx-4 mt-3 overflow-x-auto px-4 sm:mx-0 sm:px-0">
         <svg
           viewBox={`0 0 ${W} ${H}`}
-          className="w-full min-w-[600px]"
+          className="w-full"
+          style={{ minWidth: MIN_W }}
           role="img"
           aria-label="Gold's percent change each year, split into the parts the real yield, the dollar, breakeven inflation and the trend account for, and the part they do not"
           onPointerLeave={() => setHover(null)}

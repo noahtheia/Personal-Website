@@ -5,12 +5,16 @@
 // reads every series at the hovered date.
 
 import { useMemo, useRef, useState } from "react";
-import { LegendChip, LegendHint, useHiddenSet } from "@/components/charts/LegendToggle";
+import { LegendChip, LegendHint, useElementWidth, useHiddenSet } from "@/components/charts/LegendToggle";
 import { scaleLinear, stepAxis } from "@/lib/chart-helpers";
 import type { LineChartModel } from "@/lib/macro-views";
 import { periodLabel } from "@/lib/macro-series";
 
 const PAD = { l: 44, t: 12, b: 26 };
+/** Room per year label on the time axis. */
+const YEAR_SLOT = 44;
+/** Line-end names may take at most this share of the width; past it the legend above names the lines. */
+const END_LABEL_SHARE = 0.28;
 const GRID = "#e5e1d6";
 const INK = "#5a6478";
 
@@ -68,15 +72,15 @@ function spread(items: { key: string; y: number }[], minGap: number, top: number
 
 export function MacroLineChart({
   model,
-  height = 240,
-  width: WIDTH = 720,
+  height: baseHeight = 240,
+  width: fallbackWidth = 720,
   endLabels,
   table = true,
   hint = "Hover or tap the chart to read each line on that date.",
 }: {
   model: LineChartModel;
   height?: number;
-  /** viewBox width: narrower for small multiples, so the text stays legible. */
+  /** Width to draw at before the container is measured (server render). */
   width?: number;
   endLabels?: boolean;
   /** Show the data table under the chart (small multiples share one instead). */
@@ -85,14 +89,20 @@ export function MacroLineChart({
   hint?: string;
 }) {
   const svgRef = useRef<SVGSVGElement>(null);
+  // Draw at the container's real pixel width, so text is 10px on a phone as on a desktop.
+  const [boxRef, measured] = useElementWidth<HTMLDivElement>();
+  const WIDTH = measured || fallbackWidth;
+  // Wider than designed, it keeps its proportions; narrower, it keeps its height so the lines have room.
+  const height = WIDTH > fallbackWidth ? Math.round((baseHeight * WIDTH) / fallbackWidth) : baseHeight;
   const [hover, setHover] = useState<number | null>(null);
   const vis = useHiddenSet();
   const { hidden } = vis;
   const keys = model.series.map((s) => s.key);
   const many = model.series.length > 1;
-  const labelEnds = endLabels ?? (many && model.series.length <= 4);
   const longest = Math.max(0, ...model.series.map((s) => s.label.length));
-  const right = labelEnds ? Math.min(170, 22 + longest * 5.6) : 14;
+  const endRoom = Math.min(170, 22 + longest * 5.6);
+  const labelEnds = (endLabels ?? (many && model.series.length <= 4)) && endRoom <= WIDTH * END_LABEL_SHARE;
+  const right = labelEnds ? endRoom : 14;
   // Quarterly prints sit three months apart: join them, and let the crosshair read a quarter until the next.
   const gapMs = (model.daily ? 10 : model.quarterly ? 100 : 45) * 86400000;
   const tolerance = (model.daily ? 6 : model.quarterly ? 92 : 20) * 86400000;
@@ -111,7 +121,8 @@ export function MacroLineChart({
     const y = scaleLinear({ domain: [axis.lo, axis.hi], range: [height - PAD.b, PAD.t] });
     const y0 = new Date(t0).getUTCFullYear();
     const y1 = new Date(t1).getUTCFullYear();
-    const every = Math.max(1, Math.ceil((y1 - y0 + 1) / 9));
+    const slots = Math.max(2, Math.min(9, Math.floor((WIDTH - right - PAD.l) / YEAR_SLOT)));
+    const every = Math.max(1, Math.ceil((y1 - y0 + 1) / slots));
     const years: { t: number; label: string }[] = [];
     for (let yr = y0; yr <= y1; yr++) {
       const t = Date.UTC(yr, 0, 1);
@@ -141,7 +152,7 @@ export function MacroLineChart({
   const nothing = !m.lines.length;
 
   return (
-    <div>
+    <div ref={boxRef}>
       {many || model.bandLabel ? (
         <div className="flex flex-wrap items-center gap-1.5">
           {model.series.map((s) => {

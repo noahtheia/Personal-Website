@@ -5,13 +5,15 @@
 // Older months fade; hovering a dot reads that month.
 
 import { useState } from "react";
+import { useElementWidth } from "@/components/charts/LegendToggle";
 import { scaleLinear, stepAxis } from "@/lib/chart-helpers";
 import { periodLabel } from "@/lib/macro-series";
 import { REGIMES, regimeOf, type RegimePoint } from "@/lib/macro-regime";
 
-const W = 560;
-const H = 420;
-const PAD = { l: 46, r: 16, t: 16, b: 40 };
+/** Width to draw at before the container is measured (server render), and the widest it draws. */
+const FALLBACK_W = 560;
+const MAX_W = 640;
+const PAD = { l: 46, r: 22, t: 16, b: 40 };
 const GRID = "#e5e1d6";
 const INK = "#5a6478";
 const DOT = "#0a1628";
@@ -20,6 +22,10 @@ const sig = (v: number) => `${v < 0 ? "−" : v > 0 ? "+" : ""}${Math.abs(v).toF
 
 export function RegimeChart({ trail, growthColor, inflationColor }: { trail: RegimePoint[]; growthColor: string; inflationColor: string }) {
   const [hover, setHover] = useState<number | null>(null);
+  // Draw at the container's real pixel width, so text is 10px on a phone as on a desktop.
+  const [boxRef, measured] = useElementWidth<HTMLDivElement>();
+  const W = Math.min(MAX_W, measured || FALLBACK_W);
+  const H = Math.round(W * 0.75);
   if (trail.length < 2) return <p className="text-sm text-muted">Not enough overlapping months.</p>;
 
   // Each axis spans the trail and zero, with room on both sides of zero so all four quadrants show.
@@ -52,7 +58,7 @@ export function RegimeChart({ trail, growthColor, inflationColor }: { trail: Reg
   );
 
   return (
-    <div>
+    <div ref={boxRef}>
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full max-w-[640px]" role="img" aria-label={`Growth index against inflation index, the last ${trail.length} months, ending ${periodLabel(last.date)}: growth ${sig(last.growth)}, inflation ${sig(last.inflation)}, ${regimeOf(last.growth, last.inflation).label}.`} onPointerLeave={() => setHover(null)}>
         {ax.ticks.map((v) => (
           <g key={`x${v}`}>

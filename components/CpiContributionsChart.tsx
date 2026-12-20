@@ -95,7 +95,7 @@ export function CpiContributionsChart({ view }: { view: View }) {
                   y={t.y}
                   textAnchor="end"
                   dominantBaseline="middle"
-                  className="fill-muted text-[9px] tabular-nums"
+                  className="fill-muted text-[10px] tabular-nums"
                 >
                   {t.value.toFixed(model.digits)}
                 </text>
@@ -177,7 +177,7 @@ export function CpiContributionsChart({ view }: { view: View }) {
                       x={x + BAR_W / 2}
                       y={HEIGHT - 8}
                       textAnchor="middle"
-                      className="fill-muted text-[8px]"
+                      className="fill-muted text-[10px]"
                     >
                       {monthLabel(m.date)}
                     </text>
