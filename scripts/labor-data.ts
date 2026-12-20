@@ -104,7 +104,8 @@ async function getText(url: string, opts: { timeout?: number; init?: RequestInit
   const res = await fetch(url, {
     ...opts.init,
     signal: AbortSignal.timeout(opts.timeout ?? 60000),
-    headers: { "user-agent": UA, accept: "*/*", ...(opts.init?.headers ?? {}) },
+    // Node's fetch otherwise sends "accept-language: *", which the OECD's SDMX API answers with HTTP 500.
+    headers: { "user-agent": UA, accept: "*/*", "accept-language": "en", ...(opts.init?.headers ?? {}) },
   });
   const body = await res.text();
   if (!res.ok) throw new Error(`${res.status} ${url}: ${body.slice(0, 120)}`);

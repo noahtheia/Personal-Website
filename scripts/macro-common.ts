@@ -31,7 +31,8 @@ async function request(url: string, { timeout = 90000, tries = 3, init, accept =
         ...init,
         redirect: "follow",
         signal: AbortSignal.timeout(timeout),
-        headers: { "user-agent": UA, accept, ...(init?.headers ?? {}) },
+        // Node's fetch otherwise sends "accept-language: *", which the OECD's SDMX API answers with HTTP 500.
+        headers: { "user-agent": UA, accept, "accept-language": "en", ...(init?.headers ?? {}) },
       });
       if (res.ok) return res;
       const body = await res.text();
