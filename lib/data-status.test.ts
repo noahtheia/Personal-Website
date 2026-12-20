@@ -155,6 +155,26 @@ describe("series freshness", () => {
   });
 });
 
+describe("unemployment failures", () => {
+  it("show on the market's own row, not as a separate one", () => {
+    const inflation = {
+      ...emptyInflation,
+      unemployment: {
+        source: "",
+        sourceDetail: "",
+        sourceUrl: "",
+        retrievedAt: "",
+        markets: [{ id: "cn", name: "China", source: "NBS", retrievedAt: "", series: [{ date: "2026-11" }], carriedForwardDates: [] }],
+      },
+      failures: [{ id: "unemployment.cn", message: "DBnomics: 500; NBS releases: 403", since: "2026-12-20T06:00:00Z" }],
+    } as unknown as InflationSnapshot;
+    const rows = dataFreshness(inputs({ inflation }), NOW);
+    assert.equal(status(rows, "unemployment.cn"), "retrying");
+    assert.equal(rows.find((r) => r.id === "unemployment.cn")?.failure?.message, "DBnomics: 500; NBS releases: 403");
+    assert.equal(rows.filter((r) => r.id.startsWith("unemployment")).length, 1);
+  });
+});
+
 describe("summaries", () => {
   const rows = dataFreshness(
     inputs({

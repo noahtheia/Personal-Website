@@ -211,7 +211,7 @@ export function dataFreshness(snaps: DataSnapshots, now: Date): SeriesFreshness[
       latest: lastOfficial(m.series, m.carriedForwardDates),
       changedAt: m.retrievedAt || null,
     };
-    out.push(assess(draft, undefined, now));
+    out.push(assess(draft, take(`unemployment.${m.id}`), now));
   }
   // Failures of a whole source (OECD, BLS, ...) that the markets above do not already show.
   for (const f of failures.values()) {

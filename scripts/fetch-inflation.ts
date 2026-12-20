@@ -1133,7 +1133,8 @@ async function main(): Promise<void> {
   if (contributions.failure) failures.push(contributions.failure);
 
   const policyRates = await loadPolicyRates(prev);
-  const unemployment = await loadUnemployment(prev);
+  const { block: unemployment, failures: unemploymentFailures } = await loadUnemployment(prev);
+  failures.push(...unemploymentFailures);
 
   // `since` carries forward while a failure repeats, for scripts/check-data.ts.
   const uniqueFailures = withSince(dedupeFailures(failures), prev?.failures, new Date().toISOString());
