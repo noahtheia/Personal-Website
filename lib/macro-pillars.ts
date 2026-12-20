@@ -28,6 +28,7 @@ import {
 } from "./macro-series.ts";
 import { buildCentralBankView, buildMoneyView, buildNetLiquidity, asMonthly, netLiquidityMonthly } from "./liquidity.ts";
 import type { InflationSnapshot } from "./inflation-stats.ts";
+import type { NowcastSnapshot } from "./nowcast.ts";
 
 export type PillarKey = "growth" | "labor" | "consumer" | "housing" | "inflation" | "liquidity" | "financial" | "fiscal";
 
@@ -73,6 +74,8 @@ export type Snapshots = {
   markets: SeriesSnapshot;
   /** Recession, policy, commodity and valuation inputs (data/macro-signals.json). */
   signals: SeriesSnapshot;
+  /** GDPNow and New York Fed Staff Nowcast tracks by quarter (data/macro-nowcast.json). */
+  nowcast: NowcastSnapshot;
 };
 
 export type Def = {
@@ -158,6 +161,12 @@ function gl(s: Snapshots, id: string, how: "mean" | "last" = "mean"): Monthly {
 function act(s: Snapshots, id: string): Monthly {
   const series = s.activity.series[id];
   return series ? toMonthly(series) : new Map();
+}
+
+/** A nowcast's month-end reading: its estimate for the quarter it was tracking then. */
+function nc(s: Snapshots, id: string): Monthly {
+  const series = s.nowcast.series[id];
+  return series ? toMonthly(series, "last") : new Map();
 }
 
 function mk(s: Snapshots, id: string): Monthly {
@@ -395,6 +404,8 @@ function growthDefs(s: Snapshots): Def[] {
     { id: "regional", label: "Regional Fed manufacturing surveys", measure: "Empire and Philadelphia", group: "Activity indexes and surveys", series: meanAligned([empire, philly]), format: snum(1), sign: 1, inIndex: true, sources: ["empire", "philly"], note: "Average of the two general-conditions diffusion indexes: the share of manufacturers reporting better conditions less the share reporting worse." },
     { id: "empire", label: "Empire State manufacturing", measure: "general conditions", group: "Activity indexes and surveys", series: empire, format: snum(1), sign: 1, sources: ["empire"] },
     { id: "philly", label: "Philadelphia Fed manufacturing", measure: "general activity", group: "Activity indexes and surveys", series: philly, format: snum(1), sign: 1, sources: ["philly"] },
+    { id: "gdpnow", label: "GDPNow", measure: "Atlanta Fed, q/q annualized", group: "Nowcasts", series: nc(s, "gdpnow"), format: spct(1), sign: 1, sources: ["gdpnow"], note: "Month-end estimate for the quarter being tracked then. Not in the index: it is built from the same monthly releases." },
+    { id: "nyfed_nowcast", label: "New York Fed Staff Nowcast", measure: "q/q annualized", group: "Nowcasts", series: nc(s, "nyfed"), format: spct(1), sign: 1, sources: ["nyfed"], note: "Month-end estimate for the quarter being tracked then; history starts in late 2022." },
     { id: "us_cli", label: "US leading indicator", measure: "OECD, 100 = trend", group: "Global", series: act(s, "cli.US"), format: num(1), sign: 1, sources: ["cli.US"] },
     { id: "global_cli", label: "Global leading indicators vs trend", measure: "median market z", group: "Global", series: medianZAcross(oecdMarkets(s, "cli"), { minMarkets: 8 }), format: z, sign: 1, inIndex: true, standardized: true, sources: ["@oecd_cli"], note: "OECD composite leading indicators for 14 economies, each scored against its own prior 10 years; the median." },
     { id: "global_bci", label: "Global business confidence vs trend", measure: "median market z", group: "Global", series: medianZAcross(oecdMarkets(s, "bci"), { minMarkets: 8 }), format: z, sign: 1, inIndex: true, standardized: true, sources: ["@oecd_bci"], note: "OECD business confidence indicators for 14 economies, each scored against its own prior 10 years; the median." },
@@ -601,7 +612,7 @@ export function sourcesOf(s: Snapshots, defs: Def[]): SourceLine[] {
   return ids
     .map((id) => {
       if (id.startsWith("@")) return groupSource(s, id);
-      const x = s.us.series[id] ?? s.global.series[id] ?? s.activity.series[id] ?? s.markets.series[id] ?? s.signals.series[id];
+      const x = s.us.series[id] ?? s.global.series[id] ?? s.activity.series[id] ?? s.markets.series[id] ?? s.signals.series[id] ?? s.nowcast.series[id];
       return x ? { name: x.name, source: x.source, sourceUrl: x.sourceUrl, detail: x.detail } : null;
     })
     .filter((x): x is SourceLine => x != null);

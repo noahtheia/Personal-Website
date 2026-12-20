@@ -4,12 +4,14 @@
 import activityJson from "@/data/macro-activity.json";
 import globalJson from "@/data/macro-global.json";
 import marketsJson from "@/data/macro-markets.json";
+import nowcastJson from "@/data/macro-nowcast.json";
 import signalsJson from "@/data/macro-signals.json";
 import usJson from "@/data/macro-us.json";
 import inflationJson from "@/data/inflation.json";
 import type { InflationSnapshot } from "./inflation-stats";
 import { buildPillar, PILLARS, type PillarKey, type PillarView, type Snapshots } from "./macro-pillars";
 import type { SeriesSnapshot } from "./macro-series";
+import { buildNowcastView, type NowcastSnapshot, type NowcastView } from "./nowcast";
 import { buildCommodities, buildPolicy, buildRecession, buildValuation, type LensView, type PolicyView, type RecessionView, type ValuationView } from "./macro-signals";
 import { buildAnalogs, type AnalogsView } from "./macro-analogs";
 
@@ -24,6 +26,7 @@ export function macroSnapshots(): Snapshots {
     activity: activityJson as unknown as SeriesSnapshot,
     markets: marketsJson as unknown as SeriesSnapshot,
     signals: signalsJson as unknown as SeriesSnapshot,
+    nowcast: nowcastJson as unknown as NowcastSnapshot,
   };
   return snapshots;
 }
@@ -44,7 +47,7 @@ export function allPillarViews(): PillarView[] {
 /** Most recent retrieval across the macro snapshots, as "17 Dec 2026". */
 export function macroRetrieved(): string {
   const s = macroSnapshots();
-  const latest = [s.us.generatedAt, s.global.generatedAt, s.activity.generatedAt, s.markets.generatedAt, s.signals.generatedAt].sort().pop() ?? "";
+  const latest = [s.us.generatedAt, s.global.generatedAt, s.activity.generatedAt, s.markets.generatedAt, s.signals.generatedAt, s.nowcast.generatedAt].sort().pop() ?? "";
   const d = new Date(latest);
   return Number.isNaN(d.getTime()) ? "—" : d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 }
@@ -55,6 +58,7 @@ let policy: PolicyView | null = null;
 let commodities: LensView | null = null;
 let valuation: ValuationView | null = null;
 let analogs: AnalogsView | null = null;
+let nowcast: NowcastView | null | undefined;
 
 export function recessionView(): RecessionView {
   return (recession ??= buildRecession(macroSnapshots()));
@@ -74,4 +78,9 @@ export function valuationView(): ValuationView {
 
 export function analogsView(): AnalogsView {
   return (analogs ??= buildAnalogs(macroSnapshots()));
+}
+
+export function nowcastView(): NowcastView | null {
+  if (nowcast === undefined) nowcast = buildNowcastView(macroSnapshots().nowcast);
+  return nowcast;
 }

@@ -8,11 +8,14 @@ import { useMemo, useRef, useState } from "react";
 import { LegendChip, LegendHint, useElementWidth, useHiddenSet } from "@/components/charts/LegendToggle";
 import { scaleLinear, stepAxis } from "@/lib/chart-helpers";
 import type { LineChartModel } from "@/lib/macro-views";
-import { periodLabel } from "@/lib/macro-series";
+import { monthLabel, periodLabel } from "@/lib/macro-series";
 
 const PAD = { l: 44, t: 12, b: 26 };
 /** Room per year label on the time axis. */
 const YEAR_SLOT = 44;
+/** Room per month label ("Oct 2026" on the first and on Januaries) when a chart spans under two years. */
+const MONTH_SLOT = 56;
+const DAY_MS = 86400000;
 /** Line-end names may take at most this share of the width; past it the legend above names the lines. */
 const END_LABEL_SHARE = 0.28;
 const GRID = "#e5e1d6";
@@ -24,6 +27,44 @@ export function toTime(date: string): number {
     return Date.UTC(y, m - 1, 1);
   }
   return Date.parse(date);
+}
+
+/** "2026-09" → "Q3 2026": a quarter dated by its last month. */
+function quarterOfMonth(ym: string): string {
+  return `Q${Math.ceil(Number(ym.slice(5, 7)) / 3)} ${ym.slice(0, 4)}`;
+}
+
+/** Time-axis labels: years, or months when the chart spans under two years. */
+export function timeTicks(t0: number, t1: number, plotWidth: number): { t: number; label: string }[] {
+  const ticks: { t: number; label: string }[] = [];
+  if (t1 - t0 < 730 * DAY_MS) {
+    const start = new Date(t0);
+    const y = start.getUTCFullYear();
+    let mo = start.getUTCMonth();
+    // A month starting more than a few days before the first point would sit on the y-axis labels.
+    if (Date.UTC(y, mo, 1) < t0 - 3 * DAY_MS) mo += 1;
+    const months: number[] = [];
+    for (let t = Date.UTC(y, mo, 1); t <= t1; t = Date.UTC(y, ++mo, 1)) months.push(t);
+    const every = Math.max(1, Math.ceil(months.length / Math.max(2, Math.floor(plotWidth / MONTH_SLOT))));
+    months.forEach((t, i) => {
+      if (i % every) return;
+      const d = new Date(t);
+      const ym = d.toISOString().slice(0, 7);
+      ticks.push({ t, label: i === 0 || d.getUTCMonth() === 0 ? monthLabel(ym, true) : monthLabel(ym, true).slice(0, 3) });
+    });
+    if (ticks.length >= 2) return ticks;
+    ticks.length = 0;
+  }
+  const y0 = new Date(t0).getUTCFullYear();
+  const y1 = new Date(t1).getUTCFullYear();
+  const slots = Math.max(2, Math.min(9, Math.floor(plotWidth / YEAR_SLOT)));
+  const every = Math.max(1, Math.ceil((y1 - y0 + 1) / slots));
+  for (let yr = y0; yr <= y1; yr++) {
+    const t = Date.UTC(yr, 0, 1);
+    if (t < t0 - 20 * DAY_MS || (yr - y0) % every) continue;
+    ticks.push({ t, label: String(yr) });
+  }
+  return ticks;
 }
 
 export function formatValue(v: number, model: { prefix?: string; unit: string; digits: number }, digits = model.digits): string {
@@ -57,6 +98,10 @@ function at(points: [string, number][], t: number, tolerance: number): [string, 
     else break;
   }
   return best && t - toTime(best[0]) <= tolerance ? best : null;
+}
+
+function pointLabel(date: string, model: LineChartModel): string {
+  return model.byQuarter && date.length === 7 ? quarterOfMonth(date) : periodLabel(date);
 }
 
 /** Spread end labels so none overlap, keeping each as close to its line as it can. */
@@ -104,8 +149,8 @@ export function MacroLineChart({
   const labelEnds = (endLabels ?? (many && model.series.length <= 4)) && endRoom <= WIDTH * END_LABEL_SHARE;
   const right = labelEnds ? endRoom : 14;
   // Quarterly prints sit three months apart: join them, and let the crosshair read a quarter until the next.
-  const gapMs = (model.daily ? 10 : model.quarterly ? 100 : 45) * 86400000;
-  const tolerance = (model.daily ? 6 : model.quarterly ? 92 : 20) * 86400000;
+  const gapMs = (model.holdDays ?? (model.daily ? 10 : model.quarterly ? 100 : 45)) * DAY_MS;
+  const tolerance = (model.holdDays ?? (model.daily ? 6 : model.quarterly ? 92 : 20)) * DAY_MS;
 
   const m = useMemo(() => {
     const shown = model.series.filter((s) => !hidden.has(s.key));
@@ -119,16 +164,7 @@ export function MacroLineChart({
     const axis = stepAxis(Math.min(...values), Math.max(...values), model.domain ? 6 : 5);
     const x = scaleLinear({ domain: [t0, t1], range: [PAD.l, WIDTH - right] });
     const y = scaleLinear({ domain: [axis.lo, axis.hi], range: [height - PAD.b, PAD.t] });
-    const y0 = new Date(t0).getUTCFullYear();
-    const y1 = new Date(t1).getUTCFullYear();
-    const slots = Math.max(2, Math.min(9, Math.floor((WIDTH - right - PAD.l) / YEAR_SLOT)));
-    const every = Math.max(1, Math.ceil((y1 - y0 + 1) / slots));
-    const years: { t: number; label: string }[] = [];
-    for (let yr = y0; yr <= y1; yr++) {
-      const t = Date.UTC(yr, 0, 1);
-      if (t < t0 - 20 * 86400000 || (yr - y0) % every) continue;
-      years.push({ t, label: String(yr) });
-    }
+    const years = timeTicks(t0, t1, WIDTH - right - PAD.l);
     const lines = shown.map((s) => ({ ...s, d: paths(s.points, x, y, gapMs), last: s.points[s.points.length - 1] }));
     // A shaded month runs from its first day to the next month's first day.
     const bands = (model.bands ?? [])
@@ -286,7 +322,7 @@ export function MacroLineChart({
       <p className="mt-1 min-h-[1.25rem] text-[11px] tabular-nums text-fg-soft">
         {hoverT != null ? (
           <>
-            <span className="text-muted">{periodLabel(new Date(hoverT).toISOString().slice(0, model.daily ? 10 : 7))}</span>
+            <span className="text-muted">{pointLabel(new Date(hoverT).toISOString().slice(0, model.daily ? 10 : 7), model)}</span>
             {m.lines.map((line) => {
               const p = at(line.points, hoverT, tolerance);
               if (!p) return null;
@@ -329,7 +365,7 @@ function DataTable({ model }: { model: LineChartModel }) {
         <table className="w-full tabular-nums">
           <thead className="sticky top-0 bg-surface">
             <tr className="border-b border-rule text-left">
-              <th className="px-2 py-1 font-medium">{model.daily ? "Week" : "Month"}</th>
+              <th className="px-2 py-1 font-medium">{model.daily ? "Week" : model.byQuarter ? "Quarter" : "Month"}</th>
               {model.series.map((s) => (
                 <th key={s.key} className="px-2 py-1 text-right font-medium">
                   {s.label}
@@ -340,7 +376,7 @@ function DataTable({ model }: { model: LineChartModel }) {
           <tbody>
             {rows.map((r) => (
               <tr key={r.d} className="border-b border-rule last:border-0">
-                <td className="px-2 py-1 text-fg-soft">{periodLabel(r.d)}</td>
+                <td className="px-2 py-1 text-fg-soft">{pointLabel(r.d, model)}</td>
                 {r.values.map((v, i) => (
                   <td key={i} className="px-2 py-1 text-right text-fg-soft">
                     {v == null ? "—" : formatValue(v, model)}

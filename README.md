@@ -44,6 +44,7 @@ Five more snapshots feed the macro pages:
 - `data/macro-activity.json` (`npm run macro:activity`, `scripts/fetch-macro-activity.ts`): Fed G.17 industrial production and capacity utilization, G.19 consumer credit and bank delinquency rates; BEA real and nominal GDP and domestic nonfinancial corporate profits (quarterly), real disposable income, real income excluding transfers, the saving rate and real consumer spending (monthly), and federal receipts, expenditures, net borrowing and interest (quarterly), read from the NIPA "Survey" workbooks; Census retail sales; the Chicago Fed National Activity Index; the Empire State and Philadelphia Fed manufacturing surveys; University of Michigan sentiment, current conditions and expectations; Monthly Treasury Statement receipts, outlays and deficit from the Fiscal Data API (from fiscal 2014); OECD composite leading indicators, business confidence and consumer confidence for 14 economies.
 - `data/macro-markets.json` (`npm run macro:markets`, `scripts/fetch-macro-markets.ts`): the Chicago Fed NFCI, adjusted NFCI and its risk, credit and leverage subindexes; the Cboe VIX; S&P 500 month-end closes (Yahoo Finance); the Fed's H.10 broad dollar index and H.15 fed funds, 3-month, 2-year, 10-year and 10-year TIPS yields. Weekly and daily readings are stored as monthly averages, so the current month averages the days so far.
 - `data/macro-signals.json` (`npm run macro:signals`, `scripts/fetch-macro-signals.ts`): for the signal pages. New York Fed recession probability from the yield curve, the curve spread and NBER recession months (`allmonth.xls`), the Laubach-Williams and Holston-Laubach-Williams neutral rates and output gap, the Global Supply Chain Pressure Index and the Adrian-Crump-Moench 10-year term premium; the Fed's Senior Loan Officer Survey and the Z.1 market value of nonfinancial corporate equity; the World Bank Pink Sheet's monthly commodity price indexes and 12 prices (the page is scraped for the current workbook link, which changes with each release). Four of these files are legacy `.xls`; `readXls` in `scripts/macro-common.ts` reads them without a dependency; its tests read two workbooks LibreOffice wrote (`scripts/fixtures/`, rebuilt by `python3 scripts/fixtures/make-readxls-fixture.py`), which cover shared strings that run across CONTINUE records, 16-bit text, RK, MULRK and NUMBER cells, numeric and text formula results, and a workbook small enough to sit in the compound file's mini stream.
+- `data/macro-nowcast.json` (`npm run macro:nowcast`, `scripts/fetch-nowcast.ts`, readers in `scripts/nowcast-sources.ts`): GDP nowcasts for the growth page. The Atlanta Fed's GDPNow workbook (`GDPTrackingModelDataAndForecasts.xlsx`) has every update since July 2011 with the releases behind it (TrackingDeepArchives, TrackingArchives, and CurrentQtrEvolution for the quarter in progress) and BEA's advance estimate for each quarter (TrackRecord; its newest row has given the quarter's last day as the release day, so the archive's "Publication Date of Advance Estimate" is used instead). The New York Fed Staff Nowcast's chart-data download has each quarter's weekly estimates since the model's 2023 relaunch. The file holds each quarter's path from both models (`quarters`) plus three flat series for the indicator board and the data check: the estimate for the quarter being tracked on each update day, for each model, and the advance estimates.
 
 ```bash
 npm run macro:us
@@ -51,11 +52,12 @@ npm run macro:global
 npm run macro:activity
 npm run macro:markets
 npm run macro:signals
+npm run macro:nowcast
 npm run data:check
 npm test
 ```
 
-All five scripts are keyless (`BLS_API_KEY` widens the BLS request window, as for CPI). A series whose source fails keeps its previous points, and a refreshed series replaces the stored one only if it ends no earlier and keeps at least 80% of its length; each script exits non-zero if fewer than 70% of series refreshed. The daily workflow runs all five and commits whichever file changed.
+All six scripts are keyless (`BLS_API_KEY` widens the BLS request window, as for CPI). A series whose source fails keeps its previous points, and a refreshed series replaces the stored one only if it ends no earlier and keeps at least 80% of its length; each script exits non-zero if fewer than 70% of series refreshed (the nowcast script if none did, and a model whose workbook fails keeps its stored quarters). The daily workflow runs all six and commits whichever file changed.
 
 ### Data status
 
@@ -82,6 +84,8 @@ Each pillar page (`lib/macro-pillars.ts`) shows a board of indicators and a comp
 4. Global components are the median across markets of each market's own z-score (`medianZAcross`), so market membership changing from month to month does not move the reading.
 
 Central bank, G4 money and net liquidity aggregates are in `lib/liquidity.ts`; the BIS house price and credit heatmaps in `lib/quarterly-heatmap.ts`; chart view models in `lib/macro-views.ts`. The overview draws the eight indexes as small multiples on one scale (eight hues cannot share one chart and stay distinguishable), places each month on a growth-versus-inflation grid (`lib/macro-regime.ts`), and lists what moved each index in its latest month (`moveDrivers` in `lib/macro-index.ts`: each component's score change over the number of components).
+
+The growth page's nowcast figures come from `lib/nowcast.ts`: the latest estimate from each model for the earliest quarter without an advance estimate, every update that quarter, and each model's miss against the advance estimate. A model's final nowcast is its last update for the quarter, which matches what each bank publishes as its final: GDPNow's the day before the advance estimate, the New York Fed's in the same week (sometimes the day after). The nowcasts sit on the growth board for context but are not in the growth index, since they are built from the same monthly releases as its components.
 
 The signal pages are built in `lib/macro-signals.ts` and `lib/macro-analogs.ts`:
 
