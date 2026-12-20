@@ -11,8 +11,10 @@
 
 import path from "node:path";
 import {
+  FED_DDP,
   ROOT,
   cleanPoints,
+  ddpPackage,
   getText,
   mergeSnapshot,
   parseCsv,
@@ -94,43 +96,9 @@ async function fetchCentralBankAssets(): Promise<Map<string, SeriesPoint[]>> {
 
 // --- Federal Reserve Data Download Program -----------------------------------
 
-const DDP = "https://www.federalreserve.gov/datadownload/Output.aspx";
-
-/** Series of a DDP CSV package, by series code, converted to billions of dollars. */
-async function ddpPackage(rel: string, hash: string, codes: string[], from = "01/01/2000"): Promise<Map<string, SeriesPoint[]>> {
-  const url = `${DDP}?rel=${rel}&series=${hash}&lastobs=&from=${from}&to=12/31/2099&filetype=csv&label=include&layout=seriescolumn&type=package`;
-  // The service answers 200 with an empty body when a request is too large (the
-  // 224-series H.4.1 package over more than about ten years, which is why it is
-  // not used) and, now and then, under load: retry.
-  let rows: string[][] = [];
-  let header = -1;
-  for (let attempt = 0; attempt < 4 && header < 0; attempt++) {
-    if (attempt) await sleep(5000 * attempt);
-    rows = parseCsvRows(await getText(url, { timeout: 120000 }));
-    header = rows.findIndex((r) => r[0] === "Time Period");
-  }
-  const multRow = rows.find((r) => /^Multiplier/.test(r[0]));
-  if (header < 0) throw new Error(`${rel} package has no data header (${rows.length} rows: ${JSON.stringify(rows.slice(0, 2)).slice(0, 200)})`);
-  const out = new Map<string, SeriesPoint[]>();
-  for (const code of codes) {
-    const col = rows[header].indexOf(code);
-    if (col < 0) throw new Error(`${rel} package lacks ${code}`);
-    const mult = Number(multRow?.[col] ?? 1) || 1;
-    const points: SeriesPoint[] = [];
-    for (const row of rows.slice(header + 1)) {
-      const raw = row[col]?.trim();
-      const value = Number(raw);
-      if (!raw || raw === "ND" || !Number.isFinite(value)) continue;
-      points.push([row[0], (value * mult) / 1e9]);
-    }
-    out.set(code, points);
-  }
-  return out;
-}
-
 async function fetchFed(): Promise<Map<string, SeriesPoint[]>> {
   const out = new Map<string, SeriesPoint[]>();
-  const assets = await ddpPackage("H41", "ccfdc0c8cb86be87af324da79a6f8826", ["RESPPMA_N.WW", "RESPPLLDT_N.WW", "RESPPLLR_N.WW"], "01/01/2002");
+  const assets = await ddpPackage("H41", "ccfdc0c8cb86be87af324da79a6f8826", ["RESPPMA_N.WW", "RESPPLLDT_N.WW", "RESPPLLR_N.WW"], { from: "01/01/2002" });
   await sleep(1500);
   const money = await ddpPackage("H6", "798e2796917702a5f8423426ba7e6b42", ["M2.M"]);
   await sleep(1500);
@@ -221,7 +189,6 @@ const AREA_NAME: Record<string, string> = {
 const BIS_SPP = "https://data.bis.org/topics/RPP";
 const BIS_TC = "https://data.bis.org/topics/TOTAL_CREDIT";
 const BIS_CBTA = "https://data.bis.org/topics/CBTA";
-const FED_DDP = "https://www.federalreserve.gov/datadownload/";
 
 function meta(): Record<string, Omit<Fresh, "points">> {
   const out: Record<string, Omit<Fresh, "points">> = {};

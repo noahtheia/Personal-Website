@@ -174,6 +174,68 @@ export function sumAligned(parts: Monthly[]): Monthly {
   return fromEntries(out);
 }
 
+/**
+ * Fills a one-month hole between two prints with their geometric mean, for use
+ * as a deflator only (BLS published no CPI for October 2025).
+ */
+export function bridgeGaps(map: Monthly): Monthly {
+  const out: Monthly = new Map(map);
+  for (const [date, value] of map) {
+    const gap = addMonths(date, 1);
+    const next = map.get(addMonths(date, 2));
+    if (!map.has(gap) && next != null && value > 0 && next > 0) out.set(gap, Math.sqrt(value * next));
+  }
+  return fromEntries([...out]);
+}
+
+/** a − b on months both have (a yield spread, say). */
+export function spread(a: Monthly, b: Monthly): Monthly {
+  const out: [string, number][] = [];
+  for (const [date, value] of a) {
+    const d = b.get(date);
+    if (d != null) out.push([date, value - d]);
+  }
+  return fromEntries(out);
+}
+
+/** Percent below the highest value of the trailing `months` months (this month included); 0 at a new high. */
+export function drawdown(map: Monthly, months = 12): Monthly {
+  const out: [string, number][] = [];
+  for (const [date, value] of sortedEntries(map)) {
+    let high = value;
+    for (let k = 1; k < months; k++) {
+      const v = map.get(addMonths(date, -k));
+      if (v != null && v > high) high = v;
+    }
+    out.push([date, (value / high - 1) * 100]);
+  }
+  return fromEntries(out);
+}
+
+/**
+ * A quarterly series (on quarter-end months) read for each month of `months`:
+ * the month's own quarter when published, else the latest earlier quarter no
+ * more than `maxCarry` months back. Puts a monthly flow over quarterly GDP.
+ */
+export function quarterlyFor(quarterly: Monthly, months: Iterable<string>, maxCarry = 6): Monthly {
+  const out: [string, number][] = [];
+  for (const month of months) {
+    const own = quarterly.get(quarterEndMonth(quarterOfMonth(month)));
+    if (own != null) {
+      out.push([month, own]);
+      continue;
+    }
+    for (let k = 0; k <= maxCarry; k++) {
+      const v = quarterly.get(addMonths(month, -k));
+      if (v != null) {
+        out.push([month, v]);
+        break;
+      }
+    }
+  }
+  return fromEntries(out);
+}
+
 export function lastEntry(map: Monthly): [string, number] | null {
   let best: [string, number] | null = null;
   for (const entry of map) if (!best || entry[0] > best[0]) best = entry;

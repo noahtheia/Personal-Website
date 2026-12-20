@@ -3,13 +3,17 @@ import assert from "node:assert/strict";
 import {
   addMonths,
   annualized,
+  bridgeGaps,
   diff,
+  drawdown,
   pctChange,
   periodLabel,
   quarterEndMonth,
+  quarterlyFor,
   ratio,
   robustZ,
   rollingMean,
+  spread,
   toMonthly,
   trailing,
 } from "./macro-series.ts";
@@ -68,6 +72,46 @@ describe("macro series: transforms", () => {
     const m = monthly([["2025-12", 1], ["2026-01", 2], ["2026-02", 3]]);
     assert.deepEqual(trailing(m, "2026-02", 2), [1, 2]);
     assert.deepEqual(trailing(m, "2026-02", 1), [2]);
+  });
+});
+
+describe("macro series: spreads, drawdowns and quarterly alignment", () => {
+  it("bridges a single missing month with the geometric mean, and only a single one", () => {
+    const cpi = monthly([["2025-09", 100], ["2025-11", 121], ["2026-02", 130]]);
+    const out = bridgeGaps(cpi);
+    assert.equal(out.get("2025-10"), 110);
+    assert.equal(out.has("2025-12"), false);
+    assert.deepEqual([...out.keys()], ["2025-09", "2025-10", "2025-11", "2026-02"]);
+  });
+
+  it("subtracts on shared months only", () => {
+    const a = monthly([["2026-01", 4.5], ["2026-02", 4.2], ["2026-03", 4]]);
+    const b = monthly([["2026-02", 4.4], ["2026-03", 3.5]]);
+    assert.deepEqual([...spread(a, b)].map(([d, v]) => [d, Number(v.toFixed(2))]), [["2026-02", -0.2], ["2026-03", 0.5]]);
+  });
+
+  it("measures the fall from the trailing high, zero at a new high", () => {
+    const px = monthly([["2026-01", 100], ["2026-02", 110], ["2026-03", 99], ["2026-04", 120]]);
+    const dd = drawdown(px, 12);
+    assert.equal(dd.get("2026-02"), 0);
+    assert.equal(Number(dd.get("2026-03")!.toFixed(1)), -10);
+    assert.equal(dd.get("2026-04"), 0);
+    // A high older than the window no longer counts.
+    const short = drawdown(px, 2);
+    assert.equal(Number(short.get("2026-03")!.toFixed(1)), -10);
+    assert.equal(Number(drawdown(monthly([["2026-01", 200], ["2026-02", 100], ["2026-03", 90]]), 2).get("2026-03")!.toFixed(6)), -10);
+  });
+
+  it("reads a quarterly series for each month, carrying the last quarter for a limited time", () => {
+    const gdp = monthly([["2026-06", 100], ["2026-09", 110]]);
+    const months = ["2026-04", "2026-07", "2026-09", "2026-10", "2026-12", "2027-04"];
+    assert.deepEqual([...quarterlyFor(gdp, months, 6)], [
+      ["2026-04", 100],
+      ["2026-07", 110],
+      ["2026-09", 110],
+      ["2026-10", 110],
+      ["2026-12", 110],
+    ]);
   });
 });
 

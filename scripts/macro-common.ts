@@ -193,6 +193,77 @@ export function excelMonth(serial: number): string {
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
 }
 
+/** "2026Q3" → "2026-Q3", "2026M10" → "2026-10"; other dates pass through. */
+export function normalizePeriod(period: string): string {
+  const q = /^(\d{4})Q([1-4])$/.exec(period);
+  if (q) return `${q[1]}-Q${q[2]}`;
+  const m = /^(\d{4})M(\d{2})$/.exec(period);
+  if (m) return `${m[1]}-${m[2]}`;
+  return period;
+}
+
+// ---------------------------------------------------------------------------
+// Federal Reserve Data Download Program
+// ---------------------------------------------------------------------------
+
+export const FED_DDP = "https://www.federalreserve.gov/datadownload/";
+
+/**
+ * Series of a DDP CSV package, by series code. With `units: "billions"` the
+ * package's multiplier row is applied and values come back in billions; with
+ * `"raw"` (rates, indexes, percentages) they come back as published.
+ */
+export async function ddpPackage(
+  rel: string,
+  hash: string,
+  codes: string[],
+  { from = "01/01/2000", units = "billions" }: { from?: string; units?: "billions" | "raw" } = {},
+): Promise<Map<string, SeriesPoint[]>> {
+  const url = `${FED_DDP}Output.aspx?rel=${rel}&series=${hash}&lastobs=&from=${from}&to=12/31/2099&filetype=csv&label=include&layout=seriescolumn&type=package`;
+  // The service answers 200 with an empty body when a request is too large (the
+  // 224-series H.4.1 package over more than about ten years, which is why it is
+  // not used) and, now and then, under load: retry.
+  let rows: string[][] = [];
+  let header = -1;
+  for (let attempt = 0; attempt < 4 && header < 0; attempt++) {
+    if (attempt) await sleep(5000 * attempt);
+    rows = parseCsvRows(await getText(url, { timeout: 120000 }));
+    header = rows.findIndex((r) => r[0] === "Time Period");
+  }
+  const multRow = rows.find((r) => /^Multiplier/.test(r[0]));
+  if (header < 0) throw new Error(`${rel} package has no data header (${rows.length} rows: ${JSON.stringify(rows.slice(0, 2)).slice(0, 200)})`);
+  const out = new Map<string, SeriesPoint[]>();
+  for (const code of codes) {
+    const col = rows[header].indexOf(code);
+    if (col < 0) throw new Error(`${rel} package lacks ${code}`);
+    const mult = units === "billions" ? (Number(multRow?.[col] ?? 1) || 1) / 1e9 : 1;
+    const points: SeriesPoint[] = [];
+    for (const row of rows.slice(header + 1)) {
+      const raw = row[col]?.trim();
+      const value = Number(raw);
+      if (!raw || raw === "ND" || !Number.isFinite(value)) continue;
+      points.push([normalizePeriod(row[0]), value * mult]);
+    }
+    out.set(code, points);
+  }
+  return out;
+}
+
+/** Monthly mean (or last value) of dated observations: "YYYY-MM-DD" → "YYYY-MM". */
+export function monthlyFrom(points: SeriesPoint[], how: "mean" | "last" = "mean"): SeriesPoint[] {
+  const groups = new Map<string, number[]>();
+  for (const [date, value] of [...points].sort((a, b) => a[0].localeCompare(b[0]))) {
+    if (!Number.isFinite(value)) continue;
+    const month = date.slice(0, 7);
+    if (!groups.has(month)) groups.set(month, []);
+    groups.get(month)!.push(value);
+  }
+  return [...groups.entries()].map(([month, xs]) => [
+    month,
+    how === "last" ? xs[xs.length - 1] : xs.reduce((a, b) => a + b, 0) / xs.length,
+  ]);
+}
+
 // ---------------------------------------------------------------------------
 // Snapshot merge and write
 // ---------------------------------------------------------------------------

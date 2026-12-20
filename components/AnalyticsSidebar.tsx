@@ -13,13 +13,17 @@ const SECTIONS: Section[] = [
   {
     href: "/analytics/macro",
     label: "Macro",
-    detail: "Inflation · labor · housing · liquidity",
+    detail: "Growth · jobs · consumers · housing · prices · money · markets · fiscal",
     pages: [
       { href: "/analytics/macro", label: "Overview", exact: true },
-      { href: "/analytics/macro/inflation", label: "Inflation" },
+      { href: "/analytics/macro/growth", label: "Growth" },
       { href: "/analytics/macro/labor", label: "Labor" },
+      { href: "/analytics/macro/consumer", label: "Consumer" },
       { href: "/analytics/macro/housing", label: "Housing" },
+      { href: "/analytics/macro/inflation", label: "Inflation" },
       { href: "/analytics/macro/liquidity", label: "Liquidity" },
+      { href: "/analytics/macro/financial-conditions", label: "Financial conditions" },
+      { href: "/analytics/macro/fiscal", label: "Fiscal" },
     ],
   },
   {
@@ -78,7 +82,7 @@ export function AnalyticsSidebar({ navFunds = [] }: { navFunds?: NavFundLink[] }
   const sections = [...SECTIONS, navSection(navFunds)];
   const open = sections.find((s) => isActive(pathname, s.href) && s.pages);
   return (
-    <aside className="lg:sticky lg:top-6 lg:self-start">
+    <aside className="min-w-0 lg:sticky lg:top-6 lg:self-start">
       <nav aria-label="Analytics sections" className="rounded-sm border border-rule bg-surface">
         <div className="hidden border-b border-rule px-4 py-3 lg:block">
           <p className="font-display text-sm font-semibold tracking-tight text-fg">Analytics</p>

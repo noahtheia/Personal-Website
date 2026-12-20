@@ -2,10 +2,11 @@
 // committed snapshots. Pure: no I/O.
 
 import { quarterlyYoy, buildQuarterlyHeatmap, type QuarterlyMarket } from "./quarterly-heatmap.ts";
-import { pctChange, toMonthly, type Monthly } from "./macro-series.ts";
+import { bridgeGaps, diff, pctChange, quarterlyFor, ratio, rollingMean, toMonthly, type Monthly } from "./macro-series.ts";
 import { buildCentralBankView, buildMoneyView, buildNetLiquidity } from "./liquidity.ts";
-import { SERIES_SLOTS, type PillarView, type Snapshots } from "./macro-pillars.ts";
+import { PILLARS, SERIES_SLOTS, type PillarKey, type PillarView, type Snapshots } from "./macro-pillars.ts";
 import type { AnalyticsView } from "./inflation-stats.ts";
+import type { RegimePoint } from "./macro-regime.ts";
 
 export type LineSeries = {
   key: string;
@@ -28,6 +29,10 @@ export type LineChartModel = {
   daily?: boolean;
   /** Prefix for values, e.g. "$". */
   prefix?: string;
+  /** Holds quarterly series: points three months apart are joined. */
+  quarterly?: boolean;
+  /** Values the y-axis must cover, so small multiples share one scale. */
+  domain?: [number, number];
 };
 
 export type StackModel = {
@@ -55,17 +60,60 @@ function us(s: Snapshots, id: string): Monthly {
   return series ? toMonthly(series) : new Map();
 }
 
+function act(s: Snapshots, id: string): Monthly {
+  const series = s.activity.series[id];
+  return series ? toMonthly(series) : new Map();
+}
+
+function mk(s: Snapshots, id: string): Monthly {
+  const series = s.markets.series[id];
+  return series ? toMonthly(series) : new Map();
+}
+
 // --- overview ------------------------------------------------------------------
 
-export function indexHistory(pillars: PillarView[]): LineChartModel {
-  return {
-    id: "macro-index-history",
-    label: "Macro pillar indexes since 2010, in standard deviations from each component's 10-year trend",
-    unit: "σ",
-    digits: 2,
-    refs: [{ value: 0, label: "" }],
-    series: pillars.map((p) => ({ key: p.key, label: p.title, color: p.color, points: p.index.points.map((x) => [x.date, x.value]) })),
-  };
+/**
+ * One single-line model per pillar on a shared y-range, for small multiples:
+ * eight hues cannot share one chart and stay apart, and a common scale keeps
+ * the panels comparable.
+ */
+export function indexPanels(pillars: PillarView[]): { pillar: PillarView; model: LineChartModel }[] {
+  const values = pillars.flatMap((p) => p.index.points.map((x) => x.value));
+  const lo = Math.min(-1, ...values);
+  const hi = Math.max(1, ...values);
+  return pillars.map((p) => ({
+    pillar: p,
+    model: {
+      id: `panel-${p.key}`,
+      label: `${p.title} index since 2010, in standard deviations from trend`,
+      unit: "σ",
+      digits: 2,
+      refs: [{ value: 0, label: "" }],
+      domain: [lo, hi],
+      series: [{ key: p.key, label: p.title, color: p.color, points: p.index.points.map((x) => [x.date, x.value]) }],
+    },
+  }));
+}
+
+/** Every index by month, newest first, for the overview's data table. */
+export function indexTable(pillars: PillarView[], months = 24): { date: string; values: (number | null)[] }[] {
+  const maps = pillars.map((p) => new Map(p.index.points.map((x) => [x.date, x.value])));
+  const dates = [...new Set(pillars.flatMap((p) => p.index.points.map((x) => x.date)))].sort().reverse().slice(0, months);
+  return dates.map((date) => ({ date, values: maps.map((m) => m.get(date) ?? null) }));
+}
+
+/** The growth and inflation indexes month by month where both exist, the last `months` of them. */
+export function regimeTrail(pillars: PillarView[], months = 24): RegimePoint[] {
+  const growth = pillars.find((p) => p.key === "growth")?.index.points ?? [];
+  const inflation = new Map((pillars.find((p) => p.key === "inflation")?.index.points ?? []).map((x) => [x.date, x.value]));
+  return growth
+    .filter((g) => inflation.has(g.date))
+    .map((g) => ({ date: g.date, growth: g.value, inflation: inflation.get(g.date)! }))
+    .slice(-months);
+}
+
+export function pillarColor(key: PillarKey): string {
+  return PILLARS.find((p) => p.key === key)!.color;
 }
 
 // --- inflation -------------------------------------------------------------------
@@ -283,5 +331,193 @@ export function netLiquidity(s: Snapshots, from = "2019-01-01"): (LineChartModel
       { key: "rrp", label: "Reverse repos", color: SERIES_SLOTS[3], points: view.rrp },
     ],
     latest: view.latest,
+  };
+}
+
+// --- growth ------------------------------------------------------------------------
+
+export function outputGrowth(s: Snapshots, from = "2015-01"): LineChartModel {
+  return {
+    id: "us-output-growth",
+    label: "US industrial production, real GDP and real income excluding transfers, year over year",
+    unit: "%",
+    digits: 1,
+    quarterly: true,
+    refs: [{ value: 0, label: "" }],
+    series: [
+      { key: "ip", label: "Industrial production", color: SERIES_SLOTS[0], points: since(pctChange(act(s, "ip_total")), from, 2) },
+      { key: "gdp", label: "Real GDP", color: SERIES_SLOTS[1], points: since(pctChange(act(s, "gdp_real")), from, 2) },
+      { key: "income", label: "Real income ex transfers", color: SERIES_SLOTS[2], points: since(pctChange(act(s, "income_ex_transfers_real")), from, 2) },
+    ],
+  };
+}
+
+export function regionalSurveys(s: Snapshots, from = "2015-01"): LineChartModel {
+  return {
+    id: "regional-surveys",
+    label: "Empire State and Philadelphia Fed manufacturing surveys, general conditions, three-month average",
+    unit: "",
+    digits: 1,
+    refs: [{ value: 0, label: "" }],
+    series: [
+      { key: "empire", label: "Empire State", color: SERIES_SLOTS[0], points: since(rollingMean(act(s, "empire"), 3), from, 2) },
+      { key: "philly", label: "Philadelphia", color: SERIES_SLOTS[1], points: since(rollingMean(act(s, "philly"), 3), from, 2) },
+    ],
+  };
+}
+
+export function leadingIndicators(s: Snapshots, from = "2015-01"): LineChartModel {
+  const area = (code: string) => since(act(s, `cli.${code}`), from, 2);
+  return {
+    id: "oecd-cli",
+    label: "OECD composite leading indicators for the US, euro area, China and Japan, amplitude adjusted, 100 is trend",
+    unit: "",
+    digits: 1,
+    refs: [{ value: 100, label: "" }],
+    series: [
+      { key: "us", label: "United States", color: SERIES_SLOTS[0], points: area("US") },
+      { key: "xm", label: "Euro area (big four)", color: SERIES_SLOTS[1], points: area("XM") },
+      { key: "cn", label: "China", color: SERIES_SLOTS[2], points: area("CN") },
+      { key: "jp", label: "Japan", color: SERIES_SLOTS[3], points: area("JP") },
+    ],
+  };
+}
+
+// --- consumer ------------------------------------------------------------------------
+
+export function realSpending(s: Snapshots, from = "2023-01"): LineChartModel {
+  return {
+    id: "us-real-spending",
+    label: "US real consumer spending, real disposable income and real retail sales, year over year",
+    unit: "%",
+    digits: 1,
+    refs: [{ value: 0, label: "" }],
+    series: [
+      { key: "pce", label: "Real spending", color: SERIES_SLOTS[0], points: since(pctChange(act(s, "pce_real")), from, 2) },
+      { key: "dpi", label: "Real disposable income", color: SERIES_SLOTS[1], points: since(pctChange(act(s, "dpi_real")), from, 2) },
+      { key: "retail", label: "Real retail sales", color: SERIES_SLOTS[2], points: since(pctChange(ratio(act(s, "retail_sales"), bridgeGaps(us(s, "cpi")), 100)), from, 2) },
+    ],
+  };
+}
+
+export function sentiment(s: Snapshots, from = "2010-01"): LineChartModel {
+  return {
+    id: "umich-sentiment",
+    label: "University of Michigan consumer sentiment, current conditions and expectations",
+    unit: "",
+    digits: 1,
+    series: [
+      { key: "ics", label: "Sentiment", color: SERIES_SLOTS[0], points: since(act(s, "umich_sentiment"), from, 1) },
+      { key: "icc", label: "Current conditions", color: SERIES_SLOTS[1], points: since(act(s, "umich_current"), from, 1) },
+      { key: "ice", label: "Expectations", color: SERIES_SLOTS[2], points: since(act(s, "umich_expectations"), from, 1) },
+    ],
+  };
+}
+
+export function delinquencies(s: Snapshots, from = "2005-01"): LineChartModel {
+  return {
+    id: "us-delinquencies",
+    label: "Delinquency rates on credit card and all consumer loans at US commercial banks, quarterly",
+    unit: "%",
+    digits: 2,
+    quarterly: true,
+    series: [
+      { key: "cards", label: "Credit cards", color: SERIES_SLOTS[0], points: since(act(s, "delinq_cards"), from, 2) },
+      { key: "consumer", label: "All consumer loans", color: SERIES_SLOTS[1], points: since(act(s, "delinq_consumer"), from, 2) },
+    ],
+  };
+}
+
+// --- financial conditions ------------------------------------------------------------
+
+export function nfciFamily(s: Snapshots, from = "2007-01"): LineChartModel {
+  return {
+    id: "nfci",
+    label: "Chicago Fed National Financial Conditions Index and its risk, credit and leverage subindexes, monthly average; positive is tighter than average",
+    unit: "",
+    digits: 2,
+    refs: [{ value: 0, label: "" }],
+    series: [
+      { key: "nfci", label: "NFCI", color: SERIES_SLOTS[0], points: since(mk(s, "nfci"), from) },
+      { key: "risk", label: "Risk", color: SERIES_SLOTS[1], points: since(mk(s, "nfci_risk"), from) },
+      { key: "credit", label: "Credit", color: SERIES_SLOTS[2], points: since(mk(s, "nfci_credit"), from) },
+      { key: "leverage", label: "Leverage", color: SERIES_SLOTS[3], points: since(mk(s, "nfci_leverage"), from) },
+    ],
+  };
+}
+
+export function treasuryYields(s: Snapshots, from = "2015-01"): LineChartModel {
+  return {
+    id: "us-yields",
+    label: "Effective fed funds rate, 2-year and 10-year Treasury yields and the 10-year real yield, monthly average",
+    unit: "%",
+    digits: 2,
+    series: [
+      { key: "ff", label: "Fed funds", color: SERIES_SLOTS[0], points: since(mk(s, "fed_funds"), from, 2) },
+      { key: "t2", label: "2-year", color: SERIES_SLOTS[1], points: since(mk(s, "t2y"), from, 2) },
+      { key: "t10", label: "10-year", color: SERIES_SLOTS[2], points: since(mk(s, "t10y"), from, 2) },
+      { key: "real", label: "10-year real", color: SERIES_SLOTS[3], points: since(mk(s, "tips10y"), from, 2) },
+    ],
+  };
+}
+
+export function vixHistory(s: Snapshots, from = "2007-01"): LineChartModel {
+  return {
+    id: "vix",
+    label: "Cboe VIX, monthly average of daily closes",
+    unit: "",
+    digits: 1,
+    series: [{ key: "vix", label: "VIX", color: pillarColor("financial"), points: since(mk(s, "vix"), from, 2) }],
+  };
+}
+
+// --- fiscal ------------------------------------------------------------------------------
+
+export function deficitHistory(s: Snapshots, from = "2000-01"): LineChartModel {
+  const gdp = act(s, "gdp_nominal");
+  const nipa = ratio(new Map([...act(s, "fed_net_saving")].map(([d, v]) => [d, -v])), gdp, 100);
+  // Treasury's 12-month cash deficit over the GDP of the same quarter (or the latest published).
+  const mts = new Map([...rollingMean(act(s, "mts_deficit"), 12)].map(([d, v]) => [d, v * 12]));
+  const mtsGdp = ratio(mts, quarterlyFor(gdp, mts.keys(), 6), 100);
+  return {
+    id: "us-deficit",
+    label: "US federal deficit as a percent of GDP: national accounts, quarterly, and the Treasury's 12-month cash deficit, monthly",
+    unit: "%",
+    digits: 1,
+    quarterly: true,
+    series: [
+      { key: "nipa", label: "National accounts", color: SERIES_SLOTS[0], points: since(nipa, from, 2) },
+      { key: "mts", label: "Treasury, last 12 months", color: SERIES_SLOTS[1], points: since(mtsGdp, from, 2) },
+    ],
+  };
+}
+
+export function receiptsAndSpending(s: Snapshots, from = "2000-01"): LineChartModel {
+  const gdp = act(s, "gdp_nominal");
+  return {
+    id: "us-receipts-spending",
+    label: "US federal current receipts, current expenditures and interest payments as a percent of GDP, national accounts, quarterly",
+    unit: "%",
+    digits: 1,
+    quarterly: true,
+    series: [
+      { key: "spending", label: "Expenditures", color: SERIES_SLOTS[0], points: since(ratio(act(s, "fed_expenditures"), gdp, 100), from, 2) },
+      { key: "receipts", label: "Receipts", color: SERIES_SLOTS[1], points: since(ratio(act(s, "fed_receipts"), gdp, 100), from, 2) },
+      { key: "interest", label: "Interest payments", color: SERIES_SLOTS[2], points: since(ratio(act(s, "fed_interest"), gdp, 100), from, 2) },
+    ],
+  };
+}
+
+export function fiscalImpulse(s: Snapshots, from = "2000-01"): LineChartModel {
+  const gdp = act(s, "gdp_nominal");
+  const deficit = ratio(new Map([...act(s, "fed_net_saving")].map(([d, v]) => [d, -v])), gdp, 100);
+  return {
+    id: "us-fiscal-impulse",
+    label: "US fiscal impulse: change in the federal deficit over four quarters, percentage points of GDP",
+    unit: " pp",
+    digits: 1,
+    quarterly: true,
+    refs: [{ value: 0, label: "" }],
+    series: [{ key: "impulse", label: "Fiscal impulse", color: pillarColor("fiscal"), points: since(diff(deficit, 12), from, 2) }],
   };
 }

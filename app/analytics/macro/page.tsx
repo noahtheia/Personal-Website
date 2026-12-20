@@ -2,16 +2,18 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Figure } from "@/components/macro/Figure";
 import { MacroLineChart } from "@/components/macro/MacroLineChart";
+import { RegimeChart } from "@/components/macro/RegimeChart";
 import { PageHeader } from "@/components/site/PageHeader";
 import { allPillarViews, macroRetrieved } from "@/lib/macro-data";
 import { PILLARS, type PillarView } from "@/lib/macro-pillars";
 import { periodLabel } from "@/lib/macro-series";
-import { indexHistory } from "@/lib/macro-views";
+import { regimeOf } from "@/lib/macro-regime";
+import { indexPanels, indexTable, pillarColor, regimeTrail } from "@/lib/macro-views";
 
 export const metadata: Metadata = {
   title: "Macro · Analytics",
   description:
-    "Four macro indexes, inflation, labor, housing and liquidity, each built from the indicators that drive it and scored against its own 10-year trend.",
+    "Eight macro indexes, growth, labor, consumer, housing, inflation, liquidity, financial conditions and fiscal, each built from the indicators that drive it and scored against its own 10-year trend.",
 };
 
 function signed(v: number | null, digits = 2): string {
@@ -89,44 +91,174 @@ function Card({ pillar }: { pillar: PillarView }) {
   );
 }
 
+const SECTIONS = [
+  { key: "real", title: "Real economy", blurb: "Output, jobs, households and homes." },
+  { key: "money", title: "Prices, money and policy", blurb: "Inflation, the flow of money and credit, markets and the budget." },
+] as const;
+
+function PanelHeader({ pillar }: { pillar: PillarView }) {
+  const latest = pillar.index.latest;
+  return (
+    <div className="flex items-baseline justify-between gap-2">
+      <span className="flex items-center gap-2 text-[13px] font-semibold text-fg">
+        <span aria-hidden className="inline-block h-2 w-2 rounded-full" style={{ background: pillar.color }} />
+        {pillar.title}
+      </span>
+      <span className="whitespace-nowrap text-[12px] tabular-nums text-fg">
+        <span className="font-semibold">{latest ? `${signed(latest.value)}σ` : "—"}</span>
+        <span className="ml-1 text-muted">{latest ? periodLabel(latest.date) : ""}</span>
+      </span>
+    </div>
+  );
+}
+
 export default function MacroOverviewPage() {
   const pillars = allPillarViews();
-  const history = indexHistory(pillars);
+  const panels = indexPanels(pillars);
+  const table = indexTable(pillars);
+  const trail = regimeTrail(pillars, 24);
+  const now = trail[trail.length - 1];
+  const regime = now ? regimeOf(now.growth, now.inflation) : null;
 
   return (
     <div>
       <PageHeader
         eyebrow="Analytics · Macro"
         title="Macro"
-        lede="Four indexes, one per part of the economy that moves markets: whether prices run hot, how tight the labor market is, how busy housing is, and how freely money and credit flow. Each is scored against its own 10-year trend, so zero is normal for the past decade."
+        lede="Eight indexes, one per part of the economy that moves markets: how fast output grows, how tight the labor market is, how strong consumers are, how busy housing is, whether prices run hot, how freely money and credit flow, how easy financial conditions are, and how much the federal budget adds. Each is scored against its own 10-year trend, so zero is normal for the past decade."
       />
 
-      <div className="mt-10 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {pillars.map((p) => (
-          <Card key={p.key} pillar={p} />
-        ))}
-      </div>
+      {SECTIONS.map((section) => (
+        <section key={section.key} aria-labelledby={`section-${section.key}`} className="mt-10">
+          <div className="flex flex-wrap items-baseline gap-x-3">
+            <h2 id={`section-${section.key}`} className="font-display text-xl font-semibold text-fg">
+              {section.title}
+            </h2>
+            <p className="text-[12px] text-muted">{section.blurb}</p>
+          </div>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            {pillars
+              .filter((p) => PILLARS.find((m) => m.key === p.key)!.section === section.key)
+              .map((p) => (
+                <Card key={p.key} pillar={p} />
+              ))}
+          </div>
+        </section>
+      ))}
 
       <Figure
-        title="The four indexes since 2010"
-        subtitle="Standard deviations from each component's own 10-year trend"
+        title="The eight indexes since 2010"
+        subtitle="Standard deviations from each component's own 10-year trend · one shared scale"
         caption={
           <p>
             Snapshot retrieved {macroRetrieved()}. Each index ends at the latest month at least half its components have
-            reported; later releases are shown on the pillar pages.
+            reported, so the panels end at different months. Fiscal moves with the quarterly national accounts.
           </p>
         }
       >
-        <MacroLineChart model={history} height={280} />
+        <div className="grid gap-x-8 gap-y-6 md:grid-cols-2">
+          {panels.map(({ pillar, model }) => (
+            <div key={pillar.key}>
+              <PanelHeader pillar={pillar} />
+              <div className="mt-1">
+                <MacroLineChart model={model} width={480} height={170} table={false} hint="Hover to read a month." />
+              </div>
+            </div>
+          ))}
+        </div>
+        <details className="mt-3 text-[11px] text-muted">
+          <summary className="cursor-pointer select-none hover:text-fg-soft">Data table</summary>
+          <div className="mt-2 max-h-72 overflow-auto rounded-sm border border-rule">
+            <table className="w-full tabular-nums">
+              <thead className="sticky top-0 bg-surface">
+                <tr className="border-b border-rule text-left">
+                  <th className="px-2 py-1 font-medium">Month</th>
+                  {pillars.map((p) => (
+                    <th key={p.key} className="px-2 py-1 text-right font-medium">
+                      {p.title}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {table.map((row) => (
+                  <tr key={row.date} className="border-b border-rule last:border-0">
+                    <td className="px-2 py-1 text-fg-soft">{periodLabel(row.date)}</td>
+                    {row.values.map((v, i) => (
+                      <td key={pillars[i].key} className="px-2 py-1 text-right text-fg-soft">
+                        {v == null ? "—" : `${signed(v)}σ`}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </details>
+      </Figure>
+
+      <Figure
+        title="Growth and inflation"
+        subtitle={`The growth index against the inflation index · last ${trail.length} months`}
+        caption={
+          <p>
+            Each dot is a month, darker as it gets more recent. The quadrants are the usual shorthand for the cycle: to the right
+            growth is above its trend, at the top inflation is. They describe where the two indexes sit relative to the last 10
+            years, not a forecast.
+            {now && regime
+              ? ` In ${periodLabel(now.date)} the economy sat in the ${regime.label.toLowerCase()} quadrant (${regime.blurb})${
+                  Math.abs(now.growth) < 0.25 || Math.abs(now.inflation) < 0.25 ? ", close to the line" : ""
+                }.`
+              : ""}
+          </p>
+        }
+      >
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,40rem)_minmax(0,1fr)]">
+          <RegimeChart trail={trail} growthColor={pillarColor("growth")} inflationColor={pillarColor("inflation")} />
+          <div className="text-[12px]">
+            <h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted">The path</h3>
+            <table className="mt-2 w-full tabular-nums">
+              <thead>
+                <tr className="border-b border-rule text-left text-[11px] text-muted">
+                  <th className="py-1 font-medium">Month</th>
+                  <th className="py-1 text-right font-medium">Growth</th>
+                  <th className="py-1 text-right font-medium">Inflation</th>
+                </tr>
+              </thead>
+              <tbody>
+                {[0, 3, 6, 12, trail.length - 1]
+                  .filter((back, i, all) => back < trail.length && all.indexOf(back) === i)
+                  .map((back) => {
+                    const p = trail[trail.length - 1 - back];
+                    return (
+                      <tr key={p.date} className="border-b border-rule last:border-0">
+                        <td className="py-1.5 text-fg-soft">
+                          {periodLabel(p.date)}
+                          <span className="block text-[10px] text-muted">{regimeOf(p.growth, p.inflation).label}</span>
+                        </td>
+                        <td className="py-1.5 text-right text-fg">{signed(p.growth)}σ</td>
+                        <td className="py-1.5 text-right text-fg">{signed(p.inflation)}σ</td>
+                      </tr>
+                    );
+                  })}
+              </tbody>
+            </table>
+            <p className="mt-3 text-[11px] leading-snug text-muted">
+              Growth reads output, income, activity surveys and leading indicators; inflation reads consumer, producer and import
+              prices, expectations and 16 markets. Both are on their own pages.
+            </p>
+          </div>
+        </div>
       </Figure>
 
       <section className="mt-8 rounded-sm border border-rule bg-surface p-4 text-[13px] leading-relaxed text-fg-soft sm:p-5">
         <h2 className="font-display text-lg font-semibold text-fg">How the indexes work</h2>
         <ol className="mt-3 list-decimal space-y-2 pl-5">
           <li>
-            <span className="font-medium text-fg">Pick the indicators.</span> Each pillar reads 6 to 11 indicators that cover its
-            ground from different angles: for labor, hiring, slack, churn, pay and hours; for liquidity, central banks, money,
-            credit and real rates. Every pillar includes one global reading built from 13 to 16 markets.
+            <span className="font-medium text-fg">Pick the indicators.</span> Each pillar reads 4 to 11 indicators that cover its
+            ground from different angles: for growth, output, income, an activity index, surveys and leading indicators; for
+            financial conditions, credit stress, stocks, volatility, real yields and the dollar. Six of the eight include a global
+            reading built from 13 to 16 markets; financial conditions and fiscal are US only.
           </li>
           <li>
             <span className="font-medium text-fg">Score each one against its own history.</span> The latest reading is compared with
@@ -136,20 +268,20 @@ export default function MacroOverviewPage() {
           </li>
           <li>
             <span className="font-medium text-fg">Point them the same way.</span> Signs are set so a positive score always means
-            the same thing for the pillar: hotter prices, a tighter labor market, more housing activity, easier liquidity.
-            Unemployment, layoffs, months&apos; supply, mortgage rates and real policy rates count negatively.
+            the same thing for the pillar: faster growth, a tighter labor market, stronger consumers, more housing activity,
+            hotter prices, easier liquidity, easier financial conditions, more fiscal support. Unemployment, layoffs, card
+            delinquencies, mortgage rates, real policy rates, the VIX, real yields, the dollar and tax receipts count negatively.
           </li>
           <li>
             <span className="font-medium text-fg">Average them.</span> The index is the equal-weight mean of the components with a
             reading that month. A component that publishes late or quarterly stands in with its last print for up to three months
-            (six for quarterly BIS data). A month needs at least half the components to have a value.
+            (six for quarterly data). A month needs at least half the components to have a value.
           </li>
         </ol>
         <p className="mt-3">
           Read the result as &ldquo;how unusual is this, compared with the last 10 years&rdquo;. Because each index averages
-          indicators that rarely all move together, a reading beyond ±1 means most of them agree; all four pillars got there in
-          2021–22. The indexes describe conditions, not forecasts, and a pillar can sit above trend for years when the trend
-          itself was unusual.
+          indicators that rarely all move together, a reading beyond ±1 means most of them agree. The indexes describe
+          conditions, not forecasts, and a pillar can sit above trend for years when the trend itself was unusual.
         </p>
       </section>
     </div>

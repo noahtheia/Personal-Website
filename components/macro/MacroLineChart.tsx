@@ -10,7 +10,6 @@ import { scaleLinear, stepAxis } from "@/lib/chart-helpers";
 import type { LineChartModel } from "@/lib/macro-views";
 import { periodLabel } from "@/lib/macro-series";
 
-const WIDTH = 720;
 const PAD = { l: 44, t: 12, b: 26 };
 const GRID = "#e5e1d6";
 const INK = "#5a6478";
@@ -67,7 +66,24 @@ function spread(items: { key: string; y: number }[], minGap: number, top: number
   return new Map(sorted.map((d) => [d.key, d.y]));
 }
 
-export function MacroLineChart({ model, height = 240, endLabels }: { model: LineChartModel; height?: number; endLabels?: boolean }) {
+export function MacroLineChart({
+  model,
+  height = 240,
+  width: WIDTH = 720,
+  endLabels,
+  table = true,
+  hint = "Hover or tap the chart to read each line on that date.",
+}: {
+  model: LineChartModel;
+  height?: number;
+  /** viewBox width: narrower for small multiples, so the text stays legible. */
+  width?: number;
+  endLabels?: boolean;
+  /** Show the data table under the chart (small multiples share one instead). */
+  table?: boolean;
+  /** Prompt under the chart before anything is hovered. */
+  hint?: string;
+}) {
   const svgRef = useRef<SVGSVGElement>(null);
   const [hover, setHover] = useState<number | null>(null);
   const vis = useHiddenSet();
@@ -77,8 +93,9 @@ export function MacroLineChart({ model, height = 240, endLabels }: { model: Line
   const labelEnds = endLabels ?? (many && model.series.length <= 4);
   const longest = Math.max(0, ...model.series.map((s) => s.label.length));
   const right = labelEnds ? Math.min(170, 22 + longest * 5.6) : 14;
-  const gapMs = (model.daily ? 10 : 45) * 86400000;
-  const tolerance = (model.daily ? 6 : 20) * 86400000;
+  // Quarterly prints sit three months apart: join them, and let the crosshair read a quarter until the next.
+  const gapMs = (model.daily ? 10 : model.quarterly ? 100 : 45) * 86400000;
+  const tolerance = (model.daily ? 6 : model.quarterly ? 92 : 20) * 86400000;
 
   const m = useMemo(() => {
     const shown = model.series.filter((s) => !hidden.has(s.key));
@@ -88,7 +105,8 @@ export function MacroLineChart({ model, height = 240, endLabels }: { model: Line
     const t1 = times[times.length - 1] ?? 1;
     const values = (shown.length ? shown : model.series).flatMap((s) => s.points.map(([, v]) => v));
     for (const r of model.refs ?? []) values.push(r.value);
-    const axis = stepAxis(Math.min(...values), Math.max(...values), 5);
+    if (model.domain) values.push(...model.domain);
+    const axis = stepAxis(Math.min(...values), Math.max(...values), model.domain ? 6 : 5);
     const x = scaleLinear({ domain: [t0, t1], range: [PAD.l, WIDTH - right] });
     const y = scaleLinear({ domain: [axis.lo, axis.hi], range: [height - PAD.b, PAD.t] });
     const y0 = new Date(t0).getUTCFullYear();
@@ -108,7 +126,7 @@ export function MacroLineChart({ model, height = 240, endLabels }: { model: Line
       height - PAD.b - 2,
     );
     return { times, x, y, axis, years, lines, ends };
-  }, [model, hidden, height, right, gapMs]);
+  }, [model, hidden, height, right, gapMs, WIDTH]);
 
   const hoverT = hover == null ? null : m.times[hover];
   const nothing = !m.lines.length;
@@ -253,10 +271,10 @@ export function MacroLineChart({ model, height = 240, endLabels }: { model: Line
             })}
           </>
         ) : (
-          <span className="text-muted">Hover or tap the chart to read each line on that date.</span>
+          <span className="text-muted">{hint}</span>
         )}
       </p>
-      <DataTable model={model} />
+      {table ? <DataTable model={model} /> : null}
     </div>
   );
 }

@@ -1,0 +1,85 @@
+import type { Metadata } from "next";
+import { Figure, SourceList } from "@/components/macro/Figure";
+import { IndexPanel } from "@/components/macro/IndexPanel";
+import { IndicatorBoard } from "@/components/macro/IndicatorBoard";
+import { MacroLineChart } from "@/components/macro/MacroLineChart";
+import { PageHeader } from "@/components/site/PageHeader";
+import { macroRetrieved, macroSnapshots, pillarView } from "@/lib/macro-data";
+import { leadingIndicators, outputGrowth, regionalSurveys } from "@/lib/macro-views";
+
+export const metadata: Metadata = {
+  title: "Growth · Macro · Analytics",
+  description:
+    "A growth index built from US industrial production, capacity utilization, GDP, real income, the Chicago Fed activity index and regional surveys, with OECD leading indicators and business confidence in 14 economies.",
+};
+
+export default function GrowthPage() {
+  const s = macroSnapshots();
+  const pillar = pillarView("growth");
+
+  return (
+    <div>
+      <PageHeader
+        eyebrow="Analytics · Macro"
+        title="Growth"
+        lede="How fast the economy is running against its own recent pace: what factories produce and what GDP adds up to, household income before government transfers, the Chicago Fed's 85-indicator activity index, regional manufacturing surveys, and leading indicators and business confidence in 14 economies."
+      />
+
+      <IndexPanel pillar={pillar} />
+
+      <Figure
+        title="Growth indicators"
+        subtitle="United States and global · latest reading against its own 10-year trend"
+        caption={
+          <p>
+            Snapshot retrieved {macroRetrieved()}. Every reading here pushes the index up when it is higher. GDP is quarterly and
+            stands in for up to six months until the next release.
+          </p>
+        }
+      >
+        <IndicatorBoard groups={pillar.board} color={pillar.color} />
+      </Figure>
+
+      <Figure
+        title="Output and income"
+        subtitle="United States · year-over-year change, percent"
+        caption={
+          <p>
+            Industrial production (Federal Reserve G.17), real GDP (BEA, quarterly) and real personal income excluding current
+            transfer receipts (BEA, monthly). The 2020 lockdown and reopening run far off the usual range.
+          </p>
+        }
+      >
+        <MacroLineChart model={outputGrowth(s)} />
+      </Figure>
+
+      <Figure
+        title="Regional manufacturing surveys"
+        subtitle="New York and Philadelphia · general conditions, three-month average"
+        caption={
+          <p>
+            Diffusion indexes: the share of manufacturers reporting better conditions less the share reporting worse, seasonally
+            adjusted. New York Fed Empire State Manufacturing Survey; Philadelphia Fed Manufacturing Business Outlook Survey.
+          </p>
+        }
+      >
+        <MacroLineChart model={regionalSurveys(s)} />
+      </Figure>
+
+      <Figure
+        title="Leading indicators"
+        subtitle="OECD composite leading indicators · 100 is each economy's trend"
+        caption={
+          <p>
+            Built to anticipate turning points in activity six to nine months ahead; above 100 and rising means growth is
+            expected to pick up. The euro area line is the OECD&apos;s aggregate for France, Germany, Italy and Spain.
+          </p>
+        }
+      >
+        <MacroLineChart model={leadingIndicators(s)} />
+      </Figure>
+
+      <SourceList lines={pillar.sources} />
+    </div>
+  );
+}
