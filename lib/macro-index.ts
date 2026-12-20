@@ -2,8 +2,9 @@
 // liquidity). Each component reading is turned into a robust z-score against
 // its own prior 10 years, signed so that a positive score always pushes the
 // pillar "above trend" (hotter prices, a tighter labor market, more housing
-// activity, easier liquidity), clipped at ±3, and the index is the equal-weight
-// mean of the components that have a reading. Pure: no I/O.
+// activity, easier liquidity), clipped at ±3, and the index is the weighted mean
+// of the components that have a reading (equal weights unless a component says
+// otherwise). Pure: no I/O.
 
 import {
   addMonths,
@@ -30,6 +31,8 @@ export type IndexComponentInput = {
   format: (v: number) => string;
   /** What the reading is, for the components table: "y/y", "3m annualized". */
   measure?: string;
+  /** Relative weight in the index. Default 1. */
+  weight?: number;
 };
 
 export type IndexPoint = { date: string; value: number; breadth: number; n: number };
@@ -48,6 +51,8 @@ export type ComponentReading = {
   carried: boolean;
   /** Change in this component's score since the previous index month, or null. */
   scoreChange: number | null;
+  /** This component's share of the index's weight at its latest month, 0–1. */
+  share: number;
 };
 
 export type CompositeIndex = {
@@ -126,12 +131,19 @@ export function buildCompositeIndex(components: IndexComponentInput[], opts: Ind
   if (end) {
     for (let month = start; month <= end; month = addMonths(month, 1)) {
       const values: number[] = [];
+      let weighted = 0;
+      let weights = 0;
       for (const s of usable) {
         const at = printAt(s.scores, month, s.carry);
-        if (at) values.push(s.scores.get(at)!);
+        if (!at) continue;
+        const v = s.scores.get(at)!;
+        const w = s.c.weight ?? 1;
+        values.push(v);
+        weighted += w * v;
+        weights += w;
       }
-      if (values.length < need) continue;
-      const mean = values.reduce((a, b) => a + b, 0) / values.length;
+      if (values.length < need || weights <= 0) continue;
+      const mean = weighted / weights;
       points.push({
         date: month,
         value: Math.round(mean * 1000) / 1000,
@@ -143,6 +155,8 @@ export function buildCompositeIndex(components: IndexComponentInput[], opts: Ind
   const latest = points[points.length - 1] ?? null;
   const readings: ComponentReading[] = [];
   if (latest) {
+    const reporting = usable.filter((s) => printAt(s.scores, latest.date, s.carry));
+    const total = reporting.reduce((a, s) => a + (s.c.weight ?? 1), 0);
     for (const s of usable) {
       const at = printAt(s.scores, latest.date, s.carry);
       if (!at) continue;
@@ -159,6 +173,7 @@ export function buildCompositeIndex(components: IndexComponentInput[], opts: Ind
         score: Math.round(score * 100) / 100,
         carried: at < latest.date,
         scoreChange: prevAt ? Math.round((score - s.scores.get(prevAt)!) * 100) / 100 : null,
+        share: total > 0 ? (s.c.weight ?? 1) / total : 0,
       });
     }
     readings.sort((a, b) => b.score - a.score);
@@ -188,9 +203,9 @@ export type MoveDriver = { id: string; label: string; display: string; contribut
 
 /**
  * The components behind the index's latest one-month move. A component's
- * contribution is its score change over the number of components, which is
- * what it added to the equal-weight mean when the set of reporting components
- * is unchanged. Returns the largest contributions in the move's direction and
+ * contribution is its score change times its share of the weight, which is
+ * what it added to the weighted mean when the set of reporting components is
+ * unchanged. Returns the largest contributions in the move's direction and
  * the largest pushing the other way; contributions under 0.01 are dropped.
  */
 export function moveDrivers(
@@ -200,10 +215,11 @@ export function moveDrivers(
   const n = index.components.length;
   const move = index.change.m1;
   if (!n || move == null) return { direction: 0, with: [], against: null };
+  const shareOf = (c: ComponentReading) => c.share ?? 1 / n;
   const direction = move > 0 ? 1 : move < 0 ? -1 : 0;
   const all: MoveDriver[] = index.components
     .filter((c) => c.scoreChange != null)
-    .map((c) => ({ id: c.id, label: c.label, display: c.display, contribution: Math.round((c.scoreChange! / n) * 100) / 100 }))
+    .map((c) => ({ id: c.id, label: c.label, display: c.display, contribution: Math.round(c.scoreChange! * shareOf(c) * 100) / 100 }))
     .filter((d) => Math.abs(d.contribution) >= 0.01);
   if (direction === 0) return { direction, with: [], against: null };
   const along = all.filter((d) => d.contribution * direction > 0).sort((a, b) => (b.contribution - a.contribution) * direction);

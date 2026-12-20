@@ -29,7 +29,7 @@ export default function ConsumerPage() {
 
       <Figure
         title="Consumer indicators"
-        subtitle="United States and global · latest reading against its own 10-year trend"
+        subtitle={`United States and global · latest reading against its own ${pillar.window / 12}-year trend`}
         caption={
           <p>
             Snapshot retrieved {macroRetrieved()}. Card delinquencies pull the index down; a high rate shows red here because it
@@ -37,7 +37,7 @@ export default function ConsumerPage() {
           </p>
         }
       >
-        <IndicatorBoard groups={pillar.board} color={pillar.color} />
+        <IndicatorBoard groups={pillar.board} color={pillar.color} years={pillar.window / 12} />
       </Figure>
 
       <Figure

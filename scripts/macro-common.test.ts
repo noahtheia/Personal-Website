@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { fedPeriod, fedXmlSeries, mergeSnapshot, readXls, type Fresh } from "./macro-common.ts";
+import { fedPeriod, fedXmlSeries, historyPlan, mergeSnapshot, readXls, splicePoints, type Fresh } from "./macro-common.ts";
 
 const XML = `<?xml version="1.0" encoding="UTF-8"?>
 <message:MessageGroup>
@@ -57,6 +57,35 @@ describe("Fed release XML", () => {
     assert.equal(fedPeriod("2026-09-30", "162"), "2026-Q3");
     assert.equal(fedPeriod("2026-03-31", "162"), "2026-Q1");
     assert.equal(fedPeriod("2026-12-16", "19"), "2026-12-16");
+  });
+});
+
+describe("backfilling history", () => {
+  it("splices point lists by date, the later list winning", () => {
+    assert.deepEqual(splicePoints([["2020-01", 1], ["2020-02", 2]], [["2020-02", 20], ["2019-12", 0]]), [["2019-12", 0], ["2020-01", 1], ["2020-02", 20]]);
+  });
+
+  it("asks only for the recent window once history is stored", () => {
+    const plan = historyPlan([{ code: "A", since: 1960 }, { code: "B", since: 2000 }], new Map([["A", 1960], ["B", 2000]]), 2026, 10, 25);
+    assert.deepEqual(plan, [{ start: 2017, end: 2026, codes: ["A", "B"] }]);
+  });
+
+  it("adds windows back to each series' start, batched by the per-request limit", () => {
+    const plan = historyPlan(
+      [{ code: "A", since: 1990 }, { code: "B", since: 2005 }, { code: "C", since: 1990 }],
+      new Map<string, number | null>([["A", null], ["B", 2016], ["C", 2010]]),
+      2026,
+      10,
+      2,
+    );
+    assert.deepEqual(plan, [
+      { start: 1990, end: 1999, codes: ["A", "C"] },
+      { start: 2000, end: 2009, codes: ["A", "B"] },
+      { start: 2000, end: 2009, codes: ["C"] },
+      { start: 2010, end: 2016, codes: ["A", "B"] },
+      { start: 2017, end: 2026, codes: ["A", "B"] },
+      { start: 2017, end: 2026, codes: ["C"] },
+    ]);
   });
 });
 

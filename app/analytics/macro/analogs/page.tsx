@@ -20,6 +20,13 @@ function show(v: number | null, unit: string, digits: number, kind: string) {
   return `${v > 0 ? "+" : v < 0 ? "−" : ""}${body}${unit}`;
 }
 
+/** Which pillars a month before their start is compared without. */
+function lateNote(view: ReturnType<typeof analogsView>): string {
+  if (!view.lateStarts.length) return "";
+  const parts = view.lateStarts.map((p) => `${p.title.toLowerCase()} starts in ${periodLabel(p.from)}`);
+  return ` ${parts.join("; ").replace(/^./, (c) => c.toUpperCase())}, so earlier months are compared on the indexes they have.`;
+}
+
 function share(v: number | null) {
   return v == null ? "—" : `${Math.round(v * 100)}%`;
 }
@@ -34,17 +41,18 @@ export default function AnalogsPage() {
       <PageHeader
         eyebrow="Analytics · Macro"
         title="What happened next"
-        lede="The months since 2006 whose eight index readings sit closest to today's, and what followed in the next 12 months. A way to ask whether the current mix of growth, jobs, prices, money and policy has a precedent, and how that precedent turned out."
+        lede="The months since 1970 whose eight index readings sit closest to today's, and what followed in the next 12 months. A way to ask whether the current mix of growth, jobs, prices, money and policy has a precedent, and how that precedent turned out."
       />
 
       <Figure
         title="Today against the closest months"
-        subtitle="Eight indexes · standard deviations from each component's own 10-year trend"
+        subtitle="Eight indexes · standard deviations from each component's own trend"
         caption={
           <p>
-            Snapshot retrieved {macroRetrieved()}. Closeness is the root-mean-square gap across the eight indexes, in standard
-            deviations; each pick is at least a year from a closer one, so the five are separate episodes. Today is each
-            index&apos;s latest month ({[...new Set(view.today.map((t) => periodLabel(t.date)))].join(", ")}).
+            Snapshot retrieved {macroRetrieved()}. Closeness is the root-mean-square gap across the indexes a month has, in
+            standard deviations; each pick is at least a year from a closer one, so the five are separate episodes. Today is
+            each index&apos;s latest month ({[...new Set(view.today.map((t) => periodLabel(t.date)))].join(", ")}).
+            {lateNote(view)}
           </p>
         }
       >
@@ -59,7 +67,8 @@ export default function AnalogsPage() {
             S&amp;P 500 price change; changes in the unemployment rate, core CPI inflation (year over year) and the 10-year
             Treasury yield, in percentage points; and whether any of the 12 months fell in an NBER recession. The base rate
             averages all {view.window.months} months searched ({periodLabel(view.window.from)} to {periodLabel(view.window.to)}).
-            Five months are a small sample from one 20-year stretch: a precedent, not a forecast.
+            Five months are a small sample, and the 1970s and 1980s ran on different inflation, policy and financial
+            regimes: a precedent, not a forecast.
           </p>
         }
       >
@@ -120,7 +129,9 @@ export default function AnalogsPage() {
           <p>
             Every month from {periodLabel(view.window.from)} to {periodLabel(view.window.to)}. The search stops two years short
             of today, since recent months resemble the present simply by being recent, and needs 12 months of outcomes after
-            each. Before 2010 the indexes rest on fewer components, as some series start later. Shaded: NBER recessions.
+            each. Further back the indexes rest on fewer components, as many series start later: a month counts once each index
+            has at least a third of its components, against half on the pillar pages, and needs {view.minPillars} of the eight
+            indexes. Shaded: NBER recessions.
           </p>
         }
       >

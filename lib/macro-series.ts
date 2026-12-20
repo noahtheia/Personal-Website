@@ -189,6 +189,25 @@ export function bridgeGaps(map: Monthly): Monthly {
   return fromEntries([...out]);
 }
 
+/**
+ * A longer history for `recent` from an older, related level series: months
+ * before `recent` starts take `older` rescaled to meet `recent` at its first
+ * month, so growth rates before the join are the older series' own. Months
+ * `recent` has are left as they are. Returns `recent` unchanged when `older`
+ * has no print in `recent`'s first month.
+ */
+export function chainSplice(recent: Monthly, older: Monthly): Monthly {
+  const entries = sortedEntries(recent);
+  if (!entries.length) return new Map(older);
+  const [join, value] = entries[0];
+  const base = older.get(join);
+  if (base == null || base === 0) return new Map(recent);
+  const scale = value / base;
+  const out: [string, number][] = [...entries];
+  for (const [date, v] of older) if (date < join) out.push([date, v * scale]);
+  return fromEntries(out);
+}
+
 /** a − b on months both have (a yield spread, say). */
 export function spread(a: Monthly, b: Monthly): Monthly {
   const out: [string, number][] = [];

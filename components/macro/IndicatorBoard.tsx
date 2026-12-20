@@ -51,10 +51,10 @@ function Sparkline({ row, color }: { row: BoardRow; color: string }) {
   );
 }
 
-function ZChip({ row }: { row: BoardRow }) {
+function ZChip({ row, years }: { row: BoardRow; years: number }) {
   if (row.z == null) {
     return (
-      <span className="text-muted" title="Too little history for a 10-year comparison">
+      <span className="text-muted" title={`Too little history for a ${years}-year comparison`}>
         —
       </span>
     );
@@ -65,7 +65,7 @@ function ZChip({ row }: { row: BoardRow }) {
     <span
       className="inline-block min-w-[3.25rem] rounded-sm px-1.5 py-0.5 text-center font-medium tabular-nums"
       style={{ background: `rgb(${rgb.join(",")})`, color: inkOn(rgb) }}
-      title={`${Math.abs(row.z).toFixed(2)} robust standard deviations ${dir} its own prior 10 years`}
+      title={`${Math.abs(row.z).toFixed(2)} robust standard deviations ${dir} its own prior ${years} years`}
     >
       {row.z > 0 ? "+" : row.z < 0 ? "−" : ""}
       {Math.abs(row.z).toFixed(1)}
@@ -73,7 +73,19 @@ function ZChip({ row }: { row: BoardRow }) {
   );
 }
 
-export function IndicatorBoard({ groups, color, index = true }: { groups: BoardGroup[]; color: string; /** Rows can feed an index (marks them, adds the key). */ index?: boolean }) {
+export function IndicatorBoard({
+  groups,
+  color,
+  index = true,
+  years = 10,
+}: {
+  groups: BoardGroup[];
+  color: string;
+  /** Rows can feed an index (marks them, adds the key). */
+  index?: boolean;
+  /** Years of history each reading is scored against. */
+  years?: number;
+}) {
   const notes = groups.flatMap((g) => g.rows.filter((r) => r.note).map((r) => r));
   const noteIndex = new Map(notes.map((r, i) => [r.id, i + 1]));
   return (
@@ -87,8 +99,8 @@ export function IndicatorBoard({ groups, color, index = true }: { groups: BoardG
               <th className="px-2 py-2 font-semibold">As of</th>
               <th className="px-2 py-2 text-right font-semibold">3 mo ago</th>
               <th className="px-2 py-2 text-right font-semibold">1 yr ago</th>
-              <th className="px-2 py-2 text-center font-semibold" title="Robust z-score against the indicator's own prior 10 years">
-                vs 10-yr trend
+              <th className="px-2 py-2 text-center font-semibold" title={`Robust z-score against the indicator's own prior ${years} years`}>
+                vs {years}-yr trend
               </th>
               <th className="py-2 pl-2 font-semibold">5 years</th>
             </tr>
@@ -124,7 +136,7 @@ export function IndicatorBoard({ groups, color, index = true }: { groups: BoardG
                   <td className="px-2 py-1.5 text-right tabular-nums text-fg-soft">{row.ago3 ?? "—"}</td>
                   <td className="px-2 py-1.5 text-right tabular-nums text-fg-soft">{row.ago12 ?? "—"}</td>
                   <td className="px-2 py-1.5 text-center text-[11px]">
-                    <ZChip row={row} />
+                    <ZChip row={row} years={years} />
                   </td>
                   <td className="py-1 pl-2">
                     <Sparkline row={row} color={color} />

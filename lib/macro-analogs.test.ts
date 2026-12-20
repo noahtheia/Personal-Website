@@ -21,6 +21,16 @@ describe("analog distance", () => {
     const months = distances(h, { a: 0, b: 0 }, { from: "2020-01", to: "2020-03" }).map((d) => d.month);
     assert.deepEqual(months, ["2020-02", "2020-03"]);
   });
+
+  it("with minKeys, compares a month on the indexes it has", () => {
+    const h = { a: series("2020-01", [3, 3]), b: series("2020-02", [1]), c: series("2020-02", [1]) };
+    const out = distances(h, { a: 0, b: 0, c: 0 }, { from: "2020-01", to: "2020-02", minKeys: 1 });
+    assert.deepEqual(out.map((d) => d.month), ["2020-01", "2020-02"]);
+    assert.equal(out[0].distance, 3, "only a counts in January");
+    assert.deepEqual(out[0].values, { a: 3 });
+    assert.equal(out[1].distance, Math.sqrt(11 / 3));
+    assert.deepEqual(distances(h, { a: 0, b: 0, c: 0 }, { from: "2020-01", to: "2020-02", minKeys: 2 }).map((d) => d.month), ["2020-02"]);
+  });
 });
 
 describe("finding analogs", () => {

@@ -4,11 +4,12 @@
 // direction, and the view models the pages draw. Reads the committed snapshots
 // passed in; no I/O of its own.
 
-import { buildCompositeIndex, describeIndex, medianZAcross, type CompositeIndex, type IndexComponentInput } from "./macro-index.ts";
+import { buildCompositeIndex, describeIndex, INDEX_WINDOW, medianZAcross, type CompositeIndex, type IndexComponentInput } from "./macro-index.ts";
 import {
   addMonths,
   annualized,
   bridgeGaps,
+  chainSplice,
   diff,
   drawdown,
   median,
@@ -51,7 +52,7 @@ export type PillarMeta = {
  * draws them as small multiples.
  */
 export const PILLARS: PillarMeta[] = [
-  { key: "growth", title: "Growth", href: "/analytics/macro/growth", section: "real", color: "#1f8a70", positive: "faster growth", negative: "slower growth", blurb: "Industrial output, GDP, real income, the Chicago Fed activity index and regional surveys, with leading indicators and business confidence in 14 economies." },
+  { key: "growth", title: "Growth", href: "/analytics/macro/growth", section: "real", color: "#1f8a70", positive: "faster growth", negative: "slower growth", blurb: "GDP, real income and spending, hours worked, the Chicago Fed activity index and industry (output, capacity use and factory surveys), with leading indicators and business confidence in 14 economies." },
   { key: "labor", title: "Labor", href: "/analytics/macro/labor", section: "real", color: "#2563b8", positive: "a tighter labor market", negative: "a looser labor market", blurb: "Hiring, slack, churn, wages and hours in the US, and unemployment across 16 markets." },
   { key: "consumer", title: "Consumer", href: "/analytics/macro/consumer", section: "real", color: "#c0507e", positive: "stronger consumers", negative: "weaker consumers", blurb: "Real spending, retail sales and income, sentiment, credit growth and card delinquencies, with consumer confidence in 14 economies." },
   { key: "housing", title: "Housing", href: "/analytics/macro/housing", section: "real", color: "#b88a12", positive: "more housing activity", negative: "less housing activity", blurb: "US construction, sales, inventory, prices and mortgage rates, and house prices across 15 markets." },
@@ -88,6 +89,8 @@ export type Def = {
   /** +1 when a higher reading is "above trend" for the pillar, −1 when lower is. */
   sign: 1 | -1;
   inIndex?: boolean;
+  /** Relative weight in the pillar's index. Default 1. */
+  weight?: number;
   standardized?: boolean;
   maxCarry?: number;
   minObs?: number;
@@ -105,7 +108,7 @@ export type BoardRow = {
   date: string;
   ago3: string | null;
   ago12: string | null;
-  /** Robust z of the latest reading against its own prior 10 years, clipped at ±3. */
+  /** Robust z of the latest reading against its own trailing window (the pillar's: 10 or 20 years), clipped at ±3. */
   z: number | null;
   /** The same z signed for the pillar: positive pushes the pillar above trend. */
   score: number | null;
@@ -128,6 +131,8 @@ export type PillarView = {
   positive: string;
   negative: string;
   index: IndexView;
+  /** Months of history each reading is scored against. */
+  window: number;
   board: BoardGroup[];
   sources: SourceLine[];
 };
@@ -336,8 +341,8 @@ function laborDefs(s: Snapshots): Def[] {
     { id: "quits", label: "Quits rate", measure: "JOLTS", group: "Churn", series: us(s, "jolts_quits"), format: pct(1), sign: 1, inIndex: true, sources: ["jolts_quits"] },
     { id: "hires", label: "Hires rate", measure: "JOLTS", group: "Churn", series: us(s, "jolts_hires"), format: pct(1), sign: 1, sources: ["jolts_hires"] },
     { id: "layoffs", label: "Layoffs and discharges rate", measure: "JOLTS", group: "Churn", series: us(s, "jolts_layoffs"), format: pct(1), sign: -1, inIndex: true, sources: ["jolts_layoffs"] },
-    { id: "ahe", label: "Average hourly earnings", measure: "y/y", group: "Wages and hours", series: pctChange(us(s, "ahe")), format: pct(1), sign: 1, inIndex: true, sources: ["ahe"] },
-    { id: "hours", label: "Average weekly hours", measure: "private", group: "Wages and hours", series: us(s, "hours"), format: num(1), sign: 1, inIndex: true, sources: ["hours"] },
+    { id: "ahe", label: "Average hourly earnings", measure: "y/y", group: "Wages and hours", series: pctChange(chainSplice(us(s, "ahe"), us(s, "ahe_prod"))), format: pct(1), sign: 1, inIndex: true, sources: ["ahe", "ahe_prod"], note: "All private employees from 2007; earlier years follow production and nonsupervisory workers, the series BLS kept before 2006." },
+    { id: "hours", label: "Average weekly hours", measure: "private", group: "Wages and hours", series: chainSplice(us(s, "hours"), us(s, "hours_prod")), format: num(1), sign: 1, inIndex: true, sources: ["hours", "hours_prod"], note: "All private employees from 2006; earlier months follow production and nonsupervisory workers, rescaled to meet the all-employee series." },
     { id: "global_une_z", label: "Global unemployment vs trend", measure: "median market z", group: "Global", series: medianZAcross(une, { minMarkets: 7 }), format: z, sign: -1, inIndex: true, standardized: true, sources: ["@unemployment"], note: "Each market's unemployment rate scored against its own prior 10 years; the median, sign flipped so low unemployment reads as tight." },
   ];
 }
@@ -348,7 +353,9 @@ function housingDefs(s: Snapshots): Def[] {
   return [
     { id: "starts", label: "Housing starts", measure: "annual rate", group: "Construction", series: us(s, "starts"), format: num(0, "k"), sign: 1, inIndex: true, sources: ["starts"] },
     { id: "permits", label: "Building permits", measure: "annual rate", group: "Construction", series: us(s, "permits"), format: num(0, "k"), sign: 1, inIndex: true, sources: ["permits"] },
+    { id: "permits_yoy", label: "Building permits", measure: "y/y", group: "Construction", series: pctChange(us(s, "permits")), format: spct(1), sign: 1, inIndex: true, sources: ["permits"], note: "Whether builders are adding to or cutting their pipeline. The levels above say where activity sits against the last 10 years; this and new home sales y/y say which way it is heading." },
     { id: "new_sales", label: "New home sales", measure: "annual rate", group: "Sales and inventory", series: us(s, "new_home_sales"), format: num(0, "k"), sign: 1, inIndex: true, sources: ["new_home_sales"] },
+    { id: "new_sales_yoy", label: "New home sales", measure: "y/y", group: "Sales and inventory", series: pctChange(us(s, "new_home_sales")), format: spct(1), sign: 1, inIndex: true, sources: ["new_home_sales"] },
     { id: "for_sale", label: "New homes for sale", measure: "end of month", group: "Sales and inventory", series: us(s, "new_homes_for_sale"), format: num(0, "k"), sign: -1, sources: ["new_homes_for_sale"] },
     { id: "supply", label: "Months' supply, new homes", measure: "months", group: "Sales and inventory", series: us(s, "months_supply"), format: num(1), sign: -1, inIndex: true, sources: ["months_supply"] },
     { id: "hpi", label: "FHFA house prices", measure: "y/y", group: "Prices and rents", series: pctChange(us(s, "fhfa_hpi")), format: pct(1), sign: 1, inIndex: true, sources: ["fhfa_hpi"] },
@@ -388,27 +395,45 @@ function liquidityDefs(s: Snapshots): Def[] {
   ];
 }
 
+/** 3-month average against the 3 months before it, annualized: a smoother read on recent momentum than a single month. */
+function momentum(levels: Monthly): Monthly {
+  return annualized(rollingMean(levels, 3), 3);
+}
+
+const MOMENTUM = "3m vs prior 3m, annualized";
+
+// Industry (output, capacity use and the factory surveys) shares one vote
+// between its three rows, and the two global surveys share another, so that
+// manufacturing, about a tenth of the economy, does not set the index: in 2019
+// a factory slowdown held the equal-weight index below -0.5 for a year while
+// GDP grew at trend.
+const THIRD = 1 / 3;
+
 function growthDefs(s: Snapshots): Def[] {
   const gdp = act(s, "gdp_real");
   const empire = act(s, "empire");
   const philly = act(s, "philly");
+  const hours = chainSplice(us(s, "agg_hours"), us(s, "agg_hours_prod"));
   return [
-    { id: "ip", label: "Industrial production", measure: "y/y", group: "Output and income", series: pctChange(act(s, "ip_total")), format: spct(1), sign: 1, inIndex: true, sources: ["ip_total"] },
-    { id: "ip_mfg", label: "Manufacturing output", measure: "y/y", group: "Output and income", series: pctChange(act(s, "ip_mfg")), format: spct(1), sign: 1, sources: ["ip_mfg"] },
-    { id: "ip_equipment", label: "Business equipment output", measure: "y/y", group: "Output and income", series: pctChange(act(s, "ip_equipment")), format: spct(1), sign: 1, sources: ["ip_equipment"], note: "Production of machinery and equipment: a monthly read on business investment." },
-    { id: "cap_util", label: "Capacity utilization", measure: "total industry", group: "Output and income", series: act(s, "cap_util"), format: pct(1), sign: 1, inIndex: true, sources: ["cap_util"] },
-    { id: "gdp", label: "Real GDP", measure: "y/y", group: "Output and income", series: pctChange(gdp), format: spct(1), sign: 1, inIndex: true, quarterly: true, maxCarry: 6, minObs: 20, sources: ["gdp_real"] },
-    { id: "gdp_saar", label: "Real GDP", measure: "q/q annualized", group: "Output and income", series: annualized(gdp, 3), format: spct(1), sign: 1, quarterly: true, minObs: 20, sources: ["gdp_real"] },
-    { id: "income", label: "Real income less transfers", measure: "y/y", group: "Output and income", series: pctChange(act(s, "income_ex_transfers_real")), format: spct(1), sign: 1, inIndex: true, sources: ["income_ex_transfers_real"], note: "Personal income excluding government transfers, after inflation: one of the series the NBER uses to date recessions." },
-    { id: "cfnai", label: "Chicago Fed activity index", measure: "3-month average", group: "Activity indexes and surveys", series: act(s, "cfnai_ma3"), format: snum(2), sign: 1, inIndex: true, sources: ["cfnai_ma3"], note: "A weighted average of 85 monthly indicators. Zero is growth at trend; below −0.7 has tended to mark recessions." },
-    { id: "regional", label: "Regional Fed manufacturing surveys", measure: "Empire and Philadelphia", group: "Activity indexes and surveys", series: meanAligned([empire, philly]), format: snum(1), sign: 1, inIndex: true, sources: ["empire", "philly"], note: "Average of the two general-conditions diffusion indexes: the share of manufacturers reporting better conditions less the share reporting worse." },
-    { id: "empire", label: "Empire State manufacturing", measure: "general conditions", group: "Activity indexes and surveys", series: empire, format: snum(1), sign: 1, sources: ["empire"] },
-    { id: "philly", label: "Philadelphia Fed manufacturing", measure: "general activity", group: "Activity indexes and surveys", series: philly, format: snum(1), sign: 1, sources: ["philly"] },
+    { id: "gdp", label: "Real GDP", measure: "y/y", group: "Output, income and spending", series: pctChange(gdp), format: spct(1), sign: 1, inIndex: true, quarterly: true, maxCarry: 6, minObs: 20, sources: ["gdp_real"] },
+    { id: "gdp_saar", label: "Real GDP", measure: "q/q annualized", group: "Output, income and spending", series: annualized(gdp, 3), format: spct(1), sign: 1, quarterly: true, minObs: 20, sources: ["gdp_real"] },
+    { id: "income", label: "Real income less transfers", measure: MOMENTUM, group: "Output, income and spending", series: momentum(act(s, "income_ex_transfers_real")), format: spct(1), sign: 1, inIndex: true, sources: ["income_ex_transfers_real"], note: "Personal income excluding government transfers, after inflation: one of the series the NBER uses to date recessions." },
+    { id: "pce", label: "Real consumer spending", measure: MOMENTUM, group: "Output, income and spending", series: momentum(act(s, "pce_real")), format: spct(1), sign: 1, inIndex: true, sources: ["pce_real"], note: "About two-thirds of GDP, and mostly services. The consumer index uses its year-over-year change." },
+    { id: "hours", label: "Aggregate weekly hours", measure: `private, ${MOMENTUM}`, group: "Output, income and spending", series: momentum(hours), format: spct(1), sign: 1, inIndex: true, sources: ["agg_hours", "agg_hours_prod"], note: "Jobs times the average workweek across private employers, so it catches shorter weeks before layoffs. Before 2006 it follows the index for production and nonsupervisory workers." },
+    { id: "cfnai", label: "Chicago Fed activity index", measure: "3-month average", group: "Output, income and spending", series: act(s, "cfnai_ma3"), format: snum(2), sign: 1, inIndex: true, sources: ["cfnai_ma3"], note: "A weighted average of 85 monthly indicators. Zero is growth at trend; below −0.7 has tended to mark recessions." },
+    { id: "ip", label: "Industrial production", measure: MOMENTUM, group: "Industry", series: momentum(act(s, "ip_total")), format: spct(1), sign: 1, inIndex: true, weight: THIRD, sources: ["ip_total"] },
+    { id: "ip_yoy", label: "Industrial production", measure: "y/y", group: "Industry", series: pctChange(act(s, "ip_total")), format: spct(1), sign: 1, sources: ["ip_total"] },
+    { id: "ip_mfg", label: "Manufacturing output", measure: "y/y", group: "Industry", series: pctChange(act(s, "ip_mfg")), format: spct(1), sign: 1, sources: ["ip_mfg"] },
+    { id: "ip_equipment", label: "Business equipment output", measure: "y/y", group: "Industry", series: pctChange(act(s, "ip_equipment")), format: spct(1), sign: 1, sources: ["ip_equipment"], note: "Production of machinery and equipment: a monthly read on business investment." },
+    { id: "cap_util", label: "Capacity utilization", measure: "total industry", group: "Industry", series: act(s, "cap_util"), format: pct(1), sign: 1, inIndex: true, weight: THIRD, sources: ["cap_util"] },
+    { id: "regional", label: "Regional Fed manufacturing surveys", measure: "Empire and Philadelphia", group: "Industry", series: meanAligned([empire, philly]), format: snum(1), sign: 1, inIndex: true, weight: THIRD, sources: ["empire", "philly"], note: "Average of the two general-conditions diffusion indexes: the share of manufacturers reporting better conditions less the share reporting worse." },
+    { id: "empire", label: "Empire State manufacturing", measure: "general conditions", group: "Industry", series: empire, format: snum(1), sign: 1, sources: ["empire"] },
+    { id: "philly", label: "Philadelphia Fed manufacturing", measure: "general activity", group: "Industry", series: philly, format: snum(1), sign: 1, sources: ["philly"] },
     { id: "gdpnow", label: "GDPNow", measure: "Atlanta Fed, q/q annualized", group: "Nowcasts", series: nc(s, "gdpnow"), format: spct(1), sign: 1, sources: ["gdpnow"], note: "Month-end estimate for the quarter being tracked then. Not in the index: it is built from the same monthly releases." },
     { id: "nyfed_nowcast", label: "New York Fed Staff Nowcast", measure: "q/q annualized", group: "Nowcasts", series: nc(s, "nyfed"), format: spct(1), sign: 1, sources: ["nyfed"], note: "Month-end estimate for the quarter being tracked then; history starts in late 2022." },
     { id: "us_cli", label: "US leading indicator", measure: "OECD, 100 = trend", group: "Global", series: act(s, "cli.US"), format: num(1), sign: 1, sources: ["cli.US"] },
-    { id: "global_cli", label: "Global leading indicators vs trend", measure: "median market z", group: "Global", series: medianZAcross(oecdMarkets(s, "cli"), { minMarkets: 8 }), format: z, sign: 1, inIndex: true, standardized: true, sources: ["@oecd_cli"], note: "OECD composite leading indicators for 14 economies, each scored against its own prior 10 years; the median." },
-    { id: "global_bci", label: "Global business confidence vs trend", measure: "median market z", group: "Global", series: medianZAcross(oecdMarkets(s, "bci"), { minMarkets: 8 }), format: z, sign: 1, inIndex: true, standardized: true, sources: ["@oecd_bci"], note: "OECD business confidence indicators for 14 economies, each scored against its own prior 10 years; the median." },
+    { id: "global_cli", label: "Global leading indicators vs trend", measure: "median market z", group: "Global", series: medianZAcross(oecdMarkets(s, "cli"), { minMarkets: 8 }), format: z, sign: 1, inIndex: true, weight: 0.5, standardized: true, sources: ["@oecd_cli"], note: "OECD composite leading indicators for 14 economies, each scored against its own prior 10 years; the median." },
+    { id: "global_bci", label: "Global business confidence vs trend", measure: "median market z", group: "Global", series: medianZAcross(oecdMarkets(s, "bci"), { minMarkets: 8 }), format: z, sign: 1, inIndex: true, weight: 0.5, standardized: true, sources: ["@oecd_bci"], note: "OECD business confidence indicators for 14 economies, each scored against its own prior 10 years; the median." },
   ];
 }
 
@@ -489,7 +514,7 @@ const DEFS: Record<PillarKey, (s: Snapshots) => Def[]> = {
 
 const SPARK_MONTHS = 60;
 
-export function boardRow(def: Def): BoardRow | null {
+export function boardRow(def: Def, window = INDEX_WINDOW): BoardRow | null {
   const entries = [...def.series.entries()].sort((a, b) => a[0].localeCompare(b[0]));
   const last = entries[entries.length - 1];
   if (!last) return null;
@@ -497,7 +522,7 @@ export function boardRow(def: Def): BoardRow | null {
   let raw: number | null = null;
   if (def.standardized) raw = value;
   else {
-    const history = trailing(def.series, date, 120);
+    const history = trailing(def.series, date, window);
     raw = history.length >= (def.minObs ?? 60) ? robustZ(value, history) : null;
   }
   const z = raw == null || !Number.isFinite(raw) ? null : Math.round(Math.max(-3, Math.min(3, raw)) * 100) / 100;
@@ -525,10 +550,10 @@ export function boardRow(def: Def): BoardRow | null {
 }
 
 /** Board rows grouped as the defs list them. */
-export function boardGroups(defs: Def[]): BoardGroup[] {
+export function boardGroups(defs: Def[], window = INDEX_WINDOW): BoardGroup[] {
   const groups: BoardGroup[] = [];
   for (const def of defs) {
-    const row = boardRow(def);
+    const row = boardRow(def, window);
     if (!row) continue;
     let group = groups.find((g) => g.label === def.group);
     if (!group) groups.push((group = { label: def.group, rows: [] }));
@@ -541,7 +566,21 @@ export function currentMonth(now = new Date()): string {
   return `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, "0")}`;
 }
 
-export function compositeOf(defs: Def[], cap: string, start = "2010-01"): IndexView {
+/**
+ * Months of history each index scores its components against. Growth and
+ * consumer read growth rates, whose trend shifts slowly, so 20 years gives a
+ * steadier baseline: against the scorecard's outside measures (real GDP,
+ * GDPplus, real consumer spending) it fits better than 10 years does. Housing
+ * reads levels with long cycles, and fits residential investment better
+ * against the last 10 years. The rest keep 10 years.
+ */
+const INDEX_WINDOWS: Partial<Record<PillarKey, number>> = { growth: 240, consumer: 240 };
+
+export function indexWindow(key: PillarKey): number {
+  return INDEX_WINDOWS[key] ?? INDEX_WINDOW;
+}
+
+export function compositeOf(defs: Def[], cap: string, start = "2010-01", window = INDEX_WINDOW, minCoverage?: number): IndexView {
   const components: IndexComponentInput[] = defs
     .filter((d) => d.inIndex)
     .map((d) => ({
@@ -553,9 +592,10 @@ export function compositeOf(defs: Def[], cap: string, start = "2010-01"): IndexV
       standardized: d.standardized,
       maxCarry: d.maxCarry,
       minObs: d.minObs,
+      weight: d.weight,
       format: d.format,
     }));
-  const index = buildCompositeIndex(components, { start, cap });
+  const index = buildCompositeIndex(components, { start, cap, window, minCoverage });
   const band = index.latest ? describeIndex(index.latest.value) : { word: "No reading", tone: "neutral" as const };
   return { ...index, word: band.word, tone: band.tone };
 }
@@ -627,8 +667,9 @@ export function buildPillar(key: PillarKey, s: Snapshots, now = new Date()): Pil
     color: meta.color,
     positive: meta.positive,
     negative: meta.negative,
-    index: compositeOf(defs, currentMonth(now)),
-    board: boardGroups(defs),
+    index: compositeOf(defs, currentMonth(now), "2010-01", indexWindow(key)),
+    window: indexWindow(key),
+    board: boardGroups(defs, indexWindow(key)),
     sources: sourcesOf(s, defs),
   };
 }
@@ -637,9 +678,18 @@ export function buildAllPillars(s: Snapshots, now = new Date()): PillarView[] {
   return PILLARS.map((p) => buildPillar(p.key, s, now));
 }
 
-/** A pillar's index from an earlier start than the pages show, for the analog search. */
-export function pillarIndexSince(key: PillarKey, s: Snapshots, start: string, now = new Date()): IndexView {
-  return compositeOf(DEFS[key](s), currentMonth(now), start);
+/** A pillar's indicator definitions, for checks and the index scorecard. */
+export function pillarDefs(key: PillarKey, s: Snapshots): Def[] {
+  return DEFS[key](s);
+}
+
+/**
+ * A pillar's index from an earlier start than the pages show, for the analog
+ * search and the scorecard. `minCoverage` lowers the share of components a
+ * month needs (default half), to reach back before every series starts.
+ */
+export function pillarIndexSince(key: PillarKey, s: Snapshots, start: string, now = new Date(), { minCoverage }: { minCoverage?: number } = {}): IndexView {
+  return compositeOf(DEFS[key](s), currentMonth(now), start, indexWindow(key), minCoverage);
 }
 
 /** Short month label for chart axes and tooltips. */

@@ -24,14 +24,14 @@ export default function GrowthPage() {
       <PageHeader
         eyebrow="Analytics · Macro"
         title="Growth"
-        lede="How fast the economy is running against its own recent pace: what factories produce and what GDP adds up to, household income before government transfers, the Chicago Fed's 85-indicator activity index, regional manufacturing surveys, and leading indicators and business confidence in 14 economies. Below the index, the Atlanta Fed's and New York Fed's running estimates of this quarter's GDP."
+        lede="How fast the economy is running against its pace over the last 20 years: GDP, household income before government transfers, consumer spending, hours worked, the Chicago Fed's 85-indicator activity index, industry (factory output, capacity use and regional surveys, which share one component's weight), and leading indicators and business confidence in 14 economies. Below the index, the Atlanta Fed's and New York Fed's running estimates of this quarter's GDP."
       />
 
       <IndexPanel pillar={pillar} />
 
       <Figure
         title="Growth indicators"
-        subtitle="United States and global · latest reading against its own 10-year trend"
+        subtitle={`United States and global · latest reading against its own ${pillar.window / 12}-year trend`}
         caption={
           <p>
             Snapshot retrieved {macroRetrieved()}. Every reading here pushes the index up when it is higher. GDP is quarterly and
@@ -40,7 +40,7 @@ export default function GrowthPage() {
           </p>
         }
       >
-        <IndicatorBoard groups={pillar.board} color={pillar.color} />
+        <IndicatorBoard groups={pillar.board} color={pillar.color} years={pillar.window / 12} />
       </Figure>
 
       {nowcast ? <NowcastFigure view={nowcast} /> : null}

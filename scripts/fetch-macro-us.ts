@@ -5,6 +5,9 @@
 //   FHFA                  purchase-only house price index, monthly, seasonally adjusted
 //   Freddie Mac           Primary Mortgage Market Survey, weekly 30- and 15-year rates
 //   University of Michigan  one-year and five-to-ten-year inflation expectations
+// History runs from 1960 where the source has it. The BLS API serves ten years
+// per keyless request, so each run fetches the last ten years and any history
+// the stored file lacks, and lays them over the stored copy.
 // A series whose source fails keeps its stored copy. Run: `npm run macro:us`.
 
 import path from "node:path";
@@ -14,6 +17,7 @@ import {
   excelMonth,
   getBuffer,
   getText,
+  historyPlan,
   mergeSnapshot,
   parseCsv,
   readSnapshot,
@@ -21,6 +25,7 @@ import {
   report,
   settle,
   sleep,
+  splicePoints,
   writeSnapshot,
   type Cell,
   type Fresh,
@@ -28,9 +33,11 @@ import {
 import type { SeriesPoint } from "../lib/macro-series.ts";
 
 const OUT = path.join(ROOT, "data", "macro-us.json");
-const START_YEAR = 2000;
+/** First year kept for every source. */
+export const START_YEAR = 1960;
 
-type BlsSpec = { id: string; code: string; name: string; unit: string; detail: string };
+/** `since`: the first year BLS has the series, when that is after START_YEAR. */
+type BlsSpec = { id: string; code: string; name: string; unit: string; detail: string; since?: number };
 
 const BLS_URL = "https://www.bls.gov/";
 
@@ -38,29 +45,33 @@ const BLS: BlsSpec[] = [
   // Labor
   { id: "payems", code: "CES0000000001", name: "Nonfarm payrolls", unit: "thousands", detail: "Total nonfarm employment, establishment survey, seasonally adjusted (CES0000000001)." },
   { id: "unrate", code: "LNS14000000", name: "Unemployment rate", unit: "%", detail: "Unemployment rate, 16 and over, seasonally adjusted (LNS14000000)." },
-  { id: "u6", code: "LNS13327709", name: "U-6 underemployment rate", unit: "%", detail: "Unemployed plus marginally attached plus part time for economic reasons, seasonally adjusted (LNS13327709)." },
+  { id: "u6", code: "LNS13327709", name: "U-6 underemployment rate", unit: "%", detail: "Unemployed plus marginally attached plus part time for economic reasons, seasonally adjusted (LNS13327709).", since: 1994 },
   { id: "civpart", code: "LNS11300000", name: "Labor force participation", unit: "%", detail: "Participation rate, 16 and over, seasonally adjusted (LNS11300000)." },
   { id: "epop_prime", code: "LNS12300060", name: "Prime-age employment rate", unit: "%", detail: "Employment-population ratio, 25 to 54, seasonally adjusted (LNS12300060)." },
   { id: "unemployed", code: "LNS13000000", name: "Unemployed persons", unit: "thousands", detail: "Unemployment level, 16 and over, seasonally adjusted (LNS13000000)." },
-  { id: "ahe", code: "CES0500000003", name: "Average hourly earnings", unit: "$", detail: "Average hourly earnings of all employees, total private, seasonally adjusted (CES0500000003)." },
-  { id: "hours", code: "CES0500000002", name: "Average weekly hours", unit: "hours", detail: "Average weekly hours of all employees, total private, seasonally adjusted (CES0500000002)." },
-  { id: "temp_help", code: "CES6056132001", name: "Temporary help employment", unit: "thousands", detail: "Temporary help services employment, seasonally adjusted (CES6056132001)." },
-  { id: "jolts_openings", code: "JTS000000000000000JOL", name: "Job openings", unit: "thousands", detail: "JOLTS job openings, total nonfarm, seasonally adjusted (JTS000000000000000JOL)." },
-  { id: "jolts_quits", code: "JTS000000000000000QUR", name: "Quits rate", unit: "%", detail: "JOLTS quits rate, total nonfarm, seasonally adjusted (JTS000000000000000QUR)." },
-  { id: "jolts_hires", code: "JTS000000000000000HIR", name: "Hires rate", unit: "%", detail: "JOLTS hires rate, total nonfarm, seasonally adjusted (JTS000000000000000HIR)." },
-  { id: "jolts_layoffs", code: "JTS000000000000000LDR", name: "Layoffs and discharges rate", unit: "%", detail: "JOLTS layoffs and discharges rate, total nonfarm, seasonally adjusted (JTS000000000000000LDR)." },
+  { id: "ahe", code: "CES0500000003", name: "Average hourly earnings", unit: "$", detail: "Average hourly earnings of all employees, total private, seasonally adjusted (CES0500000003).", since: 2006 },
+  { id: "hours", code: "CES0500000002", name: "Average weekly hours", unit: "hours", detail: "Average weekly hours of all employees, total private, seasonally adjusted (CES0500000002).", since: 2006 },
+  { id: "agg_hours", code: "CES0500000016", name: "Aggregate weekly hours", unit: "index, 2007 = 100", detail: "Index of aggregate weekly hours of all employees, total private, seasonally adjusted (CES0500000016).", since: 2006 },
+  { id: "agg_hours_prod", code: "CES0500000034", name: "Aggregate weekly hours, production and nonsupervisory", unit: "index, 2002 = 100", detail: "Index of aggregate weekly hours of production and nonsupervisory employees, total private, seasonally adjusted (CES0500000034); stands in for all employees before 2006.", since: 1964 },
+  { id: "ahe_prod", code: "CES0500000008", name: "Average hourly earnings, production and nonsupervisory", unit: "$", detail: "Average hourly earnings of production and nonsupervisory employees, total private, seasonally adjusted (CES0500000008); stands in for all employees before 2006.", since: 1964 },
+  { id: "hours_prod", code: "CES0500000007", name: "Average weekly hours, production and nonsupervisory", unit: "hours", detail: "Average weekly hours of production and nonsupervisory employees, total private, seasonally adjusted (CES0500000007); stands in for all employees before 2006.", since: 1964 },
+  { id: "temp_help", code: "CES6056132001", name: "Temporary help employment", unit: "thousands", detail: "Temporary help services employment, seasonally adjusted (CES6056132001).", since: 1990 },
+  { id: "jolts_openings", code: "JTS000000000000000JOL", name: "Job openings", unit: "thousands", detail: "JOLTS job openings, total nonfarm, seasonally adjusted (JTS000000000000000JOL).", since: 2000 },
+  { id: "jolts_quits", code: "JTS000000000000000QUR", name: "Quits rate", unit: "%", detail: "JOLTS quits rate, total nonfarm, seasonally adjusted (JTS000000000000000QUR).", since: 2000 },
+  { id: "jolts_hires", code: "JTS000000000000000HIR", name: "Hires rate", unit: "%", detail: "JOLTS hires rate, total nonfarm, seasonally adjusted (JTS000000000000000HIR).", since: 2000 },
+  { id: "jolts_layoffs", code: "JTS000000000000000LDR", name: "Layoffs and discharges rate", unit: "%", detail: "JOLTS layoffs and discharges rate, total nonfarm, seasonally adjusted (JTS000000000000000LDR).", since: 2000 },
   // Inflation
   { id: "cpi", code: "CUSR0000SA0", name: "CPI, all items", unit: "index", detail: "CPI-U all items, seasonally adjusted (CUSR0000SA0)." },
   { id: "core_cpi", code: "CUSR0000SA0L1E", name: "Core CPI", unit: "index", detail: "CPI-U all items less food and energy, seasonally adjusted (CUSR0000SA0L1E)." },
-  { id: "supercore", code: "CUSR0000SASL2RS", name: "Services less shelter", unit: "index", detail: "CPI-U services less rent of shelter, seasonally adjusted (CUSR0000SASL2RS)." },
+  { id: "supercore", code: "CUSR0000SASL2RS", name: "Services less shelter", unit: "index", detail: "CPI-U services less rent of shelter, seasonally adjusted (CUSR0000SASL2RS).", since: 1985 },
   { id: "core_goods", code: "CUSR0000SACL1E", name: "Core goods", unit: "index", detail: "CPI-U commodities less food and energy commodities, seasonally adjusted (CUSR0000SACL1E)." },
   { id: "shelter", code: "CUSR0000SAH1", name: "Shelter", unit: "index", detail: "CPI-U shelter, seasonally adjusted (CUSR0000SAH1)." },
-  { id: "oer", code: "CUSR0000SEHC", name: "Owners' equivalent rent", unit: "index", detail: "CPI-U owners' equivalent rent of residences, seasonally adjusted (CUSR0000SEHC)." },
-  { id: "rent", code: "CUSR0000SEHA", name: "Rent of primary residence", unit: "index", detail: "CPI-U rent of primary residence, seasonally adjusted (CUSR0000SEHA)." },
-  { id: "ppi_fd", code: "WPSFD4", name: "PPI final demand", unit: "index", detail: "Producer price index, final demand, seasonally adjusted (WPSFD4)." },
-  { id: "ppi_core", code: "WPSFD49116", name: "PPI ex food, energy, trade", unit: "index", detail: "PPI final demand less foods, energy and trade services, seasonally adjusted (WPSFD49116)." },
-  { id: "import_prices", code: "EIUIR", name: "Import prices", unit: "index", detail: "Import price index, all commodities, not seasonally adjusted (EIUIR)." },
-  { id: "import_ex_fuel", code: "EIUIREXFUELS", name: "Import prices ex fuel", unit: "index", detail: "Import price index, all imports excluding fuels, not seasonally adjusted (EIUIREXFUELS)." },
+  { id: "oer", code: "CUSR0000SEHC", name: "Owners' equivalent rent", unit: "index", detail: "CPI-U owners' equivalent rent of residences, seasonally adjusted (CUSR0000SEHC).", since: 1983 },
+  { id: "rent", code: "CUSR0000SEHA", name: "Rent of primary residence", unit: "index", detail: "CPI-U rent of primary residence, seasonally adjusted (CUSR0000SEHA).", since: 1981 },
+  { id: "ppi_fd", code: "WPSFD4", name: "PPI final demand", unit: "index", detail: "Producer price index, final demand, seasonally adjusted (WPSFD4).", since: 2009 },
+  { id: "ppi_core", code: "WPSFD49116", name: "PPI ex food, energy, trade", unit: "index", detail: "PPI final demand less foods, energy and trade services, seasonally adjusted (WPSFD49116).", since: 2013 },
+  { id: "import_prices", code: "EIUIR", name: "Import prices", unit: "index", detail: "Import price index, all commodities, not seasonally adjusted (EIUIR).", since: 1982 },
+  { id: "import_ex_fuel", code: "EIUIREXFUELS", name: "Import prices ex fuel", unit: "index", detail: "Import price index, all imports excluding fuels, not seasonally adjusted (EIUIREXFUELS).", since: 2001 },
 ];
 
 type BlsJson = {
@@ -69,50 +80,61 @@ type BlsJson = {
   Results?: { series?: { seriesID: string; data?: { year: string; period: string; value: string }[] }[] };
 };
 
-async function fetchBls(): Promise<Map<string, SeriesPoint[]>> {
+/** BLS series by code, from the stored copy where it has history and from the API for the rest. */
+async function fetchBls(stored: Map<string, SeriesPoint[]>): Promise<Map<string, SeriesPoint[]>> {
   const key = process.env.BLS_API_KEY?.trim();
   const span = key ? 20 : 10;
   const perQuery = key ? 50 : 25;
   const end = new Date().getUTCFullYear();
   const byCode = new Map<string, SeriesPoint[]>(BLS.map((s) => [s.code, []]));
-  const codes = BLS.map((s) => s.code);
-  for (let i = 0; i < codes.length; i += perQuery) {
-    const batch = codes.slice(i, i + perQuery);
-    for (let y = START_YEAR; y <= end; y += span) {
-      const body: Record<string, unknown> = { seriesid: batch, startyear: String(y), endyear: String(Math.min(end, y + span - 1)) };
-      if (key) body.registrationkey = key;
-      let json: BlsJson | null = null;
-      let last = "";
-      for (const url of ["https://api.bls.gov/publicAPI/v2/timeseries/data/", "https://api.bls.gov/publicAPI/v1/timeseries/data/"]) {
-        try {
-          json = JSON.parse(
-            await getText(url, {
-              timeout: 60000,
-              init: { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) },
-            }),
-          ) as BlsJson;
-          if (json.status === "REQUEST_SUCCEEDED") break;
-          last = `${json.status} ${(json.message ?? []).join(" ")}`;
-          json = null;
-        } catch (error) {
-          last = error instanceof Error ? error.message : String(error);
-        }
+  const storedFrom = new Map(BLS.map((s) => {
+    const points = stored.get(s.code);
+    return [s.code, points?.length ? Number(points[0][0].slice(0, 4)) : null] as const;
+  }));
+  const plan = historyPlan(BLS.map((s) => ({ code: s.code, since: Math.max(START_YEAR, s.since ?? START_YEAR) })), storedFrom, end, span, perQuery);
+  console.log(`BLS: ${plan.length} request(s): ${plan.map((w) => `${w.start}–${w.end} × ${w.codes.length}`).join(", ")}`);
+  for (const window of plan) {
+    const body: Record<string, unknown> = { seriesid: window.codes, startyear: String(window.start), endyear: String(window.end) };
+    if (key) body.registrationkey = key;
+    let json: BlsJson | null = null;
+    let last = "";
+    for (const url of ["https://api.bls.gov/publicAPI/v2/timeseries/data/", "https://api.bls.gov/publicAPI/v1/timeseries/data/"]) {
+      try {
+        json = JSON.parse(
+          await getText(url, {
+            timeout: 60000,
+            init: { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) },
+          }),
+        ) as BlsJson;
+        if (json.status === "REQUEST_SUCCEEDED") break;
+        last = `${json.status} ${(json.message ?? []).join(" ")}`;
+        json = null;
+      } catch (error) {
+        last = error instanceof Error ? error.message : String(error);
       }
-      if (!json) throw new Error(`BLS ${y}: ${last}`);
-      for (const series of json.Results?.series ?? []) {
-        const bucket = byCode.get(series.seriesID);
-        if (!bucket) continue;
-        for (const row of series.data ?? []) {
-          if (!/^M(0[1-9]|1[0-2])$/.test(row.period)) continue;
-          const value = Number(row.value);
-          if (row.value.trim() === "" || !Number.isFinite(value)) continue;
-          bucket.push([`${row.year}-${row.period.slice(1)}`, value]);
-        }
-      }
-      await sleep(500);
     }
+    if (!json) {
+      // Missing history is fetched again next run; the recent window is what keeps the data current.
+      if (window.end < end) {
+        console.warn(`BLS ${window.start}–${window.end}: ${last}; history left for the next run`);
+        continue;
+      }
+      throw new Error(`BLS ${window.start}–${window.end}: ${last}`);
+    }
+    for (const series of json.Results?.series ?? []) {
+      const bucket = byCode.get(series.seriesID);
+      if (!bucket) continue;
+      for (const row of series.data ?? []) {
+        if (!/^M(0[1-9]|1[0-2])$/.test(row.period)) continue;
+        const value = Number(row.value);
+        if (row.value.trim() === "" || !Number.isFinite(value)) continue;
+        bucket.push([`${row.year}-${row.period.slice(1)}`, value]);
+      }
+    }
+    await sleep(500);
   }
-  return byCode;
+  // Fetched months override the stored ones; months not fetched keep the stored values.
+  return new Map(BLS.map((s) => [s.code, splicePoints(stored.get(s.code) ?? [], byCode.get(s.code) ?? []).filter(([d]) => d >= `${START_YEAR}-01`)]));
 }
 
 // --- Census ------------------------------------------------------------------
@@ -242,8 +264,9 @@ async function main(): Promise<void> {
   const put = (id: string, points: SeriesPoint[]) => fresh.set(id, { ...META[id], points: cleanPoints(points) });
   const fail = (ids: string[], error: string) => ids.forEach((id) => failures.set(id, error));
 
+  const storedBls = new Map(BLS.map((s) => [s.code, prev?.series[s.id]?.points ?? []]));
   const [bls, census, fhfa, pmms, umich] = await Promise.all([
-    settle("bls", fetchBls),
+    settle("bls", () => fetchBls(storedBls)),
     settle("census", fetchCensus),
     settle("fhfa", fetchFhfa),
     settle("pmms", fetchPmms),

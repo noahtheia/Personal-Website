@@ -28,7 +28,8 @@ import {
 import type { SeriesPoint } from "../lib/macro-series.ts";
 
 const OUT = path.join(ROOT, "data", "macro-markets.json");
-const FROM = "1995-01";
+/** First month kept, where the source goes back that far (NFCI starts in 1971, VIX in 1990). */
+const FROM = "1960-01";
 
 const usDate = (s: string): string | null => {
   const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(s?.trim() ?? "");
@@ -64,38 +65,53 @@ async function fetchVix(): Promise<SeriesPoint[]> {
   return out;
 }
 
-async function fetchSpx(): Promise<SeriesPoint[]> {
-  // With range=max Yahoo coarsens the bars to quarters; an explicit window keeps them monthly.
-  const period1 = Date.UTC(Number(FROM.slice(0, 4)), 0, 1) / 1000;
-  const period2 = Math.floor(Date.now() / 1000);
+// Yahoo's monthly S&P 500 bars start in 1985; its daily bars go back further.
+const SPX_MONTHLY_FROM = Date.UTC(1985, 1, 1) / 1000;
+
+async function yahooSpx(period1: number, period2: number, interval: "1d" | "1mo"): Promise<SeriesPoint[]> {
   const body = JSON.parse(
-    await getText(`https://query1.finance.yahoo.com/v8/finance/chart/%5EGSPC?period1=${period1}&period2=${period2}&interval=1mo`),
+    await getText(`https://query1.finance.yahoo.com/v8/finance/chart/%5EGSPC?period1=${period1}&period2=${period2}&interval=${interval}`),
   ) as {
-    chart: { result: { timestamp: number[]; indicators: { quote: { close: (number | null)[] }[] } }[] };
+    chart: { result: { timestamp?: number[]; indicators: { quote: { close: (number | null)[] }[] } }[] };
   };
   const result = body.chart.result[0];
   const closes = result.indicators.quote[0].close;
   const points: SeriesPoint[] = [];
-  result.timestamp.forEach((ts, i) => {
+  (result.timestamp ?? []).forEach((ts, i) => {
     const close = closes[i];
     // Bars open at midnight New York time, which is already the right day in UTC
     // (shifting by the exchange's current offset would push summer months back a day).
     const date = new Date(ts * 1000).toISOString().slice(0, 10);
     if (close != null && date >= FROM) points.push([date, close]);
   });
+  return points;
+}
+
+async function fetchSpx(): Promise<SeriesPoint[]> {
+  // With range=max Yahoo coarsens the bars to quarters; an explicit window keeps them monthly.
+  const period1 = Date.UTC(Number(FROM.slice(0, 4)), 0, 1) / 1000;
+  const recent = await yahooSpx(SPX_MONTHLY_FROM, Math.floor(Date.now() / 1000), "1mo");
+  // Before 1985 the month-end close comes from the daily bars (the last close of each month).
+  let early: SeriesPoint[] = [];
+  try {
+    await sleep(1500);
+    early = (await yahooSpx(period1, SPX_MONTHLY_FROM, "1d")).filter(([d]) => d < "1985-02");
+  } catch (e) {
+    console.warn(`  S&P 500 before 1985 skipped: ${(e as Error).message}`);
+  }
   // Yahoo appends the latest quote as an extra bar inside the current month; the last value of a month wins.
-  const out = monthlyFrom(points, "last");
+  const out = monthlyFrom([...early, ...recent], "last");
   if (out.length < 300) throw new Error(`S&P 500 has ${out.length} months`);
   return out;
 }
 
 async function fetchFed(): Promise<Map<string, SeriesPoint[]>> {
   const out = new Map<string, SeriesPoint[]>();
-  const dollar = await fedRelease("H10", ["JRXWTFB_N.M"], { from: "1995-01-01", units: "raw" });
+  const dollar = await fedRelease("H10", ["JRXWTFB_N.M"], { from: `${FROM}-01`, units: "raw" });
   out.set("dollar_broad", dollar.get("JRXWTFB_N.M")!);
   await sleep(3000);
   const codes = { fed_funds: "RIFSPFF_N.M", t3m: "RIFLGFCM03_N.M", t2y: "RIFLGFCY02_N.M", t10y: "RIFLGFCY10_N.M", tips10y: "RIFLGFCY10_XII_N.M" };
-  const rates = await fedRelease("H15", Object.values(codes), { from: "1995-01-01", units: "raw" });
+  const rates = await fedRelease("H15", Object.values(codes), { from: `${FROM}-01`, units: "raw" });
   for (const [id, code] of Object.entries(codes)) out.set(id, rates.get(code)!);
   if ((out.get("t10y")?.length ?? 0) < 300) throw new Error("H.15 10-year yield is short");
   return out;

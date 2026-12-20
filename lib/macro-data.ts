@@ -14,6 +14,7 @@ import type { SeriesSnapshot } from "./macro-series";
 import { buildNowcastView, type NowcastSnapshot, type NowcastView } from "./nowcast";
 import { buildCommodities, buildPolicy, buildRecession, buildValuation, type LensView, type PolicyView, type RecessionView, type ValuationView } from "./macro-signals";
 import { buildAnalogs, type AnalogsView } from "./macro-analogs";
+import { buildScorecard, type ScoreRow } from "./index-scorecard";
 
 let snapshots: Snapshots | null = null;
 const pillars = new Map<PillarKey, PillarView>();
@@ -59,6 +60,7 @@ let commodities: LensView | null = null;
 let valuation: ValuationView | null = null;
 let analogs: AnalogsView | null = null;
 let nowcast: NowcastView | null | undefined;
+let scorecard: ScoreRow[] | null = null;
 
 export function recessionView(): RecessionView {
   return (recession ??= buildRecession(macroSnapshots()));
@@ -78,6 +80,11 @@ export function valuationView(): ValuationView {
 
 export function analogsView(): AnalogsView {
   return (analogs ??= buildAnalogs(macroSnapshots()));
+}
+
+/** How closely the growth, consumer and housing indexes track outcomes measured outside them. */
+export function scorecardView(): ScoreRow[] {
+  return (scorecard ??= buildScorecard(macroSnapshots()));
 }
 
 export function nowcastView(): NowcastView | null {
