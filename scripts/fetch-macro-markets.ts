@@ -10,10 +10,10 @@
 
 import path from "node:path";
 import {
-  FED_DDP,
   ROOT,
   cleanPoints,
-  ddpPackage,
+  fedRelease,
+  fedReleasePage,
   getText,
   mergeSnapshot,
   monthlyFrom,
@@ -91,11 +91,11 @@ async function fetchSpx(): Promise<SeriesPoint[]> {
 
 async function fetchFed(): Promise<Map<string, SeriesPoint[]>> {
   const out = new Map<string, SeriesPoint[]>();
-  const dollar = await ddpPackage("H10", "847be2166a425bda9b4d92465f797544", ["JRXWTFB_N.M"], { from: "01/01/1995", units: "raw" });
+  const dollar = await fedRelease("H10", ["JRXWTFB_N.M"], { from: "1995-01-01", units: "raw" });
   out.set("dollar_broad", dollar.get("JRXWTFB_N.M")!);
   await sleep(3000);
   const codes = { fed_funds: "RIFSPFF_N.M", t3m: "RIFLGFCM03_N.M", t2y: "RIFLGFCY02_N.M", t10y: "RIFLGFCY10_N.M", tips10y: "RIFLGFCY10_XII_N.M" };
-  const rates = await ddpPackage("H15", "d7e27b7b09a3a7feae95b9c61781fcd8", Object.values(codes), { from: "01/01/1995", units: "raw" });
+  const rates = await fedRelease("H15", Object.values(codes), { from: "1995-01-01", units: "raw" });
   for (const [id, code] of Object.entries(codes)) out.set(id, rates.get(code)!);
   if ((out.get("t10y")?.length ?? 0) < 300) throw new Error("H.15 10-year yield is short");
   return out;
@@ -113,7 +113,7 @@ function meta(): Record<string, Omit<Fresh, "points">> {
   const h15 = (name: string, code: string, what: string) => ({
     name,
     source: "Federal Reserve",
-    sourceUrl: FED_DDP,
+    sourceUrl: fedReleasePage("H15"),
     detail: `H.15 selected interest rates, ${what}, monthly average (${code}).`,
     unit: "%",
     freq: "M" as const,
@@ -126,7 +126,7 @@ function meta(): Record<string, Omit<Fresh, "points">> {
     nfci_leverage: chicago("NFCI leverage subindex", "Chicago Fed NFCI leverage subindex: debt and equity measures of leverage."),
     vix: { name: "VIX", source: "Cboe", sourceUrl: "https://www.cboe.com/tradable_products/vix/vix_historical_data/", detail: "Cboe Volatility Index, daily close, averaged by month.", unit: "index", freq: "M" },
     spx: { name: "S&P 500", source: "Yahoo Finance", sourceUrl: "https://finance.yahoo.com/quote/%5EGSPC/", detail: "S&P 500 index, month-end close (the current month is the latest close).", unit: "index", freq: "M" },
-    dollar_broad: { name: "Broad dollar index", source: "Federal Reserve", sourceUrl: FED_DDP, detail: "H.10, nominal broad trade-weighted dollar index (goods and services, January 2006 = 100), monthly average (JRXWTFB_N.M).", unit: "index, Jan 2006 = 100", freq: "M" },
+    dollar_broad: { name: "Broad dollar index", source: "Federal Reserve", sourceUrl: fedReleasePage("H10"), detail: "H.10, nominal broad trade-weighted dollar index (goods and services, January 2006 = 100), monthly average (JRXWTFB_N.M).", unit: "index, Jan 2006 = 100", freq: "M" },
     fed_funds: h15("Effective fed funds rate", "RIFSPFF_N.M", "effective federal funds rate"),
     t3m: h15("3-month Treasury yield", "RIFLGFCM03_N.M", "3-month Treasury constant maturity"),
     t2y: h15("2-year Treasury yield", "RIFLGFCY02_N.M", "2-year Treasury constant maturity"),

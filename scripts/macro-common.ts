@@ -9,7 +9,8 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { inflateRawSync } from "node:zlib";
+import { Readable } from "node:stream";
+import { createInflateRaw, inflateRawSync } from "node:zlib";
 import { layoutJson } from "./nav-common.ts";
 import type { SeriesPoint, SeriesSnapshot, StoredSeries } from "../lib/macro-series.ts";
 
@@ -97,8 +98,10 @@ export function parseCsv(text: string): Record<string, string>[] {
 // .xlsx
 // ---------------------------------------------------------------------------
 
-/** Every file in a zip archive, by name. Stored and deflated entries only (all .xlsx files use these). */
-export function unzip(buf: Buffer): Map<string, Buffer> {
+type ZipEntry = { name: string; method: number; data: Buffer };
+
+/** A zip archive's entries, still compressed. Stored and deflated entries only. */
+function zipEntries(buf: Buffer): ZipEntry[] {
   let eocd = -1;
   for (let i = buf.length - 22; i >= Math.max(0, buf.length - 65557); i--) {
     if (buf.readUInt32LE(i) === 0x06054b50) {
@@ -109,7 +112,7 @@ export function unzip(buf: Buffer): Map<string, Buffer> {
   if (eocd < 0) throw new Error("not a zip file");
   const count = buf.readUInt16LE(eocd + 10);
   let p = buf.readUInt32LE(eocd + 16);
-  const out = new Map<string, Buffer>();
+  const out: ZipEntry[] = [];
   for (let n = 0; n < count; n++) {
     if (buf.readUInt32LE(p) !== 0x02014b50) throw new Error("bad zip central directory");
     const method = buf.readUInt16LE(p + 10);
@@ -120,12 +123,30 @@ export function unzip(buf: Buffer): Map<string, Buffer> {
     const local = buf.readUInt32LE(p + 42);
     const name = buf.subarray(p + 46, p + 46 + nameLen).toString("utf8");
     const start = local + 30 + buf.readUInt16LE(local + 26) + buf.readUInt16LE(local + 28);
-    const data = buf.subarray(start, start + size);
-    if (method === 0) out.set(name, data);
-    else if (method === 8) out.set(name, inflateRawSync(data));
+    out.push({ name, method, data: buf.subarray(start, start + size) });
     p += 46 + nameLen + extraLen + commentLen;
   }
   return out;
+}
+
+/** Every file in a zip archive, by name. Stored and deflated entries only (all .xlsx files use these). */
+export function unzip(buf: Buffer): Map<string, Buffer> {
+  const out = new Map<string, Buffer>();
+  for (const e of zipEntries(buf)) {
+    if (e.method === 0) out.set(e.name, e.data);
+    else if (e.method === 8) out.set(e.name, inflateRawSync(e.data));
+  }
+  return out;
+}
+
+/** One zip entry's bytes in chunks, inflated as they are read, for entries too large to hold at once. */
+async function* zipEntryChunks(e: ZipEntry): AsyncGenerator<Buffer> {
+  if (e.method === 0) {
+    for (let i = 0; i < e.data.length; i += 1 << 20) yield e.data.subarray(i, i + (1 << 20));
+    return;
+  }
+  if (e.method !== 8) throw new Error(`${e.name}: unsupported zip method ${e.method}`);
+  for await (const chunk of Readable.from([e.data]).pipe(createInflateRaw({ chunkSize: 1 << 20 }))) yield chunk as Buffer;
 }
 
 export type Cell = string | number | null;
@@ -390,48 +411,147 @@ export function normalizePeriod(period: string): string {
 }
 
 // ---------------------------------------------------------------------------
-// Federal Reserve Data Download Program
+// Federal Reserve Board release data
 // ---------------------------------------------------------------------------
 
-export const FED_DDP = "https://www.federalreserve.gov/datadownload/";
+// The Board is retiring its Data Download Program (preformatted packages end on
+// March 31, 2027; the pages go on July 1, 2027). Each release keeps a
+// full-history XML file on its landing page, with the same series codes, which
+// is what is read here. Keyless; FRED's API, the Board's suggested
+// replacement, needs one.
+
+export const FED_BOARD = "https://www.federalreserve.gov/";
+
+/** Each release's landing page and its XML file, relative to FED_BOARD. */
+export const FED_RELEASES: Record<string, { page: string; xml: string }> = {
+  G17: { page: "releases/g17/", xml: "releases/g17/data/FRB_g17_xml.zip" },
+  G19: { page: "releases/g19/", xml: "releases/g19/data/FRB_g19_xml.zip" },
+  CHGDEL: { page: "releases/chargeoff/", xml: "releases/chargeoff/data/FRB_CHGDEL_xml.zip" },
+  H41: { page: "releases/h41/", xml: "releases/h41/data/FRB_h41_xml.zip" },
+  H6: { page: "releases/h6/", xml: "releases/h6/data/FRB_h6_xml.zip" },
+  H8: { page: "releases/h8/", xml: "releases/h8/data/FRB_h8_xml.zip" },
+  H10: { page: "releases/h10/", xml: "releases/h10/data/FRB_h10_xml.zip" },
+  H15: { page: "releases/h15/", xml: "releases/h15/data/FRB_h15_xml.zip" },
+  Z1: { page: "releases/z1/", xml: "releases/z1/data/FRB_Z1_xml.zip" },
+  SLOOS: { page: "data/sloos.htm", xml: "releases/sloos/data/FRB_SLOOS_xml.zip" },
+};
+
+/** A release's landing page, for source lines. */
+export function fedReleasePage(rel: string): string {
+  const r = FED_RELEASES[rel];
+  if (!r) throw new Error(`unknown Fed release ${rel}`);
+  return FED_BOARD + r.page;
+}
+
+export type FedObs = { freq: string; unitMult: number; obs: [string, number][] };
+
+function xmlAttrs(tag: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const m of tag.matchAll(/([\w:]+)="([^"]*)"/g)) out[m[1]] = m[2];
+  return out;
+}
 
 /**
- * Series of a DDP CSV package, by series code. With `units: "billions"` the
- * package's multiplier row is applied and values come back in billions; with
- * `"raw"` (rates, indexes, percentages) they come back as published.
+ * Pull the named series out of a release's SDMX XML, read in chunks so that
+ * files larger than a string can hold (Z.1's is over 600 MB) never sit in
+ * memory whole. Observations come back as published: dated by period end,
+ * unscaled, with "ND" (no data) and blank values dropped.
  */
-export async function ddpPackage(
-  rel: string,
-  hash: string,
-  codes: string[],
-  { from = "01/01/2000", units = "billions" }: { from?: string; units?: "billions" | "raw" } = {},
-): Promise<Map<string, SeriesPoint[]>> {
-  const url = `${FED_DDP}Output.aspx?rel=${rel}&series=${hash}&lastobs=&from=${from}&to=12/31/2099&filetype=csv&label=include&layout=seriescolumn&type=package`;
-  // The service answers 200 with an empty body when a request is too large (the
-  // 224-series H.4.1 package over more than about ten years, which is why it is
-  // not used) and, now and then, under load: retry.
-  let rows: string[][] = [];
-  let header = -1;
-  for (let attempt = 0; attempt < 4 && header < 0; attempt++) {
-    if (attempt) await sleep(5000 * attempt);
-    rows = parseCsvRows(await getText(url, { timeout: 120000 }));
-    header = rows.findIndex((r) => r[0] === "Time Period");
+export async function fedXmlSeries(chunks: AsyncIterable<Buffer>, codes: string[]): Promise<Map<string, FedObs>> {
+  const wanted = new Set(codes);
+  const out = new Map<string, FedObs>();
+  let text = "";
+  let current: FedObs | null = null;
+  for await (const chunk of chunks) {
+    // latin1 never splits a character across chunks; everything read here is ASCII.
+    text += chunk.toString("latin1");
+    let pos = 0;
+    for (;;) {
+      if (current) {
+        const end = text.indexOf("</kf:Series>", pos);
+        // Without the closing tag yet, read up to the last complete observation and keep the rest.
+        const lastObs = text.lastIndexOf("/>");
+        const stop = end >= 0 ? end : lastObs >= 0 ? lastObs + 2 : pos;
+        if (stop > pos) {
+          for (const m of text.slice(pos, stop).matchAll(/<frb:Obs ([^>]*?)\/>/g)) {
+            const a = xmlAttrs(m[1]);
+            const v = Number(a.OBS_VALUE);
+            if (a.OBS_STATUS === "ND" || a.OBS_VALUE === undefined || a.OBS_VALUE === "" || !Number.isFinite(v) || !a.TIME_PERIOD) continue;
+            current.obs.push([a.TIME_PERIOD, v]);
+          }
+          pos = stop;
+        }
+        if (end < 0) break;
+        current = null;
+        pos = end + "</kf:Series>".length;
+        if (out.size === wanted.size) break;
+      }
+      const open = text.indexOf("<kf:Series ", pos);
+      if (open < 0) {
+        pos = Math.max(pos, text.length - 16);
+        break;
+      }
+      const close = text.indexOf(">", open);
+      if (close < 0) {
+        pos = open;
+        break;
+      }
+      const a = xmlAttrs(text.slice(open, close));
+      pos = close + 1;
+      if (a.SERIES_NAME && wanted.has(a.SERIES_NAME) && !text.slice(open, close).endsWith("/")) {
+        current = { freq: a.FREQ ?? "", unitMult: Number(a.UNIT_MULT ?? 1) || 1, obs: [] };
+        out.set(a.SERIES_NAME, current);
+      }
+    }
+    text = text.slice(pos);
+    if (!current && out.size === wanted.size) break;
   }
-  const multRow = rows.find((r) => /^Multiplier/.test(r[0]));
-  if (header < 0) throw new Error(`${rel} package has no data header (${rows.length} rows: ${JSON.stringify(rows.slice(0, 2)).slice(0, 200)})`);
+  return out;
+}
+
+/** "YYYY-MM-DD" at period end → the stored period: monthly "YYYY-MM", quarterly "YYYY-Qn", otherwise the date. */
+export function fedPeriod(date: string, freq: string): string {
+  if (freq === "129") return date.slice(0, 7);
+  if (freq === "162") return `${date.slice(0, 4)}-Q${Math.ceil(Number(date.slice(5, 7)) / 3)}`;
+  return date;
+}
+
+const fedZips = new Map<string, Promise<Buffer>>();
+
+/**
+ * Series from a Board release's XML file, by series code, with the same
+ * contract the DDP packages had: values in billions when `units` is
+ * "billions" (the release's unit multiplier applied), as published when
+ * "raw"; periods from `from` (YYYY-MM-DD) on.
+ */
+export async function fedRelease(
+  rel: string,
+  codes: string[],
+  { from = "2000-01-01", units = "billions" }: { from?: string; units?: "billions" | "raw" } = {},
+): Promise<Map<string, SeriesPoint[]>> {
+  const r = FED_RELEASES[rel];
+  if (!r) throw new Error(`unknown Fed release ${rel}`);
+  const url = FED_BOARD + r.xml;
+  if (!fedZips.has(url)) fedZips.set(url, getBuffer(url, { timeout: 300000 }));
+  let zip: Buffer;
+  try {
+    zip = await fedZips.get(url)!;
+  } catch (err) {
+    fedZips.delete(url);
+    throw err;
+  }
+  const entry = zipEntries(zip).find((e) => /_data\.xml$/i.test(e.name));
+  if (!entry) throw new Error(`${rel} XML zip has no data file`);
+  const found = await fedXmlSeries(zipEntryChunks(entry), codes);
   const out = new Map<string, SeriesPoint[]>();
   for (const code of codes) {
-    const col = rows[header].indexOf(code);
-    if (col < 0) throw new Error(`${rel} package lacks ${code}`);
-    const mult = units === "billions" ? (Number(multRow?.[col] ?? 1) || 1) / 1e9 : 1;
-    const points: SeriesPoint[] = [];
-    for (const row of rows.slice(header + 1)) {
-      const raw = row[col]?.trim();
-      const value = Number(raw);
-      if (!raw || raw === "ND" || !Number.isFinite(value)) continue;
-      points.push([normalizePeriod(row[0]), value * mult]);
-    }
-    out.set(code, points);
+    const s = found.get(code);
+    if (!s || !s.obs.length) throw new Error(`${rel} XML lacks ${code}`);
+    const mult = units === "billions" ? s.unitMult / 1e9 : 1;
+    out.set(
+      code,
+      s.obs.filter(([d]) => d >= from).map(([d, v]) => [fedPeriod(d, s.freq), v * mult] as SeriesPoint),
+    );
   }
   return out;
 }
