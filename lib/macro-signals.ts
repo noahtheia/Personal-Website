@@ -21,6 +21,7 @@ import {
 } from "./macro-pillars.ts";
 import {
   addMonths,
+  bridgeGaps,
   diff,
   lastEntry,
   median,
@@ -474,7 +475,8 @@ export function valuationWord(rich: number): string {
 type ValDef = { id: string; label: string; measure: string; group: string; series: Monthly; format: (v: number) => string; sign: 1 | -1; quarterly?: boolean; sources: string[]; note?: string };
 
 /** Each month's value in the latest month's prices. */
-function inTodaysDollars(price: Monthly, cpi: Monthly): Monthly {
+/** A price in today's dollars: deflated by CPI to its latest month (months past the CPI use its latest print). */
+export function inTodaysDollars(price: Monthly, cpi: Monthly): Monthly {
   const last = lastEntry(cpi);
   const out: Monthly = new Map();
   if (!last) return out;
@@ -495,7 +497,8 @@ export function valuationSeries(s: Snapshots) {
   const gdp = monthlyOf(s, "gdp_nominal");
   const profits = monthlyOf(s, "profits_nonfin");
   const tips = monthlyOf(s, "tips10y");
-  const cpi = monthlyOf(s, "cpi");
+  // BLS published no CPI for October 2025; bridge it so the real prices do not break there.
+  const cpi = bridgeGaps(monthlyOf(s, "cpi"));
   const hpi = monthlyOf(s, "fhfa_hpi");
   const profitYield = ratio(profits, eq, 100);
   return {

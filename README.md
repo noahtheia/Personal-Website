@@ -1,6 +1,6 @@
 # Trader Noah
 
-Personal site. Analytics has a sidebar of sections: Macro (`/analytics/macro` for the overview of eight macro indexes, then `/analytics/macro/growth`, `/analytics/macro/labor`, `/analytics/macro/consumer`, `/analytics/macro/housing`, `/analytics/macro/inflation`, `/analytics/macro/liquidity`, `/analytics/macro/financial-conditions` and `/analytics/macro/fiscal`, then the signal pages `/analytics/macro/recession`, `/analytics/macro/policy`, `/analytics/macro/commodities`, `/analytics/macro/valuation` and `/analytics/macro/analogs`, and `/analytics/macro/data` for data status), Gold (`/analytics/gold` for central banks, `/analytics/gold/miners` for the miners comps sheet, `/analytics/gold/market` for market analytics, `/analytics/gold/management` for management scores) and NAV trackers (`/analytics/nav`, one page per fund at `/analytics/nav/<slug>`); `/analytics` redirects to Macro. Every chart is rendered from a committed snapshot, not a live request.
+Personal site. Analytics has a sidebar of sections: Macro (`/analytics/macro` for the overview of eight macro indexes, then `/analytics/macro/growth`, `/analytics/macro/labor`, `/analytics/macro/consumer`, `/analytics/macro/housing`, `/analytics/macro/inflation`, `/analytics/macro/liquidity`, `/analytics/macro/financial-conditions` and `/analytics/macro/fiscal`, then the signal pages `/analytics/macro/recession`, `/analytics/macro/policy`, `/analytics/macro/commodities`, `/analytics/macro/valuation` and `/analytics/macro/analogs`, and `/analytics/macro/data` for data status), Gold (`/analytics/gold` for central banks, `/analytics/gold/miners` for the miners comps sheet, `/analytics/gold/market` for market analytics, `/analytics/gold/drivers` for gold against its macro drivers, `/analytics/gold/management` for management scores) and NAV trackers (`/analytics/nav`, one page per fund at `/analytics/nav/<slug>`); `/analytics` redirects to Macro. Every chart is rendered from a committed snapshot, not a live request.
 
 ## Inflation snapshot
 
@@ -97,6 +97,15 @@ The IMF API is keyless. If the request fails or the response looks wrong (too fe
 The holdings total starts in January 2013, the first month Uzbekistan reports, and counts a bank that has not filed a month at its last reported holdings. Flows are changes in reported holdings, so they include swaps, deposits and reclassifications and miss unreported buying. Recent months are incomplete until slower reporters file; the chart marks a month partial until reporters cover 90% of typical gross flows.
 
 Data: International Monetary Fund, International Liquidity (IL). IMF data may be reused with attribution; commercial reuse needs the IMF's permission.
+
+### Gold and its macro drivers
+
+`/analytics/gold/drivers` (`lib/gold-drivers.ts`) reads the macro snapshots and the gold reserves file; it fetches nothing of its own. Gold is the World Bank's monthly average; the drivers are the 10-year TIPS yield (H.15), the broad dollar (H.10) and 10-year breakeven inflation (the nominal 10-year yield less the TIPS yield). Two fits, both over February 2006 to December 2021, before the relationship broke:
+
+- monthly gold log returns on the monthly changes in the three drivers (OLS with an intercept). Each year's change is split into each driver's changes times its sensitivity, the intercept (the trend) and the rest (not explained), scaled so the parts add up to the simple percent change.
+- the log of gold in today's dollars (deflated by CPI, with the missing October 2025 print bridged) on the level of the real yield, for the price that relationship implies and gold's premium over it.
+
+The page also shows 36-month rolling correlations of gold with each driver, and central bank net purchases reported to the IMF over 12 months next to the premium. Reported purchases miss unreported buying, so the page treats them as context, not cause.
 
 ## Gold miners comps
 

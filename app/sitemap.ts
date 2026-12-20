@@ -24,6 +24,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${base}/analytics/macro/data`, lastModified: new Date() },
     { url: `${base}/analytics/gold`, lastModified: new Date() },
     { url: `${base}/analytics/gold/miners`, lastModified: new Date() },
+    { url: `${base}/analytics/gold/drivers`, lastModified: new Date() },
     { url: `${base}/targets`, lastModified: new Date() },
     { url: `${base}/posts`, lastModified: new Date() },
     { url: `${base}/disclosures`, lastModified: new Date() },

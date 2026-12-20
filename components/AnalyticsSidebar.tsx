@@ -36,11 +36,12 @@ const SECTIONS: Section[] = [
   {
     href: "/analytics/gold",
     label: "Gold",
-    detail: "Central banks · miners · market · management",
+    detail: "Central banks · miners · market · macro drivers · management",
     pages: [
       { href: "/analytics/gold", label: "Central banks", exact: true },
       { href: "/analytics/gold/miners", label: "Miners comps" },
       { href: "/analytics/gold/market", label: "Market analytics" },
+      { href: "/analytics/gold/drivers", label: "Macro drivers" },
       { href: "/analytics/gold/management", label: "Management scores" },
     ],
   },
