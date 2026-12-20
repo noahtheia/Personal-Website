@@ -64,7 +64,8 @@ export type InflationSnapshot = {
   cpiContributions?: CpiContributionsBlock;
   policyRates?: import("./real-policy-rates.ts").PolicyRatesBlock;
   unemployment?: import("./unemployment-stats.ts").UnemploymentBlock;
-  failures?: { id: string; message: string }[];
+  /** The latest run's failures; `since` is when each was first seen failing in a row. */
+  failures?: { id: string; message: string; since?: string }[];
 };
 
 export const GROUP_ORDER = ["developed", "em-asia", "other-em"] as const;

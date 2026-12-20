@@ -1,6 +1,6 @@
 # Trader Noah
 
-Personal site. Analytics has a sidebar of sections: Macro (`/analytics/macro` for the overview of eight macro indexes, then `/analytics/macro/growth`, `/analytics/macro/labor`, `/analytics/macro/consumer`, `/analytics/macro/housing`, `/analytics/macro/inflation`, `/analytics/macro/liquidity`, `/analytics/macro/financial-conditions` and `/analytics/macro/fiscal`, then the signal pages `/analytics/macro/recession`, `/analytics/macro/policy`, `/analytics/macro/commodities`, `/analytics/macro/valuation` and `/analytics/macro/analogs`), Gold (`/analytics/gold` for central banks, `/analytics/gold/miners` for the miners comps sheet, `/analytics/gold/market` for market analytics, `/analytics/gold/management` for management scores) and NAV trackers (`/analytics/nav`, one page per fund at `/analytics/nav/<slug>`); `/analytics` redirects to Macro. Every chart is rendered from a committed snapshot, not a live request.
+Personal site. Analytics has a sidebar of sections: Macro (`/analytics/macro` for the overview of eight macro indexes, then `/analytics/macro/growth`, `/analytics/macro/labor`, `/analytics/macro/consumer`, `/analytics/macro/housing`, `/analytics/macro/inflation`, `/analytics/macro/liquidity`, `/analytics/macro/financial-conditions` and `/analytics/macro/fiscal`, then the signal pages `/analytics/macro/recession`, `/analytics/macro/policy`, `/analytics/macro/commodities`, `/analytics/macro/valuation` and `/analytics/macro/analogs`, and `/analytics/macro/data` for data status), Gold (`/analytics/gold` for central banks, `/analytics/gold/miners` for the miners comps sheet, `/analytics/gold/market` for market analytics, `/analytics/gold/management` for management scores) and NAV trackers (`/analytics/nav`, one page per fund at `/analytics/nav/<slug>`); `/analytics` redirects to Macro. Every chart is rendered from a committed snapshot, not a live request.
 
 ## Inflation snapshot
 
@@ -43,10 +43,22 @@ npm run macro:global
 npm run macro:activity
 npm run macro:markets
 npm run macro:signals
+npm run data:check
 npm test
 ```
 
 All five scripts are keyless (`BLS_API_KEY` widens the BLS request window, as for CPI). A series whose source fails keeps its previous points, and a refreshed series replaces the stored one only if it ends no earlier and keeps at least 80% of its length; each script exits non-zero if fewer than 70% of series refreshed. The daily workflow runs all five and commits whichever file changed.
+
+### Data status
+
+Because a failing source keeps its old points, a fetch can fail for days without the data visibly going missing; in December 2026 ten CPI markets failed this way for two weeks. Each snapshot's `failures` list therefore records `since`, the time of the first run in an unbroken streak of failures (`withSince` in `lib/data-status.ts`, used by `mergeSnapshot` and the CPI fetch). `npm run data:check` (`scripts/check-data.ts`) reads every macro snapshot and `data/inflation.json`, and sorts each series into:
+
+- current: fetched cleanly, and its latest period ended within its source's usual lag (10 days for daily data, 21 for weekly, 100 for monthly, 160 for quarterly; BIS monthly 200 and quarterly 300, OECD monthly 150);
+- late: fetched cleanly but older than that, usually a source that has not published yet;
+- retrying: the latest fetch failed, for under three days;
+- failing: the fetch has failed three days running.
+
+The daily workflow runs the check after committing, writes the problems to the run summary, and fails the run if any series is failing. `/analytics/macro/data` shows the same table, re-rendered at most hourly. Unemployment months filled by carrying an earlier print forward do not count as new data, which is why Taiwan (open-data file stops in August 2022) and China (DBnomics, last print February 2026) show as late.
 
 What is not covered, and why: China's M2 (the PBoC and NBS block automated requests, and the IMF and DBnomics mirrors are empty or down), so broad money is G4 (US, euro area, Japan, UK) while China is still in central bank assets; US initial jobless claims (the Labor Department site refuses automated requests); anything only on FRED (its keyless CSV does not answer from CI, and its API needs a key); corporate bond spreads (the ICE BofA indexes are licensed and the Fed's H.15 dropped Moody's yields), so credit stress comes through the NFCI credit subindex; ISM surveys (licensed), so the regional Fed surveys and the Chicago Fed index stand in. Fed net liquidity uses total reverse repos (RESPPLLR_N.WW), which include foreign official accounts; the H.4.1 file also has the two parts (RESPPLLRD_N.WW, the overnight facility and other counterparties, and RESPPLLRF_N.WW, foreign official) if the measure is ever narrowed.
 

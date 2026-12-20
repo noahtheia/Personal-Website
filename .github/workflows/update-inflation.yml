@@ -213,8 +213,17 @@ jobs:
           git commit -m "$message"
           git push
 
+      # The fetch scripts keep a source's last good data when it fails, so a
+      # failure can repeat for days without failing its step. This fails the run
+      # once one has lasted three days, and lists every failing or late series
+      # in the run summary (rules in lib/data-status.ts).
+      - name: Check how current the macro data is
+        id: freshness
+        continue-on-error: true
+        run: npm run data:check
+
       - name: Fail the run if a fetch failed
-        if: steps.inflation.outcome == 'failure' || steps.macrous.outcome == 'failure' || steps.macroglobal.outcome == 'failure' || steps.macroactivity.outcome == 'failure' || steps.macromarkets.outcome == 'failure' || steps.macrosignals.outcome == 'failure' || steps.gold.outcome == 'failure' || steps.miners.outcome == 'failure' || steps.history.outcome == 'failure' || steps.daily.outcome == 'failure' || steps.navholdings.outcome == 'failure' || steps.navprices.outcome == 'failure'
+        if: steps.freshness.outcome == 'failure' || steps.inflation.outcome == 'failure' || steps.macrous.outcome == 'failure' || steps.macroglobal.outcome == 'failure' || steps.macroactivity.outcome == 'failure' || steps.macromarkets.outcome == 'failure' || steps.macrosignals.outcome == 'failure' || steps.gold.outcome == 'failure' || steps.miners.outcome == 'failure' || steps.history.outcome == 'failure' || steps.daily.outcome == 'failure' || steps.navholdings.outcome == 'failure' || steps.navprices.outcome == 'failure'
         run: |
-          echo "inflation: ${{ steps.inflation.outcome }}, US macro: ${{ steps.macrous.outcome }}, global macro: ${{ steps.macroglobal.outcome }}, macro activity: ${{ steps.macroactivity.outcome }}, macro markets: ${{ steps.macromarkets.outcome }}, macro signals: ${{ steps.macrosignals.outcome }}, gold: ${{ steps.gold.outcome }}, miners: ${{ steps.miners.outcome }}, history: ${{ steps.history.outcome }}, daily: ${{ steps.daily.outcome }}, NAV holdings: ${{ steps.navholdings.outcome }}, NAV prices: ${{ steps.navprices.outcome }}"
+          echo "data check: ${{ steps.freshness.outcome }}, inflation: ${{ steps.inflation.outcome }}, US macro: ${{ steps.macrous.outcome }}, global macro: ${{ steps.macroglobal.outcome }}, macro activity: ${{ steps.macroactivity.outcome }}, macro markets: ${{ steps.macromarkets.outcome }}, macro signals: ${{ steps.macrosignals.outcome }}, gold: ${{ steps.gold.outcome }}, miners: ${{ steps.miners.outcome }}, history: ${{ steps.history.outcome }}, daily: ${{ steps.daily.outcome }}, NAV holdings: ${{ steps.navholdings.outcome }}, NAV prices: ${{ steps.navprices.outcome }}"
           exit 1

@@ -22,7 +22,8 @@ export type StoredSeries = {
 export type SeriesSnapshot = {
   generatedAt: string;
   series: Record<string, StoredSeries>;
-  failures?: { id: string; message: string }[];
+  /** The latest run's failures; `since` is when each was first seen failing in a row. */
+  failures?: { id: string; message: string; since?: string }[];
 };
 
 /** A monthly series as an ordered map of "YYYY-MM" to value. */

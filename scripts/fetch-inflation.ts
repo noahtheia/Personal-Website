@@ -11,6 +11,7 @@ import { fileURLToPath } from "node:url";
 import { fetchBlsCuFlatIndexes, BLS_USER_AGENT } from "./bls-cu-flatfile.ts";
 import { buildContributionsView, type WeightBook } from "../lib/cpi-contributions.ts";
 import { loadPolicyRates, loadUnemployment } from "./labor-data.ts";
+import { withSince } from "../lib/data-status.ts";
 import {
   breakevensFromCurves,
   parseQuarter,
@@ -1134,7 +1135,8 @@ async function main(): Promise<void> {
   const policyRates = await loadPolicyRates(prev);
   const unemployment = await loadUnemployment(prev);
 
-  const uniqueFailures = dedupeFailures(failures);
+  // `since` carries forward while a failure repeats, for scripts/check-data.ts.
+  const uniqueFailures = withSince(dedupeFailures(failures), prev?.failures, new Date().toISOString());
   const next: InflationSnapshot = {
     generatedAt: prev?.generatedAt ?? new Date().toISOString(),
     markets,

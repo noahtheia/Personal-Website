@@ -30,6 +30,7 @@ const SECTIONS: Section[] = [
       { href: "/analytics/macro/commodities", label: "Commodities" },
       { href: "/analytics/macro/valuation", label: "Valuation" },
       { href: "/analytics/macro/analogs", label: "What happened next" },
+      { href: "/analytics/macro/data", label: "Data status", heading: "About the data" },
     ],
   },
   {

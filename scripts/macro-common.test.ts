@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { fedPeriod, fedXmlSeries } from "./macro-common.ts";
+import { fedPeriod, fedXmlSeries, mergeSnapshot, type Fresh } from "./macro-common.ts";
 
 const XML = `<?xml version="1.0" encoding="UTF-8"?>
 <message:MessageGroup>
@@ -56,5 +56,36 @@ describe("Fed release XML", () => {
     assert.equal(fedPeriod("2026-09-30", "162"), "2026-Q3");
     assert.equal(fedPeriod("2026-03-31", "162"), "2026-Q1");
     assert.equal(fedPeriod("2026-12-16", "19"), "2026-12-16");
+  });
+});
+
+describe("merging a fetch into the snapshot", () => {
+  const fresh = (points: [string, number][]): Fresh => ({ name: "x", source: "s", sourceUrl: "", detail: "", unit: "", freq: "M", points });
+  const day = (n: number) => `2026-12-${String(n).padStart(2, "0")}T13:30:00.000Z`;
+
+  it("dates each failure from the first run of an unbroken streak", () => {
+    const first = mergeSnapshot(null, new Map([["a", fresh([["2026-10", 1]])], ["b", fresh([["2026-10", 2]])]]), ["a", "b"], new Map(), day(1));
+    assert.equal(first.snapshot.failures, undefined);
+
+    const down = mergeSnapshot(first.snapshot, new Map([["a", fresh([["2026-10", 1]])]]), ["a", "b"], new Map([["b", "500"]]), day(2));
+    assert.deepEqual(down.snapshot.failures, [{ id: "b", message: "500", since: day(2) }]);
+    // The stored series stays.
+    assert.deepEqual(down.snapshot.series.b.points, [["2026-10", 2]]);
+
+    const still = mergeSnapshot(down.snapshot, new Map([["a", fresh([["2026-10", 1]])]]), ["a", "b"], new Map([["b", "timeout"]]), day(3));
+    assert.deepEqual(still.snapshot.failures, [{ id: "b", message: "timeout", since: day(2) }]);
+
+    const back = mergeSnapshot(still.snapshot, new Map([["a", fresh([["2026-10", 1]])], ["b", fresh([["2026-10", 2]])]]), ["a", "b"], new Map(), day(4));
+    assert.equal(back.snapshot.failures, undefined);
+
+    const again = mergeSnapshot(back.snapshot, new Map([["a", fresh([["2026-10", 1]])]]), ["a", "b"], new Map([["b", "500"]]), day(5));
+    assert.deepEqual(again.snapshot.failures, [{ id: "b", message: "500", since: day(5) }]);
+  });
+
+  it("does not count an unchanged failure as a change", () => {
+    const base = mergeSnapshot(null, new Map([["a", fresh([["2026-10", 1]])]]), ["a", "b"], new Map([["b", "500"]]), day(1));
+    const next = mergeSnapshot(base.snapshot, new Map([["a", fresh([["2026-10", 1]])]]), ["a", "b"], new Map([["b", "500"]]), day(2));
+    assert.equal(next.changed, false);
+    assert.equal(next.snapshot.generatedAt, day(1));
   });
 });

@@ -12,6 +12,7 @@ import { fileURLToPath } from "node:url";
 import { Readable } from "node:stream";
 import { createInflateRaw, inflateRawSync } from "node:zlib";
 import { layoutJson } from "./nav-common.ts";
+import { withSince } from "../lib/data-status.ts";
 import type { SeriesPoint, SeriesSnapshot, StoredSeries } from "../lib/macro-series.ts";
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -599,7 +600,8 @@ const lastDate = (points: SeriesPoint[]) => (points.length ? points[points.lengt
 /**
  * Fold the series fetched this run into the previous snapshot. A series that
  * failed, came back much shorter, or ends before the stored one keeps its
- * stored copy; `retrievedAt` moves only when the numbers did.
+ * stored copy; `retrievedAt` moves only when the numbers did. Each failure
+ * keeps the `since` of an unbroken run of failures, for scripts/check-data.ts.
  */
 export function mergeSnapshot(
   prev: SeriesSnapshot | null,
@@ -628,16 +630,17 @@ export function mergeSnapshot(
     const same = old && JSON.stringify(old.points) === JSON.stringify(got.points);
     series[id] = { ...got, retrievedAt: same ? old.retrievedAt : now };
   }
+  const recorded = withSince(failed, prev?.failures, now);
   const changed =
     !prev ||
     JSON.stringify(Object.entries(prev.series).map(([k, s]) => [k, s.points, s.detail])) !==
       JSON.stringify(Object.entries(series).map(([k, s]) => [k, s.points, s.detail])) ||
-    JSON.stringify(prev.failures ?? []) !== JSON.stringify(failed);
+    JSON.stringify(prev.failures ?? []) !== JSON.stringify(recorded);
   return {
     snapshot: {
       generatedAt: changed ? now : prev!.generatedAt,
       series,
-      ...(failed.length ? { failures: failed } : {}),
+      ...(recorded.length ? { failures: recorded } : {}),
     },
     refreshed,
     changed,
