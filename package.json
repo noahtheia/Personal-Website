@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "test": "node --experimental-strip-types --test lib/inflation-stats.test.ts lib/cpi-contributions.test.ts lib/real-policy-rates.test.ts lib/gold-flows.test.ts lib/chart-helpers.test.ts lib/gold-miners.test.ts lib/gold-miner-history.test.ts lib/gold-miner-market.test.ts lib/management-score.test.ts lib/nav-tracker.test.ts",
+    "test": "node --experimental-strip-types --test lib/inflation-stats.test.ts lib/cpi-contributions.test.ts lib/real-policy-rates.test.ts lib/gold-flows.test.ts lib/chart-helpers.test.ts lib/gold-miners.test.ts lib/gold-miner-history.test.ts lib/gold-miner-market.test.ts lib/management-score.test.ts lib/nav-tracker.test.ts lib/macro-series.test.ts lib/macro-index.test.ts lib/liquidity.test.ts",
     "inflation:fetch": "node --experimental-strip-types scripts/fetch-inflation.ts",
     "inflation:fetch-cpi": "node --experimental-strip-types scripts/fetch-cpi-contributions.ts",
     "gold:fetch": "node --experimental-strip-types scripts/fetch-gold-reserves.ts",
@@ -16,6 +16,8 @@
     "miners:daily": "node --experimental-strip-types scripts/fetch-miner-daily.ts",
     "nav:holdings": "node --experimental-strip-types scripts/fetch-nav-holdings.ts",
     "nav:prices": "node --experimental-strip-types scripts/fetch-nav-prices.ts",
+    "macro:us": "node --experimental-strip-types scripts/fetch-macro-us.ts",
+    "macro:global": "node --experimental-strip-types scripts/fetch-macro-global.ts",
     "notify": "node --env-file=.env.local scripts/notify-subscribers.mjs"
   },
   "dependencies": {

@@ -1,206 +1,156 @@
 import type { Metadata } from "next";
-import { BreakevenChart } from "@/components/BreakevenChart";
-import { CpiContributionsChart } from "@/components/CpiContributionsChart";
-import { InflationHeatmap } from "@/components/InflationHeatmap";
-import { RealPolicyRatesHeatmap } from "@/components/RealPolicyRatesHeatmap";
-import { UnemploymentHeatmap } from "@/components/UnemploymentHeatmap";
+import Link from "next/link";
+import { Figure } from "@/components/macro/Figure";
+import { MacroLineChart } from "@/components/macro/MacroLineChart";
 import { PageHeader } from "@/components/site/PageHeader";
-import weightsJson from "@/data/cpi-relative-importance.json";
-import snapshotJson from "@/data/inflation.json";
-import { buildContributionsView, type WeightBook } from "@/lib/cpi-contributions";
-import { buildAnalyticsView, type InflationSnapshot } from "@/lib/inflation-stats";
-import { buildRealPolicyHeatmap } from "@/lib/real-policy-rates";
-import { buildUnemploymentHeatmap } from "@/lib/unemployment-stats";
+import { allPillarViews, macroRetrieved } from "@/lib/macro-data";
+import { PILLARS, type PillarView } from "@/lib/macro-pillars";
+import { periodLabel } from "@/lib/macro-series";
+import { indexHistory } from "@/lib/macro-views";
 
 export const metadata: Metadata = {
   title: "Macro · Analytics",
   description:
-    "Headline consumer prices for 16 markets, colored against each market's own 10-year trend, plus daily US breakeven inflation.",
+    "Four macro indexes, inflation, labor, housing and liquidity, each built from the indicators that drive it and scored against its own 10-year trend.",
 };
 
-export default function MacroAnalyticsPage() {
-  const snapshot = snapshotJson as InflationSnapshot;
-  const view = buildAnalyticsView(snapshot);
-  const weights = weightsJson as WeightBook;
-  const cpiContribs =
-    snapshot.cpiContributions?.indexes &&
-    buildContributionsView(weights, snapshot.cpiContributions.indexes);
-  const realPolicy =
-    snapshot.policyRates && buildRealPolicyHeatmap(snapshot, snapshot.policyRates);
-  const unemploymentHeatmap =
-    snapshot.unemployment && buildUnemploymentHeatmap(snapshot.unemployment);
+function signed(v: number | null, digits = 2): string {
+  if (v == null) return "—";
+  const body = Math.abs(v).toFixed(digits);
+  return v > 0 ? `+${body}` : v < 0 ? `−${body}` : body;
+}
+
+function Spark({ pillar }: { pillar: PillarView }) {
+  const pts = pillar.index.points.slice(-60);
+  if (pts.length < 2) return null;
+  const W = 220;
+  const H = 44;
+  const lo = Math.min(-1, ...pts.map((p) => p.value));
+  const hi = Math.max(1, ...pts.map((p) => p.value));
+  const y = (v: number) => H - 3 - ((v - lo) / (hi - lo)) * (H - 6);
+  const x = (i: number) => 2 + (i / (pts.length - 1)) * (W - 4);
+  const last = pts[pts.length - 1];
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} className="mt-3 h-11 w-full" role="img" aria-label={`${pillar.title} index, last five years`} preserveAspectRatio="none">
+      <line x1="0" x2={W} y1={y(0)} y2={y(0)} stroke="#0a1628" strokeOpacity="0.3" strokeDasharray="3 3" vectorEffect="non-scaling-stroke" />
+      <polyline
+        points={pts.map((p, i) => `${x(i).toFixed(1)},${y(p.value).toFixed(1)}`).join(" ")}
+        fill="none"
+        stroke={pillar.color}
+        strokeWidth="2"
+        strokeLinejoin="round"
+        vectorEffect="non-scaling-stroke"
+      />
+      <circle cx={x(pts.length - 1)} cy={y(last.value)} r="2.5" fill={pillar.color} />
+    </svg>
+  );
+}
+
+function Card({ pillar }: { pillar: PillarView }) {
+  const meta = PILLARS.find((p) => p.key === pillar.key)!;
+  const { index } = pillar;
+  const latest = index.latest;
+  const top = index.components[0];
+  const bottom = index.components[index.components.length - 1];
+  return (
+    <Link
+      href={meta.href}
+      className="group flex flex-col rounded-sm border border-rule bg-surface p-4 no-underline transition-colors hover:border-rule-strong hover:no-underline"
+    >
+      <span className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-muted">
+        <span aria-hidden className="inline-block h-2 w-2 rounded-full" style={{ background: pillar.color }} />
+        {pillar.title}
+      </span>
+      <span className="mt-2 font-display text-4xl font-semibold tabular-nums tracking-tight text-fg">
+        {latest ? signed(latest.value) : "—"}
+        <span className="ml-1 text-xl text-muted">σ</span>
+      </span>
+      <span className="mt-0.5 text-[13px] font-semibold text-fg">{index.word}</span>
+      <span className="mt-0.5 text-[11px] text-muted">
+        {latest ? periodLabel(latest.date) : ""} · 3 mo {signed(index.change.m3)} · 12 mo {signed(index.change.m12)}
+      </span>
+      <Spark pillar={pillar} />
+      <span className="mt-3 space-y-0.5 border-t border-rule pt-2 text-[11px] leading-snug text-fg-soft">
+        {top ? (
+          <span className="block">
+            <span className="text-muted">Pushing up:</span> {top.label} {top.display}
+          </span>
+        ) : null}
+        {bottom && bottom !== top ? (
+          <span className="block">
+            <span className="text-muted">Pulling down:</span> {bottom.label} {bottom.display}
+          </span>
+        ) : null}
+      </span>
+      <span className="mt-auto pt-3 text-[12px] font-medium text-fg-soft group-hover:text-fg">
+        {pillar.title} tracker <span aria-hidden>→</span>
+      </span>
+    </Link>
+  );
+}
+
+export default function MacroOverviewPage() {
+  const pillars = allPillarViews();
+  const history = indexHistory(pillars);
 
   return (
     <div>
       <PageHeader
         eyebrow="Analytics · Macro"
-        title="Global inflation"
-        lede="Headline consumer prices against each market's own trend, and the inflation rate priced by the Treasury market each day."
+        title="Macro"
+        lede="Four indexes, one per part of the economy that moves markets: whether prices run hot, how tight the labor market is, how busy housing is, and how freely money and credit flow. Each is scored against its own 10-year trend, so zero is normal for the past decade."
       />
 
-      <figure className="mt-10 rounded-sm border border-rule bg-surface p-4 sm:p-5">
-        <figcaption className="border-b border-rule pb-3">
-          <div className="font-display text-lg font-semibold text-fg">Headline consumer prices</div>
-          <div className="mt-1 text-[11px] font-medium uppercase tracking-wider text-muted">
-            Year-over-year change
-          </div>
-        </figcaption>
-        <div className="mt-4">
-          <InflationHeatmap heatmap={view.heatmap} />
-        </div>
-        <figcaption className="mt-4 border-t border-rule pt-3 text-[11px] leading-relaxed text-muted">
+      <div className="mt-10 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {pillars.map((p) => (
+          <Card key={p.key} pillar={p} />
+        ))}
+      </div>
+
+      <Figure
+        title="The four indexes since 2010"
+        subtitle="Standard deviations from each component's own 10-year trend"
+        caption={
           <p>
-            Data as of {view.heatmap.asOf}. Snapshot retrieved {view.heatmap.retrieved}.
+            Snapshot retrieved {macroRetrieved()}. Each index ends at the latest month at least half its components have
+            reported; later releases are shown on the pillar pages.
           </p>
-          <p className="mt-1">{view.heatmap.method}</p>
-        </figcaption>
-      </figure>
+        }
+      >
+        <MacroLineChart model={history} height={280} />
+      </Figure>
 
-      {realPolicy && snapshot.policyRates ? (
-        <figure className="mt-8 rounded-sm border border-rule bg-surface p-4 sm:p-5">
-          <figcaption className="border-b border-rule pb-3">
-            <div className="font-display text-lg font-semibold text-fg">Real policy rates</div>
-            <div className="mt-1 text-[11px] font-medium uppercase tracking-wider text-muted">
-              Policy rate minus headline CPI year-over-year · percentage points
-            </div>
-          </figcaption>
-          <div className="mt-4">
-            <RealPolicyRatesHeatmap heatmap={realPolicy} />
-          </div>
-          <figcaption className="mt-4 border-t border-rule pt-3 text-[11px] leading-relaxed text-muted">
-            <a
-              href={snapshot.policyRates.sourceUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="underline decoration-dotted underline-offset-2 hover:text-fg-soft"
-            >
-              {snapshot.policyRates.source}
-            </a>
-            {" — "}
-            {snapshot.policyRates.sourceDetail} Retrieved {realPolicy.retrieved}. {realPolicy.method}
-          </figcaption>
-        </figure>
-      ) : null}
-
-      {unemploymentHeatmap && snapshot.unemployment ? (
-        <figure className="mt-8 rounded-sm border border-rule bg-surface p-4 sm:p-5">
-          <figcaption className="border-b border-rule pb-3">
-            <div className="font-display text-lg font-semibold text-fg">Unemployment rates</div>
-            <div className="mt-1 text-[11px] font-medium uppercase tracking-wider text-muted">
-              Harmonised / national · percent
-            </div>
-          </figcaption>
-          <div className="mt-4">
-            <UnemploymentHeatmap heatmap={unemploymentHeatmap} />
-          </div>
-          <figcaption className="mt-4 border-t border-rule pt-3 text-[11px] leading-relaxed text-muted">
-            <a
-              href={snapshot.unemployment.sourceUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="underline decoration-dotted underline-offset-2 hover:text-fg-soft"
-            >
-              {snapshot.unemployment.source}
-            </a>
-            {" — "}
-            {snapshot.unemployment.sourceDetail} Retrieved {unemploymentHeatmap.retrieved}.{" "}
-            {unemploymentHeatmap.method}
-          </figcaption>
-        </figure>
-      ) : null}
-
-      {cpiContribs && snapshot.cpiContributions ? (
-        <figure className="mt-8 rounded-sm border border-rule bg-surface p-4 sm:p-5">
-          <figcaption className="border-b border-rule pb-3">
-            <div className="font-display text-lg font-semibold text-fg">
-              Contributors to headline CPI inflation
-            </div>
-            <div className="mt-1 text-[11px] font-medium uppercase tracking-wider text-muted">
-              United States · percentage-point contribution to year-over-year change
-            </div>
-          </figcaption>
-          <div className="mt-4">
-            <CpiContributionsChart view={cpiContribs} />
-          </div>
-          <figcaption className="mt-4 border-t border-rule pt-3 text-[11px] leading-relaxed text-muted">
-            <a
-              href={snapshot.cpiContributions.sourceUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="underline decoration-dotted underline-offset-2 hover:text-fg-soft"
-            >
-              {snapshot.cpiContributions.source}
-            </a>
-            {" — "}
-            {snapshot.cpiContributions.sourceDetail} Weights:{" "}
-            <a
-              href={weights.sourceUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="underline decoration-dotted underline-offset-2 hover:text-fg-soft"
-            >
-              BLS relative importance
-            </a>{" "}
-            (December CPI-U, committed in{" "}
-            <code className="text-[10px]">data/cpi-relative-importance.json</code>). Latest month{" "}
-            {cpiContribs.latest ?? "—"}. Mean absolute residual vs headline{" "}
-            {cpiContribs.meanAbsResidual.toFixed(2)} pp (max {cpiContribs.maxAbsResidual.toFixed(2)} pp).
-            {cpiContribs.notes.map((n) => (
-              <span key={n}> {n}</span>
-            ))}
-          </figcaption>
-        </figure>
-      ) : null}
-
-      {view.breakevens ? (
-        <figure className="mt-8 rounded-sm border border-rule bg-surface p-4 sm:p-5">
-          <figcaption className="border-b border-rule pb-3">
-            <div className="font-display text-lg font-semibold text-fg">
-              Market-implied inflation (daily)
-            </div>
-            <div className="mt-1 text-[11px] font-medium uppercase tracking-wider text-muted">
-              United States · 5-year, 10-year, and 5y5y forward
-            </div>
-          </figcaption>
-          <div className="mt-4">
-            <BreakevenChart panel={view.breakevens} />
-          </div>
-          <figcaption className="mt-4 border-t border-rule pt-3 text-[11px] leading-relaxed text-muted">
-            <a
-              href={view.breakevens.sourceUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="underline decoration-dotted underline-offset-2 hover:text-fg-soft"
-            >
-              {view.breakevens.source}
-            </a>
-            {" — "}
-            {view.breakevens.sourceDetail} Changes are versus the last print on or before
-            seven days earlier and one calendar month earlier, in percentage points.
-          </figcaption>
-        </figure>
-      ) : null}
-
-      <section className="mt-8 text-[11px] leading-relaxed text-muted">
-        <h2 className="font-display text-base font-semibold text-fg">Sources</h2>
-        <ul className="mt-3 space-y-1.5">
-          {view.heatmap.lines.map((line) => (
-            <li key={line.name}>
-              <span className="font-medium text-fg-soft">{line.name}.</span>{" "}
-              <a
-                href={line.sourceUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="underline decoration-dotted underline-offset-2 hover:text-fg-soft"
-              >
-                {line.source}
-              </a>
-              {" — "}
-              {line.sourceDetail} Latest {line.latestLabel}. History from {line.historyLabel}.
-              {line.note ? ` ${line.note}` : ""}
-            </li>
-          ))}
-        </ul>
+      <section className="mt-8 rounded-sm border border-rule bg-surface p-4 text-[13px] leading-relaxed text-fg-soft sm:p-5">
+        <h2 className="font-display text-lg font-semibold text-fg">How the indexes work</h2>
+        <ol className="mt-3 list-decimal space-y-2 pl-5">
+          <li>
+            <span className="font-medium text-fg">Pick the indicators.</span> Each pillar reads 6 to 11 indicators that cover its
+            ground from different angles: for labor, hiring, slack, churn, pay and hours; for liquidity, central banks, money,
+            credit and real rates. Every pillar includes one global reading built from 13 to 16 markets.
+          </li>
+          <li>
+            <span className="font-medium text-fg">Score each one against its own history.</span> The latest reading is compared with
+            the indicator&apos;s prior 10 years using a robust z-score: the distance from the median, in units of the median
+            absolute deviation scaled to match a standard deviation. Robust scoring keeps one extreme stretch, such as the 2020
+            lockdown or the 2022 inflation spike, from flattening the decade after it. Scores are clipped at ±3.
+          </li>
+          <li>
+            <span className="font-medium text-fg">Point them the same way.</span> Signs are set so a positive score always means
+            the same thing for the pillar: hotter prices, a tighter labor market, more housing activity, easier liquidity.
+            Unemployment, layoffs, months&apos; supply, mortgage rates and real policy rates count negatively.
+          </li>
+          <li>
+            <span className="font-medium text-fg">Average them.</span> The index is the equal-weight mean of the components with a
+            reading that month. A component that publishes late or quarterly stands in with its last print for up to three months
+            (six for quarterly BIS data). A month needs at least half the components to have a value.
+          </li>
+        </ol>
+        <p className="mt-3">
+          Read the result as &ldquo;how unusual is this, compared with the last 10 years&rdquo;. Because each index averages
+          indicators that rarely all move together, a reading beyond ±1 means most of them agree; all four pillars got there in
+          2021–22. The indexes describe conditions, not forecasts, and a pillar can sit above trend for years when the trend
+          itself was unusual.
+        </p>
       </section>
     </div>
   );

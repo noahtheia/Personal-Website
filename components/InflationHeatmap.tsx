@@ -19,6 +19,8 @@ type MacroHeatmapProps = {
   legendAria?: string;
   /** Column header above the row names. */
   rowHeader?: string;
+  /** Replaces the default note under the legend. */
+  footnote?: string;
   srCaption: string;
   ariaLabel: string;
 };
@@ -51,6 +53,7 @@ function InflationHeatmapInner({
   legendCaption = "← Inflation running →",
   legendAria = "Color scale from green, below trend, through yellow, to red, above trend",
   rowHeader = "Market",
+  footnote,
   srCaption,
   ariaLabel,
 }: MacroHeatmapProps) {
@@ -149,7 +152,7 @@ function InflationHeatmapInner({
               </th>
               {heatmap.header.ticks.map((tick, i) => {
                 const col = heatmap.columns[i];
-                const wide = col?.kind === "month" || col?.kind === "latest";
+                const wide = col?.kind === "month" || col?.kind === "recent" || col?.kind === "latest";
                 return (
                   <th
                     key={`t-${i}`}
@@ -219,10 +222,11 @@ function InflationHeatmapInner({
         <p className="mt-1 text-center text-[10px] uppercase tracking-wider text-muted">{legendCaption}</p>
       </div>
       <p className="mt-2 text-[11px] text-muted">
-        {heatmap.monthlyFrom
+        {footnote ?? null}
+        {footnote ? null : heatmap.monthlyFrom
           ? `Monthly columns are ${formatMonth(heatmap.monthlyFrom, "long")} through ${heatmap.asOf}. `
           : ""}
-        Country names stay put while the history scrolls.
+        {footnote ? null : "Country names stay put while the history scrolls."}
       </p>
 
       {hover ? (
@@ -254,7 +258,7 @@ function Cell({
   if (cell.kind === "gap") {
     return <td className="w-2 bg-transparent p-0" aria-hidden />;
   }
-  const wide = cell.kind === "month" || cell.kind === "latest";
+  const wide = cell.kind === "month" || cell.kind === "recent" || cell.kind === "latest";
   return (
     <td className="p-0">
       <button

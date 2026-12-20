@@ -343,6 +343,8 @@ export type HeatColumn =
   | { kind: "quarter"; quarter: string; year: number; q: number }
   | { kind: "gap" }
   | { kind: "month"; date: string; year: number }
+  /** A recent quarter drawn as wide as a month, for quarterly-only data. */
+  | { kind: "recent"; quarter: string; year: number; q: number }
   | { kind: "latest" };
 
 export type HeatCell = {
@@ -791,7 +793,7 @@ export function headerFor(
   for (const col of columns) {
     if (col.kind === "quarter") pushSection(labels.quarter);
     else if (col.kind === "gap") pushSection("");
-    else if (col.kind === "month") pushSection(labels.month);
+    else if (col.kind === "month" || col.kind === "recent") pushSection(labels.month);
     else pushSection(labels.latest);
   }
   const years: { label: string; span: number }[] = [];
@@ -808,6 +810,9 @@ export function headerFor(
     } else if (col.kind === "month") {
       pushYear(String(col.year));
       ticks.push({ label: formatMonth(col.date), title: formatMonth(col.date, "long") });
+    } else if (col.kind === "recent") {
+      pushYear(String(col.year));
+      ticks.push({ label: `Q${col.q}`, title: `${col.year} Q${col.q}` });
     } else if (col.kind === "gap") {
       pushYear("");
       ticks.push({ label: "", title: "" });
