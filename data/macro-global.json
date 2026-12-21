@@ -944,7 +944,7 @@
     "fed_assets": {
       "name": "Fed total assets",
       "source": "Federal Reserve",
-      "sourceUrl": "https://www.federalreserve.gov/datadownload/",
+      "sourceUrl": "https://www.federalreserve.gov/releases/h41/",
       "detail": "H.4.1, total assets less eliminations from consolidation, Wednesday level (RESPPMA_N.WW).",
       "unit": "US$ billions",
       "freq": "W",
@@ -954,7 +954,7 @@
     "fed_tga": {
       "name": "Treasury General Account",
       "source": "Federal Reserve",
-      "sourceUrl": "https://www.federalreserve.gov/datadownload/",
+      "sourceUrl": "https://www.federalreserve.gov/releases/h41/",
       "detail": "H.4.1, U.S. Treasury General Account deposits at the Federal Reserve, Wednesday level (RESPPLLDT_N.WW).",
       "unit": "US$ billions",
       "freq": "W",
@@ -964,7 +964,7 @@
     "fed_rrp": {
       "name": "Reverse repos",
       "source": "Federal Reserve",
-      "sourceUrl": "https://www.federalreserve.gov/datadownload/",
+      "sourceUrl": "https://www.federalreserve.gov/releases/h41/",
       "detail": "H.4.1, reverse repurchase agreements, all counterparties (the overnight facility and foreign official accounts), Wednesday level (RESPPLLR_N.WW).",
       "unit": "US$ billions",
       "freq": "W",
@@ -974,7 +974,7 @@
     "m2_us": {
       "name": "US M2",
       "source": "Federal Reserve",
-      "sourceUrl": "https://www.federalreserve.gov/datadownload/",
+      "sourceUrl": "https://www.federalreserve.gov/releases/h6/",
       "detail": "H.6 money stock, M2, seasonally adjusted, monthly (M2.M).",
       "unit": "US$ billions",
       "freq": "M",
@@ -984,7 +984,7 @@
     "us_bank_credit": {
       "name": "US bank credit",
       "source": "Federal Reserve",
-      "sourceUrl": "https://www.federalreserve.gov/datadownload/",
+      "sourceUrl": "https://www.federalreserve.gov/releases/h8/",
       "detail": "H.8, bank credit, all commercial banks, seasonally adjusted, weekly (B1001NCBA).",
       "unit": "US$ billions",
       "freq": "W",
@@ -994,7 +994,7 @@
     "us_bank_loans": {
       "name": "US bank loans and leases",
       "source": "Federal Reserve",
-      "sourceUrl": "https://www.federalreserve.gov/datadownload/",
+      "sourceUrl": "https://www.federalreserve.gov/releases/h8/",
       "detail": "H.8, loans and leases in bank credit, all commercial banks, seasonally adjusted, weekly (B1020NCBA).",
       "unit": "US$ billions",
       "freq": "W",

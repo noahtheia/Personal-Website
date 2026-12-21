@@ -2,10 +2,12 @@
   "about": "Each pillar index's latest reading, appended by the daily workflow when the month or the value changes. Used to measure how far first readings are revised.",
   "readings": {
     "growth": [
-      {"logged":"2026-12-20","month":"2026-11","value":0.037}
+      {"logged":"2026-12-20","month":"2026-11","value":0.037},
+      {"logged":"2026-12-21","month":"2026-11","value":0.032}
     ],
     "labor": [
-      {"logged":"2026-12-20","month":"2026-11","value":0.03}
+      {"logged":"2026-12-20","month":"2026-11","value":0.03},
+      {"logged":"2026-12-21","month":"2026-11","value":0.059}
     ],
     "consumer": [
       {"logged":"2026-12-20","month":"2026-10","value":-0.376}
