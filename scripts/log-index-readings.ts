@@ -21,6 +21,7 @@ const s: Snapshots = {
   markets: read("macro-markets.json"),
   signals: read("macro-signals.json"),
   nowcast: read("macro-nowcast.json"),
+  assets: read("macro-assets.json"),
 };
 
 const now = new Date();

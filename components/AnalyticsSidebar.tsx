@@ -14,7 +14,7 @@ const SECTIONS: Section[] = [
   {
     href: "/analytics/macro",
     label: "Macro",
-    detail: "Eight indexes · recession risk · policy · valuation",
+    detail: "Eight indexes · recession risk · policy · markets vs macro",
     pages: [
       { href: "/analytics/macro", label: "Overview", exact: true },
       { href: "/analytics/macro/growth", label: "Growth" },
@@ -30,6 +30,8 @@ const SECTIONS: Section[] = [
       { href: "/analytics/macro/commodities", label: "Commodities" },
       { href: "/analytics/macro/valuation", label: "Valuation" },
       { href: "/analytics/macro/analogs", label: "What happened next" },
+      { href: "/analytics/macro/markets", label: "Markets vs macro" },
+      { href: "/analytics/macro/track-record", label: "Signal track record" },
       { href: "/analytics/macro/data", label: "Data status", heading: "About the data" },
     ],
   },

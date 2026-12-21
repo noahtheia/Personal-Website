@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Figure } from "@/components/macro/Figure";
 import { MacroLineChart } from "@/components/macro/MacroLineChart";
+import { GapTable } from "@/components/macro/MarketGaps";
 import { SignalCards, WhatMoved } from "@/components/macro/OverviewDigest";
+import { ReliableList } from "@/components/macro/TrackRecord";
 import { RegimeChart } from "@/components/macro/RegimeChart";
 import { PageHeader } from "@/components/site/PageHeader";
 import {
@@ -12,6 +14,7 @@ import {
   macroRetrieved,
   policyView,
   recessionView,
+  marketViews,
   revisionView,
   scorecardView,
   valuationView,
@@ -132,6 +135,7 @@ export default function MacroOverviewPage() {
   const regime = now ? regimeOf(now.growth, now.inflation) : null;
   const scorecard = scorecardView();
   const revisions = revisionView();
+  const markets = marketViews();
 
   return (
     <div>
@@ -188,6 +192,32 @@ export default function MacroOverviewPage() {
           analogs={analogsView()}
         />
       </section>
+
+      <Figure
+        title="Markets vs macro"
+        subtitle="Where prices and the data disagree, and the signals with a track record"
+        caption={
+          <p>
+            Gaps: markets less data, in standard deviations from each side&apos;s trend (percentage points for the policy path);{" "}
+            <Link href="/analytics/macro/markets" className="underline decoration-dotted underline-offset-2 hover:text-fg-soft">
+              how each is built
+            </Link>
+            . Track record: signal and asset pairs whose rank correlation with the next 3 or 12 months&apos; return over cash has a
+            t-statistic of at least 2.5 with both halves of the sample agreeing, out of {markets.record.short.tested + markets.record.long.tested}{" "}
+            tested (an asterisk marks a horizon where the pair does not pass);{" "}
+            <Link href="/analytics/macro/track-record" className="underline decoration-dotted underline-offset-2 hover:text-fg-soft">
+              every pair
+            </Link>
+            . Historical averages, not forecasts or advice.
+          </p>
+        }
+      >
+        <GapTable gaps={markets.gaps} compact />
+        <h3 className="mt-5 text-[11px] font-semibold uppercase tracking-wider text-muted">Signals that pass the bar</h3>
+        <div className="mt-2">
+          <ReliableList pairs={markets.reliable} limit={5} />
+        </div>
+      </Figure>
 
       <Figure
         title="The eight indexes since 2010"
@@ -378,7 +408,9 @@ export default function MacroOverviewPage() {
           change and real consumer spending, and the consumer index includes real consumer spending. Labor, inflation, liquidity, financial conditions and fiscal have no outside series that measures the same thing
           without being one of their inputs.
         </p>
-        <h3 className="mt-5 font-display text-base font-semibold text-fg">How much first readings move</h3>
+        <h3 id="how-much-first-readings-move" className="mt-5 scroll-mt-6 font-display text-base font-semibold text-fg">
+          How much first readings move
+        </h3>
         <p className="mt-2">
           A month&apos;s first reading rests on early releases, carried-forward prints and nowcasts, and moves as the rest of the
           data comes in. The site logs each index&apos;s latest reading every day

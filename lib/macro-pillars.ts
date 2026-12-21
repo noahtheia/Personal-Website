@@ -78,6 +78,8 @@ export type Snapshots = {
   signals: SeriesSnapshot;
   /** GDPNow and New York Fed Staff Nowcast tracks by quarter (data/macro-nowcast.json). */
   nowcast: NowcastSnapshot;
+  /** Monthly total-return series for investable assets (data/macro-assets.json). */
+  assets: SeriesSnapshot;
 };
 
 export type Def = {
@@ -671,11 +673,15 @@ function groupSource(s: Snapshots, key: string): SourceLine | null {
 }
 
 export function sourcesOf(s: Snapshots, defs: Def[]): SourceLine[] {
-  const ids = [...new Set(defs.flatMap((d) => d.sources))];
-  return ids
+  return sourcesFor(s, defs.flatMap((d) => d.sources));
+}
+
+/** Source lines for stored series ids and "@" groups, each once. */
+export function sourcesFor(s: Snapshots, ids: string[]): SourceLine[] {
+  return [...new Set(ids)]
     .map((id) => {
       if (id.startsWith("@")) return groupSource(s, id);
-      const x = s.us.series[id] ?? s.global.series[id] ?? s.activity.series[id] ?? s.markets.series[id] ?? s.signals.series[id] ?? s.nowcast.series[id];
+      const x = s.us.series[id] ?? s.global.series[id] ?? s.activity.series[id] ?? s.markets.series[id] ?? s.signals.series[id] ?? s.nowcast.series[id] ?? s.assets?.series[id];
       return x ? { name: x.name, source: x.source, sourceUrl: x.sourceUrl, detail: x.detail } : null;
     })
     .filter((x): x is SourceLine => x != null);
