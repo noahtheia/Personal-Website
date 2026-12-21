@@ -1,0 +1,47 @@
+{
+ "chart": {
+  "result": [
+   {
+    "meta": {
+     "currency": "USD",
+     "symbol": "^TEST",
+     "exchangeTimezoneName": "America/New_York",
+     "timezone": "EST",
+     "gmtoffset": -18000,
+     "dataGranularity": "1mo"
+    },
+    "timestamp": [
+     1746451800,
+     1746538200,
+     1746624600,
+     1746711000,
+     1746797400,
+     1747056600
+    ],
+    "indicators": {
+     "quote": [
+      {
+       "close": [
+        5000.0,
+        5010.0,
+        null,
+        5030.0,
+        5040.0,
+        5050.0
+       ],
+       "open": [
+        5000.0,
+        5010.0,
+        null,
+        5030.0,
+        5040.0,
+        5050.0
+       ]
+      }
+     ]
+    }
+   }
+  ],
+  "error": null
+ }
+}
