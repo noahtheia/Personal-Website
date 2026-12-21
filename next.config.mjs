@@ -10,6 +10,12 @@ const nextConfig = {
         permanent: false,
       },
       {
+        // Macro pages folded into Signals, and the retired "What happened next".
+        source: "/analytics/macro/:page(markets|track-record|analogs)",
+        destination: "/analytics/macro/signals",
+        permanent: false,
+      },
+      {
         // Retired analytics sub-pages from the earlier version of the section.
         source: "/analytics/:section(public-farmland|exchanges|regression-analysis|trends)/:path*",
         destination: "/analytics/macro",

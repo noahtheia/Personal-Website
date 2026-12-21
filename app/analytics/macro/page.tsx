@@ -2,21 +2,19 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Figure } from "@/components/macro/Figure";
 import { MacroLineChart } from "@/components/macro/MacroLineChart";
-import { GapTable } from "@/components/macro/MarketGaps";
 import { SignalCards, WhatMoved } from "@/components/macro/OverviewDigest";
-import { ReliableList } from "@/components/macro/TrackRecord";
 import { RegimeChart } from "@/components/macro/RegimeChart";
+import { FlagList, SignalsLink } from "@/components/macro/Signals";
 import { PageHeader } from "@/components/site/PageHeader";
 import {
   allPillarViews,
-  analogsView,
   commodityView,
   macroRetrieved,
   policyView,
   recessionView,
-  marketViews,
   revisionView,
   scorecardView,
+  signalsView,
   valuationView,
 } from "@/lib/macro-data";
 import { PILLARS, type PillarView } from "@/lib/macro-pillars";
@@ -27,7 +25,7 @@ import { indexPanels, indexTable, pillarColor, regimeTrail } from "@/lib/macro-v
 export const metadata: Metadata = {
   title: "Macro · Analytics",
   description:
-    "Eight macro indexes, growth, labor, consumer, housing, inflation, liquidity, financial conditions and fiscal, each built from the indicators that drive it and scored against its own trend, with recession risk, the policy stance, commodity pressure, valuation and historical analogs.",
+    "Eight macro indexes, growth, labor, consumer, housing, inflation, liquidity, financial conditions and fiscal, each built from the indicators that drive it and scored against its own trend, with what markets price against the data, recession risk, the policy stance, commodity pressure and valuation.",
 };
 
 function signed(v: number | null, digits = 2): string {
@@ -135,7 +133,7 @@ export default function MacroOverviewPage() {
   const regime = now ? regimeOf(now.growth, now.inflation) : null;
   const scorecard = scorecardView();
   const revisions = revisionView();
-  const markets = marketViews();
+  const signals = signalsView();
 
   return (
     <div>
@@ -144,6 +142,17 @@ export default function MacroOverviewPage() {
         title="Macro"
         lede="Eight indexes, one per part of the economy that moves markets: how fast output grows, how tight the labor market is, how strong consumers are, how busy housing is, whether prices run hot, how freely money and credit flow, how easy financial conditions are, and how much the federal budget adds. Each is scored against its own trend over the last 10 years (20 for growth and consumer), so zero is normal for that stretch."
       />
+      <p className="mt-3 text-[12px] text-muted">
+        Each card opens that index&apos;s tracker; the signal cards open theirs.{" "}
+        <Link href="/analytics/macro/signals" className="underline decoration-dotted underline-offset-2 hover:text-fg-soft">
+          Signals
+        </Link>{" "}
+        sets market pricing against the data;{" "}
+        <Link href="/analytics/macro/data" className="underline decoration-dotted underline-offset-2 hover:text-fg-soft">
+          data status
+        </Link>{" "}
+        shows when each series last updated.
+      </p>
 
       {SECTIONS.map((section) => (
         <section key={section.key} aria-labelledby={`section-${section.key}`} className="mt-10">
@@ -178,46 +187,23 @@ export default function MacroOverviewPage() {
       </Figure>
 
       <section aria-labelledby="section-signals" className="mt-10">
-        <div className="flex flex-wrap items-baseline gap-x-3">
-          <h2 id="section-signals" className="font-display text-xl font-semibold text-fg">
-            Signals
-          </h2>
-          <p className="text-[12px] text-muted">Recession warning lights, the Fed&apos;s stance, commodities, valuation and the closest past months.</p>
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+          <div className="flex flex-wrap items-baseline gap-x-3">
+            <h2 id="section-signals" className="font-display text-xl font-semibold text-fg">
+              Signals
+            </h2>
+            <p className="text-[12px] text-muted">What markets price against the data, regimes with a record, recession lights, the Fed&apos;s stance, commodities and valuation.</p>
+          </div>
+          <SignalsLink>What markets price, the regime map and the record</SignalsLink>
         </div>
-        <SignalCards
-          recession={recessionView()}
-          policy={policyView()}
-          commodities={commodityView()}
-          valuation={valuationView()}
-          analogs={analogsView()}
-        />
+        <div className="mt-4 rounded-sm border border-rule bg-surface p-4 sm:p-5">
+          <h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted">Flagged now</h3>
+          <div className="mt-3">
+            <FlagList view={signals} compact />
+          </div>
+        </div>
+        <SignalCards recession={recessionView()} policy={policyView()} commodities={commodityView()} valuation={valuationView()} />
       </section>
-
-      <Figure
-        title="Markets vs macro"
-        subtitle="Where prices and the data disagree, and the signals with a track record"
-        caption={
-          <p>
-            Gaps: markets less data, in standard deviations from each side&apos;s trend (percentage points for the policy path);{" "}
-            <Link href="/analytics/macro/markets" className="underline decoration-dotted underline-offset-2 hover:text-fg-soft">
-              how each is built
-            </Link>
-            . Track record: signal and asset pairs whose rank correlation with the next 3 or 12 months&apos; return over cash has a
-            t-statistic of at least 2.5 with both halves of the sample agreeing, out of {markets.record.short.tested + markets.record.long.tested}{" "}
-            tested (an asterisk marks a horizon where the pair does not pass);{" "}
-            <Link href="/analytics/macro/track-record" className="underline decoration-dotted underline-offset-2 hover:text-fg-soft">
-              every pair
-            </Link>
-            . Historical averages, not forecasts or advice.
-          </p>
-        }
-      >
-        <GapTable gaps={markets.gaps} compact />
-        <h3 className="mt-5 text-[11px] font-semibold uppercase tracking-wider text-muted">Signals that pass the bar</h3>
-        <div className="mt-2">
-          <ReliableList pairs={markets.reliable} limit={5} />
-        </div>
-      </Figure>
 
       <Figure
         title="The eight indexes since 2010"
@@ -291,7 +277,7 @@ export default function MacroOverviewPage() {
         }
       >
         <div className="grid gap-6 lg:grid-cols-[minmax(0,40rem)_minmax(0,1fr)]">
-          <RegimeChart trail={trail} growthColor={pillarColor("growth")} inflationColor={pillarColor("inflation")} />
+          <RegimeChart trails={[{ key: "indexes", label: "Indexes", color: "#0a1628", points: trail }]} growthColor={pillarColor("growth")} inflationColor={pillarColor("inflation")} />
           <div className="text-[12px]">
             <h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted">The path</h3>
             <table className="mt-2 w-full tabular-nums">

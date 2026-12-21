@@ -14,7 +14,16 @@ export const GAP_WINDOW = 120;
 /** Months over which market moves are measured. */
 export const GAP_MOVE = 6;
 
-export type GapComponentReading = { id: string; label: string; score: number; display: string };
+export type GapComponentReading = {
+  id: string;
+  label: string;
+  /** Robust z against the prior 10 years, signed and clipped as in the composite. */
+  score: number;
+  display: string;
+  /** Where the latest reading sits among every earlier one, 0–100, and the month those start. */
+  percentile: number | null;
+  since: string;
+};
 
 export type Gap = {
   id: "growth" | "inflation" | "policy";
@@ -56,7 +65,18 @@ export function marketComposite(components: IndexComponentInput[], start = "1990
   const index = buildCompositeIndex(components, { start, window: GAP_WINDOW, clip: INDEX_CLIP });
   return {
     series: new Map(index.points.map((p) => [p.date, p.value])),
-    components: index.components.map((c) => ({ id: c.id, label: c.label, score: c.score, display: c.display })),
+    components: index.components.map((c) => {
+      const raw = components.find((x) => x.id === c.id)?.series ?? new Map<string, number>();
+      const earlier = [...raw].filter(([d]) => d < c.date).sort((a, b) => a[0].localeCompare(b[0]));
+      return {
+        id: c.id,
+        label: c.label,
+        score: c.score,
+        display: c.display,
+        percentile: percentileRank(c.value, earlier.map(([, v]) => v)),
+        since: earlier[0]?.[0] ?? c.date,
+      };
+    }),
   };
 }
 

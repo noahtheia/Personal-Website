@@ -15,10 +15,9 @@ import { buildPillar, PILLARS, type PillarKey, type PillarView, type Snapshots }
 import type { SeriesSnapshot } from "./macro-series";
 import { buildNowcastView, type NowcastSnapshot, type NowcastView } from "./nowcast";
 import { buildCommodities, buildPolicy, buildRecession, buildValuation, type LensView, type PolicyView, type RecessionView, type ValuationView } from "./macro-signals";
-import { buildAnalogs, type AnalogsView } from "./macro-analogs";
 import { buildScorecard, type ScoreRow } from "./index-scorecard";
 import { logStart, revisionStats, type IndexLog, type RevisionStats } from "./index-log";
-import { buildMarketViews, type MarketViews } from "./market-views";
+import { buildSignalsView, type SignalsView } from "./signals-view";
 
 let snapshots: Snapshots | null = null;
 const pillars = new Map<PillarKey, PillarView>();
@@ -63,7 +62,6 @@ let recession: RecessionView | null = null;
 let policy: PolicyView | null = null;
 let commodities: LensView | null = null;
 let valuation: ValuationView | null = null;
-let analogs: AnalogsView | null = null;
 let nowcast: NowcastView | null | undefined;
 let scorecard: ScoreRow[] | null = null;
 
@@ -83,20 +81,16 @@ export function valuationView(): ValuationView {
   return (valuation ??= buildValuation(macroSnapshots()));
 }
 
-export function analogsView(): AnalogsView {
-  return (analogs ??= buildAnalogs(macroSnapshots()));
-}
-
 /** How closely the growth, consumer and housing indexes track outcomes measured outside them. */
 export function scorecardView(): ScoreRow[] {
   return (scorecard ??= buildScorecard(macroSnapshots()));
 }
 
-let market: MarketViews | null = null;
+let signals: SignalsView | null = null;
 
-/** The market-versus-macro gaps and the signal track record, built once per build. */
-export function marketViews(): MarketViews {
-  return (market ??= buildMarketViews(macroSnapshots()));
+/** What markets price against the data, the regime map and the regime record, built once per build. */
+export function signalsView(): SignalsView {
+  return (signals ??= buildSignalsView(macroSnapshots()));
 }
 
 export type RevisionView = { start: string | null; rows: { key: PillarKey; title: string; stats: RevisionStats }[] };

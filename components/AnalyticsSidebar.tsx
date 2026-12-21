@@ -8,31 +8,35 @@ import { usePathname } from "next/navigation";
 // app/analytics/) to give a new section its own page in the sidebar. A section
 // can list `pages` of its own; they show under it on wide screens and as a
 // second row of tabs on phones while the section is open.
-type Page = { href: string; label: string; exact?: boolean; /** Starts a labeled group in the list. */ heading?: string };
+type Page = {
+  href: string;
+  label: string;
+  exact?: boolean;
+  /** Starts a labeled group in the list. */
+  heading?: string;
+  /** Other paths (and their sub-paths) that count as this page, for pages reached from it. */
+  also?: string[];
+};
 type Section = { href: string; label: string; detail: string; pages?: Page[] };
 const SECTIONS: Section[] = [
   {
     href: "/analytics/macro",
     label: "Macro",
-    detail: "Eight indexes · recession risk · policy · markets vs macro",
+    detail: "Eight indexes · what markets price · regimes",
+    // The eight index trackers and the data status page open from the overview, the single-topic signal pages
+    // from both; the list keeps to the two pages and highlights the one each sub-page belongs to.
     pages: [
-      { href: "/analytics/macro", label: "Overview", exact: true },
-      { href: "/analytics/macro/growth", label: "Growth" },
-      { href: "/analytics/macro/labor", label: "Labor" },
-      { href: "/analytics/macro/consumer", label: "Consumer" },
-      { href: "/analytics/macro/housing", label: "Housing" },
-      { href: "/analytics/macro/inflation", label: "Inflation" },
-      { href: "/analytics/macro/liquidity", label: "Liquidity" },
-      { href: "/analytics/macro/financial-conditions", label: "Financial conditions" },
-      { href: "/analytics/macro/fiscal", label: "Fiscal" },
-      { href: "/analytics/macro/recession", label: "Recession risk", heading: "Signals" },
-      { href: "/analytics/macro/policy", label: "Policy stance" },
-      { href: "/analytics/macro/commodities", label: "Commodities" },
-      { href: "/analytics/macro/valuation", label: "Valuation" },
-      { href: "/analytics/macro/analogs", label: "What happened next" },
-      { href: "/analytics/macro/markets", label: "Markets vs macro" },
-      { href: "/analytics/macro/track-record", label: "Signal track record" },
-      { href: "/analytics/macro/data", label: "Data status", heading: "About the data" },
+      {
+        href: "/analytics/macro",
+        label: "Overview",
+        exact: true,
+        also: ["growth", "labor", "consumer", "housing", "inflation", "liquidity", "financial-conditions", "fiscal", "data"].map((p) => `/analytics/macro/${p}`),
+      },
+      {
+        href: "/analytics/macro/signals",
+        label: "Signals",
+        also: ["recession", "policy", "commodities", "valuation"].map((p) => `/analytics/macro/${p}`),
+      },
     ],
   },
   {
@@ -68,7 +72,7 @@ function PageLinks({ pages, pathname, className }: { pages: Page[]; pathname: st
   return (
     <ul className={className}>
       {pages.map((page) => {
-        const active = isActive(pathname, page.href, page.exact);
+        const active = isActive(pathname, page.href, page.exact) || (page.also ?? []).some((href) => isActive(pathname, href));
         return (
           <Fragment key={page.href}>
             {page.heading ? (

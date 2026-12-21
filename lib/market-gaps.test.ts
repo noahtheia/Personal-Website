@@ -33,6 +33,7 @@ describe("market gaps: the market side", () => {
     );
     assert.equal(up.series.get("2010-01"), 1, "(3 − 3 + 3) / 3, each clipped at ±3");
     assert.deepEqual(up.components.map((c) => [c.id, c.score]), [["a", 3], ["c", 3], ["b", -3]]);
+    assert.deepEqual(up.components.map((c) => [c.id, c.percentile, c.since]), [["a", 100, "2000-01"], ["c", 100, "2000-01"], ["b", 0, "2000-01"]], "each reading against every earlier one");
   });
 });
 

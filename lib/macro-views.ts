@@ -2,13 +2,12 @@
 // committed snapshots. Pure: no I/O.
 
 import { quarterlyYoy, buildQuarterlyHeatmap, type QuarterlyMarket } from "./quarterly-heatmap.ts";
-import { bridgeGaps, diff, median, monthsBetween, pctChange, quarterlyFor, ratio, rollingMean, toMonthly, type Monthly } from "./macro-series.ts";
+import { bridgeGaps, diff, median, pctChange, quarterlyFor, ratio, rollingMean, toMonthly, type Monthly } from "./macro-series.ts";
 import { buildCentralBankView, buildMoneyView, buildNetLiquidity } from "./liquidity.ts";
 import { PILLARS, SERIES_SLOTS, sahm, type PillarKey, type PillarView, type Snapshots } from "./macro-pillars.ts";
 import type { AnalyticsView } from "./inflation-stats.ts";
 import type { RegimePoint } from "./macro-regime.ts";
 import { COINCIDENT, LENS_COLOR, fallingCount, policySeries, recessionBands, valuationSeries } from "./macro-signals.ts";
-import type { AnalogsView } from "./macro-analogs.ts";
 
 export type LineSeries = {
   key: string;
@@ -762,20 +761,5 @@ export function housingValuation(s: Snapshots, from = "2000-01"): LineChartModel
       { key: "real", label: "Real house prices", color: SERIES_SLOTS[0], points: since(v.realHouse, from, 1) },
       { key: "rent", label: "Prices to rents", color: SERIES_SLOTS[1], points: since(v.priceRent, from, 1) },
     ],
-  };
-}
-
-// --- analogs ---------------------------------------------------------------------------------
-
-export function analogDistance(s: Snapshots, view: AnalogsView): LineChartModel {
-  const from = view.distance[0]?.[0] ?? "2006-01";
-  return {
-    id: "analog-distance",
-    label: "How far each month's eight index readings sat from today's, root-mean-square distance in standard deviations; lower is more alike",
-    unit: "σ",
-    digits: 2,
-    bands: recessionBands(s, from).filter((b) => monthsBetween(b.from, view.window.to) >= 0),
-    bandLabel: RECESSIONS,
-    series: [{ key: "distance", label: "Distance from today", color: LENS_COLOR, points: view.distance }],
   };
 }

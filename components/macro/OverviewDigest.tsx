@@ -5,7 +5,6 @@
 import Link from "next/link";
 import { StatusIcon } from "@/components/macro/SignalBoard";
 import { ordinalSuffix } from "@/components/macro/ValuationTable";
-import type { AnalogsView } from "@/lib/macro-analogs";
 import { moveDrivers, type MoveDriver } from "@/lib/macro-index";
 import { PILLARS, type PillarView } from "@/lib/macro-pillars";
 import { periodLabel } from "@/lib/macro-series";
@@ -156,25 +155,19 @@ export function SignalCards({
   policy,
   commodities,
   valuation,
-  analogs,
 }: {
   recession: RecessionView;
   policy: PolicyView;
   commodities: LensView;
   valuation: ValuationView;
-  analogs: AnalogsView;
 }) {
   const total = recession.signals.length;
   const worst = recession.warnings > 0 ? "warning" : recession.watches > 0 ? "watch" : "clear";
   const lit = recession.signals.filter((s) => s.status !== "clear");
   const lens = commodities.index;
   const top = lens.components[0];
-  const closest = analogs.analogs[0];
-  const spx = analogs.outcomes.findIndex((o) => o.id === "spx");
-  const rec = analogs.outcomes.findIndex((o) => o.id === "recession");
-  const pctOf = (v: number | null | undefined, digits = 1) => (v == null ? "—" : `${signed(v, digits)}%`);
   return (
-    <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+    <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
       <SignalCard
         href="/analytics/macro/recession"
         title="Recession risk"
@@ -246,19 +239,6 @@ export function SignalCards({
         ))}
       </SignalCard>
 
-      <SignalCard
-        href="/analytics/macro/analogs"
-        title="What happened next"
-        value={closest ? periodLabel(closest.month) : "—"}
-        word={closest ? `Closest month, ${closest.distance.toFixed(2)}σ away` : "No match"}
-      >
-        {closest ? (
-          <span className="block">
-            <span className="text-muted">Next 12 months, five closest:</span> S&amp;P 500 {pctOf(analogs.analogMean[spx])}, recession{" "}
-            {analogs.analogMean[rec] == null ? "—" : `${Math.round(analogs.analogMean[rec]! * 100)}%`} of the time
-          </span>
-        ) : null}
-      </SignalCard>
     </div>
   );
 }
