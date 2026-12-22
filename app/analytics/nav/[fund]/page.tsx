@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { FundSubNav } from "@/components/nav/FundSubNav";
 import { NavTracker } from "@/components/nav/NavTracker";
 import { PageHeader } from "@/components/site/PageHeader";
-import { fundView, trackedFunds } from "@/lib/nav-data";
+import { fundView, hasReturnModel, trackedFunds } from "@/lib/nav-data";
 import { STALE_DAYS, dayLabel, pct, usd, usdMillions } from "@/lib/nav-tracker";
 
 export const dynamicParams = false;
@@ -49,6 +50,7 @@ export default async function NavFundPage({ params }: { params: Promise<{ fund: 
           </>
         }
       />
+      {hasReturnModel(fund.slug) ? <FundSubNav slug={fund.slug} name={fund.name} active="tracker" className="mt-3" /> : null}
       <p className="mt-4 max-w-3xl text-[12px] leading-relaxed text-muted">
         Holdings from the fund&apos;s{" "}
         <a href={quarter.url} className={link}>
