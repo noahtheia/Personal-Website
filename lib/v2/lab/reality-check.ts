@@ -98,6 +98,13 @@ export type RealityCheckResult = {
   drawMax: { bss: Float64Array; netSharpe: Float64Array };
   /** One entry per shifted calendar: its window, length and own draw count. */
   calendars: { trials: string[]; window: [number, number]; L: number; draws: number }[];
+  /**
+   * With opts.keepTrialDraws: each trial's observed score and its score on
+   * every draw (NaN where not finite), in the order the trials were given.
+   * drawMax is the maximum over trials of these, draw by draw. Used by the
+   * studentised step-down of amendment A21 (lab/stepdown.ts).
+   */
+  trialDraws?: { id: string; observed: TrialScore; bss: Float64Array; netSharpe: Float64Array }[];
 };
 
 /** The draw with offset 0 (the observed alignment). */
@@ -204,7 +211,7 @@ function maxOf(a: number, b: number): number {
  * stride-th draw offset of each calendar from offset 1 (default 1: every
  * draw); opts.onDraw reports progress.
  */
-export function realityCheck(trials: readonly RealityTrial[], opts?: { stride?: number; onDraw?: (k: number, D: number) => void }): RealityCheckResult {
+export function realityCheck(trials: readonly RealityTrial[], opts?: { stride?: number; onDraw?: (k: number, D: number) => void; keepTrialDraws?: boolean }): RealityCheckResult {
   if (!trials.length) throw new Error("reality check: no trials");
   const ids = new Set(trials.map((t) => t.id));
   if (ids.size !== trials.length) throw new Error("reality check: trial ids must be distinct");
@@ -216,10 +223,13 @@ export function realityCheck(trials: readonly RealityTrial[], opts?: { stride?: 
   let bestSharpe = -Infinity;
   let bssTrial: string | null = null;
   let sharpeTrial: string | null = null;
+  const index = new Map(trials.map((t, i) => [t.id, i]));
+  const observed: TrialScore[] = new Array(trials.length);
   for (const c of cals) {
     c.buffers.forEach((b, i) => b.set(c.outcomes[i]));
     for (const tr of c.trials) {
       const s = tr.observed ?? tr.rescore(c.buffers, IDENTITY_DRAW, c.shift);
+      observed[index.get(tr.id)!] = { bss: s.bss, netSharpe: s.netSharpe };
       if (Number.isFinite(s.bss) && s.bss > bestBss) {
         bestBss = s.bss;
         bssTrial = tr.id;
@@ -234,6 +244,8 @@ export function realityCheck(trials: readonly RealityTrial[], opts?: { stride?: 
   const D = Math.max(...cals.map((c) => c.draws.length));
   const maxBss = new Float64Array(D);
   const maxSharpe = new Float64Array(D);
+  const keep = opts?.keepTrialDraws ? trials.map(() => ({ bss: new Float64Array(D), netSharpe: new Float64Array(D) })) : null;
+  const finiteOrNaN = (x: number) => (Number.isFinite(x) ? x : NaN);
   for (let k = 0; k < D; k++) {
     let mb = -Infinity;
     let ms = -Infinity;
@@ -248,6 +260,11 @@ export function realityCheck(trials: readonly RealityTrial[], opts?: { stride?: 
       }
       for (const tr of c.trials) {
         const s = tr.rescore(c.buffers, draw, c.shift);
+        if (keep) {
+          const kd = keep[index.get(tr.id)!];
+          kd.bss[k] = finiteOrNaN(s.bss);
+          kd.netSharpe[k] = finiteOrNaN(s.netSharpe);
+        }
         mb = maxOf(mb, s.bss);
         ms = maxOf(ms, s.netSharpe);
       }
@@ -269,5 +286,6 @@ export function realityCheck(trials: readonly RealityTrial[], opts?: { stride?: 
     observed: { bss: obsB, bssTrial, netSharpe: obsS, netSharpeTrial: sharpeTrial },
     drawMax: { bss: maxBss, netSharpe: maxSharpe },
     calendars: cals.map((c) => ({ trials: c.trials.map((t) => t.id), window: c.window, L: c.window[1] - c.window[0] + 1, draws: c.draws.length })),
+    ...(keep ? { trialDraws: trials.map((t, i) => ({ id: t.id, observed: observed[i], ...keep[i] })) } : {}),
   };
 }

@@ -355,7 +355,7 @@ export function realityTrial(st: PanelState, ev: TrialEval): RealityTrial {
   };
 }
 
-const sameNumber = (a: number, b: number, tol = 1e-10) => (Number.isNaN(a) && Number.isNaN(b)) || Math.abs(a - b) <= tol * Math.max(1, Math.abs(a));
+export const sameNumber = (a: number, b: number, tol = 1e-10) => (Number.isNaN(a) && Number.isNaN(b)) || Math.abs(a - b) <= tol * Math.max(1, Math.abs(a));
 
 /** Throws unless re-scoring the unshifted outcomes reproduces the observed score (the placebo path and the reported path agree). */
 export function checkIdentity(tr: RealityTrial): void {
@@ -480,7 +480,7 @@ export type ExploreResult = {
   report: ExplorationReport;
 };
 
-type TrialReport = {
+export type TrialReport = {
   specHash: string;
   /** The grid file whose run appended the trial's latest ledger line (amendment A20: a family's trials can come from several grids). */
   gridFile: string | null;
@@ -540,10 +540,11 @@ export type ExplorationReport = {
   shortlistByRule: { specHash: string; gridFile: string | null; family: string; panel: PanelId; signal: string; event: EventKind; h: number; bss: number; dsr: number; familyPStatus: string; provisional: boolean; note: string | null }[];
 };
 
-const finiteOrNull = (x: number) => (Number.isFinite(x) ? x : null);
-const SELECTION_P = 0.1;
-const MAX_PER_FAMILY = 2;
-const MAX_SHORTLIST = 8;
+export const finiteOrNull = (x: number) => (Number.isFinite(x) ? x : null);
+/** Protocol section 1: the family p bar, and the size of the confirmatory list. */
+export const SELECTION_P = 0.1;
+export const MAX_PER_FAMILY = 2;
+export const MAX_SHORTLIST = 8;
 
 function familyOrder(grid: readonly GridTrial[]): string[] {
   const out: string[] = [];
@@ -993,7 +994,7 @@ function parseArgs(argv: string[]): Args {
   return a;
 }
 
-const fileSha = (abs: string) => createHash("sha256").update(readFileSync(abs)).digest("hex");
+export const fileSha = (abs: string) => createHash("sha256").update(readFileSync(abs)).digest("hex");
 
 async function main(argv: string[]): Promise<void> {
   const args = parseArgs(argv);

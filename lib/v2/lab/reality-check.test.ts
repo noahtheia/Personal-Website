@@ -295,6 +295,39 @@ test("p = (1 + #{draws with max ≥ observed best}) / (1 + draws), the max taken
   assert.equal(rc4.observed.netSharpeTrial, null);
 });
 
+test("A21: keepTrialDraws keeps each trial's observed score and its score on every draw, in input order, and changes nothing else", () => {
+  const T = 200;
+  const outcomes = [new Float64Array(T).fill(0.01), new Float64Array(T).fill(0.02)];
+  const other = [new Float64Array(150).fill(0.01)];
+  const draws = forwardDraws(T, 3);
+  const t1: RealityTrial = { id: "a", reach: 3, outcomes, observed: { bss: 0.05, netSharpe: 0.2 }, rescore: (_o, d) => ({ bss: d.offset / 1000, netSharpe: -1 }) };
+  const t2: RealityTrial = { id: "b", reach: 1, outcomes: other, rescore: (o, d) => ({ bss: d.offset % 2 ? NaN : o[0][0], netSharpe: Infinity }) };
+  const t3: RealityTrial = { id: "c", reach: 2, outcomes, observed: { bss: -0.2, netSharpe: 0 }, rescore: (_o, d) => ({ bss: -d.offset / 500, netSharpe: d.offset / 100 }) };
+  const plain = realityCheck([t1, t2, t3]);
+  const kept = realityCheck([t1, t2, t3], { keepTrialDraws: true });
+  assert.equal(plain.trialDraws, undefined);
+  const { trialDraws, ...rest } = kept;
+  assert.deepEqual(rest, plain);
+  assert.deepEqual(trialDraws!.map((d) => d.id), ["a", "b", "c"]);
+  assert.deepEqual(trialDraws![0].observed, { bss: 0.05, netSharpe: 0.2 });
+  assert.deepEqual(trialDraws![1].observed, { bss: 0.01, netSharpe: Infinity }, "the default observed score: a rescore of the unshifted outcomes");
+  const D = kept.draws;
+  assert.equal(D, draws.length);
+  for (let k = 0; k < D; k++) {
+    assert.equal(trialDraws![0].bss[k], draws[k].offset / 1000);
+    assert.ok(Number.isNaN(trialDraws![1].netSharpe[k]), "non-finite scores are kept as NaN");
+    // The family maximum on each draw is the maximum of the kept finite scores.
+    const finite = trialDraws!.map((d) => d.bss[k]).filter(Number.isFinite);
+    assert.equal(kept.drawMax.bss[k], finite.length ? Math.max(...finite) : NaN);
+  }
+  // Trial b's calendar (150 months) pairs its draws proportionally: draw k uses its draw pairedDraw(k, D, its count).
+  const dB = forwardDraws(150, 3);
+  for (let k = 0; k < D; k++) {
+    const own = dB[pairedDraw(k, D, dB.length)];
+    assert.ok(own.offset % 2 ? Number.isNaN(trialDraws![1].bss[k]) : trialDraws![1].bss[k] === 0.01);
+  }
+});
+
 test("observed scores default to a rescore of the unshifted outcomes; the caller's arrays are never touched", () => {
   const p = synthPanel(5, 5, 200);
   const before = outcomesOf(p).map((v) => Float64Array.from(v));
