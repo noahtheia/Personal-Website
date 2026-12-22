@@ -1801,6 +1801,11 @@ function invRms(x: Vec, range: Range): number {
  *   K_spec × its Westfall-Young step-down adjusted p (westfallYoung over the
  *   11 targets with the null's rank p) ≤ alpha. Per-target power assumes the
  *   system gate is open (grades need it).
+ * oversize (amendment A9, the accepted calibration's lists; lead decisions
+ * A9-STAT-1/2): an oversize rung or target cannot pass, so its power is 0
+ * and its mde null; in the other tests' corrections it enters as p = 1 (a
+ * blocked rung's penalised p in Holm; an oversize target's observed p in
+ * WY, its null draws still in the successive minima), as in the real test.
  * power = share of passing draws; mde[test] = smallest ρ with power ≥
  * mdePower, else null. power is never NaN (schema ProbSchema): a test with no
  * usable month has power 0. Tests: ladder:r1..r4 and h1:<target> (macro and
@@ -1810,7 +1815,12 @@ function invRms(x: Vec, range: Range): number {
  * target's simulated outcome carries correlation ρ with its own predictor;
  * the statistic is the test's own (pooled IC_u of the raw predictor).
  */
-export function powerAnalysis(ws: Workspace, y: OutcomeSet, main: MainFamilyResult): { power: PowerRow[]; mde: Record<string, number | null> } {
+export function powerAnalysis(
+  ws: Workspace,
+  y: OutcomeSet,
+  main: MainFamilyResult,
+  oversize: CalibrationOversize = { rungs: [], targets: [] },
+): { power: PowerRow[]; mde: Record<string, number | null> } {
   const pre = ws.pre;
   const B = bufsOf(ws);
   const W = pre.windows;
@@ -1846,7 +1856,11 @@ export function powerAnalysis(ws: Workspace, y: OutcomeSet, main: MainFamilyResu
     // ladder nulls (pass 1 of the main family)
     const nullL = main.ladderDraws.icU.map(sortedFinite);
     const nullB = main.ladderDraws.icB.map(sortedFinite);
-    const obsPPen = main.observed.rows.map((r) => r.pPen);
+    // Amendment A9 as in the real test (lead decisions A9-STAT-1/2): an oversize rung or target cannot pass, so its power is 0,
+    // and the other tests' corrections see it as p = 1.
+    const blockedR = RUNGS.map((r) => oversize.rungs.some((x) => x.rung === r));
+    const capA = TARGET_IDS.map((id) => oversize.targets.some((t) => t.target === id));
+    const obsPPen = main.observed.rows.map((row, r) => (blockedR[r] ? penalise(1) : row.pPen));
     const alphaL = LADDER_FAMILY.alpha ?? 0.05;
     const alphaT = H1_FAMILY.alpha ?? 0.05;
     const minPctB = LADDER_FAMILY.minPctB ?? 0;
@@ -1947,14 +1961,15 @@ export function powerAnalysis(ws: Workspace, y: OutcomeSet, main: MainFamilyResu
         const c = Math.sqrt(1 - rho * rho);
         // ladder rungs 1–4, fixed predictors
         for (let r = 0; r < 4; r++) {
-          if (!usable[r]) continue;
+          if (!usable[r] || blockedR[r]) continue;
           pooledSim(ladderX[r], ladderScale[r], ladderWin[r], rho, c);
           if (ladderPasses(r, SIM[0], SIM[1], SIM[2])) passes[r][ri]++;
         }
         // per target: ρ in target a only, WY step-down over the 11 targets, then × K_spec
         for (let a = 0; a < N_TARGETS; a++) {
-          if (!usable[4 + a]) continue;
-          for (let b = 0; b < N_TARGETS; b++) pVec[b] = pNull[b];
+          if (!usable[4 + a] || capA[a]) continue;
+          // an oversize target keeps its null draws in the minima but enters as p = 1 (NaN stays NaN: no usable predictor)
+          for (let b = 0; b < N_TARGETS; b++) pVec[b] = capA[b] && !Number.isNaN(pNull[b]) ? 1 : pNull[b];
           pVec[a] = nanTo1(observedPSorted(targetSim(a, rho, c), nullXSorted[a]));
           // With no NaN draw the step-down adjusted p is never below the raw p (every draw at or above the observed statistic has rank p ≤ p), so K_spec·p > alpha fails without the step-down.
           if (nullXSorted[a].length === nMain && K_SPEC * pVec[a] > alphaT) continue;
@@ -2786,7 +2801,7 @@ export function runEvaluation(args: {
 
   // 8. power, old rule, status, per-target records
   args.onProgress?.("power", 0, 1);
-  const pw = powerAnalysis(wsBase, yBase, main);
+  const pw = powerAnalysis(wsBase, yBase, main, oversize);
   args.onProgress?.("power", 1, 1);
   args.onProgress?.("oldRule", 0, 1);
   const oldRule = oldRuleRate(base, yBase, family);

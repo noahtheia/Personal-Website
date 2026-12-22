@@ -1044,7 +1044,7 @@ export default function MethodPage() {
                 {fmtCount(mainDraws + 1)} = {num(loneFloor, 3)},{" "}
                 {loneFloor <= qBar
                   ? "within the bar, so a single asset can reach Moderate."
-                  : `above the bar, so no asset can reach Moderate alone: it takes at least two assets that each beat every draw, or more that nearly do. A lone asset can first qualify at ${fmtCount(loneFirst)} draws${loneFirstMonth ? `, from decision month ${fmtMonth(loneFirstMonth)}` : ""}.`}{" "}
+                  : `above the bar, so no asset can reach Moderate alone: it takes at least two assets that each beat every draw, or more that nearly do (an asset whose test fires too often on pure noise does not count). A lone asset can first qualify at ${fmtCount(loneFirst)} draws${loneFirstMonth ? `, from decision month ${fmtMonth(loneFirstMonth)}` : ""}.`}{" "}
                 Strong also needs {EV.grades.strong.liveMonthsMin} live months, so it cannot appear before {fmtMonth(EV.grades.strong.earliestDecisionMonth)}.
               </p>
             ) : null}
@@ -1070,7 +1070,7 @@ export default function MethodPage() {
             control included, on up to {EV.power.maxDraws} shifts per size (every {EV.power.offsetStride === 1 ? "admissible shift" : `${ordinal(EV.power.offsetStride)} admissible shift`},{" "}
             {dirWords(EV.power.directions)}). Power is the share of runs that pass. Detectable: the smallest effect found{" "}
             {fmtProb(EV.power.mdePower)} of the time. Effects below it are invisible at this depth of history, which is why an empty month is the
-            system working, not failing.
+            system working, not failing. A test that fires too often on pure noise cannot pass, so its power is 0.
           </p>
         }
       >

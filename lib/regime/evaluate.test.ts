@@ -750,6 +750,40 @@ test("A9 oversize target: capped at Watch in every draw's grading, so the chance
   for (let k = 0; k < nD; k++) assert.ok(one.drawCalls[k] <= main.drawCalls[k] && one.drawCalls[k] >= capped.drawCalls[k]);
 });
 
+test("A9-STAT-1 per draw: oversize targets lend the others nothing in any draw's BH/WY (only CD uncapped: the near-identity draw makes no call)", () => {
+  // Without the masking, the 10 capped targets' floor p values in the near-identity draw would carry CD's q under the Moderate
+  // bar, and that draw would count a CD call (the reviewer's mutant gave 1).
+  const main = plantedMain();
+  const nD = main.family.draws.length;
+  const others = TARGET_IDS.filter((id) => id !== "CD").map((target) => ({ target, rejection5: 0.081 }));
+  const capped = runMainFamily(workspace(PLANT.pre), PLANT.y, {
+    family: main.family,
+    live: noLive(),
+    revisionDependent: NO_FLAGS,
+    decisionMonth: PLANT.cal.end,
+    oversize: { rungs: [], targets: others },
+  });
+  assert.equal(capped.drawCalls[nD - 1], 0, "CD alone cannot reach Moderate in the near-identity draw");
+  for (let k = 0; k < nD; k++) assert.ok(capped.drawCalls[k] <= main.drawCalls[k], `draw ${k}`);
+});
+
+test("A9-STAT-1 observed: oversize targets lend the others nothing in BH/WY (only IG uncapped: its q rises past the Moderate bar)", () => {
+  const fx = makeFixture({ D: "2017-12", seed: 11, rho: 0.3 });
+  const fam = drawFamily("main", fx.pre.windows.main);
+  const opts = { family: fam, live: noLive(), revisionDependent: NO_FLAGS, decisionMonth: fx.cal.end };
+  const plain = runMainFamily(workspace(fx.pre), fx.y, opts);
+  const ig = TARGET_INDEX.IG;
+  assert.equal(plain.gradesUncapped[ig], "moderate", "premise: IG is Moderate with every target in the family");
+  const others = TARGET_IDS.filter((id) => id !== "IG").map((target) => ({ target, rejection5: 0.081 }));
+  const capped = runMainFamily(workspace(fx.pre), fx.y, { ...opts, oversize: { rungs: [], targets: others } });
+  assert.ok(capped.tests.h1[ig].q > CONFIG.evaluation.grades.moderate.qBHPenMax, `IG's q is ${capped.tests.h1[ig].q}`);
+  assert.ok(capped.tests.h1[ig].q > plain.tests.h1[ig].q);
+  assert.equal(capped.tests.h1[ig].p, plain.tests.h1[ig].p, "raw p is untouched");
+  assert.notEqual(capped.gradesUncapped[ig], "moderate", "IG can no longer lean on the oversize targets");
+  // the oversize targets keep their own (unmasked) tests
+  for (const { target } of others) assert.deepEqual(capped.tests.h1[TARGET_INDEX[target]], plain.tests.h1[TARGET_INDEX[target]], target);
+});
+
 test("F1: a partial null (one target without signal) gets a continuous per-target null, not a point mass at 0", () => {
   // Rung 1 carries ρ = 0.3 on every target but USD, whose outcomes are replaced by noise; the gate opens on the others.
   const usd = TARGET_INDEX.USD;
@@ -810,6 +844,46 @@ test("F2/F3: power tests the fixed predictor against a null of the same statisti
   // F2: no observed operative set (no edge): the per-target null is the fixed predictor's own, so a tiny ρ is rarely detected
   assert.deepEqual(main0.observed.operative, []);
   for (const id of TARGET_IDS) assert.ok(at(`h1:${id}`, low) <= 0.3, `h1:${id} power at ρ = ${low}: ${at(`h1:${id}`, low)}`);
+
+  // Amendment A9 (lead decisions A9-STAT-1/2): an oversize test cannot pass, so its power is 0 and its mde null; the others'
+  // corrections see it as p = 1. With rung 4 the only rung below p = 1, blocking rung 1 (p = 1 already) changes nothing for
+  // rung 4; blocking rung 4 makes its own power 0.
+  const blocked4 = powerAnalysis(ws, fx.y, main, { rungs: [{ rung: 4, rejection5: 0.081 }], targets: [{ target: "EQ", rejection5: 0.08 }] });
+  const atB = (test: string, rho: number) => blocked4.power.find((p) => p.test === test && p.rho === rho)!.power;
+  for (const rho of EV.power.rhos) {
+    assert.equal(atB("ladder:r4", rho), 0, `blocked rung 4 at ρ = ${rho}`);
+    assert.equal(atB("h1:EQ", rho), 0, `oversize EQ at ρ = ${rho}`);
+  }
+  assert.equal(blocked4.mde["ladder:r4"], null);
+  assert.equal(blocked4.mde["h1:EQ"], null);
+  // the other targets' WY can only get harder with EQ at p = 1 (its null draws stay in the minima)
+  for (const id of TARGET_IDS) if (id !== "EQ") for (const rho of EV.power.rhos) assert.ok(atB(`h1:${id}`, rho) <= at(`h1:${id}`, rho), `${id} at ρ = ${rho}`);
+  const blocked1 = powerAnalysis(ws, fx.y, main, { rungs: [{ rung: 1, rejection5: 0.081 }], targets: [] });
+  for (const rho of EV.power.rhos) assert.equal(blocked1.power.find((p) => p.test === "ladder:r4" && p.rho === rho)!.power, at("ladder:r4", rho));
+});
+
+test("A9-STAT-2 in power: a blocked rung lends the simulated rung no Holm credit", () => {
+  // Rung 1's observed penalised p is small (0.005). Unblocked it is rejected first, so rung 4 is adjusted by 3; blocked it enters
+  // as p = 1, so rung 4 is adjusted by 4, and rung 4's power can only fall (strictly, where its simulated p lands between).
+  const fx = makeFixture({ D: "2004-12", seed: 23, rho: 0, kernel: true });
+  const ws = workspace(fx.pre);
+  const full = drawFamily("main", fx.pre.windows.main);
+  const fam = { ...full, draws: full.draws.slice(0, 6), maps: full.maps.slice(0, 6) };
+  const main0 = runMainFamily(ws, fx.y, { family: fam, live: noLive(), revisionDependent: NO_FLAGS, decisionMonth: fx.cal.end });
+  const r = rng(5);
+  const nullDraws = () => Float64Array.from({ length: 999 }, () => 0.03 * gauss(r));
+  const main: MainFamilyResult = {
+    ...main0,
+    ladderDraws: { icU: [0, 1, 2, 3].map(nullDraws), icA: [0, 1, 2, 3].map(nullDraws), icB: [0, 1, 2, 3].map(nullDraws) },
+    observed: { ...main0.observed, rows: main0.observed.rows.map((row, k) => ({ ...row, pPen: k === 0 ? 0.005 : 1 })) },
+  };
+  const free = powerAnalysis(ws, fx.y, main);
+  const blocked = powerAnalysis(ws, fx.y, main, { rungs: [{ rung: 1, rejection5: 0.081 }], targets: [] });
+  const r4 = (res: typeof free) => EV.power.rhos.map((rho) => res.power.find((p) => p.test === "ladder:r4" && p.rho === rho)!.power);
+  const [pf, pb] = [r4(free), r4(blocked)];
+  pf.forEach((x, i) => assert.ok(pb[i] <= x, `ρ = ${EV.power.rhos[i]}: blocked ${pb[i]} vs free ${x}`));
+  assert.ok(pb.some((x, i) => x < pf[i]), `rung 1's credit changed no rung-4 power: free ${pf}, blocked ${pb}`);
+  assert.ok(blocked.power.filter((p) => p.test === "ladder:r1").every((p) => p.power === 0), "the blocked rung's own power is 0");
 });
 
 test("forcedTargetNull (calibration, F5): conditional null with a forced operative set; a target with f ≡ 0 is not exercised", () => {

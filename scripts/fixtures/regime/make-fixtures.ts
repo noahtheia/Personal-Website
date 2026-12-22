@@ -1607,7 +1607,11 @@ function recordFor(sc: Scenario, now: RegimeNow, targets: RegimeRecordTarget[], 
   // Power by test (the engine's ids: ladder:r1..r4, h1:<target>) and the smallest detectable effect.
   const powerTests = [...GATED_TESTS];
   const centre = (test: string, k: number) => (test.startsWith("ladder:") ? 0.026 + 0.004 * k : 0.06 + 0.004 * (k % 5));
-  const power = powerTests.flatMap((test, k) => EV.power.rhos.map((rho) => ({ test, rho, power: r2(clamp(1 / (1 + Math.exp(-(rho - centre(test, k)) * 90)), 0, 1)) })));
+  // An oversize test cannot pass, so its power is 0 and its mde null (amendment A9, as evaluate.powerAnalysis).
+  const oversizePowerTest = sc.oversizeTarget ? `h1:${sc.oversizeTarget.id}` : sc.oversizeRung ? `ladder:r${sc.oversizeRung.rung}` : null;
+  const power = powerTests.flatMap((test, k) =>
+    EV.power.rhos.map((rho) => ({ test, rho, power: test === oversizePowerTest ? 0 : r2(clamp(1 / (1 + Math.exp(-(rho - centre(test, k)) * 90)), 0, 1)) })),
+  );
   const mde = Object.fromEntries(powerTests.map((test) => [test, power.find((p) => p.test === test && p.power >= EV.power.mdePower)?.rho ?? null]));
 
   // The null-size calibration behind nullSize (synthetic data), the system gate calibrated. Every gated test is within

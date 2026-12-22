@@ -3153,37 +3153,37 @@
     {
       "test": "h1:SL",
       "rho": 0.02,
-      "power": 0.01
+      "power": 0
     },
     {
       "test": "h1:SL",
       "rho": 0.03,
-      "power": 0.02
+      "power": 0
     },
     {
       "test": "h1:SL",
       "rho": 0.04,
-      "power": 0.04
+      "power": 0
     },
     {
       "test": "h1:SL",
       "rho": 0.06,
-      "power": 0.19
+      "power": 0
     },
     {
       "test": "h1:SL",
       "rho": 0.08,
-      "power": 0.59
+      "power": 0
     },
     {
       "test": "h1:SL",
       "rho": 0.1,
-      "power": 0.9
+      "power": 0
     },
     {
       "test": "h1:SL",
       "rho": 0.15,
-      "power": 1
+      "power": 0
     },
     {
       "test": "h1:CM",
@@ -3371,7 +3371,7 @@
     "h1:IG": 0.08,
     "h1:HY": 0.1,
     "h1:CD": 0.1,
-    "h1:SL": 0.1,
+    "h1:SL": null,
     "h1:CM": 0.08,
     "h1:AU": 0.08,
     "h1:USD": 0.1,

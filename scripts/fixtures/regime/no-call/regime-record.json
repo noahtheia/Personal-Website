@@ -2936,37 +2936,37 @@
     {
       "test": "ladder:r3",
       "rho": 0.02,
-      "power": 0.22
+      "power": 0
     },
     {
       "test": "ladder:r3",
       "rho": 0.03,
-      "power": 0.41
+      "power": 0
     },
     {
       "test": "ladder:r3",
       "rho": 0.04,
-      "power": 0.63
+      "power": 0
     },
     {
       "test": "ladder:r3",
       "rho": 0.06,
-      "power": 0.91
+      "power": 0
     },
     {
       "test": "ladder:r3",
       "rho": 0.08,
-      "power": 0.98
+      "power": 0
     },
     {
       "test": "ladder:r3",
       "rho": 0.1,
-      "power": 1
+      "power": 0
     },
     {
       "test": "ladder:r3",
       "rho": 0.15,
-      "power": 1
+      "power": 0
     },
     {
       "test": "ladder:r4",
@@ -3392,7 +3392,7 @@
   "mde": {
     "ladder:r1": 0.06,
     "ladder:r2": 0.06,
-    "ladder:r3": 0.06,
+    "ladder:r3": null,
     "ladder:r4": 0.06,
     "h1:EQ": 0.1,
     "h1:DUR": 0.08,
