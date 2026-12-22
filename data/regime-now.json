@@ -1,0 +1,1206 @@
+{
+  "meta": {
+    "version": "1.2.0",
+    "configSha256": "c4563f9c2b1f836e0f5f7fc78e4e02da9a10d9effdb0fff62944d8004ffcb03f",
+    "codeRev": "8fa207c97d89",
+    "generatedAt": "2026-12-22T01:52:25.609Z",
+    "decisionMonth": "2026-11",
+    "obsMonths": {
+      "g_lvl": [
+        "2026-10"
+      ],
+      "g_mom": [
+        "2026-10"
+      ],
+      "i_lvl": [
+        "2026-10"
+      ],
+      "i_mom": [
+        "2026-10"
+      ],
+      "p_stance": [
+        "2026-11",
+        "2026-10"
+      ],
+      "p_path": [
+        "2026-11"
+      ],
+      "p_mom": [
+        "2026-11"
+      ],
+      "m_growth": [
+        "2026-11"
+      ],
+      "m_infl": [
+        "2026-11"
+      ],
+      "v_eq": [
+        "2026-11",
+        "2026-10",
+        "2026-05"
+      ],
+      "v_bond": [
+        "2026-11",
+        "2026-10"
+      ],
+      "v_credit": [
+        "2026-11"
+      ],
+      "s_vol": [
+        "2026-11"
+      ],
+      "s_credit": [
+        "2026-11"
+      ]
+    },
+    "marketsAsOf": "2026-11-30",
+    "officialHeld": false,
+    "staleInputs": [],
+    "nextOfficialUpdate": "2027-01-01",
+    "statisticsExamined": 1458
+  },
+  "verdict": {
+    "kind": "no-call",
+    "sentence": "No asset call clears the bar this month; hold strategic weights. Operative: price trend only; valuation and regime context add nothing measurable beyond it. Macro momentum is not counted: its test fires too often on pure noise (7.7% against a 7.5% limit).",
+    "sinceLastMonth": [],
+    "operativeRungs": [
+      1
+    ],
+    "chance": {
+      "tests": 31,
+      "rawPasses": 9,
+      "rawExpected": {
+        "mean": 1.6,
+        "lo": 0,
+        "hi": 6
+      },
+      "watchExpected": {
+        "mean": 0.4,
+        "lo": 0,
+        "hi": 3
+      },
+      "expectedFalseCalls": 0
+    }
+  },
+  "calls": [],
+  "watch": [
+    {
+      "target": "AU",
+      "kind": "watch",
+      "headline": "Underweight Gold vs cash, next 12 months",
+      "direction": "underweight",
+      "tiltPp12": -2.1,
+      "normalPp12": 1.6,
+      "range80": null,
+      "rangeSpells": 2,
+      "grade": "watch",
+      "basis": "placebo 91.8th at h = 1, not a call: misses the family-wise bar (q 0.73 after search penalty)",
+      "status": {
+        "kind": "new",
+        "since": "2026-11"
+      },
+      "size": {
+        "units": 0,
+        "activeWeightPct": 0
+      },
+      "why": [
+        {
+          "block": "trend",
+          "chip": "Trend · falling",
+          "coord": "TR",
+          "native": "12-month excess return −19.2% (z −1.1)",
+          "obsMonth": "2026-11",
+          "pp": -2.1
+        }
+      ],
+      "regimeContext": null,
+      "conflicts": [
+        "Neutral: markets price inflation in line with the data (0.0 pp)",
+        "Neutral: bonds fair (real yield z −0.3)"
+      ],
+      "triggers": [
+        {
+          "coord": "TR",
+          "now": "12-month excess return −19.2% (z −1.1)",
+          "threshold": "12-month excess return rises above −11.5% by month-end (→ neutral)",
+          "effect": "drop",
+          "nextRelease": "month-end"
+        }
+      ],
+      "record": {
+        "spells": 0,
+        "hit": 0,
+        "meanVsNormalPp": 0,
+        "liveMonths": 0,
+        "liveIcU": null
+      },
+      "flags": []
+    },
+    {
+      "target": "DUR",
+      "kind": "watch",
+      "headline": "Underweight 7-10y Treasuries vs cash, next 12 months",
+      "direction": "underweight",
+      "tiltPp12": -0.4,
+      "normalPp12": 1.2,
+      "range80": null,
+      "rangeSpells": 3,
+      "grade": "watch",
+      "basis": "placebo 100th at h = 1, not a call: misses the family-wise bar (q 0.10 after search penalty)",
+      "status": {
+        "kind": "new",
+        "since": "2026-11"
+      },
+      "size": {
+        "units": 0,
+        "activeWeightPct": 0
+      },
+      "why": [
+        {
+          "block": "trend",
+          "chip": "Trend · falling",
+          "coord": "TR",
+          "native": "12-month excess return −6.5% (z −1.0)",
+          "obsMonth": "2026-11",
+          "pp": -0.4
+        }
+      ],
+      "regimeContext": null,
+      "conflicts": [
+        "Agrees: priced path, pricing hikes (+82 bp)",
+        "Neutral: markets price inflation in line with the data (0.0 pp)",
+        "Neutral: bonds fair (real yield z −0.3)"
+      ],
+      "triggers": [
+        {
+          "coord": "TR",
+          "now": "12-month excess return −6.5% (z −1.0)",
+          "threshold": "12-month excess return rises above −4.1% by month-end (→ neutral)",
+          "effect": "drop",
+          "nextRelease": "month-end"
+        }
+      ],
+      "record": {
+        "spells": 0,
+        "hit": 0,
+        "meanVsNormalPp": 0,
+        "liveMonths": 0,
+        "liveIcU": null
+      },
+      "flags": []
+    }
+  ],
+  "watchOnMain": false,
+  "noCall": {
+    "nearest": [
+      {
+        "target": "AU",
+        "grade": "watch",
+        "lacks": [
+          "q 0.73 after search penalty, above 0.10",
+          "2 strong-score spells with today's sign, below 8",
+          "1 of 2 spells right, below 0.6",
+          "null off-centre",
+          "splice-sensitive"
+        ],
+        "trigger": null
+      },
+      {
+        "target": "DUR",
+        "grade": "watch",
+        "lacks": [
+          "q 0.10 after search penalty, above 0.10",
+          "3 strong-score spells with today's sign, below 8"
+        ],
+        "trigger": null
+      },
+      {
+        "target": "CM",
+        "grade": "none",
+        "lacks": [
+          "q 0.73 after search penalty, above 0.10",
+          "7 strong-score spells with today's sign, below 8",
+          "null off-centre",
+          "strength 0.7, below 0.75"
+        ],
+        "trigger": null
+      }
+    ],
+    "noCallShare": 1
+  },
+  "macro": {
+    "rec": {
+      "p": 0.16,
+      "benchmark": 0.13,
+      "baseRate": 0.15,
+      "supported": false,
+      "dBrier": -0.0331,
+      "pPen": 1,
+      "loro": false,
+      "sentence": "Analog onset odds 16%; not shown as a takeaway: they do not beat the yield-curve + Sahm benchmark out of sample"
+    },
+    "inf": {
+      "p": 0.53,
+      "benchmark": 0.5,
+      "baseRate": 0.48,
+      "supported": false,
+      "dBrier": -0.0111,
+      "pPen": 1,
+      "loro": null,
+      "sentence": "Analog odds of higher core inflation 53%; not shown as a takeaway: they do not beat the inflation benchmark out of sample"
+    }
+  },
+  "pricing": [
+    {
+      "id": "growth",
+      "unit": "pp",
+      "now": 0.6,
+      "obsMonth": "2026-10",
+      "marketImplied": 0.2,
+      "dataOnly": 0.8,
+      "gap": -0.6,
+      "flagged": false,
+      "badge": true,
+      "pPen": 0.005,
+      "convergenceShare": 0.76,
+      "convergenceN": 161,
+      "convergenceHits": 123,
+      "gapPctile": 71.6,
+      "gapPctileN": 656,
+      "sentence": "Markets imply payroll growth y/y moves from 0.6% to 0.7% by Apr; the data alone imply 1.4%"
+    },
+    {
+      "id": "inflation",
+      "unit": "pp",
+      "now": 2.8,
+      "obsMonth": "2026-10",
+      "marketImplied": 0.3,
+      "dataOnly": 0.2,
+      "gap": 0,
+      "flagged": false,
+      "badge": true,
+      "pPen": 0.005,
+      "convergenceShare": 0.82,
+      "convergenceN": 90,
+      "convergenceHits": 74,
+      "gapPctile": 2.9,
+      "gapPctileN": 657,
+      "sentence": "Markets imply core CPI y/y 3.1% by Apr; data alone 3.1%; 10y breakeven 2.1%"
+    },
+    {
+      "id": "policy",
+      "unit": "bp",
+      "now": 3.9,
+      "obsMonth": "2026-11",
+      "marketImplied": 49,
+      "dataOnly": -6,
+      "gap": 55,
+      "flagged": false,
+      "badge": false,
+      "pPen": 0.166,
+      "convergenceShare": 0.55,
+      "convergenceN": 22,
+      "convergenceHits": 12,
+      "gapPctile": 71.2,
+      "gapPctileN": 656,
+      "sentence": "Markets price +82 bp over 12 months; the reaction function implies −6 bp; data plus markets +49 bp"
+    }
+  ],
+  "regime": {
+    "names": [
+      {
+        "id": "overheating",
+        "label": "Overheating",
+        "p": 0.23
+      },
+      {
+        "id": "goldilocks",
+        "label": "Goldilocks",
+        "p": 0.02
+      },
+      {
+        "id": "late_cycle",
+        "label": "Late cycle",
+        "p": 0.01
+      },
+      {
+        "id": "disinflationary_slowdown",
+        "label": "Disinflationary slowdown",
+        "p": 0
+      },
+      {
+        "id": "stagflation",
+        "label": "Stagflation",
+        "p": 0.32
+      },
+      {
+        "id": "downturn",
+        "label": "Downturn",
+        "p": 0.06
+      },
+      {
+        "id": "reflation",
+        "label": "Reflation",
+        "p": 0.33
+      },
+      {
+        "id": "early_recovery",
+        "label": "Early recovery",
+        "p": 0.03
+      }
+    ],
+    "modal": "reflation",
+    "since": "2026-11",
+    "mixed": true,
+    "inflationDir": {
+      "p": 0.74,
+      "word": "rising"
+    },
+    "display": "numeric",
+    "alert": null,
+    "chips": [
+      {
+        "id": "policy",
+        "label": "Policy stance",
+        "word": "neutral",
+        "z": -0.01,
+        "native": "Real fed funds 1.1% (fed funds 3.9% − core CPI 2.8%, Oct) against a 0.5–1.5% neutral band",
+        "obsMonth": "2026-11"
+      },
+      {
+        "id": "pricedPath",
+        "label": "Priced path",
+        "word": "pricing hikes",
+        "z": null,
+        "native": "+82 bp over 12 months priced (1y Treasury − fed funds, Nov month-end); 2y − fed funds +86 bp",
+        "obsMonth": "2026-11"
+      },
+      {
+        "id": "valuationEq",
+        "label": "Equities vs bonds",
+        "word": "rich",
+        "z": -0.94,
+        "native": "Excess CAPE yield 0.9%",
+        "obsMonth": "2026-11"
+      },
+      {
+        "id": "valuationBond",
+        "label": "Bonds",
+        "word": "fair",
+        "z": -0.34,
+        "native": "Real 10y yield 1.6%",
+        "obsMonth": "2026-11"
+      },
+      {
+        "id": "valuationCredit",
+        "label": "Credit",
+        "word": "rich",
+        "z": -1.32,
+        "native": "Baa − Aaa 45 bp",
+        "obsMonth": "2026-11"
+      },
+      {
+        "id": "stress",
+        "label": "Stress",
+        "word": "elevated",
+        "z": 1.3,
+        "native": "Realised volatility 31%/yr; Baa − Aaa +1 bp over 3 months",
+        "obsMonth": "2026-11"
+      },
+      {
+        "id": "marketsGrowth",
+        "label": "Markets vs data: growth",
+        "word": "in line",
+        "z": null,
+        "native": "Gap −0.6 pp (markets plus data vs data alone)",
+        "obsMonth": "2026-10"
+      },
+      {
+        "id": "marketsInflation",
+        "label": "Markets vs data: inflation",
+        "word": "in line",
+        "z": null,
+        "native": "Gap 0.0 pp (markets plus data vs data alone)",
+        "obsMonth": "2026-10"
+      },
+      {
+        "id": "marketsPolicy",
+        "label": "Markets vs data: policy",
+        "word": "in line",
+        "z": null,
+        "native": "Gap +55 bp (markets plus data vs data alone)",
+        "obsMonth": "2026-11"
+      },
+      {
+        "id": "novelty",
+        "label": "Novelty",
+        "word": "typical",
+        "z": null,
+        "native": "31st percentile of past distances",
+        "obsMonth": "2026-11"
+      }
+    ],
+    "frameNote": "Levels vs the last 10 years",
+    "altFrame": {
+      "modal": "overheating",
+      "p": 0.3
+    },
+    "flips": [
+      {
+        "coord": "g_lvl",
+        "move": "payrolls y/y rises 0.1 pp (→ Stagflation)",
+        "nextRelease": "2027-01-08"
+      },
+      {
+        "coord": "g_mom",
+        "move": "payrolls y/y momentum falls 0.2 pp (→ Stagflation)",
+        "nextRelease": "2027-01-08"
+      },
+      {
+        "coord": "i_lvl",
+        "move": "CPI y/y rises 0.3 pp (→ Stagflation)",
+        "nextRelease": "2027-01-13"
+      }
+    ],
+    "novelty": {
+      "pct": 31.5,
+      "unusual": false
+    },
+    "analogs": {
+      "kish": 144,
+      "spells80": 20,
+      "spells": [
+        {
+          "start": "2004-05",
+          "end": "2007-10",
+          "share": 0.19,
+          "regime": "overheating",
+          "outcomes": [
+            {
+              "target": "EQ",
+              "pp12": 3
+            },
+            {
+              "target": "DUR",
+              "pp12": 1.5
+            },
+            {
+              "target": "IG",
+              "pp12": -2.5
+            },
+            {
+              "target": "HY",
+              "pp12": -1.5
+            },
+            {
+              "target": "CD",
+              "pp12": -4
+            },
+            {
+              "target": "SL",
+              "pp12": -1
+            },
+            {
+              "target": "CM",
+              "pp12": 12
+            },
+            {
+              "target": "AU",
+              "pp12": 16.5
+            },
+            {
+              "target": "USD",
+              "pp12": -3
+            },
+            {
+              "target": "INTL",
+              "pp12": 7
+            }
+          ]
+        },
+        {
+          "start": "2018-01",
+          "end": "2020-02",
+          "share": 0.14,
+          "regime": "overheating",
+          "outcomes": [
+            {
+              "target": "EQ",
+              "pp12": 9.5
+            },
+            {
+              "target": "DUR",
+              "pp12": 7
+            },
+            {
+              "target": "IG",
+              "pp12": 0
+            },
+            {
+              "target": "HY",
+              "pp12": -2
+            },
+            {
+              "target": "CD",
+              "pp12": 7
+            },
+            {
+              "target": "SL",
+              "pp12": -3
+            },
+            {
+              "target": "CM",
+              "pp12": -5.5
+            },
+            {
+              "target": "AU",
+              "pp12": 11
+            },
+            {
+              "target": "USD",
+              "pp12": 1
+            },
+            {
+              "target": "INTL",
+              "pp12": -9.5
+            }
+          ]
+        },
+        {
+          "start": "1996-01",
+          "end": "1998-01",
+          "share": 0.14,
+          "regime": "goldilocks",
+          "outcomes": [
+            {
+              "target": "EQ",
+              "pp12": 18
+            },
+            {
+              "target": "DUR",
+              "pp12": 5
+            },
+            {
+              "target": "IG",
+              "pp12": -2
+            },
+            {
+              "target": "HY",
+              "pp12": 0
+            },
+            {
+              "target": "CD",
+              "pp12": 0
+            },
+            {
+              "target": "SL",
+              "pp12": -11.5
+            },
+            {
+              "target": "CM",
+              "pp12": -10
+            },
+            {
+              "target": "AU",
+              "pp12": -18.5
+            },
+            {
+              "target": "USD",
+              "pp12": 5.5
+            },
+            {
+              "target": "INTL",
+              "pp12": -17.5
+            }
+          ]
+        },
+        {
+          "start": "1999-02",
+          "end": "2000-12",
+          "share": 0.13,
+          "regime": "goldilocks",
+          "outcomes": [
+            {
+              "target": "EQ",
+              "pp12": -12.5
+            },
+            {
+              "target": "DUR",
+              "pp12": 5
+            },
+            {
+              "target": "IG",
+              "pp12": -0.5
+            },
+            {
+              "target": "HY",
+              "pp12": -8
+            },
+            {
+              "target": "CD",
+              "pp12": -8.5
+            },
+            {
+              "target": "SL",
+              "pp12": 5.5
+            },
+            {
+              "target": "CM",
+              "pp12": 2
+            },
+            {
+              "target": "AU",
+              "pp12": -6.5
+            },
+            {
+              "target": "USD",
+              "pp12": 7
+            },
+            {
+              "target": "INTL",
+              "pp12": -4
+            }
+          ]
+        }
+      ]
+    },
+    "forward12": [
+      {
+        "id": "overheating",
+        "p": 0.18
+      },
+      {
+        "id": "goldilocks",
+        "p": 0.19
+      },
+      {
+        "id": "late_cycle",
+        "p": 0.06
+      },
+      {
+        "id": "disinflationary_slowdown",
+        "p": 0.04
+      },
+      {
+        "id": "stagflation",
+        "p": 0.3
+      },
+      {
+        "id": "downturn",
+        "p": 0.16
+      },
+      {
+        "id": "reflation",
+        "p": 0.04
+      },
+      {
+        "id": "early_recovery",
+        "p": 0.03
+      }
+    ],
+    "measurementCov": [
+      [
+        0.4378,
+        0.3012,
+        0.0841,
+        0.11
+      ],
+      [
+        0.3012,
+        0.3412,
+        0.0955,
+        0.1166
+      ],
+      [
+        0.0841,
+        0.0955,
+        0.3105,
+        0.2765
+      ],
+      [
+        0.11,
+        0.1166,
+        0.2765,
+        0.4834
+      ]
+    ]
+  },
+  "state": [
+    {
+      "id": "g_lvl",
+      "block": "growth",
+      "z": -0.43,
+      "pct": 47.5,
+      "d1": 0.21,
+      "d3": 0.27,
+      "native": "IP y/y 1.7%, payrolls y/y 0.6%, unemployment at its 12-month low",
+      "obsMonth": "2026-10",
+      "frame": "trailing120"
+    },
+    {
+      "id": "g_mom",
+      "block": "growth",
+      "z": 0.15,
+      "pct": 60.7,
+      "d1": 0.14,
+      "d3": 0.27,
+      "native": "IP y/y +0.4 pp, payrolls y/y +0.3 pp, unemployment −0.3 pp over 12 months",
+      "obsMonth": "2026-10",
+      "frame": "expanding"
+    },
+    {
+      "id": "i_lvl",
+      "block": "inflation",
+      "z": 0.68,
+      "pct": 43.7,
+      "d1": 0.24,
+      "d3": 0.43,
+      "native": "CPI y/y 4.0%, core 2.8%",
+      "obsMonth": "2026-10",
+      "frame": "trailing120"
+    },
+    {
+      "id": "i_mom",
+      "block": "inflation",
+      "z": 0.45,
+      "pct": 71,
+      "d1": 0.49,
+      "d3": 0.6,
+      "native": "CPI y/y +1.2 pp, core +0.1 pp over 12 months",
+      "obsMonth": "2026-10",
+      "frame": "expanding"
+    },
+    {
+      "id": "p_stance",
+      "block": "policy",
+      "z": -0.01,
+      "pct": 53,
+      "d1": -0.1,
+      "d3": -0.04,
+      "native": "Real fed funds 1.1% (fed funds 3.9% − core 2.8%)",
+      "obsMonth": "2026-11",
+      "frame": "expanding"
+    },
+    {
+      "id": "p_path",
+      "block": "policy",
+      "z": 1.33,
+      "pct": 92.1,
+      "d1": 0.61,
+      "d3": 0.5,
+      "native": "1y yield − fed funds +0.8 pp",
+      "obsMonth": "2026-11",
+      "frame": "expanding"
+    },
+    {
+      "id": "p_mom",
+      "block": "policy",
+      "z": 0.74,
+      "pct": 78.4,
+      "d1": 0.28,
+      "d3": 0.52,
+      "native": "1y yield +1.0 pp over 12 months",
+      "obsMonth": "2026-11",
+      "frame": "expanding"
+    },
+    {
+      "id": "m_growth",
+      "block": "pricing",
+      "z": -0.71,
+      "pct": 20,
+      "d1": -0.69,
+      "d3": -1.08,
+      "native": "Equities −5% over 6 months; cyclicals − defensives −11%; Baa − 10y −0.1 pp; 10y − 3m +0.8 pp",
+      "obsMonth": "2026-11",
+      "frame": "expanding"
+    },
+    {
+      "id": "m_infl",
+      "block": "pricing",
+      "z": 0.09,
+      "pct": 52.9,
+      "d1": -0.75,
+      "d3": -1.42,
+      "native": "Commodities −2% over 6 months; 10y yield +0.5 pp",
+      "obsMonth": "2026-11",
+      "frame": "expanding"
+    },
+    {
+      "id": "v_eq",
+      "block": "valuation",
+      "z": -0.94,
+      "pct": 10.6,
+      "d1": 0.14,
+      "d3": -0.03,
+      "native": "Excess CAPE yield 0.9%",
+      "obsMonth": "2026-11",
+      "frame": "expanding"
+    },
+    {
+      "id": "v_bond",
+      "block": "valuation",
+      "z": -0.34,
+      "pct": 51.8,
+      "d1": -0.12,
+      "d3": 0.17,
+      "native": "Real 10y yield 1.6%",
+      "obsMonth": "2026-11",
+      "frame": "expanding"
+    },
+    {
+      "id": "v_credit",
+      "block": "valuation",
+      "z": -1.32,
+      "pct": 3.2,
+      "d1": -0.07,
+      "d3": 0.03,
+      "native": "Baa − Aaa 45 bp",
+      "obsMonth": "2026-11",
+      "frame": "expanding"
+    },
+    {
+      "id": "s_vol",
+      "block": "stress",
+      "z": 2.41,
+      "pct": 94.1,
+      "d1": 2.14,
+      "d3": 2.28,
+      "native": "Realised volatility 31%/yr",
+      "obsMonth": "2026-11",
+      "frame": "expanding"
+    },
+    {
+      "id": "s_credit",
+      "block": "stress",
+      "z": 0.19,
+      "pct": 56.8,
+      "d1": -0.29,
+      "d3": 1.06,
+      "native": "Baa − Aaa +1 bp over 3 months",
+      "obsMonth": "2026-11",
+      "frame": "expanding"
+    }
+  ],
+  "targets": [
+    {
+      "id": "EQ",
+      "status": "ok",
+      "s": -0.3,
+      "tiltPp12": -0.4,
+      "normalPp12": 6.6,
+      "grade": "none",
+      "isCall": false,
+      "why": [
+        {
+          "block": "trend",
+          "chip": "Trend · rising",
+          "coord": "TR",
+          "native": "12-month excess return +3.4% (z −0.4)",
+          "obsMonth": "2026-11",
+          "pp": -0.4
+        }
+      ],
+      "shapleyPp": null,
+      "triggers": [
+        {
+          "coord": "TR",
+          "now": "12-month excess return +3.4% (z −0.4)",
+          "threshold": "12-month excess return rises above +9.4% by month-end",
+          "effect": "flip",
+          "nextRelease": "month-end"
+        }
+      ]
+    },
+    {
+      "id": "DUR",
+      "status": "ok",
+      "s": -0.8,
+      "tiltPp12": -0.4,
+      "normalPp12": 1.2,
+      "grade": "watch",
+      "isCall": false,
+      "why": [
+        {
+          "block": "trend",
+          "chip": "Trend · falling",
+          "coord": "TR",
+          "native": "12-month excess return −6.5% (z −1.0)",
+          "obsMonth": "2026-11",
+          "pp": -0.4
+        }
+      ],
+      "shapleyPp": null,
+      "triggers": [
+        {
+          "coord": "TR",
+          "now": "12-month excess return −6.5% (z −1.0)",
+          "threshold": "12-month excess return rises above −4.1% by month-end (→ neutral)",
+          "effect": "drop",
+          "nextRelease": "month-end"
+        }
+      ]
+    },
+    {
+      "id": "IG",
+      "status": "ok",
+      "s": -0.1,
+      "tiltPp12": 0,
+      "normalPp12": 0.5,
+      "grade": "none",
+      "isCall": false,
+      "why": [
+        {
+          "block": "trend",
+          "chip": "Trend · rising",
+          "coord": "TR",
+          "native": "12-month return +0.3% (z −0.1)",
+          "obsMonth": "2026-11",
+          "pp": 0
+        }
+      ],
+      "shapleyPp": null,
+      "triggers": [
+        {
+          "coord": "TR",
+          "now": "12-month return +0.3% (z −0.1)",
+          "threshold": "12-month return rises above +0.6% by month-end",
+          "effect": "flip",
+          "nextRelease": "month-end"
+        }
+      ]
+    },
+    {
+      "id": "HY",
+      "status": "ok",
+      "s": 0.1,
+      "tiltPp12": 0,
+      "normalPp12": 1.5,
+      "grade": "none",
+      "isCall": false,
+      "why": [
+        {
+          "block": "trend",
+          "chip": "Trend · rising",
+          "coord": "TR",
+          "native": "12-month return +3.8% (z +0.1)",
+          "obsMonth": "2026-11",
+          "pp": 0
+        }
+      ],
+      "shapleyPp": null,
+      "triggers": [
+        {
+          "coord": "TR",
+          "now": "12-month return +3.8% (z +0.1)",
+          "threshold": "12-month return falls below +3.0% by month-end",
+          "effect": "flip",
+          "nextRelease": "month-end"
+        }
+      ]
+    },
+    {
+      "id": "CD",
+      "status": "ok",
+      "s": -0.1,
+      "tiltPp12": -0.2,
+      "normalPp12": 0.9,
+      "grade": "none",
+      "isCall": false,
+      "why": [
+        {
+          "block": "trend",
+          "chip": "Trend · falling",
+          "coord": "TR",
+          "native": "12-month return −0.8% (z −0.2)",
+          "obsMonth": "2026-11",
+          "pp": -0.2
+        }
+      ],
+      "shapleyPp": null,
+      "triggers": [
+        {
+          "coord": "TR",
+          "now": "12-month return −0.8% (z −0.2)",
+          "threshold": "12-month return rises above +1.1% by month-end",
+          "effect": "flip",
+          "nextRelease": "month-end"
+        }
+      ]
+    },
+    {
+      "id": "SL",
+      "status": "ok",
+      "s": 0,
+      "tiltPp12": 0,
+      "normalPp12": 1.4,
+      "grade": "none",
+      "isCall": false,
+      "why": [
+        {
+          "block": "trend",
+          "chip": "Trend · rising",
+          "coord": "TR",
+          "native": "12-month return +0.9% (z 0.0)",
+          "obsMonth": "2026-11",
+          "pp": 0
+        }
+      ],
+      "shapleyPp": null,
+      "triggers": [
+        {
+          "coord": "TR",
+          "now": "12-month return +0.9% (z 0.0)",
+          "threshold": "12-month return falls below +0.7% by month-end",
+          "effect": "flip",
+          "nextRelease": "month-end"
+        }
+      ]
+    },
+    {
+      "id": "CM",
+      "status": "ok",
+      "s": 0.7,
+      "tiltPp12": 2.3,
+      "normalPp12": 3.9,
+      "grade": "none",
+      "isCall": false,
+      "why": [
+        {
+          "block": "trend",
+          "chip": "Trend · rising",
+          "coord": "TR",
+          "native": "12-month excess return +19.3% (z +1.0)",
+          "obsMonth": "2026-11",
+          "pp": 2.3
+        }
+      ],
+      "shapleyPp": null,
+      "triggers": [
+        {
+          "coord": "TR",
+          "now": "12-month excess return +19.3% (z +1.0)",
+          "threshold": "12-month excess return falls below +15.1% by month-end (→ neutral)",
+          "effect": "drop",
+          "nextRelease": "month-end"
+        }
+      ]
+    },
+    {
+      "id": "AU",
+      "status": "ok",
+      "s": -0.8,
+      "tiltPp12": -2.1,
+      "normalPp12": 1.6,
+      "grade": "watch",
+      "isCall": false,
+      "why": [
+        {
+          "block": "trend",
+          "chip": "Trend · falling",
+          "coord": "TR",
+          "native": "12-month excess return −19.2% (z −1.1)",
+          "obsMonth": "2026-11",
+          "pp": -2.1
+        }
+      ],
+      "shapleyPp": null,
+      "triggers": [
+        {
+          "coord": "TR",
+          "now": "12-month excess return −19.2% (z −1.1)",
+          "threshold": "12-month excess return rises above −11.5% by month-end (→ neutral)",
+          "effect": "drop",
+          "nextRelease": "month-end"
+        }
+      ]
+    },
+    {
+      "id": "USD",
+      "status": "ok",
+      "s": 0.6,
+      "tiltPp12": 0.3,
+      "normalPp12": -0.3,
+      "grade": "none",
+      "isCall": false,
+      "why": [
+        {
+          "block": "trend",
+          "chip": "Trend · rising",
+          "coord": "TR",
+          "native": "12-month change +4.8% (z +0.5)",
+          "obsMonth": "2026-11",
+          "pp": 0.3
+        }
+      ],
+      "shapleyPp": null,
+      "triggers": [
+        {
+          "coord": "TR",
+          "now": "12-month change +4.8% (z +0.5)",
+          "threshold": "12-month change falls below +3.8% by month-end (→ neutral)",
+          "effect": "drop",
+          "nextRelease": "month-end"
+        }
+      ]
+    },
+    {
+      "id": "INTL",
+      "status": "ok",
+      "s": 0.7,
+      "tiltPp12": 0.4,
+      "normalPp12": -2.5,
+      "grade": "none",
+      "isCall": false,
+      "why": [
+        {
+          "block": "trend",
+          "chip": "Trend · rising",
+          "coord": "TR",
+          "native": "12-month return +1.4% (z +0.4)",
+          "obsMonth": "2026-11",
+          "pp": 0.4
+        }
+      ],
+      "shapleyPp": null,
+      "triggers": [
+        {
+          "coord": "TR",
+          "now": "12-month return +1.4% (z +0.4)",
+          "threshold": "12-month return falls below +0.2% by month-end (→ neutral)",
+          "effect": "drop",
+          "nextRelease": "month-end"
+        }
+      ]
+    },
+    {
+      "id": "EQ_DUR",
+      "status": "ok",
+      "s": 0,
+      "tiltPp12": 0,
+      "normalPp12": 5.4,
+      "grade": "none",
+      "isCall": false,
+      "why": [
+        {
+          "block": "trend",
+          "chip": "US equities · Trend · rising",
+          "coord": "TR",
+          "native": "12-month excess return +3.4% (z −0.4)",
+          "obsMonth": "2026-11",
+          "pp": -0.4
+        },
+        {
+          "block": "trend",
+          "chip": "7-10y Treasuries · Trend · falling",
+          "coord": "TR",
+          "native": "12-month excess return −6.5% (z −1.0)",
+          "obsMonth": "2026-11",
+          "pp": 0.4
+        }
+      ],
+      "shapleyPp": null,
+      "triggers": []
+    }
+  ],
+  "provisional": null
+}

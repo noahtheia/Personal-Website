@@ -625,9 +625,10 @@ test("assembleRecord: strict rows, statisticsExamined, splices, blind unblindedA
   // A9 is version 1.2.0, decided before the full calibration run: scoped failures, the run rule and the lead's confirmations
   const v12 = blind.variantLog.filter((v) => v.version === "1.2.0" && !v.change.startsWith("demotion:"));
   assert.ok(v12.length >= 5);
-  assert.ok(v12.every((v) => v.kSpec === 5 && (v.date === "2026-12-21" || v.date === "2026-12-22")));
-  // the lead's decisions on the A9 review (A9-STAT-1/2/3) are dated the next day, still before the full run
-  assert.ok(v12.some((v) => v.date === "2026-12-22" && v.change.includes("cannot help any other test pass") && v.change.includes("p = 1")));
+  // every entry is dated in New York time, as the engine's run dates: the A9-review decisions (A9-STAT-1/2/3) were made the same
+  // evening as A9, before the full calibration run and the unblinded run, so no entry can postdate meta.unblindedAt
+  assert.ok(v12.every((v) => v.kSpec === 5 && v.date === "2026-12-21"));
+  assert.ok(v12.some((v) => v.change.includes("cannot help any other test pass") && v.change.includes("p = 1")));
   for (const tag of ["(amendment A9", "the run rule", "(A8-STAT-1)", "(A8-STAT-2)", "(A8-CONF-4)", "stays 5", '"calibration oversize"', "never a call", "cannot pass", "1 in 540", "re-run"]) {
     assert.ok(
       v12.some((v) => v.change.includes(tag)),

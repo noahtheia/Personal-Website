@@ -539,8 +539,12 @@ export function assembleHistory(b: EngineBundle, opts?: AssembleOptions): Regime
 
 /** The day config v1.0.0 was frozen and hashed (commit c8bd92d); the pre-unblinding fixes and amendments A8 and A9 were made the same day. */
 const METHOD_LOG_DATE = "2026-12-21";
-/** The day of the lead's decisions on the A9 review (A9-STAT-1/2/3), before the full calibration run and any return-based result. */
-const METHOD_LOG_DATE_A9_REVIEW = "2026-12-22";
+/**
+ * The day of the lead's decisions on the A9 review (A9-STAT-1/2/3), before the full calibration run and any return-based
+ * result. Dates here are America/New_York, as every engine date (sources.zonedDate): the decisions were made in the evening
+ * of 2026-12-21 there, about two hours before the unblinded run of the same evening.
+ */
+const METHOD_LOG_DATE_A9_REVIEW = "2026-12-21";
 
 const CAL_CFG = CONFIG.evaluation.calibration;
 const GRADES_CFG = CONFIG.evaluation.grades;
@@ -566,7 +570,7 @@ const GRADES_CFG = CONFIG.evaluation.grades;
  * scoped to the failing test (an oversize rung cannot pass, an oversize
  * target is capped at Watch), the run rule, and the lead's confirmations of
  * A8-STAT-1, A8-STAT-2 (with the p-floor rows) and A8-CONF-4, K_spec still
- * 5, and (dated METHOD_LOG_DATE_A9_REVIEW) the A9 review's lead decisions
+ * 5, and (dated METHOD_LOG_DATE_A9_REVIEW, the same day in New York time) the A9 review's lead decisions
  * A9-STAT-1/2 (an oversize test enters the others' corrections as p = 1) and
  * A9-STAT-3 (per-set rows reported only). Entries made before unblinding may still be reworded: a blind record's
  * log is rebuilt from this list every run.
