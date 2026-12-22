@@ -48,6 +48,16 @@ export function getFund(slug: string): NavFund | null {
   return trackedFunds().find((f) => f.slug === slug) ?? null;
 }
 
+/** Funds that also have a return model, at /analytics/nav/<slug>/returns. */
+const RETURN_MODELS: readonly string[] = ["rvii"];
+
+export const hasReturnModel = (slug: string) => RETURN_MODELS.includes(slug);
+
+/** A fund's daily closes on file, oldest first. */
+export function fundCloses(slug: string): { date: string; close: number }[] {
+  return (prices[slug]?.market.closes ?? []).map(([date, close]) => ({ date, close }));
+}
+
 export type HoldingRow = {
   key: string;
   name: string;
