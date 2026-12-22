@@ -153,7 +153,12 @@ The single-topic signal pages, linked from the Signals page, are built in `lib/m
 
 v2 is a separate research track that looks for signals across eleven asset panels. Its rules were committed before any data was mined, in `research/v2/PROTOCOL.md`. The first trials are declared in `research/v2/grid-1.json`, and the second grid (four panels added by amendments A17–A20) in `research/v2/grid-2.json`. v1 (`lib/regime/`) stays frozen.
 
-The first exploration run (2026-12-22, 70 trials, exploratory) is written up in `research/v2/EXPLORATION.md`. Relative value within panels beats its noise test (p = 0.042), and two candidates go forward: commodity 60–12-month reversal and US factor momentum, both at 3 months. Nothing is confirmed until the Stage 3 run on held-out data.
+The exploration runs are written up in `research/v2/EXPLORATION.md` (the first, 70 trials) and `research/v2/EXPLORATION-2.md` (the second, 48 more on four new panels). Both are exploratory.
+- **First run:** relative value within panels beat its noise test (p = 0.042), with commodity 60–12-month reversal and US factor momentum at 3 months on the short list.
+- **Second run:** the relative family's noise test now covers all 110 of its trials, and its p rose to 0.177, above the 0.10 bar. So by the protocol's rule no relative trial is short-listed, though emerging-market carry and momentum, anomaly momentum and single-commodity reversal show the strongest results so far.
+- **Short list by rule:** 12-month trend on US anomaly portfolios, provisional until Stage 2. Whether to add a studentised test for the relative family is an open decision for the owner.
+
+Nothing is confirmed until the Stage 3 run on held-out data.
 
 - **Panels:**
   - P1 developed-country equities (every country in the Ken French country file, each from its first month), P2 US industries and P7 US equity factors (Ken French Data Library);
