@@ -153,6 +153,8 @@ The single-topic signal pages, linked from the Signals page, are built in `lib/m
 
 v2 is a separate research track that looks for signals across seven asset panels. Its rules were committed before any data was mined, in `research/v2/PROTOCOL.md`, and the first trials are declared in `research/v2/grid-1.json`. v1 (`lib/regime/`) stays frozen.
 
+The first exploration run (2026-12-22, 70 trials, exploratory) is written up in `research/v2/EXPLORATION.md`. Relative value within panels beats its noise test (p = 0.042), and two candidates go forward: commodity 60–12-month reversal and US factor momentum, both at 3 months. Nothing is confirmed until the Stage 3 run on held-out data.
+
 - **Panels:**
   - P1 developed-country equities (every country in the Ken French country file, each from its first month), P2 US industries and P7 US equity factors (Ken French Data Library);
   - P3 G10 currencies with carry (Fed H.10 spot rates; short rates from the OECD and central banks);
