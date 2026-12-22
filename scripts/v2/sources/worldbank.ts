@@ -1,5 +1,7 @@
 // World Bank Commodity Price Data (the Pink Sheet) for the Signals v2 lab:
-// the group price indices behind panel P6 (research/v2/PROTOCOL.md section 2).
+// the group price indices behind panel P6 (research/v2/PROTOCOL.md section 2)
+// and the single-commodity prices behind panel P8 (amendment A17: sheets
+// "Monthly Prices" and "Index Weights").
 //
 // Source: the monthly historical workbook CMO-Historical-Data-Monthly.xlsx,
 // sheet "Monthly Indices": price indices in nominal US dollars, 2010 = 100,
@@ -86,7 +88,9 @@ export async function fetchWorldBank(deps: FetchDeps = {}, pauseMs = 3000): Prom
   const url = findMonthlyWorkbookUrl(page.buf.toString("utf8"));
   if (pauseMs > 0) await sleep(pauseMs);
   const r = await fetchToCache({ source: WB_SOURCE, name: WB_MONTHLY_NAME, url, licence: WB_LICENCE }, deps);
-  parseMonthlyIndices(readXlsx(r.buf));
+  const book = readXlsx(r.buf);
+  parseMonthlyIndices(book);
+  parseMonthlyPrices(book);
   return { url, buf: r.buf, changed: r.changed, note: fetchNote(r), pageNote: fetchNote(page) };
 }
 
@@ -186,6 +190,97 @@ export function parseMonthlyIndices(book: Map<string, Cell[][]>): WorldBankIndic
 }
 
 // ---------------------------------------------------------------------------
+// Monthly Prices and Index Weights (panel P8, amendment A17)
+// ---------------------------------------------------------------------------
+
+export const WB_PRICE_SHEET = "Monthly Prices";
+export const WB_WEIGHT_SHEET = "Index Weights";
+
+/** The Monthly Prices sheet, parsed: one nominal US-dollar price per series per month (monthly average), NaN where blank. Series are keyed by their normalised header label. */
+export type WorldBankPrices = {
+  months: Month[];
+  /** Normalised header label (normaliseLabel) → price per month. */
+  prices: Map<string, Float64Array>;
+  /** Normalised header label → unit as printed, for example "($/bbl)". */
+  units: Map<string, string>;
+  updated: string | null;
+};
+
+function sheetByName(book: Map<string, Cell[][]>, name: string): Cell[][] {
+  const key = [...book.keys()].find((k) => k.trim().toLowerCase() === name.toLowerCase());
+  if (!key) throw new Error(`workbook has no "${name}" sheet (has ${[...book.keys()].join(", ")})`);
+  return book.get(key)!;
+}
+
+/**
+ * The Monthly Prices sheet of a Pink Sheet workbook (as read by readXlsx).
+ * Data rows have a "YYYYMmm" period in the first column; the series labels are
+ * on the header row two above the first data row and the units on the row
+ * just above it. Non-numeric cells ("…", blanks) and zero or negative
+ * entries become NaN. Throws when two columns share a label or when the months
+ * are not consecutive.
+ */
+export function parseMonthlyPrices(book: Map<string, Cell[][]>): WorldBankPrices {
+  const rows = sheetByName(book, WB_PRICE_SHEET);
+  const first = rows.findIndex((r) => periodMonth(r?.[0] ?? null) != null);
+  if (first < 2) throw new Error(`${WB_PRICE_SHEET}: no monthly rows below a label row and a unit row`);
+  const labelRow = rows[first - 2] ?? [];
+  const unitRow = rows[first - 1] ?? [];
+  const cols: { label: string; j: number }[] = [];
+  labelRow.forEach((c, j) => {
+    const label = normaliseLabel(c);
+    if (j === 0 || !label) return;
+    if (cols.some((x) => x.label === label)) throw new Error(`${WB_PRICE_SHEET}: two columns are labelled "${label}"`);
+    cols.push({ label, j });
+  });
+  if (!cols.length) throw new Error(`${WB_PRICE_SHEET}: no series labels`);
+  const months: Month[] = [];
+  const values = cols.map(() => [] as number[]);
+  for (const r of rows.slice(first)) {
+    const m = periodMonth(r?.[0] ?? null);
+    if (!m) continue;
+    const prev = months[months.length - 1];
+    if (prev && m !== nextMonth(prev)) throw new Error(`${WB_PRICE_SHEET}: ${m} follows ${prev} (months must be consecutive)`);
+    months.push(m);
+    cols.forEach(({ j }, k) => {
+      const c = r[j];
+      if (typeof c !== "number" || !Number.isFinite(c)) {
+        values[k].push(NaN);
+        return;
+      }
+      // A zero or negative entry is a placeholder, not a price (the sheet has a few in series P8 does not use): missing (A16).
+      values[k].push(c > 0 ? c : NaN);
+    });
+  }
+  return {
+    months,
+    prices: new Map(cols.map(({ label }, k) => [label, Float64Array.from(values[k])])),
+    units: new Map(cols.map(({ label, j }) => [label, String(unitRow[j] ?? "").trim()])),
+    updated: updatedOn(rows.slice(0, first)),
+  };
+}
+
+/**
+ * The names of the Index Weights sheet's weighted rows, groups and
+ * commodities alike (the first text cell of each row that also holds a
+ * number; the sheet indents each level by one column), normalised, footnote
+ * numbers dropped, in sheet order. Used only to check that every P8 member is
+ * a commodity the World Bank's indices weight.
+ */
+export function parseIndexWeightNames(book: Map<string, Cell[][]>): string[] {
+  const rows = sheetByName(book, WB_WEIGHT_SHEET);
+  const out: string[] = [];
+  for (const r of rows) {
+    const j = (r ?? []).findIndex((c) => typeof c === "string" && c.trim() !== "");
+    if (j < 0 || !(r ?? []).slice(j + 1).some((c) => typeof c === "number" && Number.isFinite(c))) continue;
+    const name = normaliseLabel(String(r[j]).replace(/\s+\d+\/\s*$/, ""));
+    if (name && !out.includes(name)) out.push(name);
+  }
+  if (!out.length) throw new Error(`${WB_WEIGHT_SHEET}: no weighted rows`);
+  return out;
+}
+
+// ---------------------------------------------------------------------------
 // Load from the cache
 // ---------------------------------------------------------------------------
 
@@ -201,6 +296,18 @@ export function loadWorldBankIndices(opts: { cacheDir?: string; manifestFile?: s
     .entries.filter((e) => e.source === WB_SOURCE && e.name === WB_MONTHLY_NAME && e.sha256 === sha256)
     .pop();
   return { ...parseMonthlyIndices(readXlsx(buf)), sha256, url: entry?.url ?? null, licence: entry?.licence ?? WB_LICENCE };
+}
+
+/** The cached workbook's Monthly Prices and Index Weights sheets, with the manifest entry of the cached bytes. Throws when the workbook was never fetched. */
+export function loadWorldBankPrices(opts: { cacheDir?: string; manifestFile?: string } = {}): WorldBankPrices & { weightNames: string[]; sha256: string; url: string | null; licence: string } {
+  const buf = cached(WB_SOURCE, WB_MONTHLY_NAME, opts.cacheDir ?? V2_CACHE);
+  if (!buf) throw new Error(`no cached ${WB_SOURCE}/${WB_MONTHLY_NAME}: run node --experimental-strip-types scripts/v2/sources/worldbank.ts`);
+  const sha256 = createHash("sha256").update(buf).digest("hex");
+  const entry = readManifest(opts.manifestFile ?? MANIFEST_FILE)
+    .entries.filter((e) => e.source === WB_SOURCE && e.name === WB_MONTHLY_NAME && e.sha256 === sha256)
+    .pop();
+  const book = readXlsx(buf);
+  return { ...parseMonthlyPrices(book), weightNames: parseIndexWeightNames(book), sha256, url: entry?.url ?? null, licence: entry?.licence ?? WB_LICENCE };
 }
 
 /** Shape of a parsed sheet, for the fetch log: no values, only spans and gap counts. */

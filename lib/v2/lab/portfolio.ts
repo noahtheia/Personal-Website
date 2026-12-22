@@ -67,7 +67,7 @@ export const BOOK = Object.freeze({
   nwExtraLag: 3,
 });
 
-/** Protocol section 1: cost in bp per unit of one-way turnover, by panel (equities and bonds 10, G10 FX 5, commodities 20). */
+/** Protocol section 1: cost in bp per unit of one-way turnover, by panel (equities and bonds 10, G10 FX 5, commodities 20; amendment A17: P8 20, P9 10, P10 20, P11 10). */
 export const PROTOCOL_COST_BP: Readonly<Record<PanelId, number>> = Object.freeze({
   P1: 10, // developed country equities
   P2: 10, // US industries
@@ -76,6 +76,10 @@ export const PROTOCOL_COST_BP: Readonly<Record<PanelId, number>> = Object.freeze
   P5: 10, // US Treasury curve
   P6: 20, // commodity groups
   P7: 10, // US equity factors
+  P8: 20, // single commodities (amendment A17)
+  P9: 10, // US anomaly long-short portfolios (A17)
+  P10: 20, // emerging and pre-euro currencies (A17)
+  P11: 10, // country value factors (A17)
 });
 
 /** Euler–Mascheroni constant γ (deflated Sharpe ratio). */

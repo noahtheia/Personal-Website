@@ -198,6 +198,55 @@ export function buildP1(countries: { name: string; tables: FrenchTable[] }[], rf
 }
 
 // ---------------------------------------------------------------------------
+// P11: country value factors (research/v2/PROTOCOL.md amendment A17)
+// ---------------------------------------------------------------------------
+
+/**
+ * P11 from the country files: in the same table P1 reads (US-dollar,
+ * value-weighted, all firms), the BE/ME High return minus the BE/ME Low
+ * return, a zero-cost long-short portfolio, so no T-bill is subtracted. The
+ * table prints its value sorts as High/Low pairs under the group header
+ * "BE/ME  E/P  CE/P  Yld"; the BE/ME pair is the first, which is checked.
+ * Members are the P1 countries (ids p1Id), each from its first month with
+ * both portfolios; a month where either portfolio is missing (−99.99) is NaN
+ * (A16). P11 takes P1's member holdout (lib/v2/quarantine.ts HOLDOUT_KEY).
+ */
+export function buildP11(countries: { name: string; tables: FrenchTable[] }[], sources: PanelSource[]): Panel {
+  const seen = new Set<string>();
+  const series = countries.map(({ name, tables }) => {
+    const id = p1Id(name);
+    const what = `P11 ${name}`;
+    if (!id) throw new Error("P11: a country file has no name");
+    if (seen.has(id)) throw new Error(`P11: country ${id} appears twice`);
+    seen.add(id);
+    const t = pickTable(tables, "monthly", P1_TABLE, what);
+    if (t.columns[0] !== "Mkt" || t.columns[1] !== "High" || t.columns[2] !== "Low") throw new Error(`${what}: columns are [${t.columns.join(", ")}], expected Mkt, High, Low, ... (BE/ME first)`);
+    if (!/BE\/ME.*E\/P/i.test(t.title)) throw new Error(`${what}: the table's group header does not put BE/ME first: "${t.title}"`);
+    const hi = t.values[1];
+    const lo = t.values[2];
+    const hml = new Map<Month, number>(t.periods.map((m, k) => [m, frenchDecimal(hi[k]) - frenchDecimal(lo[k])]));
+    return { id, label: P1_LABELS[id] ?? name.trim(), hml };
+  });
+  if (!series.length) throw new Error("P11: the country file holds no country");
+  series.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  const live = series.filter((s) => finiteSpan(s.hml));
+  const months = calendarOf(
+    live.map((s) => s.hml),
+    "P11",
+  );
+  const members: Member[] = live.map((s) => ({ id: s.id, label: s.label, excess: onCalendar(s.hml, months), inputs: {} }));
+  return {
+    id: "P11",
+    label: "Country value factors",
+    months,
+    members,
+    basis:
+      "Each country's value factor: the US-dollar return of its high book-to-market portfolio minus its low book-to-market portfolio, value-weighted, all firms (Ken French international country files, BE/ME High − Low); a zero-cost long-short return, so no T-bill is subtracted; the P1 countries, each from its first month with both portfolios, with P1's member holdout (amendment A17); monthly, decimal.",
+    sources,
+  };
+}
+
+// ---------------------------------------------------------------------------
 // P2: US industries, 49, value-weighted
 // ---------------------------------------------------------------------------
 

@@ -480,6 +480,66 @@
    "bytes": 20964,
    "retrievedAt": "2026-12-22T17:02:32.148Z",
    "lastSeenAt": "2026-12-22T17:02:32.148Z"
+  },
+  {
+   "source": "osap",
+   "name": "PredictorLSretWide.parquet",
+   "url": "https://huggingface.co/datasets/OpenSourceAP/CrossSection/resolve/Data-Release-2026.10/Portfolios/Full%20Sets%20OP/PredictorLSretWide.parquet",
+   "licence": "CC BY 4.0 (dataset card of OpenSourceAP/CrossSection on Hugging Face: \"The data are licensed under CC BY 4.0. Please cite the paper below.\"; https://creativecommons.org/licenses/by/4.0/). Cite: Chen and Zimmermann, \"Open Source Cross-Sectional Asset Pricing\", Critical Finance Review 11(2), 2022, 207–264",
+   "sha256": "fc01df25d4383153cb3ae9e0dd730cc34b6d15a5207abeff09f34beda45bca58",
+   "bytes": 1439671,
+   "retrievedAt": "2026-12-22T20:34:27.398Z",
+   "lastSeenAt": "2026-12-22T20:34:27.398Z"
+  },
+  {
+   "source": "osap",
+   "name": "SignalDoc.csv",
+   "url": "https://huggingface.co/datasets/OpenSourceAP/CrossSection/resolve/Data-Release-2026.10/SignalDoc.csv",
+   "licence": "CC BY 4.0 (dataset card of OpenSourceAP/CrossSection on Hugging Face: \"The data are licensed under CC BY 4.0. Please cite the paper below.\"; https://creativecommons.org/licenses/by/4.0/). Cite: Chen and Zimmermann, \"Open Source Cross-Sectional Asset Pricing\", Critical Finance Review 11(2), 2022, 207–264",
+   "sha256": "0ceb11020c2138c2477b732948beaac2e67ccaad8428753e3a79af2bb5ea0178",
+   "bytes": 183100,
+   "retrievedAt": "2026-12-22T20:34:31.406Z",
+   "lastSeenAt": "2026-12-22T20:34:31.406Z"
+  },
+  {
+   "source": "bis",
+   "name": "xru-m-e.csv",
+   "url": "https://stats.bis.org/api/v2/data/dataflow/BIS/WS_XRU/1.0/M.AT+BE+BR+CL+CO+CZ+ES+FR+GR+HU+ID+IL+IN+IS+IT+KR+MX+MY+NL+PE+PH+PL+PT+RO+TH+TR+ZA..E?format=csv",
+   "licence": "BIS terms of permitted use of BIS statistics (https://data.bis.org/help/legal, checked 2026-12-22): 'The use of the statistics is unrestricted, provided that: if the statistics are reproduced, the BIS must be cited in your publication or product as the source of the statistics'; further conditions: translations marked as not official BIS translations, no potentially misleading use (for example implying endorsement by or affiliation with the BIS), no additional charge for them in a commercial product, no warranty, not investment advice; 'No other use is permissible.'; fetched through the BIS API under the API terms on the same page; used for derived statistics only, credited 'Source: BIS'; the dataset documentation adds: 'Series may be downloaded, reproduced and disseminated as long as the appropriate national source is quoted and the BIS terms and conditions are observed' (the national sources are listed per economy in that documentation)",
+   "sha256": "9c6c0687f443cc593e971aadf425fdbe3cd4f5d68acf6d68d9a0f44c39322bd4",
+   "bytes": 2688071,
+   "retrievedAt": "2026-12-22T20:34:35.095Z",
+   "lastSeenAt": "2026-12-22T20:34:35.095Z"
+  },
+  {
+   "source": "bis",
+   "name": "cbpol-m.csv",
+   "url": "https://stats.bis.org/api/v2/data/dataflow/BIS/WS_CBPOL/1.0/M.*?format=csv",
+   "licence": "BIS terms of permitted use of BIS statistics (https://data.bis.org/help/legal, checked 2026-12-22): 'The use of the statistics is unrestricted, provided that: if the statistics are reproduced, the BIS must be cited in your publication or product as the source of the statistics'; further conditions: translations marked as not official BIS translations, no potentially misleading use (for example implying endorsement by or affiliation with the BIS), no additional charge for them in a commercial product, no warranty, not investment advice; 'No other use is permissible.'; fetched through the BIS API under the API terms on the same page; used for derived statistics only, credited 'Source: BIS'; the dataset documentation adds: 'Series may be downloaded, reproduced and disseminated as long as the appropriate national source is quoted and the BIS terms and conditions are observed' (the national sources are listed per economy in that documentation)",
+   "sha256": "4efa4148bd78a118370e875a1a0dd64908a5348ab38ee8e8ef780fb5dd9c2fad",
+   "bytes": 12911613,
+   "retrievedAt": "2026-12-22T20:34:39.365Z",
+   "lastSeenAt": "2026-12-22T20:34:39.365Z"
+  },
+  {
+   "source": "bis",
+   "name": "eer-m-r-n.csv",
+   "url": "https://stats.bis.org/api/v2/data/dataflow/BIS/WS_EER/1.0/M.R.N.AT+AU+BE+BR+CA+CH+CL+CO+CZ+DE+DK+ES+FR+GB+GR+HU+ID+IL+IN+IS+IT+JP+KR+MX+MY+NL+NO+NZ+PE+PH+PL+PT+RO+SE+TH+TR+XM+ZA?format=csv",
+   "licence": "BIS terms of permitted use of BIS statistics (https://data.bis.org/help/legal, checked 2026-12-22): 'The use of the statistics is unrestricted, provided that: if the statistics are reproduced, the BIS must be cited in your publication or product as the source of the statistics'; further conditions: translations marked as not official BIS translations, no potentially misleading use (for example implying endorsement by or affiliation with the BIS), no additional charge for them in a commercial product, no warranty, not investment advice; 'No other use is permissible.'; fetched through the BIS API under the API terms on the same page; used for derived statistics only, credited 'Source: BIS'",
+   "sha256": "8feabbd3461c8bd524faa0c13bd19b810e076536275fb4ddbe020ebc80bc733f",
+   "bytes": 1187590,
+   "retrievedAt": "2026-12-22T20:34:44.016Z",
+   "lastSeenAt": "2026-12-22T20:34:44.016Z"
+  },
+  {
+   "source": "bis",
+   "name": "eer-m-r-b.csv",
+   "url": "https://stats.bis.org/api/v2/data/dataflow/BIS/WS_EER/1.0/M.R.B.AT+AU+BE+BR+CA+CH+CL+CO+CZ+DE+DK+ES+FR+GB+GR+HU+ID+IL+IN+IS+IT+JP+KR+MX+MY+NL+NO+NZ+PE+PH+PL+PT+RO+SE+TH+TR+XM+ZA?format=csv",
+   "licence": "BIS terms of permitted use of BIS statistics (https://data.bis.org/help/legal, checked 2026-12-22): 'The use of the statistics is unrestricted, provided that: if the statistics are reproduced, the BIS must be cited in your publication or product as the source of the statistics'; further conditions: translations marked as not official BIS translations, no potentially misleading use (for example implying endorsement by or affiliation with the BIS), no additional charge for them in a commercial product, no warranty, not investment advice; 'No other use is permissible.'; fetched through the BIS API under the API terms on the same page; used for derived statistics only, credited 'Source: BIS'",
+   "sha256": "ab8dee3e69ad783f0b71bcb2e74059eac4abba3a9f0587e195ec3a40c4387849",
+   "bytes": 1108234,
+   "retrievedAt": "2026-12-22T20:34:47.665Z",
+   "lastSeenAt": "2026-12-22T20:34:47.665Z"
   }
  ]
 }

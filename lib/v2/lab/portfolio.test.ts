@@ -370,8 +370,8 @@ test("turnover and costs on a random panel: τ(t) = Σ|Ŵ(t) − Ŵ(t − 1)|, n
   }
 });
 
-test("protocol costs: 10 bp equities and bonds, 5 bp G10 FX, 20 bp commodities", () => {
-  assert.deepEqual({ ...PROTOCOL_COST_BP }, { P1: 10, P2: 10, P3: 5, P4: 10, P5: 10, P6: 20, P7: 10 });
+test("protocol costs: 10 bp equities and bonds, 5 bp G10 FX, 20 bp commodities; A17: 20 bp single commodities and other FX, 10 bp anomaly and value portfolios", () => {
+  assert.deepEqual({ ...PROTOCOL_COST_BP }, { P1: 10, P2: 10, P3: 5, P4: 10, P5: 10, P6: 20, P7: 10, P8: 20, P9: 10, P10: 20, P11: 10 });
 });
 
 // ---------------------------------------------------------------- range and fast path

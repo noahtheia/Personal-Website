@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
-import { frozenConfigHash, isHeldOut, MEMBER_HOLDOUT_PANELS, quarantine, TIME_HOLDOUT_BEFORE } from "./quarantine.ts";
+import { frozenConfigHash, HOLDOUT_KEY, isHeldOut, MEMBER_HOLDOUT_PANELS, quarantine, ruleDigest, ruleDigestFor, TIME_HOLDOUT_BEFORE } from "./quarantine.ts";
 import type { Panel } from "./types.ts";
 
 const months = (a: number, n: number) => Array.from({ length: n }, (_, k) => `${a + Math.floor(k / 12)}-${String((k % 12) + 1).padStart(2, "0")}`);
@@ -86,4 +86,28 @@ test("research/v2/holdout.json agrees with the rule for every recorded member", 
     for (const id of heldOut) assert.ok(isHeldOut(p as Panel["id"], id), `${p} ${id} recorded as held out`);
     for (const id of explore) assert.ok(!isHeldOut(p as Panel["id"], id), `${p} ${id} recorded as explore`);
   }
+});
+
+test("amendment A17: P8–P11 have member holdouts, P11 takes P1's, and P1–P7 keep the Stage 0 rule digest", () => {
+  for (const id of ["P8", "P9", "P10", "P11"] as const) assert.ok(MEMBER_HOLDOUT_PANELS.includes(id));
+  for (const id of ["austria", "austrlia", "uk", "japan", "nethrlnd", "malaysia"]) assert.equal(isHeldOut("P11", id), isHeldOut("P1", id), id);
+  // The digest every P1–P7 trial in research/v2/trials.jsonl was run under (sha256 of the Stage 0 rule).
+  assert.equal(ruleDigest(), "b2513c6b4daced5cd4e42a0d06dc53095a2d2318313a3a7eb18f43adf672e93e");
+  for (const id of ["P1", "P2", "P3", "P4", "P5", "P6", "P7"] as const) assert.equal(ruleDigestFor(id), ruleDigest());
+  for (const id of ["P8", "P9", "P10", "P11"] as const) assert.notEqual(ruleDigestFor(id), ruleDigest());
+  // The same members under another panel id get another digest, so a P11 digest never passes for P1's.
+  const a = quarantine(panel("P1", ["austria", "japan"]));
+  const b = quarantine(panel("P11", ["austria", "japan"]));
+  assert.deepEqual(a.heldOut, b.heldOut);
+  assert.notEqual(a.quarantineDigest, b.quarantineDigest);
+});
+
+test("research/v2/holdout.json states the rule the code applies: its keys are HOLDOUT_KEY, and every recorded panel agrees with isHeldOut", () => {
+  const rec = JSON.parse(readFileSync(path.join(process.cwd(), "research", "v2", "holdout.json"), "utf8")) as { rule: { keys?: Record<string, string> }; panels: Record<string, { heldOut: string[]; explore: string[] }> };
+  assert.deepEqual(rec.rule.keys, { ...HOLDOUT_KEY });
+  for (const [panel, e] of Object.entries(rec.panels)) {
+    for (const id of e.heldOut) assert.ok(isHeldOut(panel as Panel["id"], id), `${panel} ${id}`);
+    for (const id of e.explore) assert.ok(!isHeldOut(panel as Panel["id"], id), `${panel} ${id}`);
+  }
+  assert.deepEqual(Object.keys(rec.panels).sort(), [...MEMBER_HOLDOUT_PANELS].sort());
 });

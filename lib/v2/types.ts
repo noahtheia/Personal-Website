@@ -5,13 +5,13 @@
 
 export type Month = string; // "YYYY-MM"
 
-export type PanelId = "P1" | "P2" | "P3" | "P4" | "P5" | "P6" | "P7";
+export type PanelId = "P1" | "P2" | "P3" | "P4" | "P5" | "P6" | "P7" | "P8" | "P9" | "P10" | "P11";
 
 /** The event a family forecasts (protocol section 1). */
 export type EventKind = "directional" | "relative";
 
 export type Member = {
-  /** Canonical id (protocol section 3): P1 the country name as printed in the French file, lower case; P2 the French short industry name; P3 the ISO currency code; P4 the ISO country code; P5 "2y" | "5y" | "10y" | "30y"; P6 the group key; P7 the factor key. */
+  /** Canonical id (protocol section 3): P1 the country name as printed in the French file, lower case; P2 the French short industry name; P3 the ISO currency code; P4 the ISO country code; P5 "2y" | "5y" | "10y" | "30y"; P6 the group key; P7 the factor key; P8 the commodity key; P9 the Open Source Asset Pricing signal acronym; P10 the ISO currency code; P11 the P1 country id (amendment A17). */
   id: string;
   label: string;
   /** Excess return over the panel's cash rate (US T-bill unless the panel says otherwise), month t over month t; NaN when missing. */

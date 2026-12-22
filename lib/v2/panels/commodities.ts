@@ -1,3 +1,5 @@
+// Panels P6 and P8 (P8 at the end of the file; amendment A17).
+//
 // Panel P6, commodity groups (research/v2/PROTOCOL.md section 2): five World
 // Bank Pink Sheet group price indices (energy, agriculture, fertilizers, base
 // metals ex. iron ore, precious metals). Month t's excess return is the
@@ -22,7 +24,7 @@
 
 import { monthDiff } from "../../regime/months.ts";
 import { frenchSource } from "../../../scripts/v2/sources/french.ts";
-import { loadWorldBankIndices, WB_LICENCE, WB_MONTHLY_NAME, WB_SOURCE, type WbGroup, type WorldBankIndices } from "../../../scripts/v2/sources/worldbank.ts";
+import { loadWorldBankIndices, loadWorldBankPrices, WB_LICENCE, WB_MONTHLY_NAME, WB_SOURCE, type WbGroup, type WorldBankIndices, type WorldBankPrices } from "../../../scripts/v2/sources/worldbank.ts";
 import type { Member, Month, Panel } from "../types.ts";
 
 export type PanelSource = Panel["sources"][number];
@@ -117,6 +119,116 @@ export function commodityPanelFrom(wb: Pick<WorldBankIndices, "months" | "index"
 export function buildCommodityPanel(rf: RiskFree, opts: { rfSource?: PanelSource; cacheDir?: string; manifestFile?: string } = {}): Panel {
   const wb = loadWorldBankIndices({ cacheDir: opts.cacheDir, manifestFile: opts.manifestFile });
   if (!wb.url) throw new Error(`commodities: the cached ${WB_SOURCE}/${WB_MONTHLY_NAME} is not in the manifest; fetch it again`);
-  const source: PanelSource = { name: `${WB_SOURCE}/${WB_MONTHLY_NAME}`, url: wb.url, licence: wb.licence || WB_LICENCE };
+  const source: PanelSource = { name: `${WB_SOURCE}/${WB_MONTHLY_NAME}`, url: wb.url, licence: WB_LICENCE };
   return commodityPanelFrom(wb, rf, [source, opts.rfSource ?? FRENCH_RF_SOURCE]);
+}
+
+// ---------------------------------------------------------------------------
+// P8: single commodities (research/v2/PROTOCOL.md amendment A17)
+// ---------------------------------------------------------------------------
+//
+// One price series for each of the 40 commodities the World Bank weights in
+// its commodity price indices (sheet "Index Weights"). The series is the World
+// Bank's composite where the Monthly Prices sheet has one (crude oil average,
+// natural gas index, tea average of 3 auctions); sugar is the world
+// (free-market) price, not the EU or US administered import prices; otherwise
+// the grade with the longest history, ties broken by sheet order. Returns,
+// excess and the one-month gap (`averaged`, amendment A1) are as P6's.
+// A member's series is read only from the month the workbook's Description
+// sheet describes it as a market price (`from`; earlier levels are treated as
+// missing, so its first return is the month after): iron ore from 2006-01
+// (before: annual contract prices), chicken from 1980-01 (before: "World Bank
+// estimates").
+
+/**
+ * P8's members: id (the commodity key), the Index Weights row that names the
+ * commodity, the Monthly Prices series used (both normalised labels), and,
+ * where the Description sheet says the series was not a market price before
+ * some month, that month (`from`).
+ */
+export const P8_MEMBERS: readonly { id: string; weight: string; series: string; from?: Month }[] = [
+  { id: "coal", weight: "coal", series: "coal, australian" },
+  { id: "crude_oil", weight: "crude oil", series: "crude oil, average" },
+  { id: "natural_gas", weight: "natural gas", series: "natural gas index" },
+  { id: "rice", weight: "rice", series: "rice, thai 5%" },
+  { id: "wheat", weight: "wheat", series: "wheat, us hrw" },
+  { id: "maize", weight: "maize", series: "maize" },
+  { id: "barley", weight: "barley", series: "barley" },
+  { id: "soybeans", weight: "soybeans", series: "soybeans" },
+  { id: "soybean_oil", weight: "soybean oil", series: "soybean oil" },
+  { id: "soybean_meal", weight: "soybean meal", series: "soybean meal" },
+  { id: "palm_oil", weight: "palm oil", series: "palm oil" },
+  { id: "coconut_oil", weight: "coconut oil", series: "coconut oil" },
+  { id: "groundnut_oil", weight: "groundnut oil", series: "groundnut oil" },
+  { id: "sugar", weight: "sugar", series: "sugar, world" },
+  { id: "bananas", weight: "bananas", series: "banana, us" },
+  { id: "beef", weight: "meat, beef", series: "beef" },
+  { id: "chicken", weight: "meat, chicken", series: "chicken", from: "1980-01" },
+  { id: "oranges", weight: "oranges", series: "orange" },
+  { id: "coffee", weight: "coffee", series: "coffee, arabica" },
+  { id: "cocoa", weight: "cocoa", series: "cocoa" },
+  { id: "tea", weight: "tea", series: "tea, avg 3 auctions" },
+  { id: "logs", weight: "logs", series: "logs, malaysian" },
+  { id: "sawnwood", weight: "sawnwood", series: "sawnwood, malaysian" },
+  { id: "cotton", weight: "cotton", series: "cotton, a index" },
+  { id: "rubber", weight: "natural rubber", series: "rubber, rss3" },
+  { id: "tobacco", weight: "tobacco", series: "tobacco, us import u.v." },
+  { id: "aluminum", weight: "aluminum", series: "aluminum" },
+  { id: "copper", weight: "copper", series: "copper" },
+  { id: "iron_ore", weight: "iron ore", series: "iron ore, cfr spot", from: "2006-01" },
+  { id: "lead", weight: "lead", series: "lead" },
+  { id: "nickel", weight: "nickel", series: "nickel" },
+  { id: "tin", weight: "tin", series: "tin" },
+  { id: "zinc", weight: "zinc", series: "zinc" },
+  { id: "phosphate_rock", weight: "natural phosphate rock", series: "phosphate rock" },
+  { id: "phosphate", weight: "phosphate", series: "tsp" },
+  { id: "potassium", weight: "potassium", series: "potassium chloride" },
+  { id: "urea", weight: "nitogenous", series: "urea" },
+  { id: "gold", weight: "gold", series: "gold" },
+  { id: "silver", weight: "silver", series: "silver" },
+  { id: "platinum", weight: "platinum", series: "platinum" },
+];
+
+export const P8_LABEL = "Single commodities";
+
+export const P8_BASIS =
+  "World Bank Pink Sheet price of each commodity weighted in the World Bank's commodity price indices (nominal USD, monthly averages; the World Bank composite where it has one, the world price for sugar, else the longest-running grade; amendment A17): change from month t − 1 to t (log change converted to simple), less the month's US T-bill return (Ken French RF). Most members are averages of spot or nearby-futures quotes; some are import or contract prices (the natural gas index's European and Japanese components are import prices, tobacco is a US import unit value whose two latest months are estimates), as the workbook's Description sheet states. Iron ore is read from 2006-01 (annual contract prices before) and chicken from 1980-01 (World Bank estimates before). Spot returns without roll yield; some members are not investable; events and book returns start one month after formation (amendment A1).";
+
+/**
+ * Panel P8 from the parsed Monthly Prices and Index Weights sheets and a
+ * T-bill return. Throws when a member's Index Weights name or price series is
+ * missing (a layout change). Members enter when their price starts and leave
+ * when it stops (A16: gaps stay gaps). Pure.
+ */
+export function singleCommodityPanelFrom(wb: Pick<WorldBankPrices, "months" | "prices"> & { weightNames: readonly string[] }, rf: RiskFree, sources: PanelSource[]): Panel {
+  const rfAt = rfLookup(rf);
+  const rfs = wb.months.map(rfAt);
+  const ids = new Set<string>();
+  const excess = P8_MEMBERS.map(({ id, weight, series, from }) => {
+    if (ids.has(id)) throw new Error(`commodities: P8 member ${id} appears twice`);
+    ids.add(id);
+    if (!wb.weightNames.includes(weight)) throw new Error(`commodities: P8 member ${id}: "${weight}" is not a commodity in the Index Weights sheet`);
+    const level = wb.prices.get(series);
+    if (!level) throw new Error(`commodities: P8 member ${id}: no Monthly Prices series "${series}"`);
+    if (level.length !== wb.months.length) throw new Error(`commodities: P8 series ${series} does not span the ${wb.months.length} months`);
+    // Before `from` the series is not a market price: its levels are missing, so its first return is the month after.
+    const read = from ? Float64Array.from(level, (v, k) => (wb.months[k] < from ? NaN : v)) : level;
+    return spotReturns(read).map((x, k) => x - rfs[k]);
+  });
+  const any = (k: number) => excess.some((e) => Number.isFinite(e[k]));
+  let k0 = 0;
+  while (k0 < wb.months.length && !any(k0)) k0++;
+  let k1 = wb.months.length - 1;
+  while (k1 >= k0 && !any(k1)) k1--;
+  if (k0 > k1) throw new Error("commodities: P8 has no month with both a price return and a T-bill return");
+  const members: Member[] = P8_MEMBERS.map(({ id, series }, j) => ({ id, label: series, excess: excess[j].slice(k0, k1 + 1), inputs: {} }));
+  return { id: "P8", label: P8_LABEL, months: wb.months.slice(k0, k1 + 1), members, basis: P8_BASIS, sources, averaged: true };
+}
+
+/** Panel P8 from the cached Pink Sheet workbook and the given T-bill return (as buildCommodityPanel). */
+export function buildSingleCommodityPanel(rf: RiskFree, opts: { rfSource?: PanelSource; cacheDir?: string; manifestFile?: string } = {}): Panel {
+  const wb = loadWorldBankPrices({ cacheDir: opts.cacheDir, manifestFile: opts.manifestFile });
+  if (!wb.url) throw new Error(`commodities: the cached ${WB_SOURCE}/${WB_MONTHLY_NAME} is not in the manifest; fetch it again`);
+  const source: PanelSource = { name: `${WB_SOURCE}/${WB_MONTHLY_NAME}`, url: wb.url, licence: WB_LICENCE };
+  return singleCommodityPanelFrom(wb, rf, [source, opts.rfSource ?? FRENCH_RF_SOURCE]);
 }

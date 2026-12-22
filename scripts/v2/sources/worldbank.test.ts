@@ -11,7 +11,9 @@ import {
   findMonthlyWorkbookUrl,
   loadWorldBankIndices,
   normaliseLabel,
+  parseIndexWeightNames,
   parseMonthlyIndices,
+  parseMonthlyPrices,
   WB_GROUP_KEYS,
   WB_LICENCE,
   WB_MONTHLY_NAME,
@@ -131,4 +133,55 @@ test("a fetch whose workbook does not parse fails, and loading with nothing cach
   const fetcher = async (url: string) => (url === WB_PAGE_URL ? Buffer.from(`"${WORKBOOK_URL}"`) : FIXTURE.subarray(0, 0));
   await assert.rejects(fetchWorldBank({ ...sb, fetcher }, 0), /not a zip file/);
   assert.throws(() => loadWorldBankIndices(sandbox()), /no cached worldbank\/CMO-Historical-Data-Monthly\.xlsx: run/);
+});
+
+test("Monthly Prices (P8, amendment A17): labels two rows above the data, units one row above, placeholders and blanks missing", () => {
+  const book = new Map<string, Cell[][]>([
+    [
+      "Monthly Prices",
+      [
+        ["World Bank Commodity Price Data (The Pink Sheet)"],
+        ["Updated on December 02, 2026"],
+        [null, "Crude oil, average", "Sugar, world", "Coal, South African **", "Rice, Thai 5% "],
+        [null, "($/bbl)", "($/kg)", "($/mt)", "($/mt)"],
+        ["1960M01", 1.5, 0.1, null, 10],
+        ["1960M02", 1.6, "\u2026", 0, 11],
+        ["1960M03", 1.7, 0.12, 5, 12],
+      ],
+    ],
+  ]);
+  const p = parseMonthlyPrices(book);
+  assert.deepEqual(p.months, ["1960-01", "1960-02", "1960-03"]);
+  assert.deepEqual([...p.prices.keys()], ["crude oil, average", "sugar, world", "coal, south african", "rice, thai 5%"]);
+  assert.deepEqual([...p.prices.get("crude oil, average")!], [1.5, 1.6, 1.7]);
+  const sugar = p.prices.get("sugar, world")!;
+  assert.ok(sugar[0] === 0.1 && Number.isNaN(sugar[1]) && sugar[2] === 0.12, "an ellipsis is missing");
+  const coal = p.prices.get("coal, south african")!;
+  assert.ok(Number.isNaN(coal[0]) && Number.isNaN(coal[1]) && coal[2] === 5, "a blank or zero entry is missing");
+  assert.equal(p.units.get("crude oil, average"), "($/bbl)");
+  assert.equal(p.updated, "2026-12-02");
+  const dup = new Map(book);
+  dup.set("Monthly Prices", [[null, "Gold", "Gold **"], [null, "($)", "($)"], ["1960M01", 1, 2]]);
+  assert.throws(() => parseMonthlyPrices(dup), /two columns are labelled "gold"/);
+  const gap = new Map(book);
+  gap.set("Monthly Prices", [[null, "Gold"], [null, "($)"], ["1960M01", 1], ["1960M03", 2]]);
+  assert.throws(() => parseMonthlyPrices(gap), /1960-03 follows 1960-01/);
+  assert.throws(() => parseMonthlyPrices(new Map()), /no "Monthly Prices" sheet/);
+});
+
+test("Index Weights names: the first text cell of each weighted row, at any indent, footnotes dropped", () => {
+  const book = new Map<string, Cell[][]>([
+    [
+      "Index Weights",
+      [
+        ["Weights Used in the World Bank Commodity Price Index (in Percent) 1/"],
+        [null, "Energy", null, 100],
+        [null, null, null, "Crude Oil", null, 84.5],
+        [null, null, null, null, "Maize  4/", 4.6],
+        [null, "Notes:"],
+        ["1/  ", "Laspeyres Index."],
+      ],
+    ],
+  ]);
+  assert.deepEqual(parseIndexWeightNames(book), ["energy", "crude oil", "maize"]);
 });

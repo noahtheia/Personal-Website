@@ -12,6 +12,7 @@ import {
   buildP1,
   buildP2,
   buildP7,
+  buildP11,
   buildRf,
   checkPanel,
   frenchDecimal,
@@ -251,4 +252,45 @@ test("the quarantine applies to a built P1: held-out countries removed in explor
   const q = quarantine(panel);
   assert.deepEqual(q.heldOut.sort(), panel.members.map((m) => m.id).filter((id) => isHeldOut("P1", id)).sort());
   assert.ok(q.members.every((m) => !isHeldOut("P1", m.id)));
+});
+
+test("P11: BE/ME High minus Low from P1's dollar table, no T-bill subtracted, a missing portfolio leaves the month missing (amendment A17)", () => {
+  const head = "Value-Weight Dollar Returns All 4 Data Items Not Reqd -- BE/ME -- --- E/P --- --- CE/P -- ------ Yld -----";
+  const country = (hi: number[], lo: number[], start: Month, title = head) => [
+    { ...monthly(title, start, { Mkt: hi.map(() => 1) }), columns: ["Mkt", "High", "Low", "High", "Low"], values: [Float64Array.from(hi, () => 1), Float64Array.from(hi), Float64Array.from(lo), Float64Array.from(hi, () => 99), Float64Array.from(lo, () => -99)] },
+    monthly("Value-Weight Local Returns All 4 Data Items Not Reqd", start, { Mkt: hi.map(() => 60) }),
+    annual("Value-Weight Dollar Returns All 4 Data Items Not Reqd", ["Mkt"]),
+  ];
+  const panel = buildP11(
+    [
+      { name: "UK", tables: country([3, 2, 1], [1, 2, -99.99], "2000-02") },
+      { name: "Austrlia", tables: country([5, 4, 3, 2], [1, 1, 1, 1], "2000-01") },
+      { name: "Nodata", tables: country([-99.99], [-99.99], "2000-01") },
+    ],
+    SRC,
+  );
+  checkPanel(panel);
+  assert.equal(panel.id, "P11");
+  assert.deepEqual(
+    panel.members.map((m) => m.id),
+    ["austrlia", "uk"],
+    "a country with no month holding both portfolios is not a member",
+  );
+  assert.deepEqual(panel.months, monthRange("2000-01", "2000-04"));
+  const [au, uk] = panel.members;
+  assert.ok(close(au.excess[0], 0.04) && close(au.excess[3], 0.01), "High − Low, decimal, the first High/Low pair only, no RF");
+  assert.ok(Number.isNaN(uk.excess[0]), "NaN before the country's first month");
+  assert.ok(close(uk.excess[1], 0.02) && close(uk.excess[2], 0));
+  assert.ok(Number.isNaN(uk.excess[3]), "a missing Low portfolio (−99.99) leaves the month missing");
+  assert.throws(() => buildP11([{ name: "UK", tables: country([1], [1], "2000-01", "Value-Weight Dollar Returns All 4 Data Items Not Reqd --- E/P --- -- BE/ME --") }], SRC), /BE\/ME first/);
+  const swapped = country([1], [1], "2000-01");
+  swapped[0] = { ...swapped[0], columns: ["Mkt", "Low", "High", "High", "Low"] };
+  assert.throws(() => buildP11([{ name: "UK", tables: swapped }], SRC), /expected Mkt, High, Low/);
+  assert.throws(() => buildP11([{ name: "UK", tables: country([1], [1], "2000-01") }, { name: "uk", tables: country([1], [1], "2000-01") }], SRC), /appears twice/);
+});
+
+test("P11 takes P1's member holdout: a country is held out in both panels or in neither", () => {
+  const rec = JSON.parse(readFileSync(path.join(process.cwd(), "research", "v2", "holdout.json"), "utf8")) as HoldoutRecord;
+  for (const id of rec.panels.P1.heldOut) assert.ok(isHeldOut("P11", id), id);
+  for (const id of rec.panels.P1.explore) assert.ok(!isHeldOut("P11", id), id);
 });

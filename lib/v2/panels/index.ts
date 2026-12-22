@@ -1,5 +1,5 @@
-// The seven panels of the Signals v2 lab (research/v2/PROTOCOL.md section 2),
-// assembled from the source modules:
+// The eleven panels of the Signals v2 lab (research/v2/PROTOCOL.md section 2
+// and amendment A17), assembled from the source modules:
 //
 //   P1, P2, P7  Ken French Data Library (lib/v2/panels/french.ts via scripts/v2/sources/french.ts)
 //   P3          G10 currencies vs USD: Fed H.10 month-end spot (scripts/v2/sources/fed.ts
@@ -10,6 +10,12 @@
 //               (amendment A6: Canada left P4)
 //   P5          US Treasury curve (lib/v2/panels/curve.ts), cash the French RF
 //   P6          commodity groups (lib/v2/panels/commodities.ts) less the French RF
+//   P8          single commodities (commodities.ts), World Bank Pink Sheet, less the French RF
+//   P9          US anomaly long-short portfolios (lib/v2/panels/anomalies.ts), Open Source Asset Pricing
+//   P10         emerging and pre-euro currencies vs USD (lib/v2/panels/emfx.ts), BIS
+//   P11         country value factors (french.ts buildP11), Ken French
+// P3's inputs.value (amendment A18) comes from BIS real effective exchange
+// rates (emfx.ts p3ValueInputs).
 //
 // P3, month t, member c (USD investor long currency c, funded in USD):
 //   excess = (S_t / S_{t−1}) · (1 + i*_{t−1}/12) / (1 + i_{t−1}/12) − 1
@@ -38,12 +44,17 @@
 // Node only (it reads the git-ignored cache); never imported by a page.
 
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { monthDiff, monthRange } from "../../regime/months.ts";
-import { isHeldOut, MEMBER_HOLDOUT_PANELS, quarantine, TIME_HOLDOUT_BEFORE } from "../quarantine.ts";
+import { A17_HOLDOUT_PANELS, isHeldOut, MEMBER_HOLDOUT_PANELS, quarantine, TIME_HOLDOUT_BEFORE } from "../quarantine.ts";
+import { withHoldout, type HoldoutRecord } from "./french.ts";
 import type { Member, Month, Panel, PanelId, QuarantinedPanel } from "../types.ts";
-import { buildCommodityPanel } from "./commodities.ts";
+import { buildAnomalyPanel } from "./anomalies.ts";
+import { buildCommodityPanel, buildSingleCommodityPanel } from "./commodities.ts";
+import { buildEmFxPanelFrom, firstIncompleteMonth, P3_VALUE_NOTE, p3ValueInputs } from "./emfx.ts";
+import { BIS_KEYS, bisSource, fetchBis, loadBisCached } from "../../../scripts/v2/sources/bis.ts";
+import { fetchOsap } from "../../../scripts/v2/sources/osap.ts";
 import { buildCurvePanel, usYieldsMonthEnd } from "./curve.ts";
 import { DEM_SPECS, FED_SPECS, fetchFed, FX_CURRENCIES, fxMonthEnd, GSW_SPEC, H10_SPEC, type FxCurrency } from "../../../scripts/v2/sources/fed.ts";
 import { fetchFrench, frenchSource, loadFrenchPanels } from "../../../scripts/v2/sources/french.ts";
@@ -67,7 +78,7 @@ import { fetchWorldBank } from "../../../scripts/v2/sources/worldbank.ts";
 import { MANIFEST_FILE, readManifest, V2_CACHE, type FetchSpec } from "../../../scripts/v2/fetch-common.ts";
 import { ROOT, sleep } from "../../../scripts/macro-common.ts";
 
-export const PANEL_IDS: readonly PanelId[] = ["P1", "P2", "P3", "P4", "P5", "P6", "P7"];
+export const PANEL_IDS: readonly PanelId[] = ["P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8", "P9", "P10", "P11"];
 
 export type PanelSource = Panel["sources"][number];
 
@@ -356,26 +367,35 @@ const P4_RATE_KEYS: SpecKey[] = ["bundesbank", "boeGilt", "mofAll", "mofCurrent"
  * Fetch every v2 source through fetchToCache, one module after another, each
  * file sequentially with the module's own pause between files and `pauseMs`
  * between modules: French, Fed (H.10, German mark pages, GSW), rates (OECD and
- * central banks), World Bank.
+ * central banks), World Bank, Open Source Asset Pricing, BIS. With `only`, just
+ * the named modules (amendment A17's sources can be fetched without fetching
+ * again the files earlier runs read).
  */
-export async function fetchAllSources(opts: { pauseMs?: number; log?: (line: string) => void } = {}): Promise<void> {
+export const SOURCE_MODULES = ["french", "fed", "rates", "worldbank", "osap", "bis"] as const;
+export type SourceModule = (typeof SOURCE_MODULES)[number];
+
+export async function fetchAllSources(opts: { pauseMs?: number; log?: (line: string) => void; only?: readonly SourceModule[] } = {}): Promise<void> {
   const pause = opts.pauseMs ?? 3000;
   const log = opts.log ?? (() => {});
-  log("french: Ken French Data Library (6 files)");
-  await fetchFrench({}, pause);
-  await sleep(pause);
-  log(`fed: H.10, German mark pages, GSW (${FED_SPECS.length} files)`);
-  await fetchFed(FED_SPECS, pause);
-  await sleep(pause);
-  log(`rates: OECD and central banks (${RATE_FETCH_KEYS.length} files; GSW already fetched)`);
-  await fetchRates(RATE_FETCH_KEYS, pause);
-  await sleep(pause);
-  log("worldbank: Commodity Markets page and the Pink Sheet workbook");
-  await fetchWorldBank({}, pause);
+  const only = opts.only ?? SOURCE_MODULES;
+  for (const m of only) if (!SOURCE_MODULES.includes(m)) throw new Error(`fetch: unknown source module ${m} (${SOURCE_MODULES.join(", ")})`);
+  const steps: Record<SourceModule, () => Promise<unknown>> = {
+    french: () => (log("french: Ken French Data Library (6 files)"), fetchFrench({}, pause)),
+    fed: () => (log(`fed: H.10, German mark pages, GSW (${FED_SPECS.length} files)`), fetchFed(FED_SPECS, pause)),
+    rates: () => (log(`rates: OECD and central banks (${RATE_FETCH_KEYS.length} files; GSW comes with fed)`), fetchRates(RATE_FETCH_KEYS, pause)),
+    worldbank: () => (log("worldbank: Commodity Markets page and the Pink Sheet workbook"), fetchWorldBank({}, pause)),
+    osap: () => (log("osap: Open Source Asset Pricing release 2026.10 (PredictorLSretWide.parquet, SignalDoc.csv)"), fetchOsap({}, pause)),
+    bis: () => (log(`bis: exchange rates, policy rates, real effective exchange rates (${BIS_KEYS.length} files)`), fetchBis({}, pause)),
+  };
+  const run = SOURCE_MODULES.filter((m) => only.includes(m));
+  for (let i = 0; i < run.length; i++) {
+    if (i > 0) await sleep(pause);
+    await steps[run[i]]();
+  }
 }
 
 /**
- * The seven panels, unquarantined. With fetch, every source is fetched first
+ * The eleven panels, unquarantined. With fetch, every source is fetched first
  * (fetchAllSources); without, everything comes from the cache and nothing is
  * fetched. Exploration code must not use this: it reads loadExplorePanels.
  */
@@ -400,11 +420,33 @@ export async function buildPanels(opts: { fetch: boolean; cacheDir?: string; pau
   const splices = (countries: readonly Country[]) => splicesText(countries.map((c) => ({ label: c, splices: shortAll.get(c)?.splices ?? [] })));
 
   const fxCountries = [...new Set<Country>([...FX_CURRENCIES.map((c) => FX_COUNTRY[c]), "US"])];
-  const P3 = buildFxPanelFrom(fx, shortAll, us, [...[H10_SPEC, ...DEM_SPECS].map(specSource), ...ratesSources(SHORT_SPECS), gsw], `${P3_BASIS} ${splices(fxCountries)}`);
+  const P3fx = buildFxPanelFrom(fx, shortAll, us, [...[H10_SPEC, ...DEM_SPECS].map(specSource), ...ratesSources(SHORT_SPECS), gsw], `${P3_BASIS} ${splices(fxCountries)}`);
+  // Amendments A17, A18: the BIS files give P10 and P3's value input.
+  const bis = loadBisCached({ cacheDir });
+  const bisCut = firstIncompleteMonth(BIS_KEYS.map((k) => bis.files[k].retrievedAt)) ?? undefined;
+  const P3 = withP3Value(P3fx, p3ValueInputs(bis.eer, P3fx.months, { completeBefore: bisCut }), bisSource(bis, "eerN"));
+  const P10 = buildEmFxPanelFrom(bis, BIS_KEYS.map((k) => bisSource(bis, k)), { completeBefore: bisCut });
   const P4 = buildBondPanelFrom(long, shortAll, [gsw, ...ratesSources(P4_RATE_KEYS)], P4_COUNTRIES, `${P4_BASIS} ${splices(P4_COUNTRIES)}`);
   const P5 = { ...buildCurvePanel({ cacheDir, rf }), sources: [gsw, frenchSource("ff3"), frenchSource("ff5")] };
   const P6 = buildCommodityPanel(rf, { cacheDir });
-  return { P1: french.P1, P2: french.P2, P3, P4, P5, P6, P7: french.P7 };
+  const P8 = buildSingleCommodityPanel(rf, { cacheDir });
+  const P9 = await buildAnomalyPanel({ cacheDir });
+  return { P1: french.P1, P2: french.P2, P3, P4, P5, P6, P7: french.P7, P8, P9, P10, P11: french.P11 };
+}
+
+/**
+ * P3 with amendment A18's value input on every member (by currency code), the
+ * BIS real effective exchange rate file among its sources, and the value
+ * clause in its basis. Every member must get a value series on P3's calendar.
+ */
+export function withP3Value(p3: Panel, value: ReadonlyMap<string, Float64Array>, eerSource: PanelSource): Panel {
+  const members = p3.members.map((m) => {
+    const v = value.get(m.id);
+    if (!v || v.length !== p3.months.length) throw new Error(`P3: no A18 value input for ${m.id} on P3's calendar`);
+    if ("value" in m.inputs) throw new Error(`P3: ${m.id} already has a value input`);
+    return { ...m, inputs: { ...m.inputs, value: v } };
+  });
+  return { ...p3, members, sources: [...p3.sources, eerSource], basis: `${p3.basis} ${P3_VALUE_NOTE}.` };
 }
 
 // ---------------------------------------------------------------------------
@@ -420,6 +462,11 @@ export const EXPLORATION_FROM: Readonly<Record<PanelId, Month | null>> = {
   P5: "1972-01",
   P6: "1965-01",
   P7: "1964-01",
+  // Amendment A17:
+  P8: "1965-01",
+  P9: "1964-01",
+  P10: "1972-01",
+  P11: "1975-01",
 };
 
 /** A panel as exploration code sees it: quarantined in explore mode, and blank before its exploration window. */
@@ -501,6 +548,38 @@ export function checkHoldoutRecord(panels: Partial<Record<PanelId, ExplorePanel>
     if (key(r.explore) !== key(p.members.map((m) => m.id))) throw new Error(`holdout: ${id} loaded members differ from the recorded explore list`);
     if (key(r.heldOut) !== key(p.heldOut)) throw new Error(`holdout: ${id} dropped members differ from the recorded held-out list`);
     lines.push(`${id}: ${r.explore.length} explore, ${r.heldOut.length} held out (agrees with the rule)`);
+  }
+  return lines;
+}
+
+/**
+ * Amendment A17: record the membership of each panel it adds (P8–P11) in
+ * research/v2/holdout.json, by the rule, the first time the panel's member ids
+ * are read (as section 3 did for P1). A panel already recorded must agree; the
+ * record is never edited (french.ts withHoldout). Reads member ids only.
+ */
+export function recordA17Holdouts(panels: Partial<Record<PanelId, Pick<Panel, "members">>>, file = HOLDOUT_FILE): string[] {
+  let record = JSON.parse(readFileSync(file, "utf8")) as HoldoutRecord;
+  const lines: string[] = [];
+  let changed = false;
+  for (const id of A17_HOLDOUT_PANELS) {
+    const p = panels[id];
+    if (!p) continue;
+    const r = withHoldout(
+      record,
+      id,
+      p.members.map((m) => m.id),
+      isHeldOut,
+    );
+    record = r.record;
+    changed ||= r.added;
+    const e = record.panels[id];
+    lines.push(`${id}: ${e.explore.length} explore, ${e.heldOut.length} held out (${r.added ? "recorded now" : "already recorded, agrees"})`);
+  }
+  if (changed) {
+    const tmp = `${file}.tmp-${process.pid}`;
+    writeFileSync(tmp, `${JSON.stringify(record, null, 1)}\n`);
+    renameSync(tmp, file);
   }
   return lines;
 }

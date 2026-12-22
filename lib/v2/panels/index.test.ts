@@ -5,7 +5,7 @@
 
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
@@ -32,6 +32,7 @@ import {
   P4_BASIS,
   P4_CONVENTIONS,
   P4_LABELS,
+  recordA17Holdouts,
   p4Yield,
   parBondReturn,
   shortSource,
@@ -329,6 +330,29 @@ test("the holdout record must agree with the rule and the loaded members", () =>
   assert.throws(() => checkHoldoutRecord({ P3: p3 }, file), /not recorded/);
   writeFileSync(file, JSON.stringify({ panels: { P3: { heldOut: good.panels.P3.heldOut, explore: ["AUD", "CHF", "GBP", "NOK"] } } }));
   assert.throws(() => checkHoldoutRecord({ P3: p3 }, file), /explore list/);
+});
+
+test("A17: the new panels' memberships are recorded once by the rule, P11 under P1's key, and never edited", () => {
+  const dir = mkdtempSync(path.join(tmpdir(), "v2-panels-"));
+  const file = path.join(dir, "holdout.json");
+  const stage0 = { about: "kept", panels: { P1: { heldOut: ["uk"], explore: ["japan"] } } };
+  writeFileSync(file, JSON.stringify(stage0));
+  const ids = (xs: string[]) => ({ members: xs.map((id) => ({ id })) }) as unknown as Pick<Panel, "members">;
+  const p8 = ["gold", "copper", "maize", "coffee", "crude_oil", "urea"];
+  const p11 = ["austria", "japan", "uk", "italy"];
+  const lines = recordA17Holdouts({ P8: ids(p8), P11: ids(p11) }, file);
+  assert.equal(lines.length, 2);
+  assert.match(lines[0], /^P8: \d+ explore, \d+ held out \(recorded now\)$/);
+  const rec = JSON.parse(readFileSync(file, "utf8"));
+  assert.equal(rec.about, "kept");
+  assert.deepEqual(Object.keys(rec.panels), ["P1", "P11", "P8"]);
+  assert.deepEqual(rec.panels.P1, stage0.panels.P1, "the Stage 0 entries are untouched");
+  assert.deepEqual(rec.panels.P8.heldOut, p8.filter((m) => isHeldOut("P8", m)).sort());
+  assert.deepEqual(rec.panels.P11.heldOut, p11.filter((m) => isHeldOut("P1", m)).sort(), "P11 holds out what P1 holds out");
+  const again = recordA17Holdouts({ P8: ids(p8), P11: ids(p11) }, file);
+  assert.match(again[0], /already recorded, agrees/);
+  assert.throws(() => recordA17Holdouts({ P8: ids([...p8, "tin"]) }, file), /already recorded with a different membership/);
+  assert.deepEqual(recordA17Holdouts({ P1: ids(["x"]) } as never, file), [], "only the A17 panels are recorded here");
 });
 
 test("manifest hashes: the cached bytes must be a recorded version", () => {

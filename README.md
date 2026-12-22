@@ -151,7 +151,7 @@ The single-topic signal pages, linked from the Signals page, are built in `lib/m
 
 ## Signals v2 research lab
 
-v2 is a separate research track that looks for signals across seven asset panels. Its rules were committed before any data was mined, in `research/v2/PROTOCOL.md`, and the first trials are declared in `research/v2/grid-1.json`. v1 (`lib/regime/`) stays frozen.
+v2 is a separate research track that looks for signals across eleven asset panels. Its rules were committed before any data was mined, in `research/v2/PROTOCOL.md`. The first trials are declared in `research/v2/grid-1.json`, and the second grid (four panels added by amendments A17–A20) in `research/v2/grid-2.json`. v1 (`lib/regime/`) stays frozen.
 
 The first exploration run (2026-12-22, 70 trials, exploratory) is written up in `research/v2/EXPLORATION.md`. Relative value within panels beats its noise test (p = 0.042), and two candidates go forward: commodity 60–12-month reversal and US factor momentum, both at 3 months. Nothing is confirmed until the Stage 3 run on held-out data.
 
@@ -161,6 +161,12 @@ The first exploration run (2026-12-22, 70 trials, exploratory) is written up in 
   - P4 10-year government bonds of the US, Germany, the UK, Japan, Australia and Switzerland (the Fed's GSW 10-year par yield for the US; Bundesbank, Bank of England, Japan's Ministry of Finance, RBA and SNB). The UK's Bank of England zero-coupon yield is continuously compounded, so it is converted to an annual-effective yield, expm1(y), before the bond return, carry and yield inputs (protocol amendment A13). The other yields are used as published, and the P4 basis text states each one's convention. Treating the zero-coupon yields (UK, Switzerland) as par yields is an approximation. Canada was dropped: its benchmark yield is CanDeal data, whose terms forbid reuse, so it is no longer fetched;
   - P5 the US Treasury curve (Fed GSW zero-coupon yields, less the Ken French one-month T-bill return);
   - P6 commodity groups (World Bank Pink Sheet).
+  - Added after the first run (amendment A17), each with its own member holdout:
+    - P8 single commodities: one Pink Sheet price series for each of the 40 commodities the World Bank's indices weight;
+    - P9 US anomaly long-short portfolios (Open Source Asset Pricing), every predictor except the six closest to P7's factors (Size, BM, BMdec, Mom12m, OperProf, AssetGrowth), whose returns are used as published;
+    - P10 emerging and pre-euro currencies against the US dollar, with policy-rate carry (BIS), traded only in months the member passes amendment A19's eligibility rule (policy rate at most 50%, not effectively pegged);
+    - P11 country value factors, High minus Low book-to-market in each P1 country (Ken French), which holds out exactly P1's held-out countries.
+  - FX value (amendment A18) is minus the 5-year change in the BIS real effective exchange rate, lagged one month, for P3 and P10.
 - **Short rates:**
   - The UK's 1975-85 rate is the Bank of England's 3-month Treasury bill discount rate d, converted to a money-market yield y = d / (1 − d·91/365).
   - Switzerland's rate starts in 1992-01 with the SNB's 3-month Swiss government money-market rate (EG3M), then switches to the OECD rate. CHF LIBOR is not used: it is outside-source data whose reuse rights the SNB leaves to the user (protocol amendment A14). So the Swiss franc in P3 and Switzerland's bond returns in P4 start in 1992.
@@ -174,24 +180,26 @@ The first exploration run (2026-12-22, 70 trials, exploratory) is written up in 
 | Source | Used for | Terms | Credit |
 | --- | --- | --- | --- |
 | Federal Reserve Board (H.10, GSW) | P3 spot, P4 US yield, P5 | Public domain unless otherwise indicated | Board of Governors of the Federal Reserve System |
-| Ken French Data Library | P1, P2, P7, the risk-free rate | Summary statistics, charts and figures only; no redistribution in any form; permission can be withdrawn | Kenneth R. French Data Library |
+| Ken French Data Library | P1, P2, P7, P11, the risk-free rate | Summary statistics, charts and figures only; no redistribution in any form; permission can be withdrawn | Kenneth R. French Data Library |
 | OECD (financial market statistics) | short rates; CA, NZ, NO, SE, DK long rates (not in P4) | CC BY 4.0 (OECD terms and conditions) | OECD |
-| World Bank (Pink Sheet) | P6 | CC BY 4.0 (dataset terms); the Commodity Markets page, read only for the workbook link, is under the website terms (non-commercial use with attribution) | World Bank Commodity Price Data (The Pink Sheet) |
+| World Bank (Pink Sheet) | P6, P8 | CC BY 4.0 (dataset terms); the Commodity Markets page, read only for the workbook link, is under the website terms (non-commercial use with attribution) | World Bank Commodity Price Data (The Pink Sheet) |
 | Bank of England | UK yield and short rates | UK Open Government Licence v3.0 | Bank of England; SONIA data licensed under the Open Government Licence v3.0 and copyright the Governor and Company of the Bank of England |
 | Deutsche Bundesbank | German yield | Terms of Use for the reuse of ESCB statistics: free reuse, commercial or not, if the source is quoted and the statistics (with their metadata) are not modified; third-party data need the originator's permission. The BBSIS 10-year par yield is used on that basis, and only derived statistics are published; the series itself is not republished (protocol amendment A15, correcting A11's "no explicit licence") | Source: Deutsche Bundesbank |
 | Ministry of Finance, Japan | Japanese yield | Public Data License 1.0 | Source: Ministry of Finance, Japan |
 | Reserve Bank of Australia | Australian yield | CC BY 4.0, third-party material excepted | Source: Reserve Bank of Australia |
 | Swiss National Bank | Swiss yield and short rate | Non-commercial use with reference to the source. Only the 3-month Swiss government money-market rate (EG3M) is requested from the money-market table; its CHF LIBOR series (outside-source data from ICE Benchmark Administration, whose reuse rights the SNB leaves to the user) is not used (protocol amendment A14) | Source: Swiss National Bank |
 | Bank of Japan | Japanese short rates | Reproduction with credit to the Bank of Japan; commercial use needs permission | Source: Bank of Japan |
+| Bank for International Settlements (WS_XRU, WS_CBPOL, WS_EER) | P10, FX value for P3 and P10 | BIS terms of permitted use of BIS statistics: unrestricted use if the BIS is cited as the source, no misleading use (such as implying endorsement), no extra charge in a commercial product; the exchange-rate and policy-rate documentation also asks that the national source be quoted | Source: BIS (and the national sources the BIS lists per economy) |
+| Open Source Asset Pricing (Chen and Zimmermann) | P9 | CC BY 4.0 (dataset card); please cite the paper | Chen, A. Y. and T. Zimmermann (2022), "Open Source Cross-Sectional Asset Pricing", Critical Finance Review 11(2), 207–264 |
 
 - **Holdouts:**
-  - Held-out members of P1, P2 and P3 (SHA-256 rule; the list is in `research/v2/holdout.json`) and every return before 1964-01 are never read in exploration.
+  - Held-out members of P1, P2, P3 and P8–P11 (SHA-256 rule; the lists are in `research/v2/holdout.json`, P8–P11's recorded by `v2:fetch` the first time their member ids are read) and every return before 1964-01 are never read in exploration. Some exploration data still echo held-out members of other panels. P6's group indices average P8's members, P1's US-dollar returns contain currency returns held out in P3 or P10, Deutsche Mark-bloc currencies moved together, P2's mining and oil industries move with P8's commodities, and a real effective exchange rate (FX value) averages rates against held-out trading partners. The protocol (amendments A17 and A18) lists the known cases, and the Stage 3 report states, beside each result, which of the held-out members it rests on have such counterparts.
   - `lib/v2/quarantine.ts` enforces this. The lab's loader (`loadExplorePanels` in `lib/v2/panels/index.ts`) also applies each panel's exploration window.
   - Confirm mode is refused until a frozen `config-v2.json` exists.
 - **Search accounting:**
   - Every evaluated trial is appended to `research/v2/trials.jsonl`, an append-only, hash-chained ledger, before the next one runs.
   - Each family's reality check (White 2000, forward circular-shift draws) goes to `research/v2/families.jsonl`.
-  - `research/v2/exploration.json` holds derived statistics only: Brier skill, log skill, rank IC, reliability tables, net Sharpe, deflated Sharpe, trial counts, quarantine digests, each panel's basis text (with the measured short-rate splices) and the manifest hashes and recorded terms of the files used.
+  - `research/v2/exploration.json` (the first grid) and `research/v2/exploration-2.json` (the second) hold derived statistics only: Brier skill, log skill, rank IC, reliability tables, net Sharpe, deflated Sharpe, trial counts, quarantine digests, each panel's basis text (with the measured short-rate splices) and the manifest hashes and recorded terms of the files used.
   - Its short list by rule never includes a family D trial: the protocol reports family D but does not confirm it.
   - A family B entry on the short list is marked provisional, with a note quoting protocol amendment A12: family B's reality-check p is uncalibrated until Stage 2, and the entry becomes binding only if the Stage 2 null-size calibration supports its p.
 
@@ -199,7 +207,7 @@ The first exploration run (2026-12-22, 70 trials, exploratory) is written up in 
 NODE_USE_ENV_PROXY=1 npm run v2:fetch    # download every raw file into .cache/v2 (sequential, polite); add -- --cached to only summarise the cache
 npm run v2:panels                        # shapes of the explore-mode panels (counts, months, missing values); no statistics
 npm run v2:explore -- --dry-run          # check the grid, commit state, ledger and panels, then run the pipeline on synthetic panels
-npm run v2:explore                       # the exploration run (once, by the lead)
+npm run v2:explore                       # the exploration run (once per grid, by the lead); -- --grid research/v2/grid-2.json for the second
 ```
 
 `NODE_USE_ENV_PROXY=1` is needed only behind a proxy. `v2:explore` refuses to run unless the protocol, the grid, the quarantine rule, the holdout record and the lab's code are committed and unchanged from `HEAD`. It also refuses if the working ledger is not the committed one with lines appended, or if any grid trial is already in the ledger. `--resume` continues after a crash; `--rerun "<reason>"` repeats a run, and the reason is recorded.

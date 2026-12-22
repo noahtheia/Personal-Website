@@ -21,6 +21,8 @@ import {
   checkLedgerAgainstHead,
   commitState,
   evaluateTrial,
+  EXPLORATION,
+  explorationFileFor,
   familyHorizons,
   forecastSpecOf,
   grossDsr,
@@ -99,7 +101,7 @@ test("the grid check: valid grids pass; unknown fields, duplicates, bad signals 
   assert.throws(() => parseGrid({ trials: [GRID[0], { ...GRID[0] }] }), /duplicates grid trial 1/);
   assert.throws(() => parseGrid({ trials: [{ ...GRID[0], signal: "momentum" }] }), /unknown signal/);
   assert.throws(() => parseGrid({ trials: [{ ...GRID[0], panel: "P5", signal: "combo" }] }), /combo components/);
-  assert.throws(() => parseGrid({ trials: [{ ...GRID[0], panel: "P9" }] }), /bad panel/);
+  assert.throws(() => parseGrid({ trials: [{ ...GRID[0], panel: "P12" }] }), /bad panel/);
   assert.throws(() => parseGrid({ trials: [{ ...GRID[0], h: 0 }] }), /horizon/);
   // Standardisation follows signals.ts unless the grid says otherwise; it is part of the spec hash.
   assert.equal(trialSpec(GRID[3]).extra?.crossSectional, false);
@@ -379,11 +381,14 @@ test("a second run refuses before computing anything; --resume recomputes and ma
   await assert.rejects(runExploration(base), /already in the ledger; nothing was run/);
   assert.equal(readFileSync(files.ledgerFile, "utf8"), before);
 
+  const fams = readFileSync(files.familiesFile, "utf8");
   const resumed = await runExploration({ ...base, resume: true });
   assert.equal(resumed.appended, 0);
   assert.equal(resumed.skipped, 4);
   assert.equal(readFileSync(files.ledgerFile, "utf8"), before);
-  assert.equal(parseFamilyLines(readFileSync(files.familiesFile, "utf8")).length, 4);
+  assert.equal(readFileSync(files.familiesFile, "utf8"), fams, "a resume does not append a family line this grid already appended for the same trials and files");
+  assert.equal(parseFamilyLines(fams).length, 2);
+  assert.deepEqual(resumed.families.map((f) => f.line.runAt), parseFamilyLines(fams).map((l) => l.runAt), "the report uses the existing lines");
 
   // A resume against changed data is refused.
   const changed = { ...panels, P7: { ...panels.P7!, members: panels.P7!.members.map((m) => ({ ...m, excess: Float64Array.from(m.excess, (v) => v * 1.5) })) } };
@@ -395,6 +400,28 @@ test("a second run refuses before computing anything; --resume recomputes and ma
   assert.equal(ledger.length, 8);
   assert.equal(ledger[7].note, "rerun: synthetic data regenerated");
   await assert.rejects(runExploration({ ...base, resume: true, rerunReason: "x".repeat(10) }), /exclude each other/);
+});
+
+test("a later grid re-scores the family's earlier trials and refuses to test them if the data changed", async () => {
+  const { root, panels, files } = setup();
+  const first = GRID.slice(0, 2);
+  const later: GridTrial[] = [{ family: "A", panel: "P7", signal: "mom_1_6", event: "relative", h: 1 }];
+  writeFileSync(path.join(root, "research", "v2", "grid-u.json"), JSON.stringify({ trials: [...later, { ...later[0], h: 3 }] }));
+  await runExploration({ panels, grid: first, gridFile: "research/v2/grid-t.json", root, ...files, stride: 50, now });
+  const ledger = readFileSync(files.ledgerFile, "utf8");
+  const fams = readFileSync(files.familiesFile, "utf8");
+  const changed = { ...panels, P7: { ...panels.P7!, members: panels.P7!.members.map((m) => ({ ...m, excess: Float64Array.from(m.excess, (v) => v * 1.5) })) } };
+  await assert.rejects(
+    runExploration({ panels: changed, grid: later, gridFile: "research/v2/grid-u.json", root, ...files, stride: 50, now }),
+    /re-scored on these panels differs from its ledger line \(did the data change\?\); nothing was run/,
+  );
+  assert.equal(readFileSync(files.ledgerFile, "utf8"), ledger, "nothing is appended");
+  assert.equal(readFileSync(files.familiesFile, "utf8"), fams, "no family line is written");
+  // On unchanged data the earlier trials re-score exactly and the family line covers all three.
+  const lines: string[] = [];
+  const ok = await runExploration({ panels, grid: later, gridFile: "research/v2/grid-u.json", root, ...files, stride: 50, now, log: (l) => lines.push(l) });
+  assert.ok(lines.some((l) => /2 earlier trials of families A re-scored and matched/.test(l)), lines.join("\n"));
+  assert.equal(ok.families[0].line.trials.length, 3);
 });
 
 test("only explore-mode panels are accepted", () => {
@@ -487,4 +514,23 @@ test("the raw file versions used must be in the committed manifest, with the ent
     throw new Error("not in HEAD");
   };
   assert.deepEqual(uncommittedSources(used, "research/v2/manifest.json", none), ["fed/h10.zip", "french/x.zip"]);
+});
+
+test("A20: grid-2.json declares the new panels' trials, all valid, none already in grid-1, and its report goes to exploration-2.json", () => {
+  const read = (f: string) => parseGrid(JSON.parse(readFileSync(path.join(HERE, "..", "..", "research", "v2", f), "utf8")));
+  const grid1 = read("grid-1.json");
+  const grid2 = read("grid-2.json");
+  const avg = { P6: true, P8: true } as Record<string, boolean>;
+  const hashes1 = new Set(grid1.map((g) => specHash(trialSpec(g, { id: g.panel, averaged: avg[g.panel] }))));
+  for (const g of grid2) assert.ok(!hashes1.has(specHash(trialSpec(g, { id: g.panel, averaged: avg[g.panel] }))), `${g.panel}/${g.signal}/h${g.h} is new`);
+  assert.equal(grid2.length, 48);
+  assert.deepEqual([...new Set(grid2.map((g) => g.panel))], ["P3", "P8", "P9", "P10", "P11"]);
+  assert.deepEqual(
+    grid2.filter((g) => g.family === "B").map((g) => `${g.panel}/${g.signal}/${g.event}/h${g.h}`),
+    ["P9/trend_12/directional/h1", "P9/trend_12/directional/h3"],
+  );
+  assert.ok(grid2.filter((g) => g.family === "A").every((g) => g.event === "relative"));
+  assert.ok(trialSpec(grid2.find((g) => g.panel === "P8")!, { id: "P8", averaged: true }).extra?.gap === 1, "P8 trials carry the A1 gap");
+  assert.equal(explorationFileFor("research/v2/grid-1.json"), EXPLORATION);
+  assert.equal(path.basename(explorationFileFor("research/v2/grid-2.json")), "exploration-2.json");
 });

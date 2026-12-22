@@ -5,7 +5,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { fetchWorldBank, WB_GROUP_KEYS, WB_LICENCE, WB_PAGE_URL, type WbGroup, type WorldBankIndices } from "../../../scripts/v2/sources/worldbank.ts";
 import { quarantine, TIME_HOLDOUT_BEFORE } from "../quarantine.ts";
-import { buildCommodityPanel, commodityPanelFrom, FRENCH_RF_SOURCE, P6_BASIS, P6_MEMBERS, spotReturns, type RiskFree } from "./commodities.ts";
+import { buildCommodityPanel, commodityPanelFrom, FRENCH_RF_SOURCE, P6_BASIS, P6_MEMBERS, P8_BASIS, P8_MEMBERS, singleCommodityPanelFrom, spotReturns, type RiskFree } from "./commodities.ts";
 
 // Synthetic data only. Months from a start, consecutive.
 const monthsFrom = (y: number, m: number, n: number) =>
@@ -137,4 +137,85 @@ test("buildCommodityPanel reads the cached workbook and names the manifest's Wor
   close(fert[5], (136.25 / 135.25 - 1) - 0.0025);
   // With no rfSource the French RF line is used.
   assert.deepEqual(buildCommodityPanel(rf, sb).sources[1], FRENCH_RF_SOURCE);
+});
+
+// ---------------------------------------------------------------------------
+// P8 (amendment A17)
+// ---------------------------------------------------------------------------
+
+/** Synthetic Monthly Prices for every P8 series: price(j, k) = 10·(j + 1)·(1 + 0.002·(j + 1))^k, plus the Index Weights names. */
+function prices(months: string[]) {
+  const map = new Map<string, Float64Array>();
+  P8_MEMBERS.forEach(({ series }, j) => map.set(series, Float64Array.from(months, (_, k) => 10 * (j + 1) * (1 + 0.002 * (j + 1)) ** k)));
+  map.set("crude oil, brent", Float64Array.from(months, () => 1));
+  return { months, prices: map, weightNames: ["energy", ...P8_MEMBERS.map((m) => m.weight)] };
+}
+
+test("P8: one series per commodity the World Bank's indices weight, 40 members with unique ids", () => {
+  assert.equal(P8_MEMBERS.length, 40);
+  assert.equal(new Set(P8_MEMBERS.map((m) => m.id)).size, 40);
+  assert.equal(new Set(P8_MEMBERS.map((m) => m.series)).size, 40);
+  const pick = (id: string) => P8_MEMBERS.find((m) => m.id === id)?.series;
+  assert.equal(pick("crude_oil"), "crude oil, average", "the World Bank composite where there is one");
+  assert.equal(pick("natural_gas"), "natural gas index");
+  assert.equal(pick("tea"), "tea, avg 3 auctions");
+  assert.equal(pick("sugar"), "sugar, world", "the free-market sugar price");
+  assert.equal(pick("wheat"), "wheat, us hrw", "the longest-running grade");
+});
+
+test("P8: price change less the T-bill, every member from the sheet, averaged (amendment A1), extra sheet series ignored", () => {
+  const months = monthsFrom(2010, 1, 6);
+  const rf: RiskFree = new Map(months.map((m) => [m, 0.001]));
+  const p = singleCommodityPanelFrom(prices(months), rf, [FRENCH_RF_SOURCE]);
+  assert.equal(p.id, "P8");
+  assert.equal(p.averaged, true);
+  assert.deepEqual(p.members.map((m) => m.id), P8_MEMBERS.map((m) => m.id));
+  assert.deepEqual(p.months, months.slice(1), "the calendar starts at the first month with a return");
+  P8_MEMBERS.forEach((_, j) => {
+    for (let k = 0; k < p.months.length; k++) close(p.members[j].excess[k], 0.002 * (j + 1) - 0.001, 1e-12);
+  });
+  assert.equal(p.basis, P8_BASIS);
+});
+
+test("P8 reads iron ore from 2006-01 and chicken from 1980-01, the months the Description sheet starts calling them market prices", () => {
+  assert.equal(P8_MEMBERS.find((m) => m.id === "iron_ore")?.from, "2006-01");
+  assert.equal(P8_MEMBERS.find((m) => m.id === "chicken")?.from, "1980-01");
+  assert.deepEqual(P8_MEMBERS.filter((m) => m.from).map((m) => m.id), ["chicken", "iron_ore"]);
+  const months = monthsFrom(1979, 10, 6);
+  const rf: RiskFree = new Map(months.map((m) => [m, 0]));
+  const p = singleCommodityPanelFrom(prices(months), rf, []);
+  const chicken = p.members.find((m) => m.id === "chicken")!;
+  const k = (m: string) => p.months.indexOf(m);
+  assert.ok(Number.isNaN(chicken.excess[k("1979-12")]) && Number.isNaN(chicken.excess[k("1980-01")]), "no return before or into the first market-price month");
+  assert.ok(Number.isFinite(chicken.excess[k("1980-02")]));
+  assert.ok(Number.isFinite(p.members.find((m) => m.id === "beef")!.excess[k("1979-12")]), "other members are untouched");
+  const late = monthsFrom(2005, 11, 4);
+  const q = singleCommodityPanelFrom(prices(late), new Map(late.map((m) => [m, 0])), []);
+  const ore = q.members.find((m) => m.id === "iron_ore")!;
+  assert.deepEqual([...ore.excess].map(Number.isFinite), [false, false, true], "first iron ore return 2006-02");
+});
+
+test("P8 fails loudly when a member's series or Index Weights name is missing, and keeps a stopped series missing", () => {
+  const months = monthsFrom(1990, 1, 6);
+  const rf: RiskFree = new Map(months.map((m) => [m, 0]));
+  const noSeries = prices(months);
+  noSeries.prices.delete("sugar, world");
+  assert.throws(() => singleCommodityPanelFrom(noSeries, rf, []), /no Monthly Prices series "sugar, world"/);
+  const noWeight = prices(months);
+  noWeight.weightNames = noWeight.weightNames.filter((w) => w !== "tea");
+  assert.throws(() => singleCommodityPanelFrom(noWeight, rf, []), /"tea" is not a commodity in the Index Weights sheet/);
+  const stopped = prices(months);
+  stopped.prices.get("barley")!.fill(NaN, 3);
+  const p = singleCommodityPanelFrom(stopped, rf, []);
+  const barley = p.members.find((m) => m.id === "barley")!;
+  assert.ok(Number.isFinite(barley.excess[1]) && Number.isNaN(barley.excess[2]) && Number.isNaN(barley.excess[4]), "a series that stops leaves its months missing");
+});
+
+test("the quarantine holds out P8 members by the A17 rule", () => {
+  const months = monthsFrom(1960, 1, 60);
+  const p = singleCommodityPanelFrom(prices(months), new Map(months.map((m) => [m, 0])), []);
+  const q = quarantine(p);
+  assert.ok(q.heldOut.length > 5 && q.members.length > 5);
+  assert.equal(q.heldOut.length + q.members.length, 40);
+  for (const m of q.members) assert.ok(m.excess.slice(0, p.months.indexOf(TIME_HOLDOUT_BEFORE)).every(Number.isNaN), "nothing before the time holdout");
 });

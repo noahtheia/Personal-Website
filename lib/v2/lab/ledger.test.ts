@@ -69,7 +69,7 @@ test("specHash is the SHA-256 of canonical JSON: key order does not matter, any 
   assert.throws(() => canonicalJson({ a: undefined }), /cannot encode/);
   assert.throws(() => specHash({ ...spec(), more: 1 } as TrialSpec), /spec keys/);
   assert.throws(() => specHash(spec({ h: 0 })), /horizon/);
-  assert.throws(() => specHash(spec({ panel: "P9" as TrialSpec["panel"] })), /panel/);
+  assert.throws(() => specHash(spec({ panel: "P12" as TrialSpec["panel"] })), /panel/);
 });
 
 test("appendTrial writes one line in append mode; readTrials reads it back with NaN stored as null", () => {

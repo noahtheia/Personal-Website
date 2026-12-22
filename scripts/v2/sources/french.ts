@@ -19,6 +19,7 @@ import {
   buildP1,
   buildP2,
   buildP7,
+  buildP11,
   buildRf,
   checkPanel,
   memberShapes,
@@ -199,6 +200,8 @@ export type FrenchPanels = {
   P1: Panel;
   P2: Panel;
   P7: Panel;
+  /** Country value factors (amendment A17), from the same country file as P1. */
+  P11: Panel;
   /** US one-month T-bill, decimal per month, from the three-factor file (checked against the five-factor file). */
   rf: RiskFree;
   /** Daily three factors (mkt = Mkt-RF), decimals, for volatility scaling. */
@@ -232,11 +235,13 @@ export function assembleFrench(bufs: Record<FrenchFileKey, Buffer>, opts: French
   const P1 = buildP1(countryTables(bufs.countries), rf, [sourceOf("countries"), sourceOf("ff3"), sourceOf("ff5")]);
   const P2 = buildP2(ind.tables, rf, [sourceOf("industries49"), sourceOf("ff3"), sourceOf("ff5")]);
   const P7 = buildP7(ff3.tables, ff5.tables, mom.tables, [sourceOf("ff5"), sourceOf("ff3"), sourceOf("mom")], opts.mktFrom ?? "ff3");
-  for (const p of [P1, P2, P7]) checkPanel(p);
+  const P11 = buildP11(countryTables(bufs.countries), [sourceOf("countries")]);
+  for (const p of [P1, P2, P7, P11]) checkPanel(p);
   return {
     P1,
     P2,
     P7,
+    P11,
     rf,
     daily: buildDaily(day.tables),
     vintages: { ff3: ff3.vintage, ff5: ff5.vintage, mom: mom.vintage, industries49: ind.vintage, ff3daily: day.vintage },

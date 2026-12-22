@@ -13,18 +13,46 @@ import type { Panel, PanelId, QuarantinedPanel } from "./types.ts";
 export const HOLDOUT_SALT = "signals-v2-holdout";
 /** Returns (and inputs) dated before this month are never read in exploration. */
 export const TIME_HOLDOUT_BEFORE = "1964-01";
+/** Panels with a member holdout under the Stage 0 rule (protocol section 3). */
+export const STAGE0_HOLDOUT_PANELS: readonly PanelId[] = ["P1", "P2", "P3"];
+/** Panels added by amendment A17, each with a member holdout. */
+export const A17_HOLDOUT_PANELS: readonly PanelId[] = ["P8", "P9", "P10", "P11"];
 /** Panels with a member holdout. */
-export const MEMBER_HOLDOUT_PANELS: readonly PanelId[] = ["P1", "P2", "P3"];
+export const MEMBER_HOLDOUT_PANELS: readonly PanelId[] = [...STAGE0_HOLDOUT_PANELS, ...A17_HOLDOUT_PANELS];
+/**
+ * Amendment A17: a panel whose members are the same entities as another
+ * panel's takes that panel's holdout, so an entity is held out in both or in
+ * neither. P11 (each country's value factor) is keyed by P1's country ids.
+ */
+export const HOLDOUT_KEY: Readonly<Partial<Record<PanelId, PanelId>>> = { P11: "P1" };
 
-/** Protocol section 3: held out iff the first byte of SHA-256("signals-v2-holdout|" + panel + "|" + id) is odd. */
+/**
+ * Protocol section 3 (and A17): held out iff the first byte of
+ * SHA-256("signals-v2-holdout|" + key + "|" + id) is odd, where key is the
+ * panel's id, or for P11 the panel whose holdout it takes (HOLDOUT_KEY).
+ */
 export function isHeldOut(panel: PanelId, id: string): boolean {
   if (!MEMBER_HOLDOUT_PANELS.includes(panel)) return false;
-  return (createHash("sha256").update(`${HOLDOUT_SALT}|${panel}|${id}`).digest()[0] & 1) === 1;
+  const key = HOLDOUT_KEY[panel] ?? panel;
+  return (createHash("sha256").update(`${HOLDOUT_SALT}|${key}|${id}`).digest()[0] & 1) === 1;
 }
 
-/** Digest of the rule itself (salt, time cut, panels); membership follows from it and the member ids. */
+/**
+ * Digest of the Stage 0 rule (salt, time cut, panels P1–P3); membership follows
+ * from it and the member ids. It is the rule digest of panels P1–P7, unchanged
+ * by A17 so that their recorded quarantine digests (research/v2/trials.jsonl)
+ * still name the rule applied to them.
+ */
 export function ruleDigest(): string {
-  return createHash("sha256").update(JSON.stringify({ salt: HOLDOUT_SALT, before: TIME_HOLDOUT_BEFORE, panels: MEMBER_HOLDOUT_PANELS })).digest("hex");
+  return createHash("sha256").update(JSON.stringify({ salt: HOLDOUT_SALT, before: TIME_HOLDOUT_BEFORE, panels: STAGE0_HOLDOUT_PANELS })).digest("hex");
+}
+
+/** The rule digest a panel's quarantine digest is built on: ruleDigest() for P1–P7; for an A17 panel, the Stage 0 rule plus the A17 panels and holdout keys. */
+export function ruleDigestFor(panel: PanelId): string {
+  if (!A17_HOLDOUT_PANELS.includes(panel)) return ruleDigest();
+  return createHash("sha256")
+    .update(JSON.stringify({ stage0: ruleDigest(), amendment: "A17", panels: A17_HOLDOUT_PANELS, keys: HOLDOUT_KEY }))
+    .digest("hex");
 }
 
 const CONFIG_V2 = path.join(process.cwd(), "research", "v2", "config-v2.json");
@@ -74,5 +102,5 @@ function blankBefore(v: Float64Array, k0: number): Float64Array {
 }
 
 function digestFor(panel: Panel, heldOut: string[]): string {
-  return createHash("sha256").update(JSON.stringify({ rule: ruleDigest(), panel: panel.id, members: panel.members.map((m) => m.id).sort(), heldOut: [...heldOut].sort() })).digest("hex");
+  return createHash("sha256").update(JSON.stringify({ rule: ruleDigestFor(panel.id), panel: panel.id, members: panel.members.map((m) => m.id).sort(), heldOut: [...heldOut].sort() })).digest("hex");
 }

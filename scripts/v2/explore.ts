@@ -15,17 +15,24 @@
 //   3. loads every panel from the cache in EXPLORE mode only
 //      (lib/v2/panels/index.ts loadExplorePanels: lib/v2/quarantine.ts plus the
 //      protocol's exploration windows); it has no way to ask for confirm mode;
-//   4. evaluates each grid trial (signal, walk-forward forecast, Brier and log
-//      skill, rank IC, tilt book with the panel's cost: equities and bonds 10 bp,
-//      FX 5 bp, commodities 20 bp) and APPENDS it to research/v2/trials.jsonl
-//      before moving to the next. Every trial of the grid runs as declared:
-//      family B at h = 1 and h = 3 on P2 and P7, as grid-1.json declares
-//      (protocol amendment A9), and both horizons count in its trial accounting;
-//   5. runs the reality check per family over every result the ledger holds for
-//      the family, and appends one family summary line to
-//      research/v2/families.jsonl (a separate append-only, hash-chained file:
-//      the ledger's format admits trial lines only; amendment A10);
-//   6. writes research/v2/exploration.json: derived statistics only (per-trial
+//   4. re-scores every earlier ledger trial of the grid's families and refuses,
+//      before appending anything, unless each matches its ledger line (the data
+//      the family's reality check will use are the data those trials were run
+//      on; amendment A20);
+//   5. evaluates each grid trial (signal, walk-forward forecast, Brier and log
+//      skill, rank IC, tilt book with the panel's cost, PROTOCOL_COST_BP in
+//      lib/v2/lab/portfolio.ts) and APPENDS it to research/v2/trials.jsonl
+//      before moving to the next. Every trial of the grid runs as declared,
+//      at every horizon the grid gives (amendment A9), and every one counts in
+//      its family's trial accounting;
+//   6. runs the reality check per family over every result the ledger holds for
+//      the family, from this grid and earlier ones, and appends one family
+//      summary line to research/v2/families.jsonl (a separate append-only,
+//      hash-chained file: the ledger's format admits trial lines only;
+//      amendment A10); with --resume, a family whose line this grid already
+//      appended for the same trials and files is not appended again;
+//   7. writes the grid's report (explorationFileFor: research/v2/exploration.json
+//      for grid-1.json, exploration-N.json for grid-N.json): derived statistics only (per-trial
 //      metrics, reliability tables, reality-check p, deflated Sharpe ratios,
 //      trial counts, quarantine digests, each panel's basis text and source
 //      keys, the manifest hashes and recorded terms of the bytes used).
@@ -34,8 +41,8 @@
 //      not confirmed". A family B entry is marked provisional (amendment A12).
 //
 // The protocol's amendments as this runner applies them (research/v2/PROTOCOL.md
-// section 8):
-//   A1  a panel marked `averaged` (P6) has every event and book return start one
+// sections 8 and 9):
+//   A1  a panel marked `averaged` (P6, P8) has every event and book return start one
 //       month after formation (t + 2 .. t + h + 1); its trials carry gap: 1 in
 //       spec.extra, so they hash as distinct specs, and the reality check
 //       re-scores them with the same gap;
@@ -62,6 +69,13 @@
 //       is uncalibrated until Stage 2, and the entry becomes binding only if
 //       the Stage 2 null-size calibration supports its p. Family D is never
 //       short-listed.
+//   A17 panels P8–P11 load like the others, each with its member holdout (P11
+//       keyed by P1's) and a rule digest of its own (quarantine.ruleDigestFor);
+//   A18 the value signal reads inputs.value, whose lookback is 67 months;
+//   A19 P10 scores pass the eligibility gate (signals.ts), whose 35-month
+//       window counts in a P10 trial's reach;
+//   A20 each grid writes its own report, and a family's reality check covers
+//       every ledger trial of the family (step 4 checks the earlier ones).
 //
 // --dry-run validates the grid, the commit state (reported, not enforced), the
 // ledger, the explore-mode panels, the holdout record and the manifest, and
@@ -70,7 +84,10 @@
 // data. It then runs the whole pipeline once on SYNTHETIC panels with the real
 // panels' shapes (same calendars, members and missing months; random returns
 // and inputs), writing to a scratch directory, to check the code path end to
-// end and estimate the real run's time.
+// end and estimate the real run's time. The scratch ledger is first seeded by
+// running, on the same synthetic panels, every earlier grid whose trials the
+// real ledger holds in the grid's families, so the dry run goes through step 4
+// and through family checks of the real run's size.
 
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -84,9 +101,9 @@ import { appendTrial, checkAppendOnly, familyResults, GENESIS, parseLedger, read
 import { evaluateForecast, type ForecastMetrics } from "../../lib/v2/lab/metrics.ts";
 import { buyAndHoldInput, deflatedSharpe, prepareBook, tiltBook, tiltBookSharpe, trialSharpeVariance, type BookPrep, type BookStats, type Deflation, type Range } from "../../lib/v2/lab/portfolio.ts";
 import { forwardDraws, IDENTITY_DRAW, readableSpan, realityCheck, type RealityCheckResult, type RealityTrial, type TrialScore } from "../../lib/v2/lab/reality-check.ts";
-import { comboComponents, computeSignal, isCrossSectional, parseSignal, signalLookback } from "../../lib/v2/lab/signals.ts";
+import { comboComponents, computeSignal, ELIGIBLE_INPUT, isCrossSectional, parseSignal, signalLookback } from "../../lib/v2/lab/signals.ts";
 import { assertExplorePanel, checkHoldoutRecord, loadExplorePanels, manifestHashes, PANEL_IDS, staleTerms, type ExplorePanel, type SourceHash } from "../../lib/v2/panels/index.ts";
-import { ruleDigest, TIME_HOLDOUT_BEFORE } from "../../lib/v2/quarantine.ts";
+import { ruleDigest, ruleDigestFor, TIME_HOLDOUT_BEFORE } from "../../lib/v2/quarantine.ts";
 import type { EventKind, Month, Panel, PanelId } from "../../lib/v2/types.ts";
 import { ROOT } from "../macro-common.ts";
 import { MANIFEST_FILE } from "./fetch-common.ts";
@@ -95,6 +112,18 @@ export const DEFAULT_GRID = "research/v2/grid-1.json";
 export const LEDGER = path.join(ROOT, "research", "v2", "trials.jsonl");
 export const FAMILIES = path.join(ROOT, "research", "v2", "families.jsonl");
 export const EXPLORATION = path.join(ROOT, "research", "v2", "exploration.json");
+
+/**
+ * The report a grid's run writes: exploration.json for grid-1.json (the first
+ * run), exploration-N.json for grid-N.json (amendment A20: a later grid's
+ * report never overwrites an earlier one's), exploration-<name>.json otherwise.
+ */
+export function explorationFileFor(gridRel: string): string {
+  const base = path.basename(gridRel, ".json");
+  if (base === "grid-1") return EXPLORATION;
+  const n = /^grid-(\d+)$/.exec(base);
+  return path.join(ROOT, "research", "v2", n ? `exploration-${n[1]}.json` : `exploration-${base}.json`);
+}
 
 /** Rules a run must find committed and unchanged (the grid file is added per run). */
 export const RULE_FILES = ["research/v2/PROTOCOL.md", "lib/v2/quarantine.ts", "research/v2/holdout.json"];
@@ -387,6 +416,20 @@ export function parseFamilyLines(text: string): FamilyLine[] {
 }
 
 /** Append one family line (prev filled in); the file only grows. */
+/**
+ * The last line of `file` for the family of `line`, if it was appended by the
+ * same grid for the same trials (in order), the same reality-check settings
+ * and the same raw file versions; null otherwise.
+ */
+export function sameFamilyLine(file: string, line: Omit<FamilyLine, "prev">): FamilyLine | null {
+  if (!existsSync(file)) return null;
+  const last = parseFamilyLines(readFileSync(file, "utf8")).filter((l) => l.family === line.family).pop();
+  if (!last || last.gridFile !== line.gridFile) return null;
+  const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+  const rc = (r: FamilyLine["realityCheck"]) => ({ draws: r.draws, stride: r.stride, G: r.G, calendars: r.calendars });
+  return same(last.trials, line.trials) && same(last.quarantineDigests, line.quarantineDigests) && same(last.manifest, line.manifest) && same(rc(last.realityCheck), rc(line.realityCheck)) ? last : null;
+}
+
 export function appendFamilyLine(file: string, line: Omit<FamilyLine, "prev">): FamilyLine {
   const before = existsSync(file) ? readFileSync(file, "utf8") : "";
   const lines = parseFamilyLines(before);
@@ -439,6 +482,8 @@ export type ExploreResult = {
 
 type TrialReport = {
   specHash: string;
+  /** The grid file whose run appended the trial's latest ledger line (amendment A20: a family's trials can come from several grids). */
+  gridFile: string | null;
   family: string;
   panel: PanelId;
   signal: string;
@@ -477,9 +522,10 @@ export type ExplorationReport = {
   git: { head: string | null; clean: boolean } | null;
   /** Per panel: the quarantine digest and membership, and the panel's basis text and source keys as built for this run (the P3 and P4 basis lists every short-rate splice with its measured gap, amendment A8). */
   quarantine: {
+    /** The Stage 0 rule digest (P1–P7's); each panel's own rule digest, from which its digest is built, is quarantine.panels[id].ruleDigest (amendment A17). */
     ruleDigest: string;
     timeHoldoutBefore: Month;
-    panels: Record<string, { digest: string; mode: "explore"; members: string[]; heldOut: string[]; explorationFrom: Month; calendar: [Month, Month]; basis: string; sources: string[] }>;
+    panels: Record<string, { digest: string; ruleDigest: string; mode: "explore"; members: string[]; heldOut: string[]; explorationFrom: Month; calendar: [Month, Month]; basis: string; sources: string[] }>;
   };
   manifest: SourceHash[];
   trialCounts: { total: number; byFamily: Record<string, number> };
@@ -491,7 +537,7 @@ export type ExplorationReport = {
    * Stage 2 null-size calibration supports its p); false, note null, otherwise.
    * Family D never appears (section 5).
    */
-  shortlistByRule: { specHash: string; family: string; panel: PanelId; signal: string; event: EventKind; h: number; bss: number; dsr: number; familyPStatus: string; provisional: boolean; note: string | null }[];
+  shortlistByRule: { specHash: string; gridFile: string | null; family: string; panel: PanelId; signal: string; event: EventKind; h: number; bss: number; dsr: number; familyPStatus: string; provisional: boolean; note: string | null }[];
 };
 
 const finiteOrNull = (x: number) => (Number.isFinite(x) ? x : null);
@@ -551,9 +597,27 @@ export async function runExploration(o: ExploreOptions): Promise<ExploreResult> 
     else if (!o.rerunReason) throw new Error(`explore: grid trial ${i + 1} (${spec.family}/${spec.panel}/${spec.signal}/${spec.event}/h${spec.h}) is already in the ledger; nothing was run (use --resume after a crash, or --rerun "<reason>")`);
   });
 
-  // Trials, one at a time, each appended before the next.
+  // Earlier runs' trials of the grid's families (A20: the reality check covers every ledger trial of
+  // a family) must re-score exactly as their ledger lines recorded them, or the data changed: checked
+  // before any trial is appended, so a run on changed data writes nothing.
   const evals = new Map<string, TrialEval>();
   const dsrAtRun = new Map<string, number | null>();
+  const gridHashes = new Set(specs.map(specHash));
+  for (const fam of familyOrder(o.grid)) {
+    for (const t of familyResults(before, fam)) {
+      if (gridHashes.has(t.specHash) || evals.has(t.specHash)) continue;
+      const st = stateOf(t.spec.panel);
+      if (t.quarantineDigest !== st.panel.quarantineDigest) throw new Error(`explore: family ${fam} trial ${t.specHash.slice(0, 12)} was run under another quarantine digest; it cannot be re-scored on these panels`);
+      const ev = evaluateTrial(st, t.spec);
+      const same = sameNumber(t.metrics!.bss ?? NaN, ev.forecast.bss) && sameNumber(t.metrics!.netSharpe ?? NaN, ev.book.netSharpe);
+      if (!same) throw new Error(`explore: family ${fam} trial ${t.specHash.slice(0, 12)} (${t.spec.panel}/${t.spec.signal}/h${t.spec.h}) re-scored on these panels differs from its ledger line (did the data change?); nothing was run`);
+      evals.set(t.specHash, ev);
+      dsrAtRun.set(t.specHash, t.metrics?.dsr ?? null);
+    }
+  }
+  if (evals.size) log(`${evals.size} earlier trials of families ${familyOrder(o.grid).join(", ")} re-scored and matched their ledger lines`);
+
+  // Trials, one at a time, each appended before the next.
   let appended = 0;
   let skipped = 0;
   const t0 = Date.now();
@@ -599,6 +663,8 @@ export async function runExploration(o: ExploreOptions): Promise<ExploreResult> 
 
   // Reality check per family, over every result the ledger holds for it.
   const ledger = readTrials(o.ledgerFile);
+  const gridOf = new Map<string, string | null>();
+  for (const t of ledger) if (t.metrics) gridOf.set(t.specHash, t.gridFile);
   const famOut: ExploreResult["families"] = [];
   const famReport: ExplorationReport["families"] = {};
   const famTrials = new Map<string, TrialEval[]>();
@@ -610,6 +676,11 @@ export async function runExploration(o: ExploreOptions): Promise<ExploreResult> 
       let ev = evals.get(t.specHash);
       if (!ev) {
         ev = evaluateTrial(st, t.spec);
+        // An earlier run's trial must re-score exactly as its ledger line recorded it: the family
+        // reality check would otherwise test numbers the ledger never saw (the data changed).
+        const same = sameNumber(t.metrics!.bss ?? NaN, ev.forecast.bss) && sameNumber(t.metrics!.netSharpe ?? NaN, ev.book.netSharpe);
+        if (!same) throw new Error(`explore: family ${fam} trial ${t.specHash.slice(0, 12)} (${t.spec.panel}/${t.spec.signal}/h${t.spec.h}) re-scored on these panels differs from its ledger line (did the data change?); nothing was written to ${path.basename(o.familiesFile)}`);
+        // (Unreachable for trials in the ledger before this run, which were checked above.)
         evals.set(t.specHash, ev);
         dsrAtRun.set(t.specHash, t.metrics?.dsr ?? null);
       }
@@ -641,7 +712,7 @@ export async function runExploration(o: ExploreOptions): Promise<ExploreResult> 
       const st = [...states.values()].find((s) => c.trials.some((id) => evals.get(id)?.spec.panel === s.panel.id))!;
       return { panel: st.panel.id, window: [st.panel.months[c.window[0]], st.panel.months[c.window[1]]] as [Month, Month], L: c.L, draws: c.draws };
     });
-    const line = appendFamilyLine(o.familiesFile, {
+    const fresh: Omit<FamilyLine, "prev"> = {
       family: fam,
       runAt: now().toISOString(),
       gridFile: o.gridFile,
@@ -651,7 +722,15 @@ export async function runExploration(o: ExploreOptions): Promise<ExploreResult> 
       observedBest: { bss: finiteOrNull(result.observed.bss), bssTrial: result.observed.bssTrial, netSharpe: finiteOrNull(result.observed.netSharpe), netSharpeTrial: result.observed.netSharpeTrial },
       deflation,
       manifest: (o.meta?.manifest ?? []).map((m) => ({ key: m.key, sha256: m.sha256 })),
-    });
+    };
+    // --resume after a crash in this phase: a family whose line this grid already appended, for the
+    // same trials and files, is not appended again (families.jsonl is append-only); its p must agree.
+    const prior = o.resume ? sameFamilyLine(o.familiesFile, fresh) : null;
+    if (prior && !(sameNumber(prior.realityCheck.p ?? NaN, fresh.realityCheck.p ?? NaN) && sameNumber(prior.realityCheck.pNetSharpe ?? NaN, fresh.realityCheck.pNetSharpe ?? NaN))) {
+      throw new Error(`explore: --resume: family ${fam}'s reality check differs from the line this grid appended before (${path.basename(o.familiesFile)}); nothing was written`);
+    }
+    if (prior) log(`family ${fam}: its line for ${o.gridFile} is already in ${path.basename(o.familiesFile)} with the same trials and files (resume); not appended again`);
+    const line = prior ?? appendFamilyLine(o.familiesFile, fresh);
     famOut.push({ family: fam, result, line, seconds });
     famReport[fam] = { trials: members.length, realityCheck: line.realityCheck, observedBest: line.observedBest, deflation };
     log(`family ${fam}: ${members.length} trials, ${result.draws} draws (G ${result.G}, stride ${stride}), p ${pStatus}, summary appended to ${path.basename(o.familiesFile)} (${seconds.toFixed(1)} s)`);
@@ -675,6 +754,7 @@ export async function runExploration(o: ExploreOptions): Promise<ExploreResult> 
       const confirmable = !NOT_CONFIRMED_FAMILIES.includes(fam);
       trials.push({
         specHash: ev.specHash,
+        gridFile: gridOf.get(ev.specHash) ?? null,
         family: fam,
         panel: ev.spec.panel,
         signal: ev.spec.signal,
@@ -700,7 +780,7 @@ export async function runExploration(o: ExploreOptions): Promise<ExploreResult> 
     const n = perFamily.get(t.family) ?? 0;
     if (n >= MAX_PER_FAMILY) continue;
     perFamily.set(t.family, n + 1);
-    shortlist.push({ specHash: t.specHash, family: t.family, panel: t.panel, signal: t.signal, event: t.event, h: t.h, bss: t.forecast.bss, dsr: t.book.dsr, familyPStatus: t.selection.familyPStatus, ...shortlistStatus(t.family) });
+    shortlist.push({ specHash: t.specHash, gridFile: t.gridFile, family: t.family, panel: t.panel, signal: t.signal, event: t.event, h: t.h, bss: t.forecast.bss, dsr: t.book.dsr, familyPStatus: t.selection.familyPStatus, ...shortlistStatus(t.family) });
   }
   const byFamily: Record<string, number> = {};
   for (const t of trials) byFamily[t.family] = (byFamily[t.family] ?? 0) + 1;
@@ -709,6 +789,7 @@ export async function runExploration(o: ExploreOptions): Promise<ExploreResult> 
     const p = st.panel;
     qPanels[p.id] = {
       digest: p.quarantineDigest,
+      ruleDigest: ruleDigestFor(p.id),
       mode: p.mode,
       members: p.members.map((m) => m.id),
       heldOut: [...p.heldOut],
@@ -720,7 +801,7 @@ export async function runExploration(o: ExploreOptions): Promise<ExploreResult> 
   }
   const report: ExplorationReport = {
     about:
-      "EXPLORATORY results of the Signals v2 lab (research/v2/PROTOCOL.md Stage 1, with the amendments of section 8), written by scripts/v2/explore.ts. Derived statistics only, computed on exploration data (explore-mode panels: member and time holdouts excluded, exploration windows applied). Every trial is in research/v2/trials.jsonl and every family's reality check in research/v2/families.jsonl. The reality-check p of families B and D is uncalibrated until the Stage 2 null-size calibration has run (amendment A5); read each directional trial's net Sharpe against its buy-and-hold book's. book.dsr is the final DSR over the whole family, dsrAtRun the ledger's DSR over the family's trials so far (amendment A10). Family B's short-list entries are provisional (amendment A12: its reality-check p is uncalibrated until Stage 2, and an entry becomes binding only if the Stage 2 null-size calibration supports its p): each carries provisional true and a note quoting A12. Family D is reported, not confirmed (protocol section 5): its trials are never short-listed (selection.confirmable false). Each panel's basis text, with its measured short-rate splices (amendment A8), is under quarantine.panels. Not confirmatory: the short list is confirmed, once, on the holdouts in Stage 3.",
+      `EXPLORATORY results of the Signals v2 lab (research/v2/PROTOCOL.md Stage 1, with the amendments of sections 8 and 9: A1–A20), written by scripts/v2/explore.ts for ${o.gridFile}. A family's reality check covers every trial the ledger holds for it, from this grid and earlier ones (amendment A20); each trial's gridFile names the grid that ran it. Derived statistics only, computed on exploration data (explore-mode panels: member and time holdouts excluded, exploration windows applied). Every trial is in research/v2/trials.jsonl and every family's reality check in research/v2/families.jsonl. The reality-check p of families B and D is uncalibrated until the Stage 2 null-size calibration has run (amendment A5); read each directional trial's net Sharpe against its buy-and-hold book's. book.dsr is the final DSR over the whole family, dsrAtRun the ledger's DSR over the family's trials so far (amendment A10). Family B's short-list entries are provisional (amendment A12: its reality-check p is uncalibrated until Stage 2, and an entry becomes binding only if the Stage 2 null-size calibration supports its p): each carries provisional true and a note quoting A12. Family D is reported, not confirmed (protocol section 5): its trials are never short-listed (selection.confirmable false). Each panel's basis text, with its measured short-rate splices (amendment A8), is under quarantine.panels. Not confirmatory: the short list is confirmed, once, on the holdouts in Stage 3.`,
     status: "exploratory",
     label: o.meta?.label ?? `Exploratory: ${trials.length} trials in ${Object.keys(byFamily).length} families`,
     runAt: now().toISOString(),
@@ -850,7 +931,8 @@ export function syntheticPanel(p: ExplorePanel, seed: number): ExplorePanel {
   const members = p.members.map((m) => ({
     ...m,
     excess: Float64Array.from(m.excess, (v) => (Number.isFinite(v) ? 0.04 * normal() : NaN)),
-    inputs: Object.fromEntries(Object.entries(m.inputs).map(([k, v]) => [k, Float64Array.from(v, (x) => (Number.isFinite(x) ? 0.02 + 0.01 * normal() : NaN))])),
+    // The eligibility gate (amendment A19) is a shape, not a value: it is kept as it is.
+    inputs: Object.fromEntries(Object.entries(m.inputs).map(([k, v]) => [k, k === ELIGIBLE_INPUT ? Float64Array.from(v) : Float64Array.from(v, (x) => (Number.isFinite(x) ? 0.02 + 0.01 * normal() : NaN))])),
   }));
   return { ...p, label: `${p.label} (SYNTHETIC)`, members };
 }
@@ -983,14 +1065,14 @@ async function main(argv: string[]): Promise<void> {
     root: ROOT,
     ledgerFile: LEDGER,
     familiesFile: FAMILIES,
-    outFile: EXPLORATION,
+    outFile: explorationFileFor(gridRel),
     stride: 1,
     resume: args.resume,
     rerunReason: args.rerun ?? undefined,
     meta,
     log: (l) => console.log(l),
   });
-  console.log(`done: ${result.appended} trials appended, ${result.skipped} resumed; EXPLORATORY results in ${path.relative(ROOT, EXPLORATION)}`);
+  console.log(`done: ${result.appended} trials appended, ${result.skipped} resumed; EXPLORATORY results in ${path.relative(ROOT, explorationFileFor(gridRel))}`);
 }
 
 async function dryRun(grid: GridTrial[], gridRel: string, panels: Record<PanelId, ExplorePanel>, meta: ExploreOptions["meta"], args: Args): Promise<void> {
@@ -1030,6 +1112,16 @@ async function dryRun(grid: GridTrial[], gridRel: string, panels: Record<PanelId
   for (const id of PANEL_IDS) synth[id] = syntheticPanel(panels[id], 20261222);
   console.log(`\nSYNTHETIC pipeline check (random returns and inputs on the real shapes; stride ${args.stride}) in ${dir}`);
   const files = { ledgerFile: path.join(dir, "trials.jsonl"), familiesFile: path.join(dir, "families.jsonl"), outFile: path.join(dir, "exploration.json") };
+  // Seed: every earlier grid whose trials the real ledger holds in this grid's families, run first on the same synthetic panels (amendment A20).
+  const fams = familyOrder(grid);
+  const earlier = [...new Set(ledger.filter((t) => t.metrics && fams.includes(t.spec.family) && t.gridFile && t.gridFile !== gridRel).map((t) => t.gridFile as string))];
+  for (const g of earlier) {
+    const seedGrid = parseGrid(JSON.parse(readFileSync(path.join(ROOT, g), "utf8")));
+    await runExploration({ panels: synth, grid: seedGrid, gridFile: g, root: ROOT, ...files, outFile: path.join(dir, `seed-${path.basename(g)}`), stride: args.stride, meta: { ...meta, label: "SYNTHETIC dry-run seed: not results" } });
+    console.log(`  seeded the scratch ledger with ${g} (${seedGrid.length} trials) on the synthetic panels`);
+  }
+  const seededLines = existsSync(files.ledgerFile) ? parseLedger(readFileSync(files.ledgerFile, "utf8")).length : 0;
+  const seededFams = existsSync(files.familiesFile) ? parseFamilyLines(readFileSync(files.familiesFile, "utf8")).length : 0;
   let n = 0;
   const r = await runExploration({
     panels: synth,
@@ -1040,18 +1132,23 @@ async function dryRun(grid: GridTrial[], gridRel: string, panels: Record<PanelId
     stride: args.stride,
     meta: { ...meta, label: "SYNTHETIC dry-run check: not results" },
     onAppended: () => n++,
+    log: (l) => {
+      if (/re-scored and matched/.test(l)) console.log(`  ${l}`);
+    },
   });
+  if (earlier.length && !r.families.some((f) => f.line.trials.length > grid.filter((g) => g.family === f.family).length)) throw new Error("dry run: the seeded trials were not in the family checks");
   const lines = parseLedger(readFileSync(files.ledgerFile, "utf8"));
   const famLines = parseFamilyLines(readFileSync(files.familiesFile, "utf8"));
   const out = JSON.parse(readFileSync(files.outFile, "utf8")) as ExplorationReport;
-  if (lines.length !== grid.length || n !== grid.length) throw new Error(`dry run: ${lines.length} ledger lines for ${grid.length} trials`);
-  if (famLines.length !== familyOrder(grid).length) throw new Error("dry run: family lines missing");
-  if (out.trials.length !== grid.length || out.status !== "exploratory") throw new Error("dry run: exploration.json incomplete");
+  if (lines.length !== seededLines + grid.length || n !== grid.length) throw new Error(`dry run: ${lines.length - seededLines} ledger lines for ${grid.length} trials`);
+  if (famLines.length !== seededFams + fams.length) throw new Error("dry run: family lines missing");
+  const familySize = r.families.reduce((a, f) => a + f.line.trials.length, 0);
+  if (out.trials.length !== familySize || out.status !== "exploratory") throw new Error("dry run: exploration.json incomplete");
   for (const id of new Set(grid.map((g) => g.panel))) if (out.quarantine.panels[id]?.basis !== panels[id].basis) throw new Error(`dry run: exploration.json lacks ${id}'s basis text`);
   const withForecasts = lines.filter((t) => (t.metrics?.nForecasts ?? 0) > 0).length;
   const withBook = out.trials.filter((t) => t.book.n > 0).length;
-  console.log(`  ledger: ${lines.length} lines appended one per trial, chain valid; ${withForecasts} trials with scored forecasts, ${withBook} with book returns`);
-  console.log(`  families: ${famLines.length} summary lines, chain valid; exploration.json: ${out.trials.length} trials, quarantine digests and ${out.manifest.length} manifest hashes recorded`);
+  console.log(`  ledger: ${lines.length - seededLines} lines appended one per trial (after ${seededLines} seeded), chain valid; ${withForecasts} of ${lines.length} trials with scored forecasts, ${withBook} of ${out.trials.length} reported with book returns`);
+  console.log(`  families: ${famLines.length - seededFams} summary lines (after ${seededFams} seeded), chain valid; report: ${out.trials.length} trials (families ${r.families.map((f) => `${f.family} ${f.line.trials.length}`).join(", ")}), quarantine digests and ${out.manifest.length} manifest hashes recorded`);
   console.log("  identity check: re-scoring the unshifted outcomes reproduced every observed score");
   let projected = r.evalSeconds;
   for (const f of r.families) {

@@ -71,7 +71,8 @@ test("parseSignal: the grid's ids and the grammar", () => {
   assert.deepEqual(parseSignal("carry"), { kind: "input", key: "carry" });
   assert.deepEqual(parseSignal("combo"), { kind: "combo" });
   assert.deepEqual(parseSignal("slope_10y_2y"), { kind: "slope", long: "10y", short: "2y" });
-  for (const bad of ["mom_1", "mom_-1_12", "mom_1_0", "rev_60_12", "rev_12_12", "trend_0", "slope_10y_10y", "value", "mom_01_12"]) {
+  assert.deepEqual(parseSignal("value"), { kind: "input", key: "value" });
+  for (const bad of ["mom_1", "mom_-1_12", "mom_1_0", "rev_60_12", "rev_12_12", "trend_0", "slope_10y_10y", "eligible", "mom_01_12"]) {
     assert.throws(() => parseSignal(bad), /unknown signal/, bad);
   }
   assert.equal(isCrossSectional("mom_1_12"), true);
@@ -83,15 +84,51 @@ test("parseSignal: the grid's ids and the grammar", () => {
   assert.equal(signalLookback("rev_12_60"), 59);
   assert.equal(signalLookback("trend_12"), 11);
   assert.equal(signalLookback("carry"), 0);
+  assert.equal(signalLookback("value"), 67, "amendment A18: the real exchange rate back to t − 67");
+  assert.equal(signalLookback("combo", "P10"), 67);
+  assert.equal(signalLookback("mom_0_3", "P10"), 35, "A19 (b): a P10 score passes the gate, which reads spot changes back to t − 35");
+  assert.equal(signalLookback("carry", "P10"), 35);
+  assert.equal(signalLookback("value", "P10"), 67);
+  assert.equal(signalLookback("mom_0_3", "P8"), 2, "other panels have no gate");
   assert.equal(signalLookback("combo", "P1"), 59);
 });
 
-test("every grid signal parses, and COMBO_COMPONENTS are the panel's other family-A grid signals", () => {
-  const grid = JSON.parse(readFileSync(path.join(process.cwd(), "research", "v2", "grid-1.json"), "utf8")) as { trials: { family: string; panel: PanelId; signal: string }[] };
-  for (const t of grid.trials) parseSignal(t.signal);
-  const withCombo = [...new Set(grid.trials.filter((t) => t.signal === "combo").map((t) => t.panel))];
-  assert.deepEqual(withCombo.sort(), (Object.keys(COMBO_COMPONENTS) as PanelId[]).sort());
-  for (const p of withCombo) assert.deepEqual(comboComponentsFromGrid(grid.trials, p), [...(COMBO_COMPONENTS[p] ?? [])], p);
+test("every grid signal parses, and COMBO_COMPONENTS are the panel's other family-A signals in the grid that declares its combo", () => {
+  const all: PanelId[] = [];
+  for (const file of ["grid-1.json", "grid-2.json"]) {
+    const grid = JSON.parse(readFileSync(path.join(process.cwd(), "research", "v2", file), "utf8")) as { trials: { family: string; panel: PanelId; signal: string }[] };
+    for (const t of grid.trials) parseSignal(t.signal);
+    const withCombo = [...new Set(grid.trials.filter((t) => t.signal === "combo").map((t) => t.panel))];
+    for (const p of withCombo) assert.deepEqual(comboComponentsFromGrid(grid.trials, p), [...(COMBO_COMPONENTS[p] ?? [])], `${file} ${p}`);
+    for (const p of withCombo) assert.ok(!all.includes(p), `${p}'s combo is declared by one grid only`);
+    all.push(...withCombo);
+  }
+  assert.deepEqual(all.sort(), (Object.keys(COMBO_COMPONENTS) as PanelId[]).sort());
+  assert.ok(!COMBO_COMPONENTS.P3?.includes("value"), "P3's combo stays grid-1's (amendment A18)");
+});
+
+test("value reads the member's value input; an eligible input gates every signal (amendments A18, A19)", () => {
+  const T = 80;
+  const r = mulberry32(7);
+  const ex = () => Array.from({ length: T }, () => 0.04 * (r() - 0.5));
+  const value = (k: number) => Array.from({ length: T }, (_, t) => k + 0.01 * t);
+  const eligible = Array.from({ length: T }, (_, t) => (t >= 10 && t < 20 ? 0 : 1));
+  const p = panel("P10", [
+    { id: "a", excess: ex(), inputs: { value: value(1), carry: value(2), eligible } },
+    { id: "b", excess: ex(), inputs: { value: value(3), carry: value(4) } },
+  ]);
+  assert.deepEqual(parseSignal("value"), { kind: "input", key: "value" });
+  const v = computeSignal(p, "value");
+  close(v[0][5], 1.05);
+  close(v[1][15], 3.15);
+  for (let t = 10; t < 20; t++) {
+    assert.ok(Number.isNaN(v[0][t]), "no score in an ineligible month");
+    assert.ok(Number.isFinite(v[1][t]), "a member without the input is not gated");
+  }
+  const mom = computeSignal(p, "mom_0_3");
+  assert.ok(Number.isNaN(mom[0][12]) && Number.isFinite(mom[0][25]) && Number.isFinite(mom[1][12]));
+  const combo = computeSignal(p, "combo", { components: ["mom_0_3", "carry", "value"] });
+  assert.ok(Number.isNaN(combo[0][15]) && Number.isFinite(combo[0][30]));
 });
 
 test("compounded: prod(1 + x) − 1 over a window; NaN for a gap or a window outside the series", () => {
