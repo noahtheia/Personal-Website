@@ -6,7 +6,7 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { MIN_FINITE_DRAWS, studentisedStepDown, type StepDownInput } from "./stepdown.ts";
+import { MIN_FINITE_DRAWS, studentisedStepDown, type StepDownEntry, type StepDownInput } from "./stepdown.ts";
 
 const F = (xs: number[]) => Float64Array.from(xs);
 
@@ -124,6 +124,40 @@ test("non-finite and degenerate trials: a trial with no finite observed score st
   const e = rh.entries[0];
   for (let k = 40; k < D; k++) if ((holes.draws[k] - e.mean!) / e.sd! >= e.t!) ge++;
   assert.equal(rh.familyP, (1 + ge) / (1 + D - 40));
+  // Complete cases, step by step (A23): p_j leaves out every draw on which a trial ranked j or below, or a
+  // not-tested trial, is not finite; a higher-ranked trial's missing draws stay in p_j.
+  {
+    const D2 = 300;
+    const g = normals(17);
+    const S = new Set([3, 7, 11, 50, 51, 52, 99, 120, 200, 201]);
+    const U = new Set([7, 8, 9, 250]);
+    const top = { id: "t1", observed: 3.2, draws: F(Array.from({ length: D2 }, (_, k) => (S.has(k) ? NaN : g()))) };
+    const second = { id: "t2", observed: 2.0, draws: F(Array.from({ length: D2 }, () => g())) };
+    const nt = { id: "nt", observed: NaN, draws: F(Array.from({ length: D2 }, (_, k) => (U.has(k) ? NaN : 0.5 * g()))) };
+    const r2 = studentisedStepDown([top, second, nt]);
+    const e1 = r2.entries.find((e) => e.rank === 1)!;
+    const e2 = r2.entries.find((e) => e.rank === 2)!;
+    const ntE = r2.entries.find((e) => e.id === "nt")!;
+    assert.equal(e1.id, "t1");
+    assert.equal(ntE.status, "not tested: observed score not finite");
+    const union = new Set([...S, ...U]);
+    assert.equal(e2.drawsCounted, D2 - U.size, "p_2: only the not-tested trial's missing draws are left out");
+    assert.equal(e1.drawsCounted, D2 - union.size, "p_1: the draws missing for any trial in its maximum are left out");
+    const z = (x: StepDownInput, e: StepDownEntry, k: number) => (x.draws[k] - e.mean!) / e.sd!;
+    let ge1 = 0;
+    let geOld = 0;
+    for (let k = 0; k < D2; k++) {
+      const finite = [z(top, e1, k), z(second, e2, k), z(nt, ntE, k)].filter(Number.isFinite);
+      if (!union.has(k) && Math.max(...finite) >= e1.t!) ge1++;
+      if (Math.max(...finite) >= e1.t!) geOld++;
+    }
+    assert.equal(e1.pStep, (1 + ge1) / (1 + D2 - union.size));
+    let ge2 = 0;
+    for (let k = 0; k < D2; k++) if (!U.has(k) && Math.max(z(second, e2, k), z(nt, ntE, k)) >= e2.t!) ge2++;
+    assert.equal(e2.pStep, (1 + ge2) / (1 + D2 - U.size));
+    // The rule before A23 counted every draw on which any trial was finite, which gave a smaller p here.
+    assert.ok((1 + geOld) / (1 + D2) < e1.pStep!, `old ${(1 + geOld) / (1 + D2)} vs ${e1.pStep}`);
+  }
   assert.throws(() => studentisedStepDown([]), /no trials/);
   assert.throws(() => studentisedStepDown([quiet, { ...quiet }]), /distinct/);
   assert.throws(() => studentisedStepDown([quiet, { id: "z", observed: 0, draws: F([1, 2]) }]), /every draw/);

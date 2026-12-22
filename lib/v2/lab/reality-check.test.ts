@@ -311,11 +311,15 @@ test("A21: keepTrialDraws keeps each trial's observed score and its score on eve
   assert.deepEqual(trialDraws!.map((d) => d.id), ["a", "b", "c"]);
   assert.deepEqual(trialDraws![0].observed, { bss: 0.05, netSharpe: 0.2 });
   assert.deepEqual(trialDraws![1].observed, { bss: 0.01, netSharpe: Infinity }, "the default observed score: a rescore of the unshifted outcomes");
+  assert.deepEqual(trialDraws![2].observed, { bss: -0.2, netSharpe: 0 });
   const D = kept.draws;
   assert.equal(D, draws.length);
   for (let k = 0; k < D; k++) {
     assert.equal(trialDraws![0].bss[k], draws[k].offset / 1000);
     assert.ok(Number.isNaN(trialDraws![1].netSharpe[k]), "non-finite scores are kept as NaN");
+    // Trial c (reach 2, below the family's G 3) is shifted by the family's offsets on the same calendar.
+    assert.equal(trialDraws![2].bss[k], -draws[k].offset / 500);
+    assert.equal(trialDraws![2].netSharpe[k], draws[k].offset / 100);
     // The family maximum on each draw is the maximum of the kept finite scores.
     const finite = trialDraws!.map((d) => d.bss[k]).filter(Number.isFinite);
     assert.equal(kept.drawMax.bss[k], finite.length ? Math.max(...finite) : NaN);

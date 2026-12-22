@@ -1132,7 +1132,7 @@ export default function MethodPage() {
           decimals, scores to 0.1, probabilities, spell aggregates over at least 3 months rounded to 0.5 pp, histograms and test statistics. A
           no-leak check compares every published monthly series with the cached returns. AQR and the Federal Reserve Bank of St. Louis (FRED) have
           given the site&apos;s owner their consent to this use (December 2026). Series that FRED redistributes for other owners, such as Moody&apos;s
-          yields, remain under those owners&apos; terms, which are still to be checked, as are ICE&apos;s.
+          yields and the real-time Sahm rule indicator, remain under those owners&apos; terms, which are still to be checked, as are ICE&apos;s.
         </p>
         <p className="mt-2 text-[13px] leading-relaxed text-fg-soft">
           This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis.
