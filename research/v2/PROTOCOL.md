@@ -135,3 +135,49 @@ Enforcement is in code: the lab's loader reads `research/v2/holdout.json` and re
 - Choosing short-list members, windows or exclusions after seeing holdout data.
 - Counting pseudo-real-time macro as confirmatory.
 - Treating literature-known results (country momentum, value and carry since 1972) as discoveries rather than as replications of others' work.
+
+## 8. Amendments before the first exploration run (2026-12-22)
+
+Made by the lead after the Stage 1 build's adversarial reviews, and committed before `v2:explore` was run on real data. When they were made, no exploration statistic had been computed on real data. The only real-data checks were shapes: member counts, spans, gaps and out-of-range values. Every amendment comes from a synthetic test, a licence or a definition, never from a real-data result. The amendments replace any conflicting text above.
+
+- **A1. Period-average panels skip a month (P6).** The World Bank Pink Sheet indices are monthly averages, so the outcome avg(t+1)/avg(t) is partly known at the end of month t. On pure noise, momentum that includes month t shows skill: BSS > 0 in 10 of 10 synthetic seeds, against 2 of 10 for month-end sampling.
+  - For a panel built from period-average prices, the event and the book return for a signal formed at t run over t+2 … t+h+1, one month after formation, so they never overlap month t's average.
+  - Signals are unchanged.
+  - The gap is part of every P6 trial's spec.
+  - A regression test checks that P6 momentum on averaged random walks shows no skill on average.
+- **A2. P1 ids and membership.**
+  - **Ids:** a P1 member's canonical id is the country name as printed in the per-country file names of `F-F_International_Countries.zip`, trimmed and in lower case (for example `austrlia`, `nethrlnd`, `newzland`). This is the definition `lib/v2/types.ts` gave in the Stage 0 commit, 249ae52. It settles the case, which section 3 left open.
+  - **Membership:** every country in the file, each entering when its data start. No rule uses later data availability, so there is no minimum length. "With data from 1975-01" in section 2 describes the file's start, not a filter. This puts 21 members in P1, Malaysia (1994-01 – 2001-10) included.
+- **A3. Reality-check draws.** v1's offsets k ∈ [60, L − 60] reject too often when scores are persistent: at AR 0.98, 8–13% at a nominal 5%. Their last offsets also pair a score with returns inside its own window (rev_12_60).
+  - v2 draws every forward offset k ∈ [1, L − G − 1], where G is the family's longest signal lookback plus its longest horizon (62 for family A).
+  - On exogenous persistent scores this test has the nominal size.
+  - A unit test with an AR(0.98) carry score checks that the 5% rejection rate is near nominal.
+- **A4. Directional scores are centred.** A raw directional score (trend_12 in family B, slope_10y_2y in family D) is standardised with its own expanding mean and standard deviation known at t before the probability map. An uncentred score in p = clim + b·z (fitted with no intercept) loses BSS and biases the forecast.
+- **A5. Directional books are centred on climatology.** In section 1, directional weights are proportional to p(i, t) − clim(i, t), where clim(i, t) is the expanding base rate known at t, in place of 0.5. Centring at 0.5 holds a near-constant long position, so null trials pass "net Sharpe > 0".
+  - Each directional result also reports the net Sharpe of the matching buy-and-hold book.
+  - The Stage 2 null-size calibration adds directional books with positive drift, and persistent (AR ≥ 0.98) or overlapping scores, to fat tails and volatility clustering.
+  - Until that calibration has run, the reality-check p of families B and D is reported as uncalibrated.
+- **A6. Canada leaves P4.** The Bank of Canada's 10-year benchmark yield is CanDeal data, whose terms forbid reuse. P4 is US, DE, GB, JP, AU and CH.
+- **A7. P4 and P5 definitions.**
+  - The US P4 yield is the GSW 10-year par yield (SVENPY10), the closest match to the par-bond return formula and to the other members' par or constant-maturity yields.
+  - P5's cash return is the French one-month T-bill rate, the same cash as P1, P2 and P6. The Svensson curve's 1-month point lies outside the maturities GSW fits.
+- **A8. Short-rate splices.**
+  - GB 1975–85 uses the Bank of England 3-month Treasury bill discount rate, converted to a money-market yield.
+  - Every splice (GB, JP overnight before 1989, the US 3-month gaps filled from GSW) is listed in the P3 and P4 basis text, with its measured gap over the overlap.
+- **A9. Family B horizons.** `grid-1.json`, committed with this protocol, declares family B at h = 1 and h = 3. Section 5 says h = 1. The grid is the operative declaration, so family B runs at both horizons and both count in its trial accounting.
+- **A10. Records and implementation choices.**
+  - Each family's reality-check summary is appended to `research/v2/families.jsonl` (append-only, hash-chained). It goes there because `trials.jsonl` holds trial lines only.
+  - **cross-sectional default:** relative-family scores are cross-sectional z-scores, and directional ones follow A4.
+  - **DSR:** the ledger's DSR is computed against the family's trials so far, and `exploration.json` reports the final DSR over the whole family.
+  - **Exploration windows:** applied by blanking data before each panel's window.
+  - **Manifest:** three sources (the BoJ API and two Fed H.10 pages) change bytes on every request without changing data, so each fetch records a new manifest version for them.
+- **A11. Licences.** Section 2's licence column is too broad for some P3 and P4 sources:
+  - the SNB and Bank of Japan terms are for non-commercial use;
+  - the Bundesbank gives no explicit licence.
+
+  This site is non-commercial, keeps raw files out of the repository and publishes derived statistics only, with each source's credit. The recorded terms for every source are in `research/v2/manifest.json`.
+- **A12. Family B short-list entries are provisional.** Family B's reality-check p is uncalibrated until Stage 2 (A5). Its trials may meet the section 1 rule in exploration, but any short-list entry from family B is marked provisional. It becomes binding only if the Stage 2 null-size calibration supports its p. Family D is never short-listed (section 5).
+- **A13. P4 compounding.** The Bank of England's GB yield is continuously compounded and zero-coupon. It is converted to an annual-effective yield, expm1(y), before the par-bond return and the carry input. The other members' yields enter as published (par or constant-maturity), and their conventions are listed in the P4 basis. Treating zero-coupon yields (GB, CH) as par yields is an approximation, recorded there.
+- **A14. CH short rate without LIBOR.** CHF LIBOR (ICE/BBA, carried in SNB table zimoma) is outside-source data, whose reuse rights the SNB leaves to the user. It is not used. CH's short rate starts in 1992-01 with the SNB 3-month Swiss government money-market rate (EG3M), then switches to OECD CHE as before. CHF in P3 and CH in P4 therefore start in 1992. The splice is measured and listed under A8.
+- **A15. Bundesbank terms (correcting A11).** The Bundesbank's Terms of Use allow reuse of ESCB statistics, commercial or not, if the source is quoted and the statistics (with their metadata) are not modified. The BBSIS 10-year par yield is used on that basis, credited "Source: Deutsche Bundesbank", and only derived statistics are published. The series itself is not republished.
+- **A16. Missing months stay missing.** A month a source does not publish is not filled. Any signal window that covers it has no score for that member. Example: EG3M has no value for six quarter-end months in 1992–93, so CHF in P3 and CH in P4 have no 12-month momentum until 1995 and no rev_12_60 until 1999.

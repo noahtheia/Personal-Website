@@ -35,6 +35,14 @@ export type Panel = {
   basis: string;
   /** Source names and URLs (manifest keys) the panel was built from. */
   sources: { name: string; url: string; licence: string }[];
+  /**
+   * True when the panel is built from period-average prices (P6: World Bank
+   * Pink Sheet monthly averages), so month t + 1's return is partly known at
+   * the end of month t. The lab then starts every event and book return one
+   * month after formation, over t + 2 .. t + h + 1 (research/v2/PROTOCOL.md
+   * amendment A1). Absent or false: month-end prices.
+   */
+  averaged?: boolean;
 };
 
 /** A loaded panel after the quarantine (lib/v2/quarantine.ts). */

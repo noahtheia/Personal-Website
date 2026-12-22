@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
-import { checkManifestAppendOnly, fetchToCache, readManifest } from "./fetch-common.ts";
+import { checkManifestAppendOnly, fetchNote, fetchToCache, readManifest } from "./fetch-common.ts";
 
 function sandbox() {
   const dir = mkdtempSync(path.join(tmpdir(), "v2fetch-"));
@@ -40,6 +40,40 @@ test("the same bytes again only update lastSeenAt; new bytes append a new entry 
   assert.equal(m.entries.length, 2);
   assert.ok(existsSync(path.join(sb.cacheDir, "fed", "archive", `${a.entry.sha256}.zip`)));
   assert.equal(readFileSync(c.file, "utf8"), "v2");
+});
+
+test("the same bytes under new licence terms or from a new URL append a new entry, so the newest entry carries the code's terms (amendment A11)", async () => {
+  const sb = sandbox();
+  const t = (s: string) => () => new Date(s);
+  const bytes = async () => Buffer.from("v1");
+  const a = await fetchToCache({ ...spec, licence: "OLD terms" }, { ...sb, fetcher: bytes, now: t("2026-12-22T00:00:00Z") });
+  assert.equal(fetchNote(a), "new version");
+  const b = await fetchToCache({ ...spec, licence: "NEW terms" }, { ...sb, fetcher: bytes, now: t("2026-12-23T00:00:00Z") });
+  assert.deepEqual([b.changed, b.newBytes, fetchNote(b)], [true, false, "same bytes, new terms or URL recorded"]);
+  assert.equal(b.entry.licence, "NEW terms");
+  assert.equal(b.entry.sha256, a.entry.sha256);
+  let m = readManifest(sb.manifestFile);
+  assert.deepEqual(
+    m.entries.map((e) => [e.licence, e.retrievedAt]),
+    [
+      ["OLD terms", "2026-12-22T00:00:00.000Z"],
+      ["NEW terms", "2026-12-23T00:00:00.000Z"],
+    ],
+  );
+  // The old entry is kept as it was (append-only).
+  assert.equal(m.entries[0].lastSeenAt, "2026-12-22T00:00:00.000Z");
+  // Same bytes, same terms, same URL: only lastSeenAt moves.
+  const c = await fetchToCache({ ...spec, licence: "NEW terms" }, { ...sb, fetcher: bytes, now: t("2026-12-24T00:00:00Z") });
+  assert.deepEqual([c.changed, c.newBytes, fetchNote(c)], [false, false, "unchanged"]);
+  m = readManifest(sb.manifestFile);
+  assert.equal(m.entries.length, 2);
+  assert.equal(m.entries[1].lastSeenAt, "2026-12-24T00:00:00.000Z");
+  // A new URL for the same bytes is recorded too.
+  const d = await fetchToCache({ ...spec, licence: "NEW terms", url: `${spec.url}?moved=1` }, { ...sb, fetcher: bytes, now: t("2026-12-25T00:00:00Z") });
+  assert.deepEqual([d.changed, d.newBytes], [true, false]);
+  m = readManifest(sb.manifestFile);
+  assert.equal(m.entries.length, 3);
+  assert.equal(m.entries[2].url, `${spec.url}?moved=1`);
 });
 
 test("FRED and AQR hosts are refused (protocol section 2)", async () => {

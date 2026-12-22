@@ -1,0 +1,485 @@
+{
+ "about": "Point-in-time record of every distinct raw file the Signals v2 lab fetched (research/v2/PROTOCOL.md). Hashes and metadata only; the files stay in the git-ignored .cache/v2. Append-only.",
+ "entries": [
+  {
+   "source": "fed",
+   "name": "h10.zip",
+   "url": "https://www.federalreserve.gov/releases/h10/data/FRB_h10_xml.zip",
+   "licence": "Federal Reserve Board: public domain",
+   "sha256": "e7a5608c4c897921dad9f97d1cc4449d180f6853c986ee92ceb3a399696690de",
+   "bytes": 2084645,
+   "retrievedAt": "2026-12-22T13:55:40.472Z",
+   "lastSeenAt": "2026-12-22T17:01:32.555Z"
+  },
+  {
+   "source": "fed",
+   "name": "feds200628.csv",
+   "url": "https://www.federalreserve.gov/data/yield-curve-tables/feds200628.csv",
+   "licence": "Federal Reserve Board: public domain",
+   "sha256": "cc9264cb2442fcfad2cce2dd17bc65e668c5a9374a0f9441e87e8e7236475253",
+   "bytes": 16690394,
+   "retrievedAt": "2026-12-22T13:55:43.737Z",
+   "lastSeenAt": "2026-12-22T17:01:42.244Z"
+  },
+  {
+   "source": "fed",
+   "name": "h10-hist-dat89_ge.htm",
+   "url": "https://www.federalreserve.gov/releases/h10/hist/dat89_ge.htm",
+   "licence": "Federal Reserve Board: public domain",
+   "sha256": "cf8fda87c394c2b955b27a65b839498091213cdb1769b4e7b1d079b61666bf39",
+   "bytes": 885497,
+   "retrievedAt": "2026-12-22T13:56:35.466Z",
+   "lastSeenAt": "2026-12-22T13:56:35.466Z"
+  },
+  {
+   "source": "fed",
+   "name": "h10-hist-dat96_ge.htm",
+   "url": "https://www.federalreserve.gov/releases/h10/hist/dat96_ge.htm",
+   "licence": "Federal Reserve Board: public domain",
+   "sha256": "4be7b1035426eec65ac1e45e651da2bdc267aecf3006dcd1a1398798c5a8bd48",
+   "bytes": 420016,
+   "retrievedAt": "2026-12-22T13:56:38.684Z",
+   "lastSeenAt": "2026-12-22T13:56:38.684Z"
+  },
+  {
+   "source": "french",
+   "name": "F-F_International_Countries.zip",
+   "url": "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/F-F_International_Countries.zip",
+   "licence": "Ken French Data Library: summary statistics, charts and figures only; no redistribution",
+   "sha256": "6041ff104726d6aadfea76c4ef25af35594e799b90064b76b6bb83bd4acb0091",
+   "bytes": 1281647,
+   "retrievedAt": "2026-12-22T13:56:59.051Z",
+   "lastSeenAt": "2026-12-22T17:01:13.487Z"
+  },
+  {
+   "source": "worldbank",
+   "name": "commodity-markets.html",
+   "url": "https://www.worldbank.org/en/research/commodity-markets",
+   "licence": "World Bank website terms (page read only for the workbook link)",
+   "sha256": "137ad7a9555c5f2afaf166c7dc91c5774ecf30ac19bbb2b1a5e22b5f0a9d488e",
+   "bytes": 56195,
+   "retrievedAt": "2026-12-22T13:57:10.601Z",
+   "lastSeenAt": "2026-12-22T15:43:02.535Z"
+  },
+  {
+   "source": "worldbank",
+   "name": "CMO-Historical-Data-Monthly.xlsx",
+   "url": "https://thedocs.worldbank.org/en/doc/74e8be41ceb20fa0da750cda2f6b9e4e-0050012026/related/CMO-Historical-Data-Monthly.xlsx",
+   "licence": "CC BY 4.0 (World Bank open data; https://datacatalog.worldbank.org/public-licenses#cc-by)",
+   "sha256": "d7a0549513bec7dc4e3d86973f9ff723082cfd045b2c4a3283b6a4088ecc4e14",
+   "bytes": 588632,
+   "retrievedAt": "2026-12-22T13:57:13.748Z",
+   "lastSeenAt": "2026-12-22T17:02:40.715Z"
+  },
+  {
+   "source": "french",
+   "name": "49_Industry_Portfolios_CSV.zip",
+   "url": "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/49_Industry_Portfolios_CSV.zip",
+   "licence": "Ken French Data Library: summary statistics, charts and figures only; no redistribution",
+   "sha256": "13935b0f6e099f8c37561e111a9c4c4e8658b9be53e52db540f96ff3c8c1522e",
+   "bytes": 490180,
+   "retrievedAt": "2026-12-22T13:57:14.590Z",
+   "lastSeenAt": "2026-12-22T17:01:16.984Z"
+  },
+  {
+   "source": "french",
+   "name": "F-F_Research_Data_5_Factors_2x3_CSV.zip",
+   "url": "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/F-F_Research_Data_5_Factors_2x3_CSV.zip",
+   "licence": "Ken French Data Library: summary statistics, charts and figures only; no redistribution",
+   "sha256": "d261c5ca313a95388bd06ccbd619ab2ea89e903460542ae7b3afe1ee8e4a9422",
+   "bytes": 11961,
+   "retrievedAt": "2026-12-22T13:57:17.289Z",
+   "lastSeenAt": "2026-12-22T17:01:20.188Z"
+  },
+  {
+   "source": "french",
+   "name": "F-F_Research_Data_Factors_CSV.zip",
+   "url": "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/F-F_Research_Data_Factors_CSV.zip",
+   "licence": "Ken French Data Library: summary statistics, charts and figures only; no redistribution",
+   "sha256": "f1a8f8fbe751f733e5d4382744cbf0732160a288f10af8aba400867d8fa029ba",
+   "bytes": 13094,
+   "retrievedAt": "2026-12-22T13:57:19.851Z",
+   "lastSeenAt": "2026-12-22T17:01:23.248Z"
+  },
+  {
+   "source": "french",
+   "name": "F-F_Momentum_Factor_CSV.zip",
+   "url": "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/F-F_Momentum_Factor_CSV.zip",
+   "licence": "Ken French Data Library: summary statistics, charts and figures only; no redistribution",
+   "sha256": "ea83a1f0152077a624330ebe273e38b7e2c817c51950acf5365fd299b25ac60b",
+   "bytes": 5612,
+   "retrievedAt": "2026-12-22T13:57:22.437Z",
+   "lastSeenAt": "2026-12-22T17:01:26.342Z"
+  },
+  {
+   "source": "french",
+   "name": "F-F_Research_Data_Factors_daily_CSV.zip",
+   "url": "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/F-F_Research_Data_Factors_daily_CSV.zip",
+   "licence": "Ken French Data Library: summary statistics, charts and figures only; no redistribution",
+   "sha256": "22ddbe90cb8a14084074524f6c5c2b7d64f79ae31c7575143cefc0e68e0199fa",
+   "bytes": 178487,
+   "retrievedAt": "2026-12-22T13:57:24.997Z",
+   "lastSeenAt": "2026-12-22T17:01:29.406Z"
+  },
+  {
+   "source": "oecd",
+   "name": "finmark-ir3tib-irlt.csv",
+   "url": "https://sdmx.oecd.org/public/rest/data/OECD.SDD.STES,DSD_STES@DF_FINMARK,4.0/USA+DEU+EA20+GBR+CAN+JPN+AUS+CHE+NZL+NOR+SWE+DNK.M.IR3TIB+IRLT.PA.....?dimensionAtObservation=AllDimensions&format=csvfile",
+   "licence": "CC BY 4.0 (OECD terms and conditions)",
+   "sha256": "e4906c4467638be43d3ae0611eeddfe629eb677d2848d83e77fadc06512019a8",
+   "bytes": 1358835,
+   "retrievedAt": "2026-12-22T14:04:13.808Z",
+   "lastSeenAt": "2026-12-22T17:01:46.112Z"
+  },
+  {
+   "source": "bundesbank",
+   "name": "bbsis-10y-daily.csv",
+   "url": "https://api.statistiken.bundesbank.de/rest/data/BBSIS/D.I.ZAR+ZST.ZI.EUR.S1311.B.A604.R10XX.R.A.A._Z._Z.A?format=sdmx_csv&lang=en",
+   "licence": "(c) Deutsche Bundesbank; reuse with source attribution (no explicit licence found on bundesbank.de)",
+   "sha256": "219f6b80a836b800ded5ad538b6c24aeb67db51d6fcdd01dfaaaeb4e2d30620b",
+   "bytes": 6629987,
+   "retrievedAt": "2026-12-22T14:04:20.488Z",
+   "lastSeenAt": "2026-12-22T14:04:20.488Z"
+  },
+  {
+   "source": "boe",
+   "name": "gilt-10y-month-end.csv",
+   "url": "https://www.bankofengland.co.uk/boeapps/database/_iadb-fromshowcolumns.asp?csv.x=yes&Datefrom=01/Jan/1950&Dateto=now&SeriesCodes=IUMMNPY,IUMMNZC&CSVF=TN&UsingCodes=Y&VPD=Y&VFD=N",
+   "licence": "UK Open Government Licence v3.0 (Bank of England database terms)",
+   "sha256": "63bcdedd040648e546a17250e85ea7fc3c0ca94497640e69343cfa59d97dbd14",
+   "bytes": 22832,
+   "retrievedAt": "2026-12-22T14:04:24.599Z",
+   "lastSeenAt": "2026-12-22T14:04:24.599Z"
+  },
+  {
+   "source": "boc",
+   "name": "valet-bd-cdn-10yr.json",
+   "url": "https://www.bankofcanada.ca/valet/observations/BD.CDN.10YR.DQ.YLD/json",
+   "licence": "Bank of Canada terms; series note: CanDeal benchmark data for reference purposes only, no redistribution or other reuse without permission",
+   "sha256": "1b494f485cf369909591bf971ac7b77bc7736f3abbd793225c598c2e61283716",
+   "bytes": 845346,
+   "retrievedAt": "2026-12-22T14:04:28.360Z",
+   "lastSeenAt": "2026-12-22T14:35:42.756Z"
+  },
+  {
+   "source": "mof-jp",
+   "name": "jgbcme_all.csv",
+   "url": "https://www.mof.go.jp/english/policy/jgbs/reference/interest_rate/historical/jgbcme_all.csv",
+   "licence": "Public Data License 1.0 (PDL 1.0, CC BY 4.0 compatible)",
+   "sha256": "85710e5037db557a8e1a81455f477c0e07738e3b041c7dda6d7c8248eda15908",
+   "bytes": 1199564,
+   "retrievedAt": "2026-12-22T14:04:32.014Z",
+   "lastSeenAt": "2026-12-22T17:02:05.395Z"
+  },
+  {
+   "source": "mof-jp",
+   "name": "jgbcme.csv",
+   "url": "https://www.mof.go.jp/english/policy/jgbs/reference/interest_rate/jgbcme.csv",
+   "licence": "Public Data License 1.0 (PDL 1.0, CC BY 4.0 compatible)",
+   "sha256": "68a7c2bebd03c351d5edee2120feef5662776945b28af64fe27d9da946b85e1d",
+   "bytes": 1742,
+   "retrievedAt": "2026-12-22T14:04:37.101Z",
+   "lastSeenAt": "2026-12-22T17:02:10.572Z"
+  },
+  {
+   "source": "rba",
+   "name": "f02histhist.xls",
+   "url": "https://www.rba.gov.au/statistics/tables/xls-hist/f02histhist.xls",
+   "licence": "CC BY 4.0 (RBA copyright notice), third-party material excepted",
+   "sha256": "8732bf2560f9ebcfa3657ac1830748ceafba50f549d152d7d02fcc7b75e4bb2f",
+   "bytes": 115200,
+   "retrievedAt": "2026-12-22T14:04:40.344Z",
+   "lastSeenAt": "2026-12-22T17:02:14.064Z"
+  },
+  {
+   "source": "rba",
+   "name": "f2.1-data.csv",
+   "url": "https://www.rba.gov.au/statistics/tables/csv/f2.1-data.csv",
+   "licence": "CC BY 4.0 (RBA copyright notice), third-party material excepted",
+   "sha256": "8350c5d494f5c1faefae34fbb50d7c6c9adc4229c612234d6730e0898ad766ed",
+   "bytes": 72292,
+   "retrievedAt": "2026-12-22T14:04:44.295Z",
+   "lastSeenAt": "2026-12-22T14:04:44.295Z"
+  },
+  {
+   "source": "snb",
+   "name": "rendoblid-10y.csv",
+   "url": "https://data.snb.ch/api/cube/rendoblid/data/csv/en?dimSel=D0(10J0)",
+   "licence": "SNB terms: non-commercial use with reference to the source",
+   "sha256": "74869ba0be4d1c3b4f296596b8b95add1e38a5a5bdd533629929d94053a696eb",
+   "bytes": 750,
+   "retrievedAt": "2026-12-22T14:04:47.794Z",
+   "lastSeenAt": "2026-12-22T14:04:47.794Z"
+  },
+  {
+   "source": "snb",
+   "name": "rendoblim-10y.csv",
+   "url": "https://data.snb.ch/api/cube/rendoblim/data/csv/en?dimSel=D0(10J)",
+   "licence": "SNB terms: non-commercial use with reference to the source",
+   "sha256": "36918c65189eb4989b746672bb5e3ca7649b70d56b78f49abcd6c8ff1a104ec0",
+   "bytes": 407,
+   "retrievedAt": "2026-12-22T14:04:51.443Z",
+   "lastSeenAt": "2026-12-22T14:04:51.443Z"
+  },
+  {
+   "source": "boe",
+   "name": "gilt-10y-month-end.csv",
+   "url": "https://www.bankofengland.co.uk/boeapps/database/_iadb-fromshowcolumns.asp?csv.x=yes&Datefrom=01/Jan/1963&Dateto=now&SeriesCodes=IUMMNPY,IUMMNZC&CSVF=TN&UsingCodes=Y&VPD=Y&VFD=N",
+   "licence": "UK Open Government Licence v3.0 (Bank of England database terms)",
+   "sha256": "229118e3ee0d82e912d7b80e784f9c0ffecedede3dac92f264e11dbe89fc3ef4",
+   "bytes": 13679,
+   "retrievedAt": "2026-12-22T14:05:54.498Z",
+   "lastSeenAt": "2026-12-22T17:01:53.233Z"
+  },
+  {
+   "source": "snb",
+   "name": "rendoblid-10y.csv",
+   "url": "https://data.snb.ch/api/cube/rendoblid/data/csv/en?dimSel=D0(10J0)&fromDate=1900-01-01",
+   "licence": "SNB terms: non-commercial use with reference to the source",
+   "sha256": "2f2afcb03de950bcdbe101630159e2d08520d0f4102fd6225b1550d3fda5512b",
+   "bytes": 269184,
+   "retrievedAt": "2026-12-22T14:05:58.490Z",
+   "lastSeenAt": "2026-12-22T14:05:58.490Z"
+  },
+  {
+   "source": "snb",
+   "name": "rendoblim-10y.csv",
+   "url": "https://data.snb.ch/api/cube/rendoblim/data/csv/en?dimSel=D0(10J)&fromDate=1900-01",
+   "licence": "SNB terms: non-commercial use with reference to the source",
+   "sha256": "673560424efd8b6d721f08d629f7eee212458adf40a216a1ef3438aca9de3974",
+   "bytes": 11368,
+   "retrievedAt": "2026-12-22T14:06:02.679Z",
+   "lastSeenAt": "2026-12-22T17:02:24.992Z"
+  },
+  {
+   "source": "bundesbank",
+   "name": "bbsis-10y-monthly.csv",
+   "url": "https://api.statistiken.bundesbank.de/rest/data/BBSIS/M.I.ZAR+ZST.ZI.EUR.S1311.B.A604.R10XX.R.A.A._Z._Z.A?format=sdmx_csv&lang=en",
+   "licence": "(c) Deutsche Bundesbank; reuse with source attribution (no explicit licence found on bundesbank.de)",
+   "sha256": "d18dc605c07e13677226675bfd60a279a2f7cf5265533f1f080feba39f1673e5",
+   "bytes": 409369,
+   "retrievedAt": "2026-12-22T14:09:11.751Z",
+   "lastSeenAt": "2026-12-22T15:42:17.299Z"
+  },
+  {
+   "source": "rba",
+   "name": "f02dhist.xls",
+   "url": "https://www.rba.gov.au/statistics/tables/xls-hist/f02dhist.xls",
+   "licence": "CC BY 4.0 (RBA copyright notice), third-party material excepted",
+   "sha256": "5cf24d18a93545b8873df925efa385cd7901eec591eb084d0ba19448de845e66",
+   "bytes": 598016,
+   "retrievedAt": "2026-12-22T14:09:15.333Z",
+   "lastSeenAt": "2026-12-22T17:02:17.913Z"
+  },
+  {
+   "source": "rba",
+   "name": "f2-data.csv",
+   "url": "https://www.rba.gov.au/statistics/tables/csv/f2-data.csv",
+   "licence": "CC BY 4.0 (RBA copyright notice), third-party material excepted",
+   "sha256": "e1a5df6b6a0d7ae3568aad96fd74fc42afb9e8134e058ce20b929d885470b499",
+   "bytes": 203290,
+   "retrievedAt": "2026-12-22T14:09:19.801Z",
+   "lastSeenAt": "2026-12-22T17:02:21.631Z"
+  },
+  {
+   "source": "boe",
+   "name": "tbill-3m-monthly-average.csv",
+   "url": "https://www.bankofengland.co.uk/boeapps/database/_iadb-fromshowcolumns.asp?csv.x=yes&Datefrom=01/Jan/1963&Dateto=now&SeriesCodes=IUMAAJNB&CSVF=TN&UsingCodes=Y&VPD=Y&VFD=N",
+   "licence": "UK Open Government Licence v3.0 (Bank of England database terms)",
+   "sha256": "ae831070c7541e8d6cc477bbb60ce41205197c663898f1db64ba5957c6832867",
+   "bytes": 10288,
+   "retrievedAt": "2026-12-22T14:09:23.176Z",
+   "lastSeenAt": "2026-12-22T17:01:58.008Z"
+  },
+  {
+   "source": "snb",
+   "name": "zimoma-3m.csv",
+   "url": "https://data.snb.ch/api/cube/zimoma/data/csv/en?dimSel=D0(EG3M,3M0)&fromDate=1900-01",
+   "licence": "SNB terms: non-commercial use with reference to the source",
+   "sha256": "a019b3966995557eb53e892404ef001680ac01a2ec1c3e73c29d1b47989521a9",
+   "bytes": 30394,
+   "retrievedAt": "2026-12-22T14:09:26.707Z",
+   "lastSeenAt": "2026-12-22T15:42:54.972Z"
+  },
+  {
+   "source": "boj",
+   "name": "fm02-call-rates.json",
+   "url": "https://www.stat-search.boj.or.jp/api/v1/getDataCode?format=json&lang=en&db=FM02&code=STRACLUC3M,STRACLCOON&startDate=196001",
+   "licence": "Bank of Japan copyright notice: reproduction with credit to the Bank of Japan; commercial use needs permission",
+   "sha256": "ccede71d8f5badaaaa33df7e957b0430b0b6bef81a323fd28fe6b83ea5464368",
+   "bytes": 20964,
+   "retrievedAt": "2026-12-22T14:09:30.356Z",
+   "lastSeenAt": "2026-12-22T14:09:30.356Z"
+  },
+  {
+   "source": "boe",
+   "name": "sonia-monthly-average.csv",
+   "url": "https://www.bankofengland.co.uk/boeapps/database/_iadb-fromshowcolumns.asp?csv.x=yes&Datefrom=01/Jan/1963&Dateto=now&SeriesCodes=IUMASOIA&CSVF=TN&UsingCodes=Y&VPD=Y&VFD=N",
+   "licence": "UK Open Government Licence v3.0 (Bank of England database terms); SONIA data licensed under the Open Government Licence v3.0 and copyright the Governor and Company of the Bank of England",
+   "sha256": "9286eaa53734e80c54a73037d1d443d912448609226eb1f1ffa23cfb48ade536",
+   "bytes": 7128,
+   "retrievedAt": "2026-12-22T14:10:02.224Z",
+   "lastSeenAt": "2026-12-22T17:02:01.596Z"
+  },
+  {
+   "source": "fed",
+   "name": "h10-hist-dat89_ge.htm",
+   "url": "https://www.federalreserve.gov/releases/h10/hist/dat89_ge.htm",
+   "licence": "Federal Reserve Board: public domain",
+   "sha256": "d7df1a62ca7c3e74c072ea2bd1c3273f369beb8a163cdf867dfb5793e4d7e0d8",
+   "bytes": 885497,
+   "retrievedAt": "2026-12-22T14:35:14.968Z",
+   "lastSeenAt": "2026-12-22T14:35:14.968Z"
+  },
+  {
+   "source": "fed",
+   "name": "h10-hist-dat96_ge.htm",
+   "url": "https://www.federalreserve.gov/releases/h10/hist/dat96_ge.htm",
+   "licence": "Federal Reserve Board: public domain",
+   "sha256": "d0911e99b1fdf47d5c5de0526a67a171a3695457d3322d40f4c024e041d71446",
+   "bytes": 420016,
+   "retrievedAt": "2026-12-22T14:35:18.080Z",
+   "lastSeenAt": "2026-12-22T14:35:18.080Z"
+  },
+  {
+   "source": "boj",
+   "name": "fm02-call-rates.json",
+   "url": "https://www.stat-search.boj.or.jp/api/v1/getDataCode?format=json&lang=en&db=FM02&code=STRACLUC3M,STRACLCOON&startDate=196001",
+   "licence": "Bank of Japan copyright notice: reproduction with credit to the Bank of Japan; commercial use needs permission",
+   "sha256": "80b69e50b05e8061abaf39bd7ac0c36017b68473eea5ab78e1412ab7d5f166ba",
+   "bytes": 20964,
+   "retrievedAt": "2026-12-22T14:36:12.992Z",
+   "lastSeenAt": "2026-12-22T14:36:12.992Z"
+  },
+  {
+   "source": "fed",
+   "name": "h10-hist-dat89_ge.htm",
+   "url": "https://www.federalreserve.gov/releases/h10/hist/dat89_ge.htm",
+   "licence": "Federal Reserve Board: public domain",
+   "sha256": "c251c7e4f92ff39122410d7e3084fee14c3f5f2e769670fde14471a6adbd6d4a",
+   "bytes": 885497,
+   "retrievedAt": "2026-12-22T15:42:03.654Z",
+   "lastSeenAt": "2026-12-22T15:42:03.654Z"
+  },
+  {
+   "source": "fed",
+   "name": "h10-hist-dat96_ge.htm",
+   "url": "https://www.federalreserve.gov/releases/h10/hist/dat96_ge.htm",
+   "licence": "Federal Reserve Board: public domain",
+   "sha256": "1c79b5ce69d6c8d72a10f1c22ae4eca43aa804b2e9168b129a28169aaff80f54",
+   "bytes": 420016,
+   "retrievedAt": "2026-12-22T15:42:06.800Z",
+   "lastSeenAt": "2026-12-22T15:42:06.800Z"
+  },
+  {
+   "source": "boj",
+   "name": "fm02-call-rates.json",
+   "url": "https://www.stat-search.boj.or.jp/api/v1/getDataCode?format=json&lang=en&db=FM02&code=STRACLUC3M,STRACLCOON&startDate=196001",
+   "licence": "Bank of Japan copyright notice: reproduction with credit to the Bank of Japan; commercial use needs permission",
+   "sha256": "dea2c9a8c494452680066ca848a445577b7aa117b3841276a69bfdeadb20e19f",
+   "bytes": 20964,
+   "retrievedAt": "2026-12-22T15:42:58.289Z",
+   "lastSeenAt": "2026-12-22T15:42:58.289Z"
+  },
+  {
+   "source": "fed",
+   "name": "h10-hist-dat89_ge.htm",
+   "url": "https://www.federalreserve.gov/releases/h10/hist/dat89_ge.htm",
+   "licence": "Federal Reserve Board: public domain",
+   "sha256": "8502d809e465d3a51b93a0bfcef9bcdc6b3638c0a972a27c81b7e736cf2c9b1b",
+   "bytes": 885497,
+   "retrievedAt": "2026-12-22T16:42:29.990Z",
+   "lastSeenAt": "2026-12-22T16:42:29.990Z"
+  },
+  {
+   "source": "fed",
+   "name": "h10-hist-dat96_ge.htm",
+   "url": "https://www.federalreserve.gov/releases/h10/hist/dat96_ge.htm",
+   "licence": "Federal Reserve Board: public domain",
+   "sha256": "81284ad97006846b316a3b32a9388859d966eb417c11d6561a8811ef63f31e32",
+   "bytes": 420016,
+   "retrievedAt": "2026-12-22T16:42:33.114Z",
+   "lastSeenAt": "2026-12-22T16:42:33.114Z"
+  },
+  {
+   "source": "bundesbank",
+   "name": "bbsis-10y-monthly.csv",
+   "url": "https://api.statistiken.bundesbank.de/rest/data/BBSIS/M.I.ZAR+ZST.ZI.EUR.S1311.B.A604.R10XX.R.A.A._Z._Z.A?format=sdmx_csv&lang=en",
+   "licence": "Deutsche Bundesbank Terms of Use, 'Terms of use regarding the reuse of ESCB statistics' (checked 2026-12-22): publicly available ESCB statistics may be reused free of charge, for commercial or non-commercial use, on condition that the source is quoted and the statistics (including metadata) are not modified; third-party data need the originator's prior permission; used for derived statistics only (the series is not republished), credited 'Source: Deutsche Bundesbank'",
+   "sha256": "d18dc605c07e13677226675bfd60a279a2f7cf5265533f1f080feba39f1673e5",
+   "bytes": 409369,
+   "retrievedAt": "2026-12-22T16:42:44.467Z",
+   "lastSeenAt": "2026-12-22T17:01:49.444Z"
+  },
+  {
+   "source": "snb",
+   "name": "zimoma-3m.csv",
+   "url": "https://data.snb.ch/api/cube/zimoma/data/csv/en?dimSel=D0(EG3M,3M0)&fromDate=1900-01",
+   "licence": "SNB terms: non-commercial use with reference to the source; the 3-month CHF LIBOR series (3M0) derives from an outside source (LIBOR, ICE Benchmark Administration, BBA before 2014), whose rights the SNB terms leave to the user",
+   "sha256": "a019b3966995557eb53e892404ef001680ac01a2ec1c3e73c29d1b47989521a9",
+   "bytes": 30394,
+   "retrievedAt": "2026-12-22T16:43:22.995Z",
+   "lastSeenAt": "2026-12-22T16:43:22.995Z"
+  },
+  {
+   "source": "boj",
+   "name": "fm02-call-rates.json",
+   "url": "https://www.stat-search.boj.or.jp/api/v1/getDataCode?format=json&lang=en&db=FM02&code=STRACLUC3M,STRACLCOON&startDate=196001",
+   "licence": "Bank of Japan copyright notice: reproduction with credit to the Bank of Japan; commercial use needs permission",
+   "sha256": "65f43705065b8553c97a998658da06110c9a8fdf5ab534d2485a82010432e3b8",
+   "bytes": 20964,
+   "retrievedAt": "2026-12-22T16:43:26.400Z",
+   "lastSeenAt": "2026-12-22T16:43:26.400Z"
+  },
+  {
+   "source": "worldbank",
+   "name": "commodity-markets.html",
+   "url": "https://www.worldbank.org/en/research/commodity-markets",
+   "licence": "World Bank Group website Terms and Conditions: non-commercial use with attribution, no derivative works (page read only for the workbook link; nothing reproduced)",
+   "sha256": "137ad7a9555c5f2afaf166c7dc91c5774ecf30ac19bbb2b1a5e22b5f0a9d488e",
+   "bytes": 56195,
+   "retrievedAt": "2026-12-22T16:43:31.214Z",
+   "lastSeenAt": "2026-12-22T17:02:37.340Z"
+  },
+  {
+   "source": "fed",
+   "name": "h10-hist-dat89_ge.htm",
+   "url": "https://www.federalreserve.gov/releases/h10/hist/dat89_ge.htm",
+   "licence": "Federal Reserve Board: public domain",
+   "sha256": "b126a7392820942d19eea79adb6afbd3773e4c029c6165eb2dcaecd17af87014",
+   "bytes": 885497,
+   "retrievedAt": "2026-12-22T17:01:35.976Z",
+   "lastSeenAt": "2026-12-22T17:01:35.976Z"
+  },
+  {
+   "source": "fed",
+   "name": "h10-hist-dat96_ge.htm",
+   "url": "https://www.federalreserve.gov/releases/h10/hist/dat96_ge.htm",
+   "licence": "Federal Reserve Board: public domain",
+   "sha256": "76eaec29246c30b374459955fb8cd75850bf0c82a7fb9f1a6775d802b3cb54f4",
+   "bytes": 420016,
+   "retrievedAt": "2026-12-22T17:01:39.114Z",
+   "lastSeenAt": "2026-12-22T17:01:39.114Z"
+  },
+  {
+   "source": "snb",
+   "name": "zimoma-3m.csv",
+   "url": "https://data.snb.ch/api/cube/zimoma/data/csv/en?dimSel=D0(EG3M)&fromDate=1900-01",
+   "licence": "SNB terms: non-commercial use with reference to the source; only the EG3M series (3-month Swiss government money-market rate) is requested and used; CHF LIBOR (3M0 in the same table, outside-source data from ICE Benchmark Administration, BBA before 2014, whose reuse rights the SNB terms leave to the user) is not used (amendment A14)",
+   "sha256": "05ace89b0a01ade79e7d20e07793f878c7023264b221c143ff6dda78a5eca232",
+   "bytes": 15473,
+   "retrievedAt": "2026-12-22T17:02:28.752Z",
+   "lastSeenAt": "2026-12-22T17:02:28.752Z"
+  },
+  {
+   "source": "boj",
+   "name": "fm02-call-rates.json",
+   "url": "https://www.stat-search.boj.or.jp/api/v1/getDataCode?format=json&lang=en&db=FM02&code=STRACLUC3M,STRACLCOON&startDate=196001",
+   "licence": "Bank of Japan copyright notice: reproduction with credit to the Bank of Japan; commercial use needs permission",
+   "sha256": "0ec11bc3edab2c8728de266dab7cbc09f9e3fccd23b28e67372d72a5ada95776",
+   "bytes": 20964,
+   "retrievedAt": "2026-12-22T17:02:32.148Z",
+   "lastSeenAt": "2026-12-22T17:02:32.148Z"
+  }
+ ]
+}

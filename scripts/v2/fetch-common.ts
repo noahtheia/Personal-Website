@@ -4,8 +4,12 @@
 // past run can be reproduced). The committed research/v2/manifest.json records,
 // for every distinct version, the source, URL, licence, SHA-256, size and
 // retrieval time: a point-in-time record that holds no data. It is append-only:
-// a fetch that returns the same bytes as the latest entry only updates that
-// entry's lastSeenAt.
+// a fetch that returns the same bytes as the latest entry, from the same URL and
+// under the same recorded licence terms, only updates that entry's lastSeenAt.
+// New bytes append a new entry, and so do the same bytes fetched under new
+// terms or from a new URL, so the newest entry for a version always carries the
+// terms the code states (research/v2/PROTOCOL.md amendment A11: the recorded
+// terms for every source are in the manifest).
 // No v2 series is fetched from FRED (its terms forbid storing or caching FRED
 // content) or from AQR (its terms forbid publishing information from its site
 // without written consent).
@@ -63,12 +67,24 @@ export function checkManifestAppendOnly(before: Manifest, after: Manifest): void
   });
 }
 
+export type FetchResult = {
+  file: string;
+  buf: Buffer;
+  /** The manifest entry that now records these bytes (the newest one for this source and name). */
+  entry: ManifestEntry;
+  /** Whether a new manifest entry was appended: new bytes, or the same bytes under new terms or from a new URL. */
+  changed: boolean;
+  /** Whether the bytes differ from the last version recorded for this source and name (true on a first fetch). */
+  newBytes: boolean;
+};
+
 /**
  * Fetch one file into the cache and record it in the manifest. Returns the
- * bytes and whether they differ from the last version recorded for this
- * source and name.
+ * bytes, the entry that records them, and whether a new entry was appended
+ * (new bytes, or the same bytes with a licence or URL that differs from the
+ * last entry's: the record is append-only, so new terms are a new entry).
  */
-export async function fetchToCache(spec: FetchSpec, deps: FetchDeps = {}): Promise<{ file: string; buf: Buffer; entry: ManifestEntry; changed: boolean }> {
+export async function fetchToCache(spec: FetchSpec, deps: FetchDeps = {}): Promise<FetchResult> {
   const host = new URL(spec.url).hostname;
   if (BLOCKED_HOSTS.some((re) => re.test(host))) throw new Error(`fetchToCache: ${host} is not a v2 source (protocol section 2: no FRED, no AQR)`);
   if (!/^[\w.-]+$/.test(spec.source) || !/^[\w.-]+$/.test(spec.name)) throw new Error(`fetchToCache: bad source or name ${spec.source}/${spec.name}`);
@@ -92,7 +108,9 @@ export async function fetchToCache(spec: FetchSpec, deps: FetchDeps = {}): Promi
       break;
     }
   }
-  const changed = last < 0 || after.entries[last].sha256 !== sha256;
+  const prior = last < 0 ? null : after.entries[last];
+  const newBytes = !prior || prior.sha256 !== sha256;
+  const changed = newBytes || prior.licence !== spec.licence || prior.url !== spec.url;
   let entry: ManifestEntry;
   if (changed) {
     entry = { source: spec.source, name: spec.name, url: spec.url, licence: spec.licence, sha256, bytes: buf.length, retrievedAt: now, lastSeenAt: now };
@@ -103,7 +121,13 @@ export async function fetchToCache(spec: FetchSpec, deps: FetchDeps = {}): Promi
   }
   checkManifestAppendOnly(before, after);
   writeAtomic(manifestFile, `${JSON.stringify(after, null, 1)}\n`);
-  return { file, buf, entry, changed };
+  return { file, buf, entry, changed, newBytes };
+}
+
+/** A fetch result for a log line: "new version", "same bytes, new terms or URL recorded" or "unchanged". */
+export function fetchNote(r: Pick<FetchResult, "changed" | "newBytes">): string {
+  if (r.newBytes) return "new version";
+  return r.changed ? "same bytes, new terms or URL recorded" : "unchanged";
 }
 
 /** The cached copy of a source's file, or null when it was never fetched. */
