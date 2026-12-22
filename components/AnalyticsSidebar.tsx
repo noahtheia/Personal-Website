@@ -22,9 +22,10 @@ const SECTIONS: Section[] = [
   {
     href: "/analytics/macro",
     label: "Macro",
-    detail: "Eight indexes · what markets price · regimes",
+    detail: "Eight indexes · regime signals · what markets price",
     // The eight index trackers and the data status page open from the overview, the single-topic signal pages
-    // from both; the list keeps to the two pages and highlights the one each sub-page belongs to.
+    // from both; the list keeps to the two pages and highlights the one each sub-page belongs to. Signals is
+    // not exact, so its click-ins (/signals/regime, /pricing, /assets, /assets/<id>, /method) highlight it too.
     pages: [
       {
         href: "/analytics/macro",

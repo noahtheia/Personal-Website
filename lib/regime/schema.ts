@@ -170,6 +170,11 @@ const RegimeSplitSchema = z.array(z.object({ name: NameIdSchema, pp: finiteNum }
  * - record: walk-forward call episodes (spells = count, hit = hit rate 0–1,
  *   meanVsNormalPp in pp per 12 months) and the live record (liveMonths,
  *   liveIcU or null before any live month).
+ * - flags: "revision-dependent" when the real-time IC is well below the
+ *   revised-data IC; "calibration oversize" (amendment A9, config
+ *   calibration.onOversize.flag) when the target's 1-month test rejected more
+ *   than maxRejection of the time on synthetic noise, so the target is capped
+ *   at Watch (such a card is always a Watch card).
  */
 export const CardSchema = z
   .object({
@@ -198,7 +203,7 @@ export const CardSchema = z
         liveIcU: nullableNum,
       })
       .strict(),
-    flags: z.array(z.literal("revision-dependent")),
+    flags: z.array(z.enum(["revision-dependent", "calibration oversize"])),
   })
   .strict()
   .superRefine((c, ctx) => {
@@ -207,6 +212,7 @@ export const CardSchema = z
     if (c.size.units !== units) issue(ctx, ["size", "units"], `a ${c.kind} graded ${c.grade} is sized ${units} units (spec 4.7)`);
     if ((c.tiltPp12 > 0 && c.direction !== "overweight") || (c.tiltPp12 < 0 && c.direction !== "underweight")) issue(ctx, ["direction"], "direction must follow the sign of tiltPp12");
     if (c.range80 && c.range80[0] > c.range80[1]) issue(ctx, ["range80"], "range80 must be [low, high]");
+    if (c.flags.includes("calibration oversize") && c.kind !== "watch") issue(ctx, ["flags"], "a calibration-oversize target is capped at Watch: it cannot be a call (amendment A9)");
   });
 
 /**
@@ -243,7 +249,20 @@ export const MacroOutcomeSchema = z
  * flagged when |gap| ≥ 0.5 × the data-only out-of-sample RMSE; badge =
  * "Markets have led this data" earned; pPen = penalised placebo p;
  * convergenceShare = share (0–1) of past flagged months in which the data
- * then moved toward markets.
+ * then moved toward markets; convergenceN = how many past flagged months (with
+ * a published outcome) that share is over (addition, reviewer fix CONF-3:
+ * with convergenceN = 0 the share is 0 by convention and means "no flagged
+ * months yet", not "the data never moved toward markets"; optional so files
+ * written before the field still parse). gapPctile = how unusual today's gap
+ * is: the one-sided percentile (0–100, 1 dp) of today's |gap| among the row's
+ * own past |gaps| (window start to the month before D, only months whose gap
+ * was computable as of their own date), i.e. the share of those months with a
+ * smaller |gap|; null when today's readout is not available or there is no
+ * past month; gapPctileN = how many past months it is over; convergenceHits =
+ * how many of the convergenceN months the data then moved toward markets
+ * (≤ convergenceN; convergenceShare = convergenceHits / convergenceN when N >
+ * 0), so the page can show an exact "X of N" (additions, amendment A8 round;
+ * optional so files written before them still parse).
  */
 export const PricingRowSchema = z
   .object({
@@ -258,9 +277,20 @@ export const PricingRowSchema = z
     badge: z.boolean(),
     pPen: ProbSchema,
     convergenceShare: ProbSchema,
+    convergenceN: count.optional(),
+    convergenceHits: count.optional(),
+    gapPctile: PctSchema.nullable().optional(),
+    gapPctileN: count.optional(),
     sentence: z.string(),
   })
   .strict();
+
+/** convergenceHits ≤ convergenceN when both are present (pricing rows of regime-now and the record). */
+function checkConvergence(ctx: z.RefinementCtx, path: (string | number)[], p: { convergenceN?: number; convergenceHits?: number }): void {
+  if (p.convergenceHits === undefined) return;
+  if (p.convergenceN === undefined) issue(ctx, path, "convergenceHits needs convergenceN");
+  else if (p.convergenceHits > p.convergenceN) issue(ctx, path, "convergenceHits must be ≤ convergenceN");
+}
 
 /**
  * Σ at D (addition, needed for the growth × inflation map's 50%/80%
@@ -318,7 +348,7 @@ export const TargetRowSchema = z
 /**
  * data/regime-now.json: the official month's verdict, cards and context.
  *
- * meta: version and configSha256 of the engine; codeRev = git short hash;
+ * meta: version and configSha256 of the engine; codeRev = content hash of the engine code (12 hex);
  * generatedAt = ISO timestamp; decisionMonth = official D; obsMonths = per
  * coordinate the observation month(s) of its members ("YYYY-MM"); marketsAsOf
  * = last trading day of D; officialHeld = the previous official output kept
@@ -505,6 +535,7 @@ export const RegimeNowSchema = z
       n.pricing.map((p) => p.id),
       PRICING_IDS,
     );
+    n.pricing.forEach((p, i) => checkConvergence(ctx, ["pricing", i, "convergenceHits"], p));
     const r = n.regime;
     checkOrder(
       ctx,
@@ -643,6 +674,78 @@ const monthWindow = z.tuple([MonthSchema, MonthSchema]);
 const triple = z.tuple([finiteNum, finiteNum, finiteNum]);
 
 /**
+ * A placebo family's id (record.meta.draws[].family): "main" (the ladder and
+ * the per-target h = 1 and h = 12 tests; forward shifts only since amendment
+ * A8), "macro", or "pricing:<row>" (both directions).
+ */
+export const DrawFamilyIdSchema = z.enum(["main", "macro", ...PRICING_IDS.map((id) => `pricing:${id}` as const)] as ["main", "macro", ...`pricing:${(typeof PRICING_IDS)[number]}`[]]);
+
+/**
+ * record.nullSizeMeta (addition for the Method page, A8 round): what the
+ * null-size calibration behind nullSize was. datasets = synthetic datasets
+ * run; method = evaluate.CALIBRATION_METHOD of the run; drawStride and
+ * directions = the main-family draw set it used; pass = the run's own
+ * verdict; accepted = whether the build's calibration gate accepted the file
+ * (config hash, method, at least minDatasets datasets, the configured density,
+ * pass true, every gated test exercised and the system gate within
+ * maxRejection; since amendment A9 an oversize gated test no longer refuses
+ * the file, see oversize); createdAt = when
+ * the file was written; systemGate = the family-wise false-opening rate of the
+ * system gate on the synthetic nulls (0–1) and whether it was calibrated (false
+ * only at a draw density where the gate cannot open), null when the file has
+ * no system-gate row. null when no calibration file of this configuration and
+ * method exists (nullSize is then empty too). familyWise (addition, A8 review
+ * round; optional so files written before it still parse) = every family-wise
+ * row of the file: family id ("ladder:holm", "h1:westfall-young",
+ * "system-gate", "h1:strong-bar", "h1:moderate-bar", and since amendment A9
+ * "ladder:p-floor" and "h1:p-floor"), its false-alarm rate on the synthetic
+ * nulls (0–1) and, when the file states it, the design level the bar is built
+ * to hold (0–1, 6 significant digits; for the p-floor rows the floor
+ * 1/(1 + draws), so the calibration's draw count reads back), n = the
+ * observations behind the rate and se = its standard error clustered by
+ * dataset (0–1; additions, A9; optional, null when the file lacks them).
+ * Amendment A9 additions (optional so files written before them still parse):
+ * oversize = the gated tests whose rate exceeds maxRejection, recomputed from
+ * the file's test rows: test id ("ladder:r1".."ladder:r4", "h1:<target>"),
+ * rate (0–1) and the consequence in words (a rung cannot pass; a target is
+ * capped at Watch with the flag "calibration oversize"); the consequence
+ * applies only when accepted is true. runRule = the run rule the file echoes
+ * ("one full run at the configured sizing; its result stands for this
+ * version"), null when the file lacks it. pass is the run's verdict on the
+ * system-level checks only (every gated test exercised, the system gate
+ * within maxRejection); an oversize test does not make it false. byTargetSet
+ * (A9 review, A9-STAT-3; optional; reported, never gated) = per target and
+ * forced operative set ("1", "2", "3", "4", "1+2+3+4"), the 1-month test's
+ * rejection rate on the synthetic nulls (0–1, 4 dp), n = the datasets that
+ * exercised it and se (4 dp; null when the file lacks it). Oversize is judged
+ * on the pooled h1:<target> row; these rows show the size under each set.
+ */
+export const NullSizeMetaSchema = z
+  .object({
+    datasets: count,
+    method: z.string(),
+    drawStride: int.positive(),
+    directions: z.array(z.enum(["forward", "reversed"])),
+    pass: z.boolean(),
+    accepted: z.boolean(),
+    createdAt: z.string(),
+    systemGate: z.object({ rejection5: ProbSchema, calibrated: z.boolean() }).strict().nullable(),
+    familyWise: z
+      .array(
+        z
+          .object({ family: z.string(), rejection5: ProbSchema, designLevel: ProbSchema.nullable(), n: count.nullable().optional(), se: ProbSchema.nullable().optional() })
+          .strict(),
+      )
+      .optional(),
+    oversize: z.array(z.object({ test: z.string(), rejection5: ProbSchema, consequence: z.string() }).strict()).optional(),
+    runRule: z.string().nullable().optional(),
+    byTargetSet: z
+      .array(z.object({ target: TargetIdSchema, set: z.string(), rejection5: ProbSchema, n: count, se: ProbSchema.nullable() }).strict())
+      .optional(),
+  })
+  .strict();
+
+/**
  * data/regime-record.json: the walk-forward and live evidence. Percentiles are
  * one-sided placebo percentiles (0–100); p values are one-sided ("pPen" after
  * the ×K_spec search penalty, "pHolm" / "pWY" after family-wise control, q =
@@ -650,17 +753,31 @@ const triple = z.tuple([finiteNum, finiteNum, finiteNum]);
  */
 export const RegimeRecordSchema = z
   .object({
-    /** inputsSha256 = hash of the input manifests used; draws = placebo windows and their draw counts; unblindedAt = first production run date. */
+    /**
+     * inputsSha256 = hash of the inputs as a run at the decision month can use
+     * them (realtime.inputsSha256: values through D, vintages dated by its last
+     * day); draws = placebo windows and their draw counts, in the order main,
+     * macro, pricing growth / inflation / policy, each with its family id
+     * (addition, A8 round; optional so files written before it still parse);
+     * unblindedAt = first production run date.
+     */
     meta: z
       .object({
         inputsSha256: Sha256Schema,
         configSha256: Sha256Schema,
         version: z.string(),
-        draws: z.array(z.object({ window: monthWindow, n: count }).strict()),
+        draws: z.array(z.object({ window: monthWindow, n: count, family: DrawFamilyIdSchema.optional() }).strict()),
         unblindedAt: z.string(),
       })
       .strict(),
-    /** The benchmark ladder (rungs 1–4 in order): increment IC_u, percentile, penalised and Holm p, sub-period ICs (A before 2000, B from 2000), B percentile, pass, null mean. */
+    /**
+     * The benchmark ladder (rungs 1–4 in order): increment IC_u, percentile,
+     * penalised and Holm p, sub-period ICs (A before 2000, B from 2000), B
+     * percentile, pass, null mean. oversize (amendment A9; optional so files
+     * written before it still parse) = the rung's test rejected more than
+     * maxRejection of the time in the accepted calibration, so it cannot pass
+     * (pass is then false whatever its p).
+     */
     ladder: z
       .array(
         z
@@ -676,8 +793,10 @@ export const RegimeRecordSchema = z
             pctB: PctSchema,
             pass: z.boolean(),
             nullMean: finiteNum,
+            oversize: z.boolean().optional(),
           })
-          .strict(),
+          .strict()
+          .refine((l) => !(l.oversize === true && l.pass), "an oversize rung cannot pass (amendment A9)"),
       )
       .length(4),
     /**
@@ -729,6 +848,24 @@ export const RegimeRecordSchema = z
             ctR2: finiteNum,
             cwT: finiteNum,
             grade: GradeSchema,
+            /**
+             * The episode condition of the Strong and Moderate grades as this
+             * run measured it, whatever the grade (addition, A8 round;
+             * optional): spells = distinct strong-score spells over the h = 1
+             * window with today's sign of the score; hits = how many of them
+             * the target's mean outcome over the spell matched in sign;
+             * hitRate = hits / spells (0–1), null when spells = 0; loeoPass /
+             * lodoPass = the leave-one-episode-out / leave-one-decade-out
+             * checks held; pass = spells ≥ 8, hitRate ≥ 0.6, loeoPass and
+             * lodoPass (config grades.strong.episodes). Computed on every run
+             * from the observed scores; when no rung is operative every score
+             * is 0, so spells = 0, hitRate null and the checks false.
+             */
+            episodes: z
+              .object({ spells: count, hits: count, hitRate: ProbSchema.nullable(), loeoPass: z.boolean(), lodoPass: z.boolean(), pass: z.boolean() })
+              .strict()
+              .refine((e) => e.hits <= e.spells && (e.hitRate === null) === (e.spells === 0), "episodes: hits ≤ spells; hitRate null exactly when spells = 0")
+              .optional(),
             live: z
               .object({
                 months: count,
@@ -794,6 +931,13 @@ export const RegimeRecordSchema = z
             pHolm: ProbSchema,
             oosRmseDataOnly: finiteNum.nonnegative(),
             convergenceShare: ProbSchema,
+            /** Flagged months behind convergenceShare (addition, CONF-3; 0 = none yet, the share is then 0 by convention). */
+            convergenceN: count.optional(),
+            /** As regime-now pricing rows: how many of the convergenceN months the data then moved toward markets (≤ convergenceN; addition, A8 round; optional). */
+            convergenceHits: count.optional(),
+            /** As regime-now pricing rows: percentile (0–100, 1 dp) of today's |gap| among the row's own past |gaps|, null when unavailable; and how many past months (additions, A8 round; optional). */
+            gapPctile: PctSchema.nullable().optional(),
+            gapPctileN: count.optional(),
           })
           .strict(),
       )
@@ -807,7 +951,14 @@ export const RegimeRecordSchema = z
     /** Power by test and rho (power 0–1); mde = smallest rho with power ≥ 0.8 per test, null if none. */
     power: z.array(z.object({ test: z.string(), rho: finiteNum, power: ProbSchema }).strict()),
     mde: z.record(z.string(), nullableNum),
-    /** Chance meter: observed counts and placebo [mean, 5th, 95th] percentiles. */
+    /**
+     * Chance meter: observed counts and placebo [mean, 5th, 95th] percentiles.
+     * The Watch and call bands hold the observed ladder selection and the
+     * effective gate fixed in every draw (reviewer fix F1). gateOpenRate
+     * (addition, A8 review round; optional so files written before it still
+     * parse) = share (0–1) of the main family's draws whose own ladder
+     * re-selection opens the system gate: how often chance alone opens it.
+     */
     chance: z
       .object({
         rawPasses: count,
@@ -816,10 +967,13 @@ export const RegimeRecordSchema = z
         watchExpected: triple,
         calls: count,
         callsExpected: triple,
+        gateOpenRate: ProbSchema.optional(),
       })
       .strict(),
     /** Null-size calibration summary (amendment A6): rejection rate at nominal 5% per gated test, 0–1. */
     nullSize: z.array(z.object({ test: z.string(), rejection5: ProbSchema }).strict()),
+    /** What the calibration behind nullSize was (NullSizeMetaSchema; addition, A8 round; optional so files written before it still parse; null with no calibration file of this configuration and method). */
+    nullSizeMeta: NullSizeMetaSchema.nullable().optional(),
     /** The old |t| ≥ 2.5 Newey-West rule: nominal 0.0124 vs its rate under placebo (0–1). */
     oldRuleCalibration: z.object({ nominal: z.literal(0.0124), placebo: ProbSchema }).strict(),
     statisticsExamined: z.object({ oldPage: z.literal(1118), pilots: count, v1: z.literal(31), total: count }).strict(),
@@ -858,6 +1012,12 @@ export const RegimeRecordSchema = z
       ["pricing"],
       r.pricing.map((p) => p.id),
       PRICING_IDS,
+    );
+    r.pricing.forEach((p, i) => checkConvergence(ctx, ["pricing", i, "convergenceHits"], p));
+    checkUnique(
+      ctx,
+      ["meta", "draws"],
+      r.meta.draws.flatMap((d) => (d.family === undefined ? [] : [d.family])),
     );
     checkUnique(
       ctx,
@@ -922,6 +1082,50 @@ export const RegimeLogSchema = z
     }
   });
 
+// ---------------------------------------------------------------- regime-calibration.json
+
+/**
+ * data/regime-calibration.json (amendment A8: the committed null-size
+ * calibration written by scripts/regime-calibrate.ts; the TypeScript type is
+ * engine-types.CalibrationFile). The build reads the file through this schema:
+ * a file that does not parse counts as missing (verdict no-edge, "calibration
+ * failed or missing"), so a malformed file can never make the record fail
+ * validation. Unknown keys are dropped, not refused.
+ */
+export const CalibrationFileSchema = z.object({
+  configSha256: Sha256Schema,
+  codeRev: z.string(),
+  createdAt: z.string(),
+  datasets: count,
+  drawStride: int.positive(),
+  directions: z.array(z.enum(["forward", "reversed"])).optional(),
+  decisionMonth: MonthSchema.optional(),
+  maxRejection: ProbSchema.optional(),
+  seconds: z.number().nonnegative(),
+  method: z.string().optional(),
+  forcedSets: z.array(z.string()).optional(),
+  tests: z.array(z.object({ test: z.string(), rejection5: ProbSchema, n: count, gated: z.boolean(), se: z.number().nonnegative().optional(), clusters: count.optional() })),
+  familyWise: z.array(
+    z.object({
+      family: z.string(),
+      rejection5: ProbSchema,
+      calibrated: z.boolean().optional(),
+      note: z.string().optional(),
+      designLevel: ProbSchema.optional(),
+      n: count.optional(),
+      se: z.number().nonnegative().optional(),
+    }),
+  ),
+  pass: z.boolean(),
+  /** Amendment A9 (informational; the gate recomputes it): gated tests above the run's maxRejection with their consequence. */
+  oversize: z.array(z.object({ test: z.string(), rejection5: ProbSchema, consequence: z.string() })).optional(),
+  undersize: z.array(z.string()),
+  /** Amendment A9: config calibration.runRule, echoed. */
+  runRule: z.string().optional(),
+  /** A9 review (A9-STAT-3; reported, never gated): per (target, forced set) h = 1 rejection rates. */
+  byTargetSet: z.array(z.object({ target: TargetIdSchema, set: z.string(), rejection5: ProbSchema, n: count, se: z.number().nonnegative().optional() })).optional(),
+});
+
 // ---------------------------------------------------------------- types
 
 export type Trigger = z.infer<typeof TriggerSchema>;
@@ -935,6 +1139,8 @@ export type RegimeHistory = z.infer<typeof RegimeHistorySchema>;
 export type RegimeRecord = z.infer<typeof RegimeRecordSchema>;
 export type RegimeRecordTarget = RegimeRecord["targets"][number];
 export type SpliceRow = RegimeRecord["splices"][number];
+export type NullSizeMeta = z.infer<typeof NullSizeMetaSchema>;
+export type DrawFamilyId = z.infer<typeof DrawFamilyIdSchema>;
 export type RegimeLogEntry = z.infer<typeof RegimeLogEntrySchema>;
 export type RegimeLog = z.infer<typeof RegimeLogSchema>;
 export type NoCall = NonNullable<RegimeNow["noCall"]>;

@@ -10,9 +10,20 @@ const nextConfig = {
         permanent: false,
       },
       {
-        // Macro pages folded into Signals, and the retired "What happened next".
-        source: "/analytics/macro/:page(markets|track-record|analogs)",
-        destination: "/analytics/macro/signals",
+        // Macro pages folded into Signals, sent to the click-in that now holds their content: what markets
+        // price, the per-asset record, and the nearest past spells (which replaced "What happened next").
+        source: "/analytics/macro/markets",
+        destination: "/analytics/macro/signals/pricing",
+        permanent: false,
+      },
+      {
+        source: "/analytics/macro/track-record",
+        destination: "/analytics/macro/signals/assets",
+        permanent: false,
+      },
+      {
+        source: "/analytics/macro/analogs",
+        destination: "/analytics/macro/signals/regime",
         permanent: false,
       },
       {

@@ -1,20 +1,21 @@
 "use client";
 
 // Growth against inflation, month by month: a connected scatter over four
-// quadrants (overheating, goldilocks, stagflation risk, slowdown). One trail
-// per source: the two indexes, and on the Signals page also the two as markets
-// price them. Older months fade; hovering a dot reads that month.
+// quadrants, each described only by which side of trend the two indexes sit
+// on. The site's one set of regime names belongs to the Signals engine
+// (lib/regime/labels.ts); this chart does not name regimes. One trail per
+// source. Older months fade; hovering a dot reads that month.
 
 import { Fragment, useState } from "react";
 import { useElementWidth } from "@/components/charts/LegendToggle";
 import { scaleLinear, stepAxis } from "@/lib/chart-helpers";
 import { periodLabel } from "@/lib/macro-series";
-import { REGIMES, regimeOf, type RegimePoint } from "@/lib/macro-regime";
+import { QUADRANTS, quadrantOf, type RegimePoint, type Side } from "@/lib/macro-regime";
 
 /** Width to draw at before the container is measured (server render), and the widest it draws. */
 const FALLBACK_W = 560;
 const MAX_W = 640;
-const PAD = { l: 46, r: 22, t: 16, b: 40 };
+const PAD = { l: 52, r: 22, t: 16, b: 40 };
 const GRID = "#e5e1d6";
 const INK = "#5a6478";
 const AXIS = "#0a1628";
@@ -59,13 +60,36 @@ export function RegimeChart({
   const y = scaleLinear({ domain: [ay.lo, ay.hi], range: [H - PAD.b, PAD.t] });
   const tick = (v: number, digits: number) => (v === 0 ? "0" : `${v < 0 ? "−" : "+"}${Math.abs(v).toFixed(digits)}σ`);
   const opacity = (i: number, n: number) => 0.18 + (0.82 * i) / Math.max(1, n - 1);
-  const corner = (key: keyof typeof REGIMES, right: boolean, top: boolean) => (
-    <text x={right ? W - PAD.r - 6 : PAD.l + 6} y={top ? PAD.t + 14 : H - PAD.b - 8} textAnchor={right ? "end" : "start"} fill={INK} fontSize="11" fontWeight="600">
-      {REGIMES[key].label}
-    </text>
-  );
+  // Corner labels in neutral words, two lines each: which side of trend growth and inflation sit on.
+  const corner = (growth: Side, inflation: Side) => {
+    const right = growth === "above";
+    const top = inflation === "above";
+    const tx = right ? W - PAD.r - 6 : PAD.l + 6;
+    const ty = top ? PAD.t + 13 : H - PAD.b - 21;
+    return (
+      <text
+        key={`${growth}-${inflation}`}
+        x={tx}
+        y={ty}
+        textAnchor={right ? "end" : "start"}
+        fill={INK}
+        fontSize="10"
+        fontWeight="600"
+        stroke="#ffffff"
+        strokeWidth="3"
+        strokeLinejoin="round"
+        paintOrder="stroke"
+        pointerEvents="none"
+      >
+        <tspan x={tx}>Growth {growth} trend</tspan>
+        <tspan x={tx} dy="13">
+          inflation {inflation} trend
+        </tspan>
+      </text>
+    );
+  };
   const describe = (t: RegimeTrail, p: RegimePoint) =>
-    `${many ? `${t.label}, ` : ""}${periodLabel(p.date)}: growth ${sig(p.growth)}, inflation ${sig(p.inflation)}, ${regimeOf(p.growth, p.inflation).label}`;
+    `${many ? `${t.label}, ` : ""}${periodLabel(p.date)}: growth ${sig(p.growth)}, inflation ${sig(p.inflation)}, ${quadrantOf(p.growth, p.inflation).label}`;
   const aria = shownTrails.map((t) => describe(t, t.points[t.points.length - 1])).join("; ");
 
   // Point labels: each trail's latest month, plus the first month when there is one trail. With two trails the
@@ -119,14 +143,13 @@ export function RegimeChart({
         ))}
         <line x1={x(0)} x2={x(0)} y1={PAD.t} y2={H - PAD.b} stroke={AXIS} strokeOpacity="0.45" strokeDasharray="3 3" />
         <line x1={PAD.l} x2={W - PAD.r} y1={y(0)} y2={y(0)} stroke={AXIS} strokeOpacity="0.45" strokeDasharray="3 3" />
-        {corner("stagflation", false, true)}
-        {corner("overheating", true, true)}
-        {corner("slowdown", false, false)}
-        {corner("goldilocks", true, false)}
-        <text x={(PAD.l + W - PAD.r) / 2} y={H - 6} textAnchor="middle" fill={growthColor} fontSize="11" fontWeight="600">
+        {QUADRANTS.map(([g, i]) => corner(g, i))}
+        <text x={(PAD.l + W - PAD.r) / 2} y={H - 6} textAnchor="middle" fill={AXIS} fontSize="11" fontWeight="600">
+          <tspan fill={growthColor} aria-hidden="true">■ </tspan>
           {xLabel}
         </text>
-        <text x={12} y={(PAD.t + H - PAD.b) / 2} textAnchor="middle" fill={inflationColor} fontSize="11" fontWeight="600" transform={`rotate(-90 12 ${(PAD.t + H - PAD.b) / 2})`}>
+        <text x={10} y={(PAD.t + H - PAD.b) / 2} textAnchor="middle" fill={AXIS} fontSize="11" fontWeight="600" transform={`rotate(-90 10 ${(PAD.t + H - PAD.b) / 2})`}>
+          <tspan fill={inflationColor} aria-hidden="true">■ </tspan>
           {yLabel}
         </text>
         {shownTrails.map((t, ti) => (
@@ -187,7 +210,7 @@ export function RegimeChart({
       </svg>
       <div className="mt-1 min-h-[1.25rem] space-y-0.5 text-[11px] tabular-nums text-fg-soft">
         {(shown ? [shown] : shownTrails.map((t) => ({ t, p: t.points[t.points.length - 1] }))).map(({ t, p }) => {
-          const regime = regimeOf(p.growth, p.inflation);
+          const quadrant = quadrantOf(p.growth, p.inflation);
           return (
             <p key={t.key}>
               {many ? <span className="font-medium text-fg">{t.label} </span> : null}
@@ -199,8 +222,7 @@ export function RegimeChart({
               <span className="text-muted">Inflation </span>
               <span className="font-medium text-fg">{sig(p.inflation)}</span>
               <span className="mx-1.5 text-rule-strong">·</span>
-              <span className="font-medium text-fg">{regime.label}</span>
-              {many ? null : <span className="text-muted">: {regime.blurb}</span>}
+              <span className="text-muted">{quadrant.label}</span>
             </p>
           );
         })}
@@ -234,7 +256,7 @@ export function RegimeChart({
                         <Fragment key={t.key}>
                           <td className="px-2 py-1 text-right text-fg-soft">{p ? sig(p.growth) : "—"}</td>
                           <td className="px-2 py-1 text-right text-fg-soft">{p ? sig(p.inflation) : "—"}</td>
-                          <td className="px-2 py-1 text-fg-soft">{p ? regimeOf(p.growth, p.inflation).label : "—"}</td>
+                          <td className="px-2 py-1 text-fg-soft">{p ? quadrantOf(p.growth, p.inflation).label : "—"}</td>
                         </Fragment>
                       );
                     })}

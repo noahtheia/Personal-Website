@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { CONFIG, CONFIG_SHA256 } from "./config.ts";
 import { NAME_IDS, TARGET_IDS } from "./ids.ts";
 import {
+  CalibrationFileSchema,
   PROB_SUM_TOLERANCE,
   REGIME_FILES,
   RegimeHistorySchema,
@@ -77,6 +78,268 @@ for (const scenario of SCENARIOS) {
     assert.equal(rec.statisticsExamined.v1, CONFIG.evaluation.totalTests);
   });
 }
+
+test("optional additions (A8 round): pricing gapPctile / gapPctileN and record.targets[].episodes", () => {
+  const now = clone(readFixture("no-edge", "now")) as RegimeNow;
+  const rec = clone(readFixture("no-edge", "record")) as RegimeRecord;
+  const okNow = (f: (n: RegimeNow) => void) => {
+    const x = clone(now);
+    f(x);
+    return RegimeNowSchema.safeParse(x).success;
+  };
+  const okRec = (f: (r: RegimeRecord) => void) => {
+    const x = clone(rec);
+    f(x);
+    return RegimeRecordSchema.safeParse(x).success;
+  };
+  // absent (files written before the additions) and present
+  assert.ok(okNow((n) => n.pricing.forEach((p) => (delete p.gapPctile, delete p.gapPctileN))));
+  assert.ok(okNow((n) => n.pricing.forEach((p) => Object.assign(p, { gapPctile: 87.5, gapPctileN: 312 }))));
+  assert.ok(okNow((n) => n.pricing.forEach((p) => Object.assign(p, { gapPctile: null, gapPctileN: 0 }))), "null when unavailable");
+  assert.ok(!okNow((n) => Object.assign(n.pricing[0], { gapPctile: 100.1 })));
+  assert.ok(!okNow((n) => Object.assign(n.pricing[0], { gapPctileN: -1 })));
+  assert.ok(okRec((r) => r.pricing.forEach((p) => Object.assign(p, { gapPctile: 12.3, gapPctileN: 40 }))));
+  assert.ok(!okRec((r) => Object.assign(r.pricing[0], { gapPctileN: 1.5 })));
+  const ep = { spells: 9, hits: 6, hitRate: 0.667, loeoPass: true, lodoPass: false, pass: false };
+  assert.ok(okRec((r) => r.targets.forEach((t) => delete t.episodes)));
+  assert.ok(okRec((r) => Object.assign(r.targets[0], { episodes: ep })));
+  assert.ok(okRec((r) => Object.assign(r.targets[0], { episodes: { ...ep, spells: 0, hits: 0, hitRate: null } })), "no spell: hitRate null");
+  assert.ok(!okRec((r) => Object.assign(r.targets[0], { episodes: { ...ep, hitRate: null } })), "hitRate null only with no spell");
+  assert.ok(!okRec((r) => Object.assign(r.targets[0], { episodes: { ...ep, spells: 0, hits: 0 } })), "no spell needs hitRate null");
+  assert.ok(!okRec((r) => Object.assign(r.targets[0], { episodes: { ...ep, hits: 10 } })), "hits ≤ spells");
+  assert.ok(!okRec((r) => Object.assign(r.targets[0], { episodes: { ...ep, extra: 1 } })), "strict");
+});
+
+test("optional additions (A8 page round): convergenceHits, meta.draws[].family and record.nullSizeMeta", () => {
+  const now = clone(readFixture("no-edge", "now")) as RegimeNow;
+  const rec = clone(readFixture("no-edge", "record")) as RegimeRecord;
+  const okNow = (f: (n: RegimeNow) => void) => {
+    const x = clone(now);
+    f(x);
+    return RegimeNowSchema.safeParse(x).success;
+  };
+  const okRec = (f: (r: RegimeRecord) => void) => {
+    const x = clone(rec);
+    f(x);
+    return RegimeRecordSchema.safeParse(x).success;
+  };
+  // convergenceHits: optional, a count, ≤ convergenceN, only beside convergenceN (regime-now and the record)
+  for (const ok of [okNow, okRec] as ((f: (x: { pricing: { convergenceN?: number; convergenceHits?: number }[] }) => void) => boolean)[]) {
+    assert.ok(ok((x) => x.pricing.forEach((p) => (delete p.convergenceHits, delete p.convergenceN))), "absent");
+    assert.ok(ok((x) => x.pricing.forEach((p) => Object.assign(p, { convergenceN: 31, convergenceHits: 18 }))));
+    assert.ok(ok((x) => x.pricing.forEach((p) => Object.assign(p, { convergenceN: 0, convergenceHits: 0 }))));
+    assert.ok(!ok((x) => Object.assign(x.pricing[0], { convergenceN: 3, convergenceHits: 4 })), "hits ≤ N");
+    assert.ok(!ok((x) => Object.assign(x.pricing[0], { convergenceN: 3, convergenceHits: 1.5 })), "a count");
+    assert.ok(!ok((x) => (delete x.pricing[0].convergenceN, Object.assign(x.pricing[0], { convergenceHits: 1 }))), "needs N");
+  }
+  // meta.draws[].family: optional; one of the five families; each at most once
+  const fam = ["main", "macro", "pricing:growth", "pricing:inflation", "pricing:policy"] as const;
+  const draws = (r: RegimeRecord) => fam.map((family, i) => ({ window: r.meta.draws[0].window, n: i === 0 ? 539 : 1056, family }));
+  assert.ok(okRec((r) => r.meta.draws.forEach((d) => delete d.family)), "absent (records written before the addition)");
+  assert.ok(okRec((r) => (r.meta.draws = draws(r))));
+  assert.ok(!okRec((r) => (r.meta.draws = draws(r).map((d, i) => (i === 1 ? { ...d, family: "main" as const } : d)))), "a family twice");
+  assert.ok(!okRec((r) => (r.meta.draws = draws(r).map((d, i) => (i === 1 ? { ...d, family: "pricing" as unknown as "main" } : d)))), "unknown family");
+  // nullSizeMeta: optional, nullable, strict
+  const meta = {
+    datasets: 512,
+    method: "forced-operative-v3-forward",
+    drawStride: 1,
+    directions: ["forward"],
+    pass: true,
+    accepted: true,
+    createdAt: "2026-12-22T03:04:05.000Z",
+    systemGate: { rejection5: 0.034, calibrated: true },
+  };
+  assert.ok(okRec((r) => delete r.nullSizeMeta), "absent");
+  assert.ok(okRec((r) => (r.nullSizeMeta = null)), "null: no calibration file for this config and method");
+  assert.ok(okRec((r) => Object.assign(r, { nullSizeMeta: meta })));
+  assert.ok(okRec((r) => Object.assign(r, { nullSizeMeta: { ...meta, systemGate: null, accepted: false, directions: [] } })), "a file without the system-gate row");
+  assert.ok(!okRec((r) => Object.assign(r, { nullSizeMeta: { ...meta, datasets: -1 } })));
+  assert.ok(!okRec((r) => Object.assign(r, { nullSizeMeta: { ...meta, drawStride: 0 } })));
+  assert.ok(!okRec((r) => Object.assign(r, { nullSizeMeta: { ...meta, directions: ["sideways"] } })));
+  assert.ok(!okRec((r) => Object.assign(r, { nullSizeMeta: { ...meta, systemGate: { rejection5: 1.2, calibrated: true } } })));
+  assert.ok(!okRec((r) => Object.assign(r, { nullSizeMeta: { ...meta, extra: 1 } })), "strict");
+});
+
+test("optional additions (amendment A9): ladder oversize, the calibration-oversize card flag, nullSizeMeta oversize / runRule / familyWise n and se", () => {
+  const now = clone(readFixture("calls", "now")) as RegimeNow;
+  const rec = clone(readFixture("calls", "record")) as RegimeRecord;
+  const okNow = (f: (n: RegimeNow) => void) => {
+    const x = clone(now);
+    f(x);
+    return RegimeNowSchema.safeParse(x).success;
+  };
+  const okRec = (f: (r: RegimeRecord) => void) => {
+    const x = clone(rec);
+    f(x);
+    return RegimeRecordSchema.safeParse(x).success;
+  };
+  // ladder rows: oversize optional; an oversize rung cannot pass
+  assert.ok(okRec((r) => r.ladder.forEach((l) => delete l.oversize)), "absent (records written before A9)");
+  assert.ok(okRec((r) => r.ladder.forEach((l) => (l.oversize = false))));
+  assert.ok(okRec((r) => r.ladder.forEach((l) => Object.assign(l, { oversize: true, pass: false }))));
+  assert.ok(!okRec((r) => Object.assign(r.ladder[0], { oversize: true, pass: true })), "an oversize rung that passes");
+  assert.ok(!okRec((r) => Object.assign(r.ladder[0], { oversize: "yes" })));
+  // card flags: "calibration oversize" on a Watch card only (the cap is Watch); unknown flags are rejected
+  assert.ok(now.watch.length > 0 && now.calls.length > 0, "premise: the calls fixture has calls and Watch cards");
+  assert.ok(okNow((n) => (n.watch[0].flags = ["calibration oversize"])));
+  assert.ok(okNow((n) => (n.watch[0].flags = ["revision-dependent", "calibration oversize"])));
+  assert.ok(!okNow((n) => (n.calls[0].flags = ["calibration oversize"])), "a call cannot carry the oversize flag");
+  assert.ok(!okNow((n) => (n.watch[0].flags = ["calibration-oversize" as "calibration oversize"])), "the exact config flag only");
+  assert.equal(CONFIG.evaluation.calibration.onOversize.flag, "calibration oversize");
+  // nullSizeMeta: the A9 additions are optional; present, they are strict
+  const meta = {
+    datasets: 512,
+    method: "forced-operative-v4-forward",
+    drawStride: 1,
+    directions: ["forward"],
+    pass: true,
+    accepted: true,
+    createdAt: "2026-12-22T03:04:05.000Z",
+    systemGate: { rejection5: 0.034, calibrated: true },
+  };
+  const a9 = {
+    ...meta,
+    familyWise: [
+      { family: "system-gate", rejection5: 0.034, designLevel: 0.01, n: 512, se: 0.008 },
+      { family: "ladder:p-floor", rejection5: 0.012, designLevel: 0.00185, n: 2048, se: 0.0024 },
+      { family: "h1:p-floor", rejection5: 0.015, designLevel: 0.00185, n: 28160, se: 0.0011 },
+      { family: "ladder:holm", rejection5: 0.05, designLevel: 0.05, n: null, se: null },
+    ],
+    oversize: [
+      { test: "ladder:r3", rejection5: 0.0812, consequence: "cannot pass: this rung cannot open the system gate or join the signals in use" },
+      { test: "h1:EQ", rejection5: 0.081, consequence: 'capped at Watch: this asset can be on Watch but never a call (flag "calibration oversize")' },
+    ],
+    runRule: CONFIG.evaluation.calibration.runRule,
+  };
+  assert.ok(okRec((r) => Object.assign(r, { nullSizeMeta: meta })), "a record written before A9");
+  assert.ok(okRec((r) => Object.assign(r, { nullSizeMeta: a9 })));
+  assert.ok(okRec((r) => Object.assign(r, { nullSizeMeta: { ...a9, oversize: [], runRule: null } })));
+  assert.ok(okRec((r) => Object.assign(r, { nullSizeMeta: { ...a9, familyWise: a9.familyWise.map(({ n: _n, se: _se, ...f }) => f) } })), "familyWise rows without n and se");
+  assert.ok(!okRec((r) => Object.assign(r, { nullSizeMeta: { ...a9, oversize: [{ ...a9.oversize[0], rejection5: 1.5 }] } })));
+  assert.ok(!okRec((r) => Object.assign(r, { nullSizeMeta: { ...a9, oversize: [{ ...a9.oversize[0], extra: 1 }] } })), "strict");
+  assert.ok(!okRec((r) => Object.assign(r, { nullSizeMeta: { ...a9, familyWise: [{ ...a9.familyWise[0], n: 1.5 }] } })), "n is a count");
+  assert.ok(!okRec((r) => Object.assign(r, { nullSizeMeta: { ...a9, familyWise: [{ ...a9.familyWise[0], se: -0.1 }] } })));
+  assert.ok(!okRec((r) => Object.assign(r, { nullSizeMeta: { ...a9, runRule: 3 } })));
+  // A9 review (A9-STAT-3): the per (target, forced set) rows, optional, strict, a known target id
+  const bySet = [{ target: "EQ", set: "2", rejection5: 0.1167, n: 540, se: 0.0138 }];
+  assert.ok(okRec((r) => Object.assign(r, { nullSizeMeta: { ...a9, byTargetSet: bySet } })));
+  assert.ok(okRec((r) => Object.assign(r, { nullSizeMeta: { ...a9, byTargetSet: [{ ...bySet[0], se: null }] } })));
+  assert.ok(!okRec((r) => Object.assign(r, { nullSizeMeta: { ...a9, byTargetSet: [{ ...bySet[0], target: "XX" }] } })));
+  assert.ok(!okRec((r) => Object.assign(r, { nullSizeMeta: { ...a9, byTargetSet: [{ ...bySet[0], extra: 1 }] } })), "strict");
+  assert.ok(!okRec((r) => Object.assign(r, { nullSizeMeta: { ...a9, byTargetSet: [{ ...bySet[0], rejection5: 1.2 }] } })));
+});
+
+test("fixtures exercise amendment A9 consistently: an oversize target in calls, an oversize rung in no-call, none in no-edge", () => {
+  const C = CONFIG.evaluation.calibration;
+  const expected = { calls: ["h1:SL"], "no-call": ["ladder:r3"], "no-edge": [] } as const;
+  for (const scenario of SCENARIOS) {
+    const now = RegimeNowSchema.parse(readFixture(scenario, "now"));
+    const rec = RegimeRecordSchema.parse(readFixture(scenario, "record"));
+    const meta = rec.nullSizeMeta;
+    assert.ok(meta, `${scenario}: nullSizeMeta present`);
+    assert.equal(meta.accepted, true);
+    assert.equal(meta.runRule, C.runRule, `${scenario}: the run rule is echoed`);
+    // the oversize list: exactly the scenario's test, above the limit, and the same rate (3 dp) in nullSize
+    const over = meta.oversize ?? [];
+    assert.deepEqual(
+      over.map((o) => o.test),
+      [...expected[scenario]],
+    );
+    for (const o of over) {
+      assert.ok(o.rejection5 > C.maxRejection, `${o.test} is above the limit`);
+      assert.equal(rec.nullSize.find((n) => n.test === o.test)?.rejection5, Math.round(o.rejection5 * 1000) / 1000);
+      assert.ok(o.consequence.startsWith(o.test.startsWith("ladder:") ? C.onOversize.ladderRung : "capped at Watch"), o.consequence);
+    }
+    for (const n of rec.nullSize) if (!over.some((o) => o.test === n.test)) assert.ok(n.rejection5 <= C.maxRejection, `${n.test} within the limit`);
+    // an oversize target: capped at Watch in both files, never a call, its Watch card flagged; no other card flagged
+    for (const o of over.filter((x) => x.test.startsWith("h1:"))) {
+      const id = o.test.slice(3);
+      assert.equal(now.targets.find((t) => t.id === id)?.grade, "watch");
+      assert.equal(now.targets.find((t) => t.id === id)?.isCall, false);
+      assert.equal(rec.targets.find((t) => t.id === id)?.grade, "watch");
+      assert.ok(!now.calls.some((c) => c.target === id));
+      const card = now.watch.find((c) => c.target === id);
+      assert.ok(card?.flags.includes("calibration oversize"), `${id}'s Watch card carries the flag`);
+      assert.equal(CONFIG.evaluation.calibration.onOversize.flag, "calibration oversize");
+      assert.match(card?.basis ?? "", /its test fires too often on pure noise \(\d+\.\d+% against a 7\.5% limit\)/);
+      // the cap binds: its record clears the false-discovery bar on its own numbers
+      assert.ok((rec.targets.find((t) => t.id === id)?.h1.q ?? 1) <= CONFIG.evaluation.grades.moderate.qBHPenMax);
+    }
+    for (const c of [...now.calls, ...now.watch]) if (c.flags.includes("calibration oversize")) assert.ok(over.some((o) => o.test === `h1:${c.target}`), `${c.target} flagged only when listed`);
+    // an oversize rung: marked in the ladder, never passing, never in use; it is blocked by the calibration alone (its Holm p would pass)
+    const ladderAlpha = CONFIG.evaluation.families.find((f) => f.id === "ladder")?.alpha ?? 0;
+    for (const l of rec.ladder) {
+      const listed = over.some((o) => o.test === `ladder:r${l.rung}`);
+      assert.equal(l.oversize === true, listed, `rung ${l.rung} marked exactly when listed`);
+      if (listed) {
+        assert.equal(l.pass, false);
+        assert.ok(!now.verdict.operativeRungs.includes(l.rung));
+        assert.ok(l.pHolm <= (ladderAlpha ?? 0), "the rung would pass on its own numbers");
+        assert.match(now.verdict.sentence, /is not counted: its test fires too often on pure noise/);
+      }
+    }
+    // the reported rows (A8-STAT-2, A9): the bar rows and the two p-floor rows, each beside its design level and with n
+    const fw = meta.familyWise ?? [];
+    for (const family of ["system-gate", "h1:strong-bar", "h1:moderate-bar", "ladder:p-floor", "h1:p-floor"]) {
+      const row = fw.find((f) => f.family === family);
+      assert.ok(row && row.designLevel !== null && (row.n ?? 0) > 0, `${scenario}: ${family} with its design level and n`);
+    }
+    // the p-floor design level 1/(1 + draws) reads back as the calibration's draw count (6 significant digits; INT-A9-5); the
+    // fixtures' calibration ran at this month's main draw count
+    const mainDraws = rec.meta.draws.find((d) => d.family === "main")?.n ?? 0;
+    for (const family of ["ladder:p-floor", "h1:p-floor"]) assert.equal(Math.round(1 / (fw.find((f) => f.family === family)?.designLevel ?? 1)) - 1, mainDraws);
+    // the per (target, forced set) rows (A9-STAT-3): reported, one above the limit in calls and no-call although its pooled row is within it
+    const bySet = meta.byTargetSet ?? [];
+    assert.ok(bySet.length > 0, `${scenario}: byTargetSet present`);
+    const aboveBySet = bySet.filter((b) => b.rejection5 > C.maxRejection && !over.some((o) => o.test === `h1:${b.target}`)).map((b) => `${b.target}@${b.set}`);
+    assert.deepEqual(aboveBySet, scenario === "no-edge" ? [] : ["EQ@2"], "above the limit under one set only, besides an oversize target's own rows");
+    assert.ok((rec.nullSize.find((n) => n.test === "h1:EQ")?.rejection5 ?? 1) <= C.maxRejection, "EQ's pooled row is within the limit");
+    assert.equal(rec.variantLog.filter((v) => v.version === "1.2.0").length, 6, "the six 1.2.0 entries (five of A9, one of the A9 review)");
+  }
+});
+
+test("CalibrationFileSchema: the committed calibration file's shape", () => {
+  const file = {
+    configSha256: CONFIG_SHA256,
+    codeRev: "0123456789ab",
+    createdAt: "2026-12-22T03:04:05.000Z",
+    datasets: 512,
+    drawStride: 1,
+    directions: ["forward"],
+    seconds: 3600.5,
+    method: "forced-operative-v3-forward",
+    tests: [{ test: "ladder-1", rejection5: 0.046, n: 512, gated: true }],
+    familyWise: [{ family: "system-gate", rejection5: 0.031, calibrated: true }],
+    pass: true,
+    undersize: [],
+  };
+  assert.ok(CalibrationFileSchema.safeParse(file).success);
+  assert.ok(CalibrationFileSchema.safeParse({ ...file, directions: undefined, method: undefined }).success, "files before A8 lack directions and method");
+  assert.ok(!CalibrationFileSchema.safeParse({ ...file, configSha256: "abc" }).success);
+  assert.ok(!CalibrationFileSchema.safeParse({ ...file, datasets: 1.5 }).success);
+  assert.ok(!CalibrationFileSchema.safeParse({ ...file, drawStride: 0 }).success);
+  assert.ok(!CalibrationFileSchema.safeParse({ ...file, tests: [{ ...file.tests[0], rejection5: -0.1 }] }).success);
+  assert.ok(!CalibrationFileSchema.safeParse({ ...file, pass: "yes" }).success);
+  assert.ok(!CalibrationFileSchema.safeParse({ ...file, familyWise: undefined }).success);
+  // amendment A9: the p-floor rows' se, the informational oversize list and the run rule (optional: earlier files parse)
+  const a9 = {
+    ...file,
+    method: "forced-operative-v4-forward",
+    familyWise: [...file.familyWise, { family: "h1:p-floor", rejection5: 0.015, calibrated: true, designLevel: 1 / 540, n: 28160, se: 0.0011 }],
+    oversize: [{ test: "h1:EQ", rejection5: 0.081, consequence: "capped at Watch" }],
+    runRule: CONFIG.evaluation.calibration.runRule,
+  };
+  assert.ok(CalibrationFileSchema.safeParse(a9).success);
+  assert.ok(CalibrationFileSchema.safeParse({ ...a9, oversize: [] }).success);
+  assert.ok(!CalibrationFileSchema.safeParse({ ...a9, familyWise: [{ ...a9.familyWise[1], se: -1 }] }).success);
+  assert.ok(!CalibrationFileSchema.safeParse({ ...a9, oversize: [{ test: "h1:EQ", rejection5: 2, consequence: "x" }] }).success);
+  assert.ok(!CalibrationFileSchema.safeParse({ ...a9, runRule: 1 }).success);
+  // A9 review (A9-STAT-3): per (target, forced set) rows, optional
+  assert.ok(CalibrationFileSchema.safeParse({ ...a9, byTargetSet: [{ target: "EQ", set: "2", rejection5: 0.117, n: 540, se: 0.0138 }] }).success);
+  assert.ok(CalibrationFileSchema.safeParse({ ...a9, byTargetSet: [{ target: "EQ", set: "2", rejection5: 0.117, n: 540 }] }).success);
+  assert.ok(!CalibrationFileSchema.safeParse({ ...a9, byTargetSet: [{ target: "EQ", set: "2", rejection5: 0.117, n: -1 }] }).success);
+});
 
 test("a log entry round-trips and the log rejects out-of-order months", () => {
   const s = Object.fromEntries(TARGET_IDS.map((id) => [id, 0])) as RegimeLogEntry["s"];

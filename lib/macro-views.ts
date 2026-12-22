@@ -54,7 +54,7 @@ export type StackModel = {
 };
 
 /** Central bank stack colors, in stack order; checked for adjacent-pair separation. "Other" is gray context. */
-export const CB_COLORS = ["#c2502a", "#2563b8", "#b88a12", "#c0507e", "#7048c8", "#1f8a70", "#a39e92"];
+const CB_COLORS = ["#c2502a", "#2563b8", "#b88a12", "#c0507e", "#7048c8", "#1f8a70", "#a39e92"];
 
 function since(map: Monthly, from: string, digits = 3): [string, number][] {
   return [...map.entries()]

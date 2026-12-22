@@ -1,7 +1,7 @@
 {
   "meta": {
-    "version": "1.0.0",
-    "configSha256": "64e90cce630a163cdf7db788d0f74552162e3b6b4ae783341dcd560bc5e1b245",
+    "version": "1.2.0",
+    "configSha256": "c4563f9c2b1f836e0f5f7fc78e4e02da9a10d9effdb0fff62944d8004ffcb03f",
     "codeRev": "fixture",
     "generatedAt": "2026-12-21T06:00:00.000Z",
     "decisionMonth": "2026-11",
@@ -75,9 +75,9 @@
         "hi": 4
       },
       "watchExpected": {
-        "mean": 1.4,
+        "mean": 0,
         "lo": 0,
-        "hi": 3
+        "hi": 0
       },
       "expectedFalseCalls": 0
     }
@@ -93,7 +93,7 @@
       "baseRate": 0.15,
       "supported": false,
       "dBrier": -0.002,
-      "pPen": 0.62,
+      "pPen": 1,
       "loro": false,
       "sentence": "Analog onset odds 8%; not shown as a takeaway: they do not beat the yield-curve + Sahm benchmark out of sample"
     },
@@ -120,7 +120,11 @@
       "flagged": true,
       "badge": false,
       "pPen": 0.41,
-      "convergenceShare": 0.58,
+      "convergenceShare": 0.63,
+      "convergenceN": 226,
+      "convergenceHits": 143,
+      "gapPctile": 92.4,
+      "gapPctileN": 658,
       "sentence": "Markets imply payroll growth y/y moves from 1.1% to 0.7% by Apr; the data alone imply 1.0%"
     },
     {
@@ -134,7 +138,11 @@
       "flagged": true,
       "badge": false,
       "pPen": 0.18,
-      "convergenceShare": 0.64,
+      "convergenceShare": 0.68,
+      "convergenceN": 241,
+      "convergenceHits": 163,
+      "gapPctile": 98.6,
+      "gapPctileN": 658,
       "sentence": "Markets imply core CPI y/y 2.6% by Apr; data alone 2.9%"
     },
     {
@@ -148,7 +156,11 @@
       "flagged": false,
       "badge": false,
       "pPen": 0.72,
-      "convergenceShare": 0.47,
+      "convergenceShare": 0.7,
+      "convergenceN": 250,
+      "convergenceHits": 174,
+      "gapPctile": 38.9,
+      "gapPctileN": 658,
       "sentence": "Markets price +40 bp over 12 months; the reaction function implies +10 bp; data plus markets +25 bp"
     }
   ],

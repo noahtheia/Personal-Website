@@ -1,7 +1,7 @@
 {
   "meta": {
-    "version": "1.0.0",
-    "configSha256": "64e90cce630a163cdf7db788d0f74552162e3b6b4ae783341dcd560bc5e1b245",
+    "version": "1.2.0",
+    "configSha256": "c4563f9c2b1f836e0f5f7fc78e4e02da9a10d9effdb0fff62944d8004ffcb03f",
     "codeRev": "fixture",
     "generatedAt": "2026-12-21T06:00:00.000Z",
     "decisionMonth": "2026-11",
@@ -67,9 +67,9 @@
   },
   "verdict": {
     "kind": "no-call",
-    "sentence": "No asset call clears the bar this month; hold strategic weights. Operative: price trend only; the macro state adds nothing measurable beyond it.",
+    "sentence": "No asset call clears the bar this month; hold strategic weights. Operative: price trend only; macro momentum and regime context add nothing measurable beyond it. Valuation is not counted: its test fires too often on pure noise (8.4% against a 7.5% limit).",
     "sinceLastMonth": [
-      "Dropped: underweight 7-10y Treasuries (strength 0.6, below 0.75)",
+      "Dropped: underweight 7-10y Treasuries (strength 0.4, below 0.5)",
       "Late cycle 52% → 56%",
       "High yield stale: VWEHX not yet through Nov"
     ],
@@ -107,7 +107,7 @@
       ],
       "rangeSpells": 10,
       "grade": "watch",
-      "basis": "placebo 92nd at h = 1, not a call",
+      "basis": "placebo 92.2nd at h = 1, not a call: misses the family-wise bar (q 1.00 after search penalty)",
       "status": {
         "kind": "new",
         "since": "2026-11"
@@ -138,9 +138,9 @@
         }
       ],
       "record": {
-        "spells": 10,
-        "hit": 0.6,
-        "meanVsNormalPp": -2,
+        "spells": 0,
+        "hit": 0,
+        "meanVsNormalPp": 0,
         "liveMonths": 0,
         "liveIcU": null
       },
@@ -156,7 +156,7 @@
       "range80": null,
       "rangeSpells": 3,
       "grade": "watch",
-      "basis": "placebo 92nd at h = 1, not a call",
+      "basis": "placebo 91.5th at h = 1, not a call: misses the family-wise bar (q 1.00 after search penalty)",
       "status": {
         "kind": "unchanged",
         "since": "2026-07"
@@ -187,9 +187,9 @@
         }
       ],
       "record": {
-        "spells": 7,
-        "hit": 0.6,
-        "meanVsNormalPp": 1.5,
+        "spells": 0,
+        "hit": 0,
+        "meanVsNormalPp": 0,
         "liveMonths": 0,
         "liveIcU": null
       },
@@ -200,45 +200,41 @@
   "noCall": {
     "nearest": [
       {
+        "target": "CD",
+        "grade": "moderate",
+        "lacks": [
+          "strength 0.6, below 0.75",
+          "1-month and 12-month forecasts disagree in sign"
+        ],
+        "trigger": null
+      },
+      {
         "target": "DUR",
         "grade": "moderate",
         "lacks": [
-          "Strength 0.6, below the 0.75 needed for a new call"
+          "strength 0.4, below 0.5"
         ],
         "trigger": {
           "coord": "TR",
-          "now": "12-month excess return −2.4% (z −0.5)",
-          "threshold": "12-month excess return below −3.6% by month-end",
+          "now": "12-month excess return −1.2% (z −0.3)",
+          "threshold": "12-month excess return −1.5% or beyond by month-end",
           "effect": "qualify",
           "nextRelease": "month-end"
         }
       },
       {
-        "target": "CD",
-        "grade": "moderate",
-        "lacks": [
-          "Strength 0.6, below 0.75",
-          "12-month test disagrees in sign"
-        ],
-        "trigger": {
-          "coord": "g_mom",
-          "now": "IP y/y +0.1 pp over 12 months (Oct)",
-          "threshold": "IP y/y momentum reaches +0.5 pp",
-          "effect": "qualify",
-          "nextRelease": "next release"
-        }
-      },
-      {
-        "target": "EQ",
+        "target": "USD",
         "grade": "watch",
         "lacks": [
-          "Penalised q 0.31, above 0.10 (Moderate needs q ≤ 0.10)",
-          "Only 6 strong-score spells with today's sign (8 needed)"
+          "q 1.00 after search penalty, above 0.10",
+          "12-month test 58.2nd, below 80th",
+          "4 of 9 spells right, below 0.6",
+          "IC not positive with one decade left out"
         ],
         "trigger": null
       }
     ],
-    "noCallShare": 0.58
+    "noCallShare": 0.23
   },
   "macro": {
     "rec": {
@@ -247,7 +243,7 @@
       "baseRate": 0.15,
       "supported": false,
       "dBrier": -0.002,
-      "pPen": 0.62,
+      "pPen": 1,
       "loro": false,
       "sentence": "Analog onset odds 8%; not shown as a takeaway: they do not beat the yield-curve + Sahm benchmark out of sample"
     },
@@ -274,7 +270,11 @@
       "flagged": true,
       "badge": false,
       "pPen": 0.41,
-      "convergenceShare": 0.58,
+      "convergenceShare": 0.73,
+      "convergenceN": 249,
+      "convergenceHits": 183,
+      "gapPctile": 91.2,
+      "gapPctileN": 658,
       "sentence": "Markets imply payroll growth y/y moves from 1.1% to 0.7% by Apr; the data alone imply 1.0%"
     },
     {
@@ -288,7 +288,11 @@
       "flagged": true,
       "badge": false,
       "pPen": 0.18,
-      "convergenceShare": 0.64,
+      "convergenceShare": 0.73,
+      "convergenceN": 230,
+      "convergenceHits": 169,
+      "gapPctile": 99.4,
+      "gapPctileN": 658,
       "sentence": "Markets imply core CPI y/y 2.6% by Apr; data alone 2.9%"
     },
     {
@@ -302,7 +306,11 @@
       "flagged": false,
       "badge": false,
       "pPen": 0.72,
-      "convergenceShare": 0.47,
+      "convergenceShare": 0.71,
+      "convergenceN": 220,
+      "convergenceHits": 157,
+      "gapPctile": 41.3,
+      "gapPctileN": 658,
       "sentence": "Markets price +40 bp over 12 months; the reaction function implies +10 bp; data plus markets +25 bp"
     }
   ],
@@ -442,18 +450,18 @@
     ],
     "frameNote": "Levels vs the last 10 years",
     "altFrame": {
-      "modal": "late_cycle",
+      "modal": "overheating",
       "p": 0.38
     },
     "flips": [
       {
         "coord": "i_lvl",
-        "move": "core CPI y/y falls 0.3 pp (→ Goldilocks)",
+        "move": "core CPI y/y falls 0.4 pp (→ Disinflationary slowdown)",
         "nextRelease": "2027-01-13"
       },
       {
         "coord": "g_mom",
-        "move": "payrolls y/y momentum falls 0.4 pp (→ Late cycle)",
+        "move": "payrolls y/y momentum rises 0.3 pp (→ Overheating)",
         "nextRelease": "next release"
       }
     ],
@@ -833,8 +841,8 @@
     {
       "id": "DUR",
       "status": "ok",
-      "s": -0.6,
-      "tiltPp12": -0.4,
+      "s": -0.4,
+      "tiltPp12": -0.2,
       "normalPp12": 1.4,
       "grade": "moderate",
       "isCall": false,
@@ -867,9 +875,9 @@
           "block": "trend",
           "chip": "Trend · falling",
           "coord": "TR",
-          "native": "12-month excess return (made up)",
+          "native": "12-month excess return −1.2% (z −0.3)",
           "obsMonth": "2026-11",
-          "pp": -0.4
+          "pp": -0.2
         },
         {
           "block": "valuation",
@@ -884,8 +892,8 @@
       "triggers": [
         {
           "coord": "TR",
-          "now": "12-month excess return (made up)",
-          "threshold": "12-month excess return changes sign by month-end",
+          "now": "12-month excess return −1.2% (z −0.3)",
+          "threshold": "12-month excess changes sign by month-end",
           "effect": "flip",
           "nextRelease": "month-end"
         }
@@ -920,7 +928,7 @@
           "block": "trend",
           "chip": "Trend · falling",
           "coord": "TR",
-          "native": "12-month excess return (made up)",
+          "native": "12-month return −0.9% (z −0.2)",
           "obsMonth": "2026-11",
           "pp": -0.2
         },
@@ -937,8 +945,8 @@
       "triggers": [
         {
           "coord": "TR",
-          "now": "12-month excess return (made up)",
-          "threshold": "12-month excess return changes sign by month-end",
+          "now": "12-month return −0.9% (z −0.2)",
+          "threshold": "12-month return changes sign by month-end",
           "effect": "flip",
           "nextRelease": "month-end"
         }
@@ -985,7 +993,7 @@
           "block": "trend",
           "chip": "Trend · rising",
           "coord": "TR",
-          "native": "12-month excess return (made up)",
+          "native": "12-month return +4.2% (z +0.4)",
           "obsMonth": "2026-11",
           "pp": 0.2
         }
@@ -994,8 +1002,8 @@
       "triggers": [
         {
           "coord": "TR",
-          "now": "12-month excess return (made up)",
-          "threshold": "12-month excess return changes sign by month-end",
+          "now": "12-month return +4.2% (z +0.4)",
+          "threshold": "12-month return changes sign by month-end",
           "effect": "flip",
           "nextRelease": "month-end"
         }
@@ -1030,7 +1038,7 @@
           "block": "trend",
           "chip": "Trend · rising",
           "coord": "TR",
-          "native": "12-month excess return (made up)",
+          "native": "12-month return +2.1% (z +0.2)",
           "obsMonth": "2026-11",
           "pp": 0
         }
@@ -1039,8 +1047,8 @@
       "triggers": [
         {
           "coord": "TR",
-          "now": "12-month excess return (made up)",
-          "threshold": "12-month excess return changes sign by month-end",
+          "now": "12-month return +2.1% (z +0.2)",
+          "threshold": "12-month return changes sign by month-end",
           "effect": "flip",
           "nextRelease": "month-end"
         }
@@ -1075,7 +1083,7 @@
           "block": "trend",
           "chip": "Trend · rising",
           "coord": "TR",
-          "native": "12-month excess return (made up)",
+          "native": "12-month excess return +1.4% (z +0.1)",
           "obsMonth": "2026-11",
           "pp": 0.1
         }
@@ -1084,8 +1092,8 @@
       "triggers": [
         {
           "coord": "TR",
-          "now": "12-month excess return (made up)",
-          "threshold": "12-month excess return changes sign by month-end",
+          "now": "12-month excess return +1.4% (z +0.1)",
+          "threshold": "12-month excess changes sign by month-end",
           "effect": "flip",
           "nextRelease": "month-end"
         }
@@ -1120,7 +1128,7 @@
           "block": "trend",
           "chip": "Trend · rising",
           "coord": "TR",
-          "native": "12-month excess return (made up)",
+          "native": "12-month excess return +2.8% (z +0.3)",
           "obsMonth": "2026-11",
           "pp": 0.2
         },
@@ -1137,8 +1145,8 @@
       "triggers": [
         {
           "coord": "TR",
-          "now": "12-month excess return (made up)",
-          "threshold": "12-month excess return changes sign by month-end",
+          "now": "12-month excess return +2.8% (z +0.3)",
+          "threshold": "12-month excess changes sign by month-end",
           "effect": "flip",
           "nextRelease": "month-end"
         }
@@ -1194,7 +1202,7 @@
           "block": "trend",
           "chip": "Trend · falling",
           "coord": "TR",
-          "native": "12-month excess return (made up)",
+          "native": "12-month return −0.7% (z −0.1)",
           "obsMonth": "2026-11",
           "pp": -0.1
         }
@@ -1203,8 +1211,8 @@
       "triggers": [
         {
           "coord": "TR",
-          "now": "12-month excess return (made up)",
-          "threshold": "12-month excess return changes sign by month-end",
+          "now": "12-month return −0.7% (z −0.1)",
+          "threshold": "12-month return changes sign by month-end",
           "effect": "flip",
           "nextRelease": "month-end"
         }
@@ -1214,7 +1222,7 @@
       "id": "EQ_DUR",
       "status": "ok",
       "s": -0.1,
-      "tiltPp12": -0.8,
+      "tiltPp12": -1,
       "normalPp12": 4.9,
       "grade": "none",
       "isCall": false,
@@ -1255,9 +1263,9 @@
           "block": "trend",
           "chip": "7-10y Treasuries: Trend · falling",
           "coord": "TR",
-          "native": "12-month excess return (made up)",
+          "native": "12-month excess return −1.2% (z −0.3)",
           "obsMonth": "2026-11",
-          "pp": 0.4
+          "pp": 0.2
         },
         {
           "block": "valuation",

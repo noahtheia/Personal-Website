@@ -14,7 +14,7 @@ import { fileURLToPath } from "node:url";
 import { sha256 } from "./hash.ts";
 import type { BlockId, CoordId, CoordType, Grade, MacroOutcomeId, Month, NameId, PricingId, PrimitiveTargetId, TargetId } from "./types.ts";
 
-export const CONFIG_SHA256 = "64e90cce630a163cdf7db788d0f74552162e3b6b4ae783341dcd560bc5e1b245";
+export const CONFIG_SHA256 = "c4563f9c2b1f836e0f5f7fc78e4e02da9a10d9effdb0fff62944d8004ffcb03f";
 export const CONFIG_FILE = "config-v1.json";
 
 // ---------------------------------------------------------------- types
@@ -402,7 +402,14 @@ export type EvaluationConfig = {
   };
   placebo: {
     minOffset: number;
+    /** Default directions of a family's draws (forward first). */
     directions: ("forward" | "reversed")[];
+    /**
+     * Per-family override of `directions` (amendment A8, v1.1.0): "main" (the
+     * ladder and the per-target h = 1 and h = 12 tests) is forward only. A
+     * family without an entry (macro, pricing:<row>) uses `directions`.
+     */
+    directionsByFamily: Partial<Record<string, ("forward" | "reversed")[]>>;
     drawsPerUnitLength: number;
     drawsOffset: number;
     maxStatistic: "rankMinP";
@@ -458,6 +465,16 @@ export type EvaluationConfig = {
     reportUndersize: boolean;
     file: string;
     onMissingOrFailed: { verdict: "no-edge"; reason: string };
+    /**
+     * Amendment A9: what a gated test whose rejection rate exceeds
+     * maxRejection (oversize) does in the real build, instead of failing the
+     * file. ladderRung "cannot pass": the rung cannot open the system gate or
+     * join the operative set; target "watch": the target's grade is capped at
+     * Watch; flag: the integrity flag the capped target carries.
+     */
+    onOversize: { ladderRung: "cannot pass"; target: Grade; flag: string };
+    /** Amendment A9: the run rule (one full run at the configured sizing; its result stands for this version). */
+    runRule: string;
     smokeTest: { datasets: number; maxRejection: number };
   };
   chance: { rawPassPct: number; band: [number, number]; watchOnMainPct: number };
@@ -662,10 +679,29 @@ export function coordForType(t: TargetConfig, type: CoordType): CoordId | null {
   }
 }
 
-/** Placebo draw count for a window of L months: 2 (L - 119) with the default minimum offset. */
-export function placeboDrawCount(L: number): number {
+/**
+ * The draw directions of a placebo family (amendment A8): the family's own
+ * entry in evaluation.placebo.directionsByFamily, else the entry of its base
+ * id (the part before ":", so "pricing:policy" reads "pricing"), else
+ * evaluation.placebo.directions. "main" → ["forward"]; "macro" and
+ * "pricing:<row>" → ["forward", "reversed"].
+ */
+export function familyDirections(familyId: string): readonly ("forward" | "reversed")[] {
   const p = CONFIG.evaluation.placebo;
-  return p.directions.length * Math.max(0, L - 2 * p.minOffset + 1);
+  const base = familyId.includes(":") ? familyId.slice(0, familyId.indexOf(":")) : familyId;
+  return p.directionsByFamily[familyId] ?? p.directionsByFamily[base] ?? p.directions;
+}
+
+/**
+ * Placebo draw count of a family over a window of L months (every offset in
+ * [minOffset, L − minOffset], once per direction): the main family is forward
+ * only, L − 119 (amendment A8); macro and pricing keep both directions,
+ * 2 (L − 119). 0 when the window is too short. familyId defaults to "main"
+ * (the ladder and per-target tests, the family most callers count).
+ */
+export function placeboDrawCount(L: number, familyId: string = "main"): number {
+  const p = CONFIG.evaluation.placebo;
+  return familyDirections(familyId).length * Math.max(0, L - 2 * p.minOffset + 1);
 }
 
 /** Specification-search penalty: min(1, K_spec p). */

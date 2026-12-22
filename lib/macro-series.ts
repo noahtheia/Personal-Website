@@ -305,14 +305,6 @@ export function robustZ(value: number, history: number[]): number | null {
   return sd > 1e-9 ? (value - mean) / sd : null;
 }
 
-/** Share of `history` at or below `value`, 0–100. */
-export function percentileRank(value: number, history: number[]): number | null {
-  if (!history.length) return null;
-  let below = 0;
-  for (const x of history) if (x <= value) below += 1;
-  return (below / history.length) * 100;
-}
-
 /** Values in the `months` before `anchor` (exclusive). */
 export function trailing(map: Monthly, anchor: string, months: number): number[] {
   const start = addMonths(anchor, -months);

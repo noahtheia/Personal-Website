@@ -17,7 +17,6 @@ import { buildNowcastView, type NowcastSnapshot, type NowcastView } from "./nowc
 import { buildCommodities, buildPolicy, buildRecession, buildValuation, type LensView, type PolicyView, type RecessionView, type ValuationView } from "./macro-signals";
 import { buildScorecard, type ScoreRow } from "./index-scorecard";
 import { logStart, revisionStats, type IndexLog, type RevisionStats } from "./index-log";
-import { buildSignalsView, type SignalsView } from "./signals-view";
 
 let snapshots: Snapshots | null = null;
 const pillars = new Map<PillarKey, PillarView>();
@@ -84,13 +83,6 @@ export function valuationView(): ValuationView {
 /** How closely the growth, consumer and housing indexes track outcomes measured outside them. */
 export function scorecardView(): ScoreRow[] {
   return (scorecard ??= buildScorecard(macroSnapshots()));
-}
-
-let signals: SignalsView | null = null;
-
-/** What markets price against the data, the regime map and the regime record, built once per build. */
-export function signalsView(): SignalsView {
-  return (signals ??= buildSignalsView(macroSnapshots()));
 }
 
 export type RevisionView = { start: string | null; rows: { key: PillarKey; title: string; stats: RevisionStats }[] };

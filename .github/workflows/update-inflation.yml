@@ -2,8 +2,12 @@ name: Update inflation, macro and gold snapshots
 
 # Refreshes data/inflation.json, the macro tracker files (data/macro-us.json,
 # data/macro-global.json, data/macro-activity.json, data/macro-markets.json,
-# data/macro-signals.json, data/macro-nowcast.json, data/macro-assets.json) and the log of each macro
-# index's latest reading (data/macro-index-log.json),
+# data/macro-signals.json, data/macro-nowcast.json, data/macro-assets.json), the log of each macro
+# index's latest reading (data/macro-index-log.json), the Signals regime engine's
+# derived outputs (data/regime-now.json, data/regime-history.json,
+# data/regime-record.json and the append-only data/regime-log.json; the build
+# reads the committed null-size calibration, data/regime-calibration.json,
+# which this workflow never produces or commits),
 # data/gold-reserves.json, the gold miner files and the
 # NAV tracker files (data/nav-holdings.json, data/nav-prices.json), and commits
 # whichever actually changed. A market whose source fails keeps its
@@ -98,6 +102,46 @@ jobs:
         continue-on-error: true
         run: npm run macro:assets
 
+      # Raw long-history inputs for the regime engine (FRED and ALFRED vintages,
+      # Ken French, Goyal, AQR, Shiller, Bank of England, Yahoo) live only in this
+      # cache, never in the repo. A unique key per run means every run saves.
+      - name: Restore regime input cache
+        uses: actions/cache/restore@v4
+        with:
+          path: .cache/regime
+          key: regime-${{ github.run_id }}
+          restore-keys: regime-
+
+      # Refetches only sources whose time-to-live has passed; a failed source
+      # keeps its cached copy. Without FRED_API_KEY, FRED and ALFRED are skipped
+      # and the engine holds its last official month.
+      - name: Fetch regime inputs (FRED/ALFRED, French, Goyal, AQR, Shiller, BoE, Yahoo)
+        id: regimefetch
+        continue-on-error: true
+        env:
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+        run: npm run regime:fetch
+
+      # Rebuilds only when a new official month enters or an input, the config,
+      # the code or the calibration changed; otherwise it exits early. A failed
+      # validation keeps the previous files. The null-size calibration is not run
+      # here (about an hour): the build reads the committed
+      # data/regime-calibration.json: a failed or stale file gives the verdict
+      # "no-edge" with the reason "calibration failed or missing" (and a warning
+      # annotation); once real mode is on, a missing or unreadable file fails the
+      # step, writes nothing and keeps the previous files.
+      - name: Build the regime engine
+        id: regime
+        continue-on-error: true
+        run: npm run regime:build
+
+      - name: Save regime input cache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: .cache/regime
+          key: regime-${{ github.run_id }}
+
       # After the macro fetches, so it logs what this run's snapshots show.
       - name: Log each macro index's latest reading
         id: indexlog
@@ -157,6 +201,7 @@ jobs:
           MACRONOWCAST_OK: ${{ steps.macronowcast.outcome == 'success' }}
           MACROASSETS_OK: ${{ steps.macroassets.outcome == 'success' }}
           INDEXLOG_OK: ${{ steps.indexlog.outcome == 'success' }}
+          REGIME_OK: ${{ steps.regime.outcome == 'success' }}
           GOLD_OK: ${{ steps.gold.outcome == 'success' }}
           MINERS_OK: ${{ steps.miners.outcome == 'success' }}
           HISTORY_OK: ${{ steps.history.outcome == 'success' }}
@@ -202,6 +247,16 @@ jobs:
           if [ "$INDEXLOG_OK" = "true" ] && ! git diff --quiet -- data/macro-index-log.json; then
             files+=(data/macro-index-log.json)
             names+=("index log")
+          fi
+          if [ "$REGIME_OK" = "true" ]; then
+            regime_files=()
+            for f in data/regime-now.json data/regime-history.json data/regime-record.json data/regime-log.json; do
+              if [ -n "$(git status --porcelain -- "$f")" ]; then regime_files+=("$f"); fi
+            done
+            if [ ${#regime_files[@]} -gt 0 ]; then
+              files+=("${regime_files[@]}")
+              names+=("regime engine")
+            fi
           fi
           if [ "$GOLD_OK" = "true" ] && ! git diff --quiet -- data/gold-reserves.json; then
             files+=(data/gold-reserves.json)
@@ -256,7 +311,7 @@ jobs:
         run: npm run data:check
 
       - name: Fail the run if a fetch failed
-        if: steps.freshness.outcome == 'failure' || steps.inflation.outcome == 'failure' || steps.macrous.outcome == 'failure' || steps.macroglobal.outcome == 'failure' || steps.macroactivity.outcome == 'failure' || steps.macromarkets.outcome == 'failure' || steps.macrosignals.outcome == 'failure' || steps.macronowcast.outcome == 'failure' || steps.macroassets.outcome == 'failure' || steps.indexlog.outcome == 'failure' || steps.gold.outcome == 'failure' || steps.miners.outcome == 'failure' || steps.history.outcome == 'failure' || steps.daily.outcome == 'failure' || steps.navholdings.outcome == 'failure' || steps.navprices.outcome == 'failure'
+        if: steps.freshness.outcome == 'failure' || steps.inflation.outcome == 'failure' || steps.macrous.outcome == 'failure' || steps.macroglobal.outcome == 'failure' || steps.macroactivity.outcome == 'failure' || steps.macromarkets.outcome == 'failure' || steps.macrosignals.outcome == 'failure' || steps.macronowcast.outcome == 'failure' || steps.macroassets.outcome == 'failure' || steps.indexlog.outcome == 'failure' || steps.regimefetch.outcome == 'failure' || steps.regime.outcome == 'failure' || steps.gold.outcome == 'failure' || steps.miners.outcome == 'failure' || steps.history.outcome == 'failure' || steps.daily.outcome == 'failure' || steps.navholdings.outcome == 'failure' || steps.navprices.outcome == 'failure'
         run: |
-          echo "data check: ${{ steps.freshness.outcome }}, inflation: ${{ steps.inflation.outcome }}, US macro: ${{ steps.macrous.outcome }}, global macro: ${{ steps.macroglobal.outcome }}, macro activity: ${{ steps.macroactivity.outcome }}, macro markets: ${{ steps.macromarkets.outcome }}, macro signals: ${{ steps.macrosignals.outcome }}, nowcasts: ${{ steps.macronowcast.outcome }}, asset returns: ${{ steps.macroassets.outcome }}, index log: ${{ steps.indexlog.outcome }}, gold: ${{ steps.gold.outcome }}, miners: ${{ steps.miners.outcome }}, history: ${{ steps.history.outcome }}, daily: ${{ steps.daily.outcome }}, NAV holdings: ${{ steps.navholdings.outcome }}, NAV prices: ${{ steps.navprices.outcome }}"
+          echo "data check: ${{ steps.freshness.outcome }}, inflation: ${{ steps.inflation.outcome }}, US macro: ${{ steps.macrous.outcome }}, global macro: ${{ steps.macroglobal.outcome }}, macro activity: ${{ steps.macroactivity.outcome }}, macro markets: ${{ steps.macromarkets.outcome }}, macro signals: ${{ steps.macrosignals.outcome }}, nowcasts: ${{ steps.macronowcast.outcome }}, asset returns: ${{ steps.macroassets.outcome }}, index log: ${{ steps.indexlog.outcome }}, regime fetch: ${{ steps.regimefetch.outcome }}, regime build: ${{ steps.regime.outcome }}, gold: ${{ steps.gold.outcome }}, miners: ${{ steps.miners.outcome }}, history: ${{ steps.history.outcome }}, daily: ${{ steps.daily.outcome }}, NAV holdings: ${{ steps.navholdings.outcome }}, NAV prices: ${{ steps.navprices.outcome }}"
           exit 1

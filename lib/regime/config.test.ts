@@ -12,6 +12,7 @@ import {
   coordObsLags,
   coordinate,
   family,
+  familyDirections,
   groupLag,
   macroOutcome,
   penalise,
@@ -38,8 +39,8 @@ test("config file bytes hash to CONFIG_SHA256", () => {
   assert.ok(configHashMatches());
 });
 
-test("config is v1.0.0, frozen, with the expected sections", () => {
-  assert.equal(CONFIG.version, "1.0.0");
+test("config is v1.2.0 (amendment A9), frozen, with the expected sections", () => {
+  assert.equal(CONFIG.version, "1.2.0");
   assert.ok(isMonth(CONFIG.liveLogStart));
   assert.ok(Object.isFrozen(CONFIG));
   assert.ok(Object.isFrozen(CONFIG.coordinates.list[0].members[0].inputs));
@@ -204,7 +205,7 @@ test("forecast, calls and spec-search constants", () => {
   assert.ok(CONFIG.calls.hysteresis < CONFIG.calls.enter);
 });
 
-test("test families total 31 and placebo draw counts follow 2 (L - 119)", () => {
+test("test families total 31; placebo draw counts: main L - 119 forward only, macro and pricing 2 (L - 119) (A8)", () => {
   const ev = CONFIG.evaluation;
   assert.deepEqual(
     ev.families.map((f) => [f.id, f.tests]),
@@ -224,10 +225,54 @@ test("test families total 31 and placebo draw counts follow 2 (L - 119)", () => 
   assert.equal(ev.placebo.minOffset, 60);
   assert.equal(2 * ev.placebo.minOffset - 1, ev.placebo.drawsOffset);
   assert.equal(ev.placebo.drawsPerUnitLength, ev.placebo.directions.length);
-  assert.equal(placeboDrawCount(658), 2 * (658 - 119));
-  assert.equal(placeboDrawCount(658), 1078);
-  assert.equal(placeboDrawCount(100), 0);
+  assert.deepEqual([...ev.placebo.directions], ["forward", "reversed"]);
+  // amendment A8: the main family is forward only; macro and pricing (and every pricing row) keep both directions
+  assert.deepEqual([...familyDirections("main")], ["forward"]);
+  assert.deepEqual([...familyDirections("macro")], ["forward", "reversed"]);
+  for (const id of PRICING_IDS) assert.deepEqual([...familyDirections(`pricing:${id}`)], ["forward", "reversed"]);
+  assert.equal(placeboDrawCount(658, "main"), 658 - 119);
+  assert.equal(placeboDrawCount(658, "main"), 539);
+  assert.equal(placeboDrawCount(658, "macro"), 2 * (658 - 119));
+  assert.equal(placeboDrawCount(658, "pricing:policy"), 1078);
+  assert.equal(placeboDrawCount(100, "main"), 0);
+  assert.equal(placeboDrawCount(100, "macro"), 0);
+  // power and calibration follow the main family's forward-only null (A8)
+  assert.deepEqual([...ev.power.directions], ["forward"]);
+  assert.equal(ev.power.offsetStride, 2);
+  assert.equal(ev.power.maxDraws, 200);
+  assert.deepEqual([...ev.calibration.directions], [...familyDirections("main")]);
+  assert.equal(ev.calibration.drawStride, 1);
+  assert.ok(ev.calibration.minDatasets >= 500);
+  assert.equal(ev.calibration.file, "data/regime-calibration.json");
   assert.equal(CONFIG.output.placeboHistBins, 20);
+});
+
+test("calibration consequences are scoped to the failing test (amendment A9)", () => {
+  const C = CONFIG.evaluation.calibration;
+  assert.deepEqual(Object.keys(C).filter((k) => !k.startsWith("_")), [
+    "minDatasets",
+    "targetMinutes",
+    "ar1Phi",
+    "drawStride",
+    "directions",
+    "nominal",
+    "maxRejection",
+    "reportUndersize",
+    "file",
+    "onMissingOrFailed",
+    "onOversize",
+    "runRule",
+    "smokeTest",
+  ]);
+  assert.deepEqual({ ...C.onOversize }, { ladderRung: "cannot pass", target: "watch", flag: "calibration oversize" });
+  assert.equal(C.runRule, "one full run at the configured sizing; its result stands for this version");
+  assert.deepEqual({ ...C.onMissingOrFailed }, { verdict: "no-edge", reason: "calibration failed or missing" });
+  assert.equal(C.maxRejection, 0.075);
+  assert.equal(C.nominal, 0.05);
+  assert.match((C as unknown as { _doc: string })._doc, /Amendment A9/);
+  assert.match((CONFIG.evaluation.chance as unknown as { _doc: string })._doc, /Amendment A9/);
+  // K_spec stays 5: A9 rests on synthetic evidence only
+  assert.equal(CONFIG.specSearch.kSpec, 5);
 });
 
 test("regime names, pricing rows and macro outcomes follow the id lists", () => {

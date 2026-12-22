@@ -122,6 +122,7 @@ export function MacroLineChart({
   endLabels,
   table = true,
   hint = "Hover or tap the chart to read each line on that date.",
+  plainLegend = false,
 }: {
   model: LineChartModel;
   height?: number;
@@ -132,6 +133,8 @@ export function MacroLineChart({
   table?: boolean;
   /** Prompt under the chart before anything is hovered. */
   hint?: string;
+  /** Legend keys without title tooltips or the double-click hint (Signals pages, phone rules). */
+  plainLegend?: boolean;
 }) {
   const svgRef = useRef<SVGSVGElement>(null);
   // Draw at the container's real pixel width, so text is 10px on a phone as on a desktop.
@@ -162,9 +165,11 @@ export function MacroLineChart({
     for (const r of model.refs ?? []) values.push(r.value);
     if (model.domain) values.push(...model.domain);
     const axis = stepAxis(Math.min(...values), Math.max(...values), model.domain ? 6 : 5);
-    const x = scaleLinear({ domain: [t0, t1], range: [PAD.l, WIDTH - right] });
+    // Room for the longest y label ("−1.00 pp" needs more than the default), so its sign is never clipped.
+    const padL = Math.max(PAD.l, 10 + Math.ceil(Math.max(0, ...axis.ticks.map((v) => formatValue(v, model, axis.digits).length)) * 6));
+    const x = scaleLinear({ domain: [t0, t1], range: [padL, WIDTH - right] });
     const y = scaleLinear({ domain: [axis.lo, axis.hi], range: [height - PAD.b, PAD.t] });
-    const years = timeTicks(t0, t1, WIDTH - right - PAD.l);
+    const years = timeTicks(t0, t1, WIDTH - right - padL);
     const lines = shown.map((s) => ({ ...s, d: paths(s.points, x, y, gapMs), last: s.points[s.points.length - 1] }));
     // A shaded month runs from its first day to the next month's first day.
     const bands = (model.bands ?? [])
@@ -181,10 +186,29 @@ export function MacroLineChart({
       PAD.t + 4,
       height - PAD.b - 2,
     );
-    return { times, x, y, axis, years, lines, ends, bands };
+    return { times, x, y, axis, years, lines, ends, bands, padL };
   }, [model, hidden, height, right, gapMs, WIDTH]);
 
   const hoverT = hover == null ? null : m.times[hover];
+
+  function locate(event: React.PointerEvent<SVGSVGElement>) {
+    const svg = svgRef.current;
+    const ctm = svg?.getScreenCTM();
+    if (!svg || !ctm || !m.times.length) return;
+    const pt = svg.createSVGPoint();
+    pt.x = event.clientX;
+    pt.y = event.clientY;
+    const loc = pt.matrixTransform(ctm.inverse());
+    let lo = 0;
+    let hi = m.times.length - 1;
+    const target = loc.x;
+    while (hi - lo > 1) {
+      const mid = (lo + hi) >> 1;
+      if (m.x(m.times[mid]) < target) lo = mid;
+      else hi = mid;
+    }
+    setHover(Math.abs(m.x(m.times[lo]) - target) <= Math.abs(m.x(m.times[hi]) - target) ? lo : hi);
+  }
   const nothing = !m.lines.length;
 
   return (
@@ -203,6 +227,7 @@ export function MacroLineChart({
                 shape="line"
                 label={s.label}
                 detail={last ? formatValue(last[1], model) : undefined}
+                plain={plainLegend}
               />
             );
           })}
@@ -221,7 +246,7 @@ export function MacroLineChart({
               Show all
             </button>
           ) : null}
-          {many ? <LegendHint /> : null}
+          {many ? <LegendHint plain={plainLegend} /> : null}
         </div>
       ) : null}
 
@@ -231,40 +256,27 @@ export function MacroLineChart({
         className={`${many || model.bandLabel ? "mt-2" : ""} w-full touch-pan-y`}
         role="img"
         aria-label={model.label}
-        onPointerMove={(event) => {
-          const svg = svgRef.current;
-          const ctm = svg?.getScreenCTM();
-          if (!svg || !ctm || !m.times.length) return;
-          const pt = svg.createSVGPoint();
-          pt.x = event.clientX;
-          pt.y = event.clientY;
-          const loc = pt.matrixTransform(ctm.inverse());
-          let lo = 0;
-          let hi = m.times.length - 1;
-          const target = loc.x;
-          while (hi - lo > 1) {
-            const mid = (lo + hi) >> 1;
-            if (m.x(m.times[mid]) < target) lo = mid;
-            else hi = mid;
-          }
-          setHover(Math.abs(m.x(m.times[lo]) - target) <= Math.abs(m.x(m.times[hi]) - target) ? lo : hi);
+        onPointerMove={locate}
+        // A tap reads the chart and the reading stays until the next tap (touch has no hover to leave).
+        onPointerDown={locate}
+        onPointerLeave={(event) => {
+          if (event.pointerType !== "touch") setHover(null);
         }}
-        onPointerLeave={() => setHover(null)}
       >
         {m.bands.map((b) => (
           <rect key={`band-${b.key}`} x={b.x0} y={PAD.t} width={b.x1 - b.x0} height={height - PAD.b - PAD.t} fill="#0a1628" fillOpacity="0.08" />
         ))}
         {m.axis.ticks.map((v) => (
           <g key={v}>
-            <line x1={PAD.l} x2={WIDTH - right} y1={m.y(v)} y2={m.y(v)} stroke={GRID} strokeWidth="1" />
-            <text x={PAD.l - 6} y={m.y(v) + 3} textAnchor="end" fill={INK} fontSize="10" className="tabular-nums">
+            <line x1={m.padL} x2={WIDTH - right} y1={m.y(v)} y2={m.y(v)} stroke={GRID} strokeWidth="1" />
+            <text x={m.padL - 6} y={m.y(v) + 3} textAnchor="end" fill={INK} fontSize="10" className="tabular-nums">
               {formatValue(v, model, m.axis.digits)}
             </text>
           </g>
         ))}
         {(model.refs ?? []).map((r) => (
           <g key={`ref-${r.value}`}>
-            <line x1={PAD.l} x2={WIDTH - right} y1={m.y(r.value)} y2={m.y(r.value)} stroke="#0a1628" strokeOpacity="0.45" strokeDasharray="3 3" />
+            <line x1={m.padL} x2={WIDTH - right} y1={m.y(r.value)} y2={m.y(r.value)} stroke="#0a1628" strokeOpacity="0.45" strokeDasharray="3 3" />
             {r.label ? (
               <text
                 x={WIDTH - right - 4}
@@ -283,7 +295,7 @@ export function MacroLineChart({
           </g>
         ))}
         {m.years.map((tick) => (
-          <text key={tick.t} x={Math.max(PAD.l, m.x(tick.t))} y={height - 8} textAnchor="middle" fill={INK} fontSize="10">
+          <text key={tick.t} x={Math.max(m.padL, m.x(tick.t))} y={height - 8} textAnchor="middle" fill={INK} fontSize="10">
             {tick.label}
           </text>
         ))}

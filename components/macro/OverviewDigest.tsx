@@ -1,14 +1,45 @@
-// The overview's two digests: which indexes moved most in their latest month
-// and which components drove each move, and one card per signal page with its
-// headline reading.
+// The overview's digests: which indexes moved most in their latest month and
+// which components drove each move; the Signals digest (this month's verdict,
+// up to three calls, the regime and what markets price, read from the regime
+// engine's JSON); and one context card per single-topic signal page.
 
 import Link from "next/link";
+import { OpenLink, Swatch, Tag } from "@/components/macro/regime/ui";
 import { StatusIcon } from "@/components/macro/SignalBoard";
 import { ordinalSuffix } from "@/components/macro/ValuationTable";
 import { moveDrivers, type MoveDriver } from "@/lib/macro-index";
 import { PILLARS, type PillarView } from "@/lib/macro-pillars";
 import { periodLabel } from "@/lib/macro-series";
 import type { LensView, PolicyView, RecessionView, ValuationView } from "@/lib/macro-signals";
+import {
+  GRADE_WORD,
+  NAME_COLOR,
+  NAME_LABEL,
+  PRICING_LABEL,
+  SIGNALS_ROUTES,
+  assetHref,
+  cardStatusText,
+  fmtMean,
+  fmtMonth,
+  fmtPp,
+  fmtProb,
+  fmtRegimeP,
+  fmtUnit,
+  inflationDirWord,
+  SIGNALS_ANCHORS,
+  edgeParts,
+  plainWords,
+  policyChipNote,
+  pricingHeadline,
+  pricingParts,
+  rangeText,
+  regimeText,
+  targetPair,
+  tidy,
+  triggerWhen,
+} from "@/lib/regime/labels";
+import type { MacroOutcome, PricingRow, RegimeNow } from "@/lib/regime/schema";
+import type { AsOfItem } from "@/lib/regime/view";
 
 function signed(v: number | null, digits = 2): string {
   if (v == null) return "—";
@@ -21,13 +52,13 @@ function signed(v: number | null, digits = 2): string {
 const BAR_W = 88;
 const BAR_H = 12;
 
-function MoveBar({ value, lim, color, label }: { value: number; lim: number; color: string; label: string }) {
+/** Decorative: the move is printed beside it, so the bar carries no tooltip. */
+function MoveBar({ value, lim, color }: { value: number; lim: number; color: string }) {
   const mid = BAR_W / 2;
   const len = (Math.min(Math.abs(value), lim) / lim) * (mid - 1);
   const x = value >= 0 ? mid : mid - len;
   return (
     <svg width={BAR_W} height={BAR_H} viewBox={`0 0 ${BAR_W} ${BAR_H}`} aria-hidden className="shrink-0">
-      <title>{label}</title>
       <line x1={mid} x2={mid} y1="0" y2={BAR_H} stroke="#0a1628" strokeOpacity="0.35" />
       {len > 0 ? <rect x={x} y="2" width={Math.max(len, 1.5)} height={BAR_H - 4} rx="2" fill={color} /> : null}
     </svg>
@@ -95,7 +126,7 @@ export function WhatMoved({ pillars }: { pillars: PillarView[] }) {
             </div>
             <div className="flex items-center gap-2">
               {move != null ? (
-                <MoveBar value={move} lim={lim} color={p.color} label={`${p.title}: ${signed(move)}σ in the latest month`} />
+                <MoveBar value={move} lim={lim} color={p.color} />
               ) : null}
               <span className="w-14 text-right text-[13px] font-semibold tabular-nums text-fg">{move == null ? "—" : `${signed(move)}σ`}</span>
             </div>
@@ -155,11 +186,14 @@ export function SignalCards({
   policy,
   commodities,
   valuation,
+  regimeRec = null,
 }: {
   recession: RecessionView;
   policy: PolicyView;
   commodities: LensView;
   valuation: ValuationView;
+  /** The Signals engine's recession-onset odds, so the card can say how its own numbers relate to them. */
+  regimeRec?: MacroOutcome | null;
 }) {
   const total = recession.signals.length;
   const worst = recession.warnings > 0 ? "warning" : recession.watches > 0 ? "watch" : "clear";
@@ -183,6 +217,12 @@ export function SignalCards({
               </span>
             ))
           : `None of the ${total} lights is at its watch level.`}
+        {regimeRec ? (
+          <span className="mt-1 block text-muted">
+            Signals&apos; onset odds within 12 months: benchmark (yield curve plus Sahm rule) {fmtProb(regimeRec.benchmark)}, analogs{" "}
+            {fmtProb(regimeRec.p)}, base rate {fmtProb(regimeRec.baseRate)}. The yield-curve probability on this card is a different model: the curve alone.
+          </span>
+        ) : null}
       </SignalCard>
 
       <SignalCard
@@ -190,18 +230,23 @@ export function SignalCards({
         title="Policy stance"
         value={policy.stance ? signed(policy.stance.value) : "—"}
         suffix="pp"
-        word={policy.stance?.word ?? "No reading"}
+        word={policy.stance ? `${policy.stance.word} vs r*` : "No reading"}
       >
         {policy.realRate && policy.neutral ? (
           <span className="block">
-            <span className="text-muted">Real rate</span> {signed(policy.realRate.value)}%{" "}
-            <span className="text-muted">against neutral</span> {policy.neutral.value.toFixed(2)}%
+            <span className="text-muted">Real rate − neutral:</span> real rate {signed(policy.realRate.value)}%{" "}
+            <span className="text-muted">against r*</span> {policy.neutral.value.toFixed(2)}%
             {policy.stance ? <span className="text-muted">, {periodLabel(policy.stance.date)}</span> : null}
           </span>
         ) : null}
+        <span className="mt-1 block text-muted">
+          Against estimated r* (core PCE). The Signals regime instead reads the real rate (core CPI) against its own history, so the two words
+          can differ.
+        </span>
         {policy.rule ? (
           <span className="block">
-            <span className="text-muted">Fed funds less the Taylor rule</span> {signed(policy.rule.value)} pp
+            <span className="text-muted">Fed funds − Taylor rule</span> {signed(policy.rule.value)} pp
+            <span className="text-muted"> (above zero: tighter than the rule)</span>
           </span>
         ) : null}
       </SignalCard>
@@ -239,6 +284,349 @@ export function SignalCards({
         ))}
       </SignalCard>
 
+    </div>
+  );
+}
+
+// --- signals digest --------------------------------------------------------------------
+
+/** Items joined by a middle dot that stays at the end of a line when the row wraps; each item keeps to one line. */
+function Seq({ items }: { items: React.ReactNode[] }) {
+  return (
+    <>
+      {items.map((item, i) => (
+        <span key={i}>
+          <span className="whitespace-nowrap">
+            {item}
+            {i < items.length - 1 ? <span className="ml-1.5 text-rule-strong">·</span> : null}
+          </span>{" "}
+        </span>
+      ))}
+    </>
+  );
+}
+
+/** The months behind the digest, each item kept on one line; late inputs and a held month get an icon and a word. */
+function AsOf({ items }: { items: AsOfItem[] }) {
+  const normal = items.filter((i) => i.tone === "normal");
+  const stale = items.filter((i) => i.tone === "stale");
+  return (
+    <div className="mt-3 border-t border-rule pt-3 text-[11px] leading-relaxed text-muted">
+      <p>
+        <Seq items={normal.map((item) => item.text)} />
+      </p>
+      {stale.length ? (
+        <ul className="mt-1.5 space-y-1">
+          {stale.map((item) => (
+            <li key={item.key} className="flex items-start gap-1.5 text-fg-soft">
+              <span className="mt-px">
+                <StatusIcon status="watch" size={12} />
+              </span>
+              <span>
+                <span className="font-semibold text-fg">{item.label}:</span> {item.text}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
+
+/** The lead sentence of an engine sentence and the rest ("First. Rest." → ["First.", "Rest."]). */
+function splitLead(sentence: string): [string, string] {
+  const m = /^(.+?[.!?])\s+(.*)$/.exec(sentence.trim());
+  return m ? [m[1], m[2]] : [sentence.trim(), ""];
+}
+
+function lowerFirst(text: string): string {
+  return text ? text.charAt(0).toLowerCase() + text.slice(1) : text;
+}
+
+function joinAnd(parts: string[]): string {
+  return parts.length <= 1 ? (parts[0] ?? "") : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
+}
+
+/** "weaker growth" from "Markets price weaker growth than the data alone imply" (labels.ts keeps the wording). */
+function pricedWhat(row: PricingRow): string {
+  const m = /^Markets price (.+) than the data alone imply$/.exec(pricingHeadline(row));
+  return m ? m[1] : PRICING_LABEL[row.id].toLowerCase();
+}
+
+const VERDICT_TAG: Record<RegimeNow["verdict"]["kind"], string> = {
+  calls: "Calls",
+  "no-call": "No call",
+  "no-edge": "No demonstrated edge",
+};
+
+/** Before the engine's first official month, or when its files could not be read. */
+function NoVerdict({ problems, firstMonth }: { problems: string[]; firstMonth: string }) {
+  const unreadable = problems.length > 0;
+  return (
+    <div className="mt-4 rounded-sm border border-l-4 border-rule border-l-rule-strong bg-surface p-4 sm:p-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">Verdict</p>
+        <Tag kind="context">{unreadable ? "Not available" : "Not yet"}</Tag>
+      </div>
+      <p className="mt-2 font-display text-lg font-semibold leading-snug text-fg sm:text-xl">
+        {unreadable ? "The regime files could not be read for this build." : `No verdict yet: the regime engine's first official month is ${fmtMonth(firstMonth)}.`}
+      </p>
+      <p className="mt-1.5 max-w-[48rem] text-[13px] leading-relaxed text-fg-soft">
+        {unreadable
+          ? "No call or regime reading is shown until they pass validation again. The context readings below are unaffected."
+          : "It is written once that month's data are published in early January. Until then there are no calls and no regime reading; the context readings below update as usual."}
+      </p>
+      <div className="mt-3 border-t border-rule pt-3">
+        <OpenLink href={SIGNALS_ROUTES.takeaways}>How the Signals system works</OpenLink>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * One line under the overview's title (PM: takeaways at the top): the verdict
+ * and each call's headline, linking down to the digest and across to the
+ * Takeaways page. Renders nothing before the first official month.
+ */
+export function VerdictStrip({ now }: { now: RegimeNow | null }) {
+  if (!now) return null;
+  const [lead] = splitLead(plainWords(now.verdict.sentence));
+  const isCalls = now.verdict.kind === "calls";
+  return (
+    <div className={`mt-4 rounded-sm border border-l-4 border-rule bg-surface px-4 py-3 ${isCalls ? "border-l-accent-warm" : "border-l-rule-strong"}`}>
+      <p className="text-[13px] leading-snug text-fg-soft">
+        <span className="mr-2 text-[11px] font-semibold uppercase tracking-wider text-muted">This month · {fmtMonth(now.meta.decisionMonth)}</span>
+        <span className="font-semibold text-fg">{lead}</span>
+        {now.calls.length ? (
+          <>
+            {" "}
+            {now.calls.map((c, i) => (
+              <span key={c.target}>
+                {i ? <span className="mx-1 text-rule-strong">·</span> : null}
+                <Link href={`${SIGNALS_ROUTES.takeaways}#call-${c.target}`} className="!text-fg-soft underline decoration-dotted underline-offset-2 hover:!text-fg">
+                  {tidy(c.headline).replace(/, next 12 months$/, "")}
+                </Link>
+              </span>
+            ))}
+          </>
+        ) : null}
+      </p>
+      <p className="mt-1 text-[12px]">
+        <a href="#section-signals" className="whitespace-nowrap !text-fg-soft hover:!text-fg">
+          Signals digest <span aria-hidden>↓</span>
+        </a>
+        <span className="mx-2 text-rule-strong">·</span>
+        <Link href={SIGNALS_ROUTES.takeaways} className="whitespace-nowrap font-medium !text-fg-soft hover:!text-fg">
+          Takeaways and evidence <span aria-hidden>→</span>
+        </Link>
+      </p>
+    </div>
+  );
+}
+
+/**
+ * The overview's Signals digest (spec 7.3): the verdict line, up to three call
+ * rows (status, headline, grade, edge) or the muted no-call row, the regime
+ * line ("Overheating 41% · inflation rising · policy restrictive"), one
+ * "Markets price" line from the flagged gaps, the as-of months and a link to
+ * the Takeaways page. Calls are tested and set apart; the regime and pricing
+ * lines are descriptive and styled as context.
+ */
+export function SignalsDigest({
+  now,
+  asOf,
+  problems = [],
+  firstMonth,
+}: {
+  now: RegimeNow | null;
+  /** view.asOfItems(now); the decision month and method items are dropped here. */
+  asOf: AsOfItem[];
+  /** view.regimeProblems(). */
+  problems?: string[];
+  /** First official decision month, "YYYY-MM" (view.liveRecord().since). */
+  firstMonth: string;
+}) {
+  if (!now) return <NoVerdict problems={problems} firstMonth={firstMonth} />;
+
+  const { verdict, regime } = now;
+  const [lead, rest] = splitLead(plainWords(verdict.sentence));
+  const isCalls = verdict.kind === "calls";
+  const rows = now.calls.slice(0, 3);
+  const more = now.calls.length - rows.length;
+  const modalP = regime.names.find((n) => n.id === regime.modal)?.p ?? 0;
+  const runnerUp = [...regime.names].filter((n) => n.id !== regime.modal).sort((a, b) => b.p - a.p)[0];
+  const policy = regime.chips.find((c) => c.id === "policy");
+  const policyNote = policy ? policyChipNote(policy) : null;
+  const flagged = now.pricing.filter((p) => p.flagged);
+  const nearest = now.noCall?.nearest[0] ?? null;
+  const strip = asOf.filter((i) => i.key !== "decision" && i.key !== "method");
+
+  return (
+    <div className={`mt-4 rounded-sm border border-l-4 border-rule bg-surface ${isCalls ? "border-l-accent-warm" : "border-l-rule-strong"}`}>
+      <div className="grid lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
+        {/* Tested: the verdict and the calls. */}
+        <div className="min-w-0 p-4 sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">Verdict · {fmtMonth(now.meta.decisionMonth)}</p>
+            <Tag kind={isCalls ? "call" : "context"}>{isCalls ? `${now.calls.length} ${now.calls.length === 1 ? "call" : "calls"}` : VERDICT_TAG[verdict.kind]}</Tag>
+          </div>
+          <p className="mt-2 font-display text-lg font-semibold leading-snug text-fg sm:text-xl">{lead}</p>
+          {rest ? <p className="mt-1 text-[12px] leading-relaxed text-muted">{rest}</p> : null}
+
+          {rows.length ? (
+            <ol className="mt-3 divide-y divide-rule border-t border-rule" aria-label="Calls this month">
+              {rows.map((card) => (
+                <li key={card.target} className="py-2.5 last:pb-0">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <Tag kind="status">{cardStatusText(card.status)}</Tag>
+                    <Tag kind="grade">{GRADE_WORD[card.grade]}</Tag>
+                  </div>
+                  <Link
+                    href={`${SIGNALS_ROUTES.takeaways}#call-${card.target}`}
+                    className="mt-1 block text-[14px] font-semibold leading-snug !text-fg no-underline hover:underline"
+                  >
+                    {tidy(card.headline)}
+                  </Link>
+                  <p className="mt-0.5 text-[12px] leading-snug text-fg-soft">
+                    Expected excess return <span className="font-semibold tabular-nums text-fg">{edgeParts(card.normalPp12, card.tiltPp12).expected}</span>{" "}
+                    over 12 months vs a normal <span className="tabular-nums">{edgeParts(card.normalPp12, card.tiltPp12).normal}</span>{" "}
+                    <span className="whitespace-nowrap text-muted">(tilt {fmtPp(card.tiltPp12)})</span>
+                  </p>
+                  <p className="text-[11px] leading-snug text-muted">
+                    {rangeText(card.range80)} ·{" "}
+                    <Link href={assetHref(card.target)} className="whitespace-nowrap underline decoration-dotted underline-offset-2 !text-muted hover:!text-fg-soft">
+                      evidence
+                    </Link>
+                  </p>
+                </li>
+              ))}
+            </ol>
+          ) : null}
+          {more > 0 ? (
+            <p className="mt-2 text-[12px] text-muted">
+              {more} more {more === 1 ? "call" : "calls"} on the{" "}
+              <Link href={`${SIGNALS_ROUTES.takeaways}#calls`} className="underline decoration-dotted underline-offset-2 !text-fg-soft hover:!text-fg">
+                Takeaways page
+              </Link>
+              .
+            </p>
+          ) : null}
+
+          {verdict.kind === "no-call" && now.noCall ? (
+            <div className="mt-3 border-t border-rule pt-3 text-[12px] leading-relaxed text-muted">
+              {nearest ? (
+                <p>
+                  <span className="font-medium text-fg-soft">Nearest candidate: </span>
+                  {targetPair(nearest.target)} ({GRADE_WORD[nearest.grade]}, not a call)
+                  {nearest.lacks.length ? <>; {lowerFirst(plainWords(nearest.lacks[0]))}</> : null}.
+                  {nearest.trigger ? (
+                    <>
+                      {" "}
+                      <span className="font-medium text-fg-soft">Would qualify if: </span>
+                      {tidy(nearest.trigger.threshold)}
+                      {triggerWhen(nearest.trigger) ? ` (${triggerWhen(nearest.trigger)})` : ""}.
+                    </>
+                  ) : null}
+                </p>
+              ) : null}
+              <p className="mt-1">Walk-forward since 1972: no call in {fmtProb(now.noCall.noCallShare)} of months.</p>
+            </div>
+          ) : null}
+          {verdict.kind === "no-edge" ? (
+            <p className="mt-3 border-t border-rule pt-3 text-[12px] leading-relaxed text-muted">
+              &lsquo;Hold strategic weights&rsquo; means no tactical tilt is supported, not that the outlook is neutral. No asset carries a tilt until a
+              signal layer beats chance out of sample; an empty month is the system working, not failing.
+            </p>
+          ) : null}
+        </div>
+
+        {/* Descriptive: where we are and what markets price. */}
+        <div className="min-w-0 border-t border-rule p-4 sm:p-5 lg:border-l lg:border-t-0">
+          <dl className="space-y-3">
+            <div>
+              <dt className="flex flex-wrap items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-muted">
+                Regime <Tag kind="context">Descriptive</Tag>
+              </dt>
+              <dd className="mt-1 text-[14px] leading-snug text-fg">
+                <Seq
+                  items={[
+                    <span key="name" className="font-semibold">
+                      <Swatch color={NAME_COLOR[regime.modal]} className="mr-1.5 inline-block" />
+                      {NAME_LABEL[regime.modal]} {fmtRegimeP(modalP, regime.display)}
+                    </span>,
+                    inflationDirWord(regime.inflationDir.word),
+                    ...(policyNote ? [`policy ${policyNote.word.charAt(0).toLowerCase()}${policyNote.word.slice(1)}`] : []),
+                  ]}
+                />
+              </dd>
+              <dd className="mt-0.5 text-[12px] leading-snug text-muted">
+                Since {fmtMonth(regime.since)}
+                {regime.mixed && runnerUp ? `; mixed, runner-up ${runnerUp.label} ${fmtRegimeP(runnerUp.p, regime.display)}` : ""}
+                {" · "}
+                {lowerFirst(regime.frameNote)}
+              </dd>
+              {policy ? (
+                <dd className="mt-0.5 text-[12px] leading-snug text-muted">
+                  Policy: {policyNote?.band ?? lowerFirst(tidy(policy.native))}, {fmtMonth(policy.obsMonth)}
+                </dd>
+              ) : null}
+              {regime.alert ? (
+                <dd className="mt-1 flex items-start gap-1.5 text-[12px] leading-snug text-fg-soft">
+                  <span className="mt-px">
+                    <StatusIcon status="watch" size={13} />
+                  </span>
+                  <span>{regimeText(regime.alert, regime.display)}</span>
+                </dd>
+              ) : null}
+            </div>
+            <div>
+              <dt className="text-[11px] font-semibold uppercase tracking-wider text-muted">Markets price</dt>
+              <dd className="mt-1 text-[14px] leading-snug text-fg">
+                {flagged.length
+                  ? `${joinAnd(flagged.map(pricedWhat)).replace(/^./, (c) => c.toUpperCase())} than the data alone imply`
+                  : "No gap is flagged on growth, inflation or the rate path"}
+              </dd>
+              {flagged.length ? (
+                <dd>
+                  <ul className="mt-1 space-y-1 text-[12px] leading-snug text-fg-soft">
+                    {flagged.map((row) => (
+                      <li key={row.id}>
+                        <Link href={SIGNALS_ANCHORS.pricingRow(row.id)} className="font-medium !text-fg underline decoration-dotted underline-offset-2">
+                          {PRICING_LABEL[row.id]}:
+                        </Link>{" "}
+                        data alone {pricingParts(row).dataAlone} by {pricingParts(row).by}; with market prices{" "}
+                        <span className="tabular-nums">{pricingParts(row).withMarkets}</span>; gap{" "}
+                        <span className="tabular-nums">{fmtUnit(row.gap, row.unit)}</span>
+                        <span className="text-muted">, {fmtMonth(row.obsMonth)} data</span>{" "}
+                        {row.badge ? (
+                          <Tag kind="tested" className="align-[1px]">
+                            Markets have led this data
+                          </Tag>
+                        ) : (
+                          <Tag kind="context" className="align-[1px]">
+                            Context
+                          </Tag>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </dd>
+              ) : (
+                <dd className="mt-0.5 text-[12px] leading-snug text-muted">Each gap is under its flag bar: half the data-alone forecast&apos;s typical miss.</dd>
+              )}
+            </div>
+          </dl>
+          <AsOf items={strip} />
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-rule px-4 py-3 sm:px-5">
+        <p className="text-[12px] text-muted">
+          <span className="tabular-nums">{verdict.chance.tests}</span> tests · <span className="tabular-nums">{verdict.chance.rawPasses}</span> pass · about{" "}
+          <span className="tabular-nums">{fmtMean(verdict.chance.rawExpected.mean)}</span> expected by chance
+        </p>
+        <OpenLink href={SIGNALS_ROUTES.takeaways}>Takeaways, regime and evidence</OpenLink>
+      </div>
     </div>
   );
 }

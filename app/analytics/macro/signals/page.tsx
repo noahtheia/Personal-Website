@@ -1,269 +1,363 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Figure, SourceList } from "@/components/macro/Figure";
-import { MacroLineChart } from "@/components/macro/MacroLineChart";
-import { RegimeChart } from "@/components/macro/RegimeChart";
-import { FlagList, MarketBoard, PricingTable, RegimeMatrix } from "@/components/macro/Signals";
-import { PageHeader } from "@/components/site/PageHeader";
-import { macroRetrieved, signalsView } from "@/lib/macro-data";
-import { SERIES_SLOTS } from "@/lib/macro-pillars";
-import { REGIMES } from "@/lib/macro-regime";
-import { periodLabel } from "@/lib/macro-series";
-import { CHANCE, MIN_STATE_MONTHS, NEAR_LINE, PASS_T } from "@/lib/regime-signals";
-import { LEAD_MONTHS, POLICY_MONTHS, TRAIL_MONTHS } from "@/lib/signals-view";
+import { AnalogStrip } from "@/components/macro/regime/AnalogStrip";
+import { CallCard } from "@/components/macro/regime/CallCard";
+import { ChipRow } from "@/components/macro/regime/ChipRow";
+import { ClickInTiles, type ClickInTile } from "@/components/macro/regime/ClickInTiles";
+import { HonestyFooter } from "@/components/macro/regime/HonestyFooter";
+import { MacroContextLines, MacroOutcomeCards } from "@/components/macro/regime/MacroOutcomeCards";
+import { NoCallCard } from "@/components/macro/regime/NoCallCard";
+import { NoRegimeData } from "@/components/macro/regime/NoRegimeData";
+import { PricingRows } from "@/components/macro/regime/PricingRows";
+import { RegimeBar } from "@/components/macro/regime/RegimeBar";
+import { SignalsHeader } from "@/components/macro/regime/SignalsHeader";
+import { HowToRead, SectionHead } from "@/components/macro/regime/ui";
+import { Verdict } from "@/components/macro/regime/Verdict";
+import { WatchList } from "@/components/macro/regime/WatchList";
+import {
+  NAME_LABEL,
+  PRICING_CHIP_IDS,
+  SIGNALS_ANCHORS,
+  SIGNALS_ROUTES,
+  fmtCount,
+  fmtRegimeP,
+  fmtUnit,
+  gradeBasis,
+  pricingHeadline,
+  releaseText,
+  tidy,
+} from "@/lib/regime/labels";
+import {
+  asOfItems,
+  calibrationOversize,
+  cardObsMonths,
+  getHistory,
+  getLog,
+  getNow,
+  getRecord,
+  liveRecord,
+  mdeSummary,
+  pricingFlagAt,
+  pricingFlagFrequency,
+  recordTarget,
+  regimeConsistencyLogged,
+  regimeFileState,
+  regimeProblems,
+  systemGateNoise,
+} from "@/lib/regime/view";
 
 export const metadata: Metadata = {
   title: "Signals · Macro · Analytics",
   description:
-    "What markets price for growth, inflation and rates against what the data show and against history, what today's prices imply for the next months of data, and the regimes whose record says something about what 14 assets returned next.",
+    "What the regime system calls this month, how sure it is, and the regime and market pricing behind it: calls tested walk-forward since 1972 against placebo draws, with the evidence one click away.",
 };
 
-const GAP_CAPTIONS: Record<string, string> = {
-  growth:
-    "Markets: the mean of four market moves, each scored against its own prior 10 years: the S&P 500's 6-month total return, high-yield bonds' 6-month return less 7–10 year Treasuries', small caps' less the S&P 500's, and the 6-month change in the copper/gold price ratio. The growth index is the growth page's, extended back before 2010 on fewer components.",
-  inflation:
-    "Markets: the mean of three readings, each scored against its own prior 10 years: the 10-year breakeven inflation rate (the 10-year Treasury yield less the 10-year TIPS yield), its 6-month change, and the 6-month return on a broad commodity index. Breakevens start in 2003, so the market side, which needs five years of history, starts in 2008.",
-  policy:
-    "Priced by markets: the 2-year Treasury yield less the effective fed funds rate, roughly where markets expect policy to average over two years compared with today. Taylor rule: a 1993 Taylor rule with the Laubach-Williams neutral rate and output gap and core PCE inflation, less fed funds. The neutral rate and output gap are estimated with hindsight, so the rule's history is cleaner than it looked at the time.",
-};
+// Phones get a one-line lede so the verdict and the first card sit near the top.
+const LEDE = (
+  <>
+    <span className="sm:hidden">This month&rsquo;s verdict and its evidence.</span>
+    <span className="hidden sm:inline">
+      What the system calls this month, how sure it is, and the regime and market pricing behind it. Every takeaway links to its evidence.
+    </span>
+  </>
+);
 
-const OTHER_PAGES = [
+const CONTEXT_PAGES = [
   { href: "/analytics/macro/recession", label: "Recession risk" },
   { href: "/analytics/macro/policy", label: "Policy stance" },
   { href: "/analytics/macro/commodities", label: "Commodities" },
   { href: "/analytics/macro/valuation", label: "Valuation" },
 ];
 
-const link = "underline decoration-dotted underline-offset-2 hover:text-fg-soft";
-
 export default function SignalsPage() {
-  const view = signalsView();
-  const { record } = view;
-  const flagCount = view.pricing.filter((p) => p.extreme).length + view.flags.length;
-  const chance = Math.round(record.tested * CHANCE);
-  const singleChance = Math.round(view.single.tested * CHANCE);
-  const fmt = (v: number, unit: string) => `${v < 0 ? "−" : v > 0 ? "+" : ""}${Math.abs(v).toFixed(2)}${unit === "pp" ? " pp" : "σ"}`;
+  const now = getNow();
+  if (!now) {
+    return (
+      <div>
+        <SignalsHeader title="Signals" lede={LEDE} asOf={null} eyebrow="Analytics · Macro" />
+        <div className="mt-6">
+          <NoRegimeData problems={regimeProblems()} />
+        </div>
+      </div>
+    );
+  }
+
+  const record = getRecord();
+  const history = getHistory();
+  const live = liveRecord(getLog());
+  const { verdict, regime } = now;
+  const { chance } = verdict;
+  const operativeContext = verdict.operativeRungs.includes(4);
+  // Amendment A9: tests the accepted calibration found oversize (an asset capped at Watch, a rung that cannot pass).
+  const oversize = calibrationOversize(record);
+  const oversizeRates = Object.fromEntries(oversize.targets.map((t) => [t.target, t.rate]));
+  const contextBlocked = oversize.rungs.some((r) => r.rung === 4);
+  const supportedMacro = now.macro.rec.supported || now.macro.inf.supported;
+  const mde = mdeSummary(record);
+  const flagAt = { growth: pricingFlagAt(record, "growth"), inflation: pricingFlagAt(record, "inflation"), policy: pricingFlagAt(record, "policy") };
+  const modalP = regime.names.find((n) => n.id === regime.modal)?.p ?? 0;
+  const flagged = now.pricing.filter((p) => p.flagged).length;
+  const badges = now.pricing.filter((p) => p.badge).length;
+  const graded = now.targets.length;
+  const flagFreq = { growth: pricingFlagFrequency(history, "growth"), inflation: pricingFlagFrequency(history, "inflation"), policy: pricingFlagFrequency(history, "policy") };
+  const pricedPath = regime.chips.find((c) => c.id === "pricedPath") ?? null;
+  // A tested markets-vs-data readout earns a line in the verdict: badge earned and gap flagged.
+  const ledRow = now.pricing.find((p) => p.badge && p.flagged);
+  const pricingNote = ledRow
+    ? { text: `${pricingHeadline(ledRow)} (gap ${fmtUnit(ledRow.gap, ledRow.unit)}); markets have led this data before`, href: "#pricing-" + ledRow.id }
+    : null;
+  regimeConsistencyLogged();
+
+  const tiles: ClickInTile[] = [
+    {
+      href: SIGNALS_ROUTES.regime,
+      title: "Regime",
+      value: `${NAME_LABEL[regime.modal]} ${fmtRegimeP(modalP, regime.display)}`,
+      detail: "The state vector, the regime history since 1964, what would flip it and the nearest past spells.",
+    },
+    {
+      href: SIGNALS_ROUTES.pricing,
+      title: "Markets vs data",
+      value: `${flagged} of 3 gaps flagged`,
+      detail: badges ? `${badges} with a tested record of leading the data.` : "None yet has a tested record of leading the data.",
+    },
+    {
+      href: SIGNALS_ROUTES.assets,
+      title: "Asset evidence",
+      value: verdict.kind === "calls" ? `${now.calls.length} ${now.calls.length === 1 ? "call" : "calls"} of ${graded}` : verdict.kind === "no-call" ? `No call of ${graded}` : `No tilts on ${graded}`,
+      detail: "Record by decade, episodes, placebo test and live log for every graded asset.",
+    },
+    {
+      href: SIGNALS_ROUTES.method,
+      title: "Method & record",
+      value: `${fmtCount(record?.statisticsExamined.total ?? now.meta.statisticsExamined)} statistics examined`,
+      detail: "Every test family and bar, power, data depth and the full live log.",
+    },
+  ];
 
   return (
     <div>
-      <PageHeader
-        eyebrow="Analytics · Macro"
-        title="Signals"
-        lede="What markets price for growth, inflation and interest rates, set against what the data show and against each reading's own history, and which regimes, not single readings, have said something about what assets returned next. The flags at the top are what passes the bar this month."
-      />
-      <p className="mt-3 text-[12px] text-muted">
-        Single-topic signal pages:{" "}
-        {OTHER_PAGES.map((p, i) => (
-          <span key={p.href}>
-            {i ? " · " : ""}
-            <Link href={p.href} className={link}>
-              {p.label}
-            </Link>
-          </span>
-        ))}
-      </p>
+      <SignalsHeader title="Signals" lede={LEDE} asOf={asOfItems(now)} eyebrow="Analytics · Macro" />
 
-      <Figure
-        id="flags"
-        title="Flagged now"
-        subtitle={`${flagCount} ${flagCount === 1 ? "flag" : "flags"} · snapshot retrieved ${macroRetrieved()}`}
-        caption={
-          <>
-            <p>
-              A pricing flag appears when the gap between what markets price and what the data show sits in the outer 15% of its
-              history. A regime flag appears when a family&apos;s current state has an asset whose return over cash after past months
-              in that state differs from the average with a t-statistic of at least {PASS_T} (Newey-West), both halves of the sample
-              agreeing and at least {MIN_STATE_MONTHS} months in the state. Of {record.tested} regime, asset and horizon tests,{" "}
-              {record.passed} pass; chance alone would let about {chance} through. By a comparable bar applied to one reading at a
-              time (each index, its 3-month change and each gap), {view.single.passed} of {view.single.tested} pass, against about{" "}
-              {singleChance} by chance: the regimes carry more than any single reading.
-            </p>
-            <p className="mt-2">
-              A state is borderline when a reading that defines it sits within {NEAR_LINE} of the line. Historical averages over
-              revised data, not forecasts or advice.
-            </p>
-          </>
-        }
-      >
-        <FlagList view={view} />
-      </Figure>
+      <div className="mt-4">
+        <Verdict
+          verdict={verdict}
+          decisionMonth={now.meta.decisionMonth}
+          callCount={now.calls.length}
+          calls={now.calls}
+          display={regime.display}
+          pricingNote={pricingNote}
+        />
+      </div>
 
-      <Figure
-        id="pricing"
-        title="What markets price for the data"
-        subtitle={`Each gap, and the next ${LEAD_MONTHS} months of data (${POLICY_MONTHS} for rates) with today's prices and from the data alone`}
-        caption={
-          <p>
-            Each outcome is fitted, month by month since the start shown, on the data&apos;s own latest reading (for CPI, its rate over
-            the past year), then again with the market reading added. &ldquo;Data alone&rdquo; is the first fit&apos;s prediction for
-            today, &ldquo;With prices&rdquo; the second&apos;s; R² is the share of the outcome&apos;s ups and downs each fit explains, and
-            t the market reading&apos;s t-statistic (Newey-West, so overlapping windows do not count twice). Where t is under 2 in
-            size, shown in grey, markets add little. The fed funds row predicts the change from the 2-year yield less fed funds
-            alone; its &ldquo;data alone&rdquo; figure is the average change since 1990. Gaps and percentiles are as on the charts
-            below.
-          </p>
-        }
-      >
-        <PricingTable rows={view.pricing} />
-      </Figure>
-
-      <Figure
-        id="map"
-        title="The data and markets on one map"
-        subtitle={`Growth against inflation · last ${TRAIL_MONTHS} months · σ from trend`}
-        caption={
-          <p>
-            Each dot is a month, darker as it gets more recent. Data: the growth and inflation indexes. Markets: growth and
-            inflation as markets price them (the two composites above), on the same scale. When the two sit in different quadrants,
-            markets price a regime the data have not reached, or have left. The table gives each regime family&apos;s state in its
-            latest month with every reading; the record below tests them all.
-          </p>
-        }
-      >
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,40rem)_minmax(0,1fr)]">
-          <RegimeChart
-            trails={[
-              { key: "data", label: "Data", color: SERIES_SLOTS[1], points: view.trails.data },
-              { key: "markets", label: "Markets", color: SERIES_SLOTS[0], points: view.trails.markets },
-            ]}
-            growthColor="#5a6478"
-            inflationColor="#5a6478"
-            xLabel="Growth →"
-            yLabel="Inflation →"
+      {verdict.kind === "calls" ? (
+        <section id="calls" aria-labelledby="calls-title" className="mt-8 scroll-mt-16">
+          <SectionHead
+            id="calls-title"
+            title="Calls"
+            meta={`${now.calls.length} of ${graded} assets · next 12 months`}
           />
-          <div className="text-[12px]">
-            <h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted">Where each family stands</h3>
-            <ul className="mt-2 divide-y divide-rule">
-              {record.families.map((f) => {
-                const now = f.current;
-                const state = f.rows.find((r) => r.key === now?.key);
-                const near = now?.readings.filter((r) => Math.abs(r.value) < NEAR_LINE) ?? [];
-                return (
-                  <li key={f.id} className="py-2">
-                    <span className="block text-[11px] text-muted">{f.title}</span>
-                    <span className="font-semibold text-fg">{state?.label ?? "—"}</span>
-                    {now ? (
-                      <span className="block text-[11px] text-fg-soft">
-                        {periodLabel(now.date)} · {now.readings.map((r) => `${r.label.toLowerCase()} ${fmt(r.value, r.unit)}`).join(", ")}
-                        {near.length ? <span className="text-muted"> · borderline</span> : null}
-                      </span>
-                    ) : null}
-                  </li>
-                );
-              })}
-            </ul>
-            <p className="mt-3 text-[11px] leading-snug text-muted">
-              The quadrants: {Object.values(REGIMES)
-                .map((r) => `${r.label.toLowerCase()}, ${r.blurb}`)
-                .join("; ")}
-              .
+          <HowToRead className="mt-1">
+            <p>
+              Expected excess return is the return over cash expected for the next 12 months: the asset&apos;s normal (its long-run average)
+              plus the tilt. The 80% range is what past 12-month excess returns were after months with a similar reading. Size is in risk units:
+              one unit adds about 1% tracking error.
+            </p>
+          </HowToRead>
+          <div className="mt-3 space-y-4">
+            {now.calls.map((card) => {
+              const obs = cardObsMonths(card);
+              const rec = recordTarget(record, card.target);
+              return (
+                <CallCard
+                  key={card.target}
+                  card={card}
+                  liveSince={live.since}
+                  macroMonth={obs.macro}
+                  marketMonth={obs.markets}
+                  basis={rec ? gradeBasis(rec) : undefined}
+                  record={rec?.callRecord}
+                  episodes={rec?.episodes ?? null}
+                />
+              );
+            })}
+          </div>
+        </section>
+      ) : null}
+
+      {verdict.kind === "no-call" && now.noCall ? (
+        <section id="calls" aria-labelledby="calls-title" className="mt-8 scroll-mt-16">
+          <SectionHead id="calls-title" title="Closest to a call" meta="Hold strategic weights" />
+          <div className="mt-3">
+            <NoCallCard noCall={now.noCall} targets={now.targets} />
+          </div>
+        </section>
+      ) : null}
+
+      {supportedMacro ? (
+        <section id="macro" aria-labelledby="macro-title" className="mt-8 scroll-mt-16">
+          <SectionHead id="macro-title" title="Macro takeaways" meta="Tested against benchmarks out of sample" />
+          <div className="mt-3">
+            <MacroOutcomeCards macro={now.macro} pricing={now.pricing} inflationDir={regime.inflationDir} />
+          </div>
+        </section>
+      ) : null}
+
+      {now.watch.length ? (
+        now.watchOnMain ? (
+          <section id="watch" aria-labelledby="watch-title" className="mt-8 scroll-mt-16">
+            <SectionHead id="watch-title" title="Watch" meta="Not calls" />
+            <div className="mt-2">
+              <WatchList watch={now.watch} onMain expected={chance.watchExpected} oversizeRates={oversizeRates} />
+            </div>
+          </section>
+        ) : (
+          <div id="watch" className="mt-4">
+            <WatchList watch={now.watch} onMain={false} expected={chance.watchExpected} oversizeRates={oversizeRates} />
+          </div>
+        )
+      ) : null}
+
+      <section id="pricing" aria-labelledby="pricing-title" className="mt-10 scroll-mt-16">
+        <SectionHead id="pricing-title" title="What markets are pricing" meta={`${flagged} of 3 gaps flagged`} />
+        <HowToRead className="mt-1">
+          <p>
+            Market-implied paths come from regressions of the next 6 (12) months of data on today&apos;s data plus market prices, refitted each
+            month on past data only. The badge means market prices have added out-of-sample information about this data since 1972, beyond
+            the data alone.
+          </p>
+          <p>
+            A gap is flagged when it is at least half the data-only forecast&apos;s typical out-of-sample miss: the dashed ticks on each bar.
+            &ldquo;Context&rdquo; means the readout has not earned the badge; the gap is shown, not tested.
+          </p>
+        </HowToRead>
+        <div className="mt-3">
+          <PricingRows
+            rows={now.pricing}
+            flagAt={flagAt}
+            marketsAsOf={now.meta.marketsAsOf}
+            pricedPath={pricedPath ? { native: pricedPath.native, obsMonth: pricedPath.obsMonth } : null}
+            flagFreq={flagFreq}
+          />
+        </div>
+      </section>
+
+      <section id="regime" aria-labelledby="regime-title" className="mt-10 scroll-mt-16">
+        <SectionHead
+          id="regime-title"
+          title="Where we are"
+          meta="Descriptive: the regime is read, not forecast"
+          sub="Names, chips, closest past states and the calls are all read from one 14-coordinate monthly state: growth, inflation, policy, market pricing, valuation and stress."
+        />
+        <div className="mt-3 rounded-sm border border-rule bg-surface p-4 sm:p-5">
+          <RegimeBar
+            names={regime.names}
+            modal={regime.modal}
+            since={regime.since}
+            mixed={regime.mixed}
+            inflationDir={regime.inflationDir}
+            display={regime.display}
+            alert={regime.alert}
+            frameNote={regime.frameNote}
+          />
+          <p className="mt-2 text-right">
+            <Link href={SIGNALS_ANCHORS.regimeNow} className="whitespace-nowrap text-[12px] font-medium !text-fg-soft hover:!text-fg">
+              Regime evidence <span aria-hidden>→</span>
+            </Link>
+          </p>
+          <p className="mt-2 text-[12px] leading-relaxed text-fg-soft">
+            <Link href={SIGNALS_ANCHORS.regimeFlips} className="font-medium !text-fg underline decoration-dotted underline-offset-2">
+              What would change the name:
+            </Link>{" "}
+            {regime.flips === "not close" ? (
+              <span className="text-muted">not close; no single input within reach would.</span>
+            ) : (
+              regime.flips.slice(0, 2).map((f, i) => (
+                <span key={f.coord}>
+                  {i ? <span className="mx-1.5 text-rule-strong">·</span> : null}
+                  {tidy(f.move)} <span className="whitespace-nowrap text-muted">({releaseText(f.nextRelease, f.coord)})</span>
+                </span>
+              ))
+            )}
+          </p>
+          <HowToRead className="mt-2">
+            <p>
+              Each probability is the chance that, three months from now and after revisions, growth and inflation read on this side of their
+              10-year norms. It is measured from how often readings this close to the line have crossed it. Names describe the state; they do
+              not forecast. Policy, valuation, pricing and stress are shown as separate chips.
+            </p>
+          </HowToRead>
+
+          <div className="mt-5 border-t border-rule pt-4">
+            <h3 className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-muted">
+              <Link href={SIGNALS_ANCHORS.regimeState} className="!text-muted hover:!text-fg-soft">
+                Policy, priced path, valuation, stress and novelty <span aria-hidden>→</span>
+              </Link>
+            </h3>
+            <p className="mb-2 text-[11px] leading-snug text-muted">
+              Words come from each reading&apos;s z against its own history to date (beyond ±0.5 earns a word other than neutral or fair; z
+              shown beside it). Stress averages two z values. The native reading sits below each word.
+            </p>
+            <ChipRow chips={regime.chips} exclude={PRICING_CHIP_IDS} showZ />
+          </div>
+
+          <div className="mt-5 border-t border-rule pt-4">
+            <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted">
+              <Link href={SIGNALS_ANCHORS.regimeAnalogs} className="!text-muted hover:!text-fg-soft">
+                Closest past states <span aria-hidden>→</span>
+              </Link>
+            </h3>
+            <AnalogStrip analogs={regime.analogs} from={history?.months[0] ?? "1964-01"} to={now.meta.decisionMonth} />
+            <p className="mt-2 text-[11px] leading-relaxed text-muted">
+              Past months whose whole state (growth, inflation, policy, pricing, valuation and stress) most resembles today, excluding the last
+              3 years.{" "}
+              {operativeContext
+                ? "The regime-context layer passed its test, so these analogs feed the calls this month."
+                : contextBlocked
+                  ? "They feed a forecast only if the regime-context layer passes its test. It cannot in this version: on synthetic data with nothing to find, its test passed too often. So they are descriptive."
+                  : "They feed a forecast only if the regime-context layer passes its test; this month it has not, so they are descriptive."}
             </p>
           </div>
+
+          {!(now.macro.rec.supported && now.macro.inf.supported) ? (
+            <div className="mt-5 border-t border-rule pt-4">
+              <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted">Macro outcomes</h3>
+              <MacroContextLines macro={now.macro} />
+            </div>
+          ) : null}
         </div>
-      </Figure>
+      </section>
 
-      <Figure
-        id="readings"
-        title="Market readings against their history"
-        subtitle="The readings behind the market side · latest month"
-        caption={
-          <p>
-            Growth and inflation readings are the components of the two market composites; the rate path is the 2-year Treasury
-            yield less fed funds. Each composite is the mean of its components&apos; scores, so a reading far from zero here pulls its
-            side of the gap.
-          </p>
-        }
-      >
-        <MarketBoard readings={view.board} />
-      </Figure>
-
-      <Figure id="history" title="How far apart, over time" subtitle="Each gap's two sides month by month · NBER recessions shaded">
-        <div className="space-y-8">
-          {view.gaps.map((g, i) => (
-            <section key={g.id} aria-labelledby={`gap-${g.id}-title`}>
-              <h3 id={`gap-${g.id}-title`} className="text-[13px] font-semibold text-fg">
-                {g.id === "policy" ? "Policy path: priced and by the rule" : `${g.label}: priced by markets and in the data`}
-                <span className="ml-2 text-[11px] font-normal text-muted">
-                  {g.id === "policy" ? "percentage points above or below fed funds" : "σ from each one's own trend"}
-                </span>
-              </h3>
-              <div className="mt-1">
-                <MacroLineChart model={view.charts[i]} />
-              </div>
-              <p className="mt-1 text-[11px] leading-relaxed text-muted">{GAP_CAPTIONS[g.id]}</p>
-            </section>
+      <section id="evidence" aria-labelledby="evidence-title" className="mt-10 scroll-mt-16">
+        <SectionHead id="evidence-title" title="The evidence behind it" />
+        <div className="mt-3">
+          <ClickInTiles tiles={tiles} />
+        </div>
+        <p className="mt-3 text-[12px] text-muted">
+          Single-topic context:{" "}
+          {CONTEXT_PAGES.map((p, i) => (
+            <span key={p.href}>
+              {i ? " · " : ""}
+              <Link href={p.href} className="underline decoration-dotted underline-offset-2 !text-muted hover:!text-fg-soft">
+                {p.label}
+              </Link>
+            </span>
           ))}
-        </div>
-      </Figure>
-
-      <Figure
-        id="record"
-        title="Regime record"
-        subtitle="Annualized return over cash after months in each state, less the average · percentage points"
-        caption={
-          <>
-            <p>
-              Each cell is an asset&apos;s annualized return over 3-month Treasury bills in the 3 or 12 months after months in the
-              state, starting a month later to allow for publication, less its average after every month the family covers. Hover
-              a cell for the full figures. Shading follows the t-statistic of in-state against other months (Newey-West, with a
-              bandwidth of twice the horizon and at least 12 months, which covers both overlapping returns and how long states
-              last); a ring marks a pass: |t| ≥ {PASS_T} with the in-state edge the same sign in both halves of the sample. A dash
-              means fewer than {MIN_STATE_MONTHS} months in the state with that asset&apos;s history; states that rare for every
-              asset are left out unless they are today&apos;s.
-            </p>
-            <p className="mt-2">
-              The families that read market pricing start in 2008, when breakevens give the inflation side enough history; the
-              rest start in 1990. The index histories use today&apos;s revised data and, before 2010, rest on a third of each
-              index&apos;s components, so the record is kinder to the indexes than a real-time one would be. States overlap across
-              families, so a result in one family often shows up in another; read the families as views of the same history, not
-              independent evidence.
-            </p>
-          </>
-        }
-      >
-        <div className="space-y-6">
-          {record.horizons.map((h) => (
-            <section key={h} aria-labelledby={`record-${h}`}>
-              <h3 id={`record-${h}`} className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted">
-                Next {h} months
-              </h3>
-              <RegimeMatrix record={record} horizon={h} />
-            </section>
-          ))}
-        </div>
-      </Figure>
-
-      <section className="mt-8 rounded-sm border border-rule bg-surface p-4 text-[13px] leading-relaxed text-fg-soft sm:p-5">
-        <h2 className="font-display text-lg font-semibold text-fg">How the signals work</h2>
-        <ol className="mt-3 list-decimal space-y-2 pl-5">
-          <li>
-            <span className="font-medium text-fg">Read what markets price.</span> Growth: stocks&apos; 6-month return, high yield
-            against Treasuries, small caps against large and copper against gold. Inflation: the 10-year breakeven rate, its
-            6-month change and commodities. Each is scored against its own prior 10 years and averaged, so markets and the
-            indexes share a scale. Rates: the 2-year yield less fed funds against a Taylor rule.
-          </li>
-          <li>
-            <span className="font-medium text-fg">Ask what the prices imply for the data.</span> Markets move before the data.
-            For each index and for CPI, a fit of the next {LEAD_MONTHS} months on the data alone is set against one that adds
-            today&apos;s market reading; the difference is the part of the coming data markets already price.
-          </li>
-          <li>
-            <span className="font-medium text-fg">Describe the regime, not one reading.</span> Five families split history into{" "}
-            {record.families.reduce((n, f) => n + f.rows.length, 0)} states: the economy&apos;s growth-inflation quadrant; the
-            same quadrant split by whether markets price rates above or below the rule; the quadrant markets price; and, for
-            growth and for inflation, whether the data sit above trend and whether markets agree.
-          </li>
-          <li>
-            <span className="font-medium text-fg">Test each state against what assets did next,</span> for{" "}
-            {record.assets.length} assets over 3 and 12 months, and flag the current states whose record passes the bar.
-          </li>
-        </ol>
-        <p className="mt-3">
-          Asset returns are total returns, each fund spliced onto an older fund or index before it launched: {view.assets.map((a) => `${a.short} from ${a.from.slice(0, 4)}`).join(", ")}.
         </p>
       </section>
 
-      <SourceList lines={view.sources} />
+      <footer className="mt-8 border-t border-rule pt-4">
+        <HonestyFooter
+          tests={chance.tests}
+          passes={chance.rawPasses}
+          expected={chance.rawExpected}
+          mde={mde.pooled}
+          liveMonths={live.months}
+          liveSince={live.since}
+          record={regimeFileState("record")}
+          gateNoise={systemGateNoise(record)}
+        />
+      </footer>
     </div>
   );
 }

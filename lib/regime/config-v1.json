@@ -1,6 +1,6 @@
 {
   "_doc": "Pre-registered configuration of the Signals regime engine, v1. Every choice in sections 2-5 of the specification (as amended) lives here; engine code reads parameters from this file and hard-codes none. The SHA-256 of these exact bytes is CONFIG_SHA256 in lib/regime/config.ts, and it is written into every output and live-log entry. Any edit requires a new version and a variant-log entry (spec 5.1). Months are \"YYYY-MM\"; D is the decision month; a lag of k means observation month D-k.",
-  "version": "1.0.0",
+  "version": "1.2.0",
   "name": "signals-regime-engine",
   "liveLogStart": "2026-12",
   "sources": {
@@ -713,9 +713,10 @@
       "walkForwardFrom": "1964-01"
     },
     "placebo": {
-      "_doc": "Spec 5.4. For a family window [W0, W1] of length L, every offset k in [minOffset, L - minOffset]: forward sigma(t) = W0 + ((t - W0 + k) mod L); reversed sigma(t) = W1 - ((t - W0 + k) mod L). D_draws = 2 (L - 119). No RNG. Each draw replaces every standardised outcome y^h_a(t) by y^h_a(sigma(t)) jointly for all targets; a target with no outcome at sigma(t) drops that month. Predictors and analog weights stay fixed; slopes and shrinkage, residuals, analog tilts, gamma, ladder selection, operative forecasts, per-target statistics, grade logic and Watch and call counts are re-run inside each draw.",
+      "_doc": "Spec 5.4. For a family window [W0, W1] of length L, every offset k in [minOffset, L - minOffset]: forward sigma(t) = W0 + ((t - W0 + k) mod L); reversed sigma(t) = W1 - ((t - W0 + k) mod L). D_draws = 2 (L - 119). No RNG. Each draw replaces every standardised outcome y^h_a(t) by y^h_a(sigma(t)) jointly for all targets; a target with no outcome at sigma(t) drops that month. Predictors and analog weights stay fixed; slopes and shrinkage, residuals, analog tilts, gamma, ladder selection, operative forecasts, per-target statistics, grade logic and Watch and call counts are re-run inside each draw. Amendment A8 (v1.1.0, made before unblinding, blind to every real return statistic): the main family (ladder, per-target h1 and h12) uses forward shifts only, D_draws = L - 119. A reversed map is an involution, so for a predictor built from the target's own past returns (TR) the reversed draws share terms with the outcome; on synthetic nulls this made rung 1 reject 0.7% at nominal 5% (forward only: 5.0%). The macro and pricing families keep both directions: their real results were computed during blind development, so they are not changed.",
       "minOffset": 60,
       "directions": ["forward", "reversed"],
+      "directionsByFamily": { "main": ["forward"] },
       "drawsPerUnitLength": 2,
       "drawsOffset": 119,
       "maxStatistic": "rankMinP",
@@ -756,29 +757,31 @@
       "dataHealth": { "_doc": "Any coordinate or target input not at its expected observation month: no call for that target; official month held if it is a core coordinate." }
     },
     "power": {
-      "_doc": "Spec 5.8 with amendment A5. Inject y_sim = rho x_tilde + sqrt(1 - rho^2) y_shifted, x_tilde the standardised tested predictor, y_shifted a placebo-shifted real outcome; compare the simulated statistic against the real data's placebo null for that test (no nested placebo); report power at each test's actual bar (penalty and Holm/WY included). MDE = the smallest rho with power >= mdePower. Offsets: every offsetStride-th admissible offset, forward first and then reversed, the first maxDraws of them (forward alone gives only about 108 at L = 658, short of the 200 the amendment sets).",
+      "_doc": "Spec 5.8 with amendment A5. Inject y_sim = rho x_tilde + sqrt(1 - rho^2) y_shifted, x_tilde the standardised tested predictor, y_shifted a placebo-shifted real outcome; compare the simulated statistic against the real data's placebo null for that test (no nested placebo); report power at each test's actual bar (penalty and Holm/WY included). MDE = the smallest rho with power >= mdePower. Offsets: every offsetStride-th admissible offset, forward first and then reversed, the first maxDraws of them. Amendment A8: forward only, every 2nd offset (about 270 at L = 658), the first 200, matching the main family's forward-only null.",
       "rhos": [0.02, 0.03, 0.04, 0.06, 0.08, 0.1, 0.15],
       "maxDraws": 200,
-      "offsetStride": 5,
-      "directions": ["forward", "reversed"],
+      "offsetStride": 2,
+      "directions": ["forward"],
       "mdePower": 0.8
     },
     "calibration": {
-      "_doc": "Amendment A6 (supersedes the [3%, 7%] band of spec 5.4). scripts/regime-calibrate.ts: synthetic datasets with the real panel length and missingness, persistent AR(1) predictors (phi 0.97) and a trend predictor built from the synthetic returns, zero true predictability, the full pipeline, each with a reduced draw set (every drawStride-th admissible offset, forward and reversed). Enough datasets to fit about targetMinutes locally, at least minDatasets. Pass if every gated test's rejection rate at nominal 5% is <= maxRejection; report undersize. If the file is missing or failed, the build refuses to grade.",
-      "minDatasets": 200,
-      "targetMinutes": 20,
+      "_doc": "Amendment A6 (supersedes the [3%, 7%] band of spec 5.4). scripts/regime-calibrate.ts: synthetic datasets with the real panel length and missingness, persistent AR(1) predictors (phi 0.97) and a trend predictor built from the synthetic returns, zero true predictability, the full pipeline, each with a reduced draw set (every drawStride-th admissible offset, forward and reversed). Enough datasets to fit about targetMinutes locally, at least minDatasets. Pass if every gated test's rejection rate at nominal 5% is <= maxRejection; report undersize. If the file is missing or failed, the build refuses to grade. Amendment A8: production draw density (drawStride 1, forward only, as the main family), so the ladder gate can open (smallest Holm-penalised p 4 x 5 / (L - 118), about 0.037) and the system gate and per-target tests are calibrated as run; at least 500 datasets, so a true 5% rate exceeds the 7.5% bar by chance in about 0.5% of tests (binomial standard error about 1%); the file is a committed derived output (synthetic data only) so CI builds can grade. Amendment A9 (lead decision before the full calibration run and before any return-based result; it rests on synthetic evidence only): a failure has the scope of the test that failed. The file fails, and the build refuses to grade, if it is missing or unreadable, made for another config or method, smaller than minDatasets, at another draw density or direction, without a row for every gated test, or if the system gate opens on more than maxRejection of the datasets. A gated test whose rate exceeds maxRejection is oversize and onOversize applies: a ladder rung cannot pass (it cannot open the system gate or join the operative set), and a target's grade is capped at Watch. Reason: there are 15 gated tests, the per-target rows have standard errors (clustered by dataset) of up to about 1.5%, and synthetic pilots put several true rates near 6-7%, so failing the whole system on one row would mostly be a false alarm about that row. runRule: one full run at the configured sizing; its result stands for this version, and no run is repeated with other seeds or sizes. The grading bars as built (system gate, Strong bar, Moderate bar) and the share of tests at the smallest placebo p are reported beside their design levels and are not gated. Adjacent placebo offsets are strongly correlated, so a p at its floor of 1 / (1 + draws) overstates the evidence: on synthetic noise it occurs several times more often than nominal, and the system gate opens more often than the 1% the spec-search penalty aims at.",
+      "minDatasets": 500,
+      "targetMinutes": 60,
       "ar1Phi": 0.97,
-      "drawStride": 4,
-      "directions": ["forward", "reversed"],
+      "drawStride": 1,
+      "directions": ["forward"],
       "nominal": 0.05,
       "maxRejection": 0.075,
       "reportUndersize": true,
-      "file": ".cache/regime/calibration.json",
+      "file": "data/regime-calibration.json",
       "onMissingOrFailed": { "verdict": "no-edge", "reason": "calibration failed or missing" },
+      "onOversize": { "ladderRung": "cannot pass", "target": "watch", "flag": "calibration oversize" },
+      "runRule": "one full run at the configured sizing; its result stands for this version",
       "smokeTest": { "datasets": 20, "maxRejection": 0.15 }
     },
     "chance": {
-      "_doc": "Spec 5.8. Each placebo draw runs the full grading. Raw passes at the one-sided rawPassPct percentile; bands are the 5-95% placebo range. The Watch list appears on the main page only if the observed Watch count exceeds the placebo watchOnMainPct percentile.",
+      "_doc": "Spec 5.8. Each placebo draw runs the full grading. Raw passes at the one-sided rawPassPct percentile; bands are the 5-95% placebo range. The Watch list appears on the main page only if the observed Watch count exceeds the placebo watchOnMainPct percentile. Amendment A9 records the reading the lead confirmed (F1, A8-CONF-4): each draw is graded with this month's operative set and the effective gate (calibration and demotion included), as the per-target tests are; each draw's own re-selection is reported as the share of draws that open the gate (gateOpenRate).",
       "rawPassPct": 95,
       "band": [5, 95],
       "watchOnMainPct": 95
