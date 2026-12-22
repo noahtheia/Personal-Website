@@ -22,13 +22,14 @@ import {
   fmtPct,
   fmtPp,
   ordinal,
-  plainWords,
   rungList,
   signed,
+  targetPair,
+  verdictWords,
 } from "@/lib/regime/labels";
 import type { RegimeNow, RegimeRecord, TargetRow } from "@/lib/regime/schema";
 import type { TargetId } from "@/lib/regime/types";
-import { asOfItems, calibrationOversize, getNow, getRecord, recordTarget, regimeProblems } from "@/lib/regime/view";
+import { asOfItems, calibrationOversize, getNow, getRecord, recordTarget, regimeProblems, verdictFacts } from "@/lib/regime/view";
 
 export const metadata: Metadata = {
   title: "Asset evidence · Signals · Macro · Analytics",
@@ -45,9 +46,9 @@ type Row = { t: TargetRow; now: RegimeNow; record: RegimeRecord | null; capped: 
 export default function AssetsPage() {
   const now = getNow();
   const shows =
-    "One row per asset the engine scores: 10 assets against cash or a matched leg, and the equities-versus-Treasuries spread. Each row gives today's expected 12-month return versus the asset's normal (the tilt), the grade its out-of-sample record earns, whether it is a call, on Watch or neither, which tested inputs drive it, and how far back its history goes.";
+    "One row per asset the engine scores: 10 assets against cash or a matched leg, and the equities-versus-Treasuries spread. Each row gives today's model reading for the next 12 months (the asset's normal plus the model's tilt), the grade its walk-forward record earns, whether it is a call, on Watch or neither, which tested inputs drive it, and how far back its history goes.";
   const feeds =
-    "A call on the takeaways needs a Moderate or Strong grade here, a score of at least 0.75 in size, and agreement between the 1-month and 12-month tests. Watch rows beat most placebo draws but not the bar: they are not calls. Open a row for the full evidence.";
+    "A call on the takeaways needs a Moderate or Strong grade here (which includes the 12-month test clearing its bar), a score of at least 0.75 in size, and the 1- and 12-month forecasts pointing the same way. Watch rows have a test that beats 90% of placebo draws and a strong reading today, but not the bar for a call: they are not calls. Open a row for the full evidence.";
   if (!now) {
     return (
       <div>
@@ -66,6 +67,12 @@ export default function AssetsPage() {
   const oversize = calibrationOversize(record);
   const rows: Row[] = now.targets.map((t) => ({ t, now, record, capped: oversize.targets.find((o) => o.target === t.id)?.rate ?? null }));
   const limitText = CALIBRATION_LIMIT_TEXT;
+  // A tilt that rounds to 0.0 pp on an asset that uses a layer in use: a near-neutral reading, not a missing one (audit CONSISTENCY-06, HONESTY-18).
+  const nearNeutral = (t: TargetRow) => t.tiltPp12 === 0 && t.status === "ok" && !noEdge && operativeRungsFor(t.id, rungs).length > 0;
+  const neutralNow = now.targets.filter(nearNeutral).map((t) => {
+    const name = t.id === "EQ_DUR" ? targetPair(t.id) : TARGET_LABEL[t.id];
+    return /^(IG|US)\b/.test(name) ? name : name.charAt(0).toLowerCase() + name.slice(1);
+  });
 
   const columns: Column<Row>[] = [
     {
@@ -82,10 +89,15 @@ export default function AssetsPage() {
     },
     {
       key: "tilt",
-      label: "Expected, 12 months",
+      label: "Model reading, 12 months",
       align: "right",
       render: ({ t }) =>
-        t.tiltPp12 === 0 || t.status === "stale" ? (
+        nearNeutral(t) ? (
+          <span className="whitespace-nowrap">
+            <span className="text-fg-soft">{edgeParts(t.normalPp12, 0).expected}</span>
+            <span className="block text-[11px] text-muted">normal · tilt rounds to 0.0 pp</span>
+          </span>
+        ) : t.tiltPp12 === 0 || t.status === "stale" ? (
           <span className="whitespace-nowrap text-muted">
             —<span className="block text-[11px]">normal {edgeParts(t.normalPp12, 0).normal}</span>
           </span>
@@ -126,7 +138,7 @@ export default function AssetsPage() {
     },
     {
       key: "rungs",
-      label: "Signals with a tested edge",
+      label: "Layer in use",
       phone: "full",
       render: ({ t }) => {
         const r = operativeRungsFor(t.id, rungs);
@@ -179,14 +191,18 @@ export default function AssetsPage() {
         caption={
           <>
             <p>
-              Expected: the excess return over cash expected for the next 12 months, the asset&apos;s normal (its long-run average excess
-              return) plus the tilt. &ldquo;—&rdquo; means no tilt: nothing has a demonstrated edge for it this month, or an input is stale, so
-              the forecast is the normal. Score: the call strength s, in units of its own typical size; a call needs |s| ≥ {ENTER}.
+              Model reading: the asset&apos;s normal (its long-run average return over its benchmark, cash or the matched leg named under each
+              asset) plus the model&apos;s tilt, for the next 12 months. It is a tested forecast only for a Moderate or Strong grade.
+              &ldquo;Tilt rounds to 0.0 pp&rdquo; means today&apos;s reading is near neutral
+              {neutralNow.length ? ` (this month ${neutralNow.join(", ").replace(/, ([^,]*)$/, " and $1")})` : ""}; &ldquo;—&rdquo; means no tilt
+              because no layer in use applies to the asset, nothing has a demonstrated edge this month, or an input is stale. The forecast is
+              then the normal. Score: the call strength s, in units of its own typical size; a call needs |s| ≥ {ENTER}.
               {noEdge ? " With no demonstrated edge this month, scores are descriptive only." : ""}
             </p>
             <p>
-              Signals with a tested edge: the layers of the forecast that pass their test this month ({rungs.length ? rungList(rungs) : "none"})
-              and that this asset uses. History: the first month of returns, and the first month its tests count.
+              Layer in use: the forecast layers that passed their pooled test across the assets this month (
+              {rungs.length ? rungList(rungs) : "none"}) and that this asset uses. Whether the asset itself shows an edge is its grade. History:
+              the first month of returns, and the first month its tests count.
             </p>
             {oversize.rungs.length || oversize.targets.length ? (
               <p>
@@ -201,7 +217,7 @@ export default function AssetsPage() {
           </>
         }
       >
-        <p className="mb-3 text-[13px] leading-snug text-fg-soft">{plainWords(now.verdict.sentence)}</p>
+        <p className="mb-3 text-[13px] leading-snug text-fg-soft">{verdictWords(now.verdict.sentence, verdictFacts(record))}</p>
         <ResponsiveTable columns={columns} rows={rows} rowKey={({ t }) => t.id} caption="Scored assets" breakpoint="lg" />
       </Block>
 

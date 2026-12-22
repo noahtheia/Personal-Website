@@ -31,3 +31,21 @@ export function fmtRateNearLimit(rate: number, limit: number): string {
   while (d < 4 && rate !== limit && Number(pctDigits(rate, d)) === lim) d++;
   return `${pctDigits(rate, d)}%`;
 }
+
+/**
+ * A value (a q or p) beside the bar it is judged against, with `dp` decimals
+ * (default 2) and as many more (up to 4) as it takes for a value that differs
+ * from the bar not to read as equal to it (audit STATS-01): 0.10185 against a
+ * 0.10 bar → "0.102", 0.0996 → "0.0996", 0.10 → "0.10", 0.73 → "0.73". A
+ * value below 0.005 with dp = 2 reads "< 0.01" unless the bar is that small.
+ * A non-finite value gives "n/a".
+ */
+export function fmtNearBar(x: number, bar: number, dp = 2): string {
+  if (!Number.isFinite(x)) return "n/a";
+  const shown = (v: number, d: number) => (Math.round(v * 10 ** d + 1e-9) / 10 ** d).toFixed(d);
+  if (dp === 2 && x > 0 && x < 0.005 && bar >= 0.01) return "< 0.01";
+  const target = shown(bar, dp);
+  let d = dp;
+  while (d < 4 && x !== bar && shown(x, d) === (Number(target)).toFixed(d)) d++;
+  return shown(x, d);
+}

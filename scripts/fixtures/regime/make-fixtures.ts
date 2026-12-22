@@ -1429,7 +1429,7 @@ function nowFor(sc: Scenario, h: RegimeHistory, evs: RegimeRecordTarget[], prici
     },
     "no-call": {
       kind: "no-call",
-      sentence: `No asset call clears the bar this month; hold strategic weights. ${clause}`,
+      sentence: `No asset call clears the bar this month: no tactical tilt is supported. ${clause}`,
       sinceLastMonth: [
         `Dropped: underweight 7-10y Treasuries (strength ${Math.abs(sc.finalS.DUR).toFixed(1)}, below ${CONFIG.calls.hysteresis})`,
         "Late cycle 52% → 56%",
@@ -1440,7 +1440,7 @@ function nowFor(sc: Scenario, h: RegimeHistory, evs: RegimeRecordTarget[], prici
     },
     "no-edge": {
       kind: "no-edge",
-      sentence: `No demonstrated edge: no signal layer beats chance out of sample.${overNoEdge} Hold strategic weights; the regime and pricing below are descriptive.`,
+      sentence: `No demonstrated edge: no signal layer beats chance out of sample.${overNoEdge} No tactical tilt is supported; the regime and pricing below are descriptive.`,
       sinceLastMonth: ["Goldilocks 31% → 33%"],
       operativeRungs: sc.operativeRungs,
       chance: chanceOf(1),

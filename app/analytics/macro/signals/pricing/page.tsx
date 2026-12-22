@@ -19,6 +19,7 @@ import {
   PRICING_READING,
   convergenceText,
   fmtMonth,
+  fmtMonthSpan,
   fmtPct,
   fmtUnit,
   num,
@@ -34,6 +35,7 @@ import {
   getNow,
   getRecord,
   historyPoints,
+  pricingFine,
   pricingFlagAt,
   pricingFlagFrequency,
   pricingGapPoints,
@@ -48,7 +50,11 @@ export const metadata: Metadata = {
     "What markets imply about the next six to twelve months of US growth, inflation and policy data, against what the data alone imply and what then happened, with the test that decides whether markets have led the data.",
 };
 
-type Cfg = { pricing: { start: string; flagRmse: number; alpha: number; rows: { id: PricingId; outcome: { months: number; knownLag: number } }[] } };
+type Cfg = {
+  pricing: { start: string; flagRmse: number; alpha: number; rows: { id: PricingId; outcome: { months: number; knownLag: number } }[] };
+  specSearch: { kSpec: number };
+  live: { start: string };
+};
 const cfg = config as unknown as Cfg;
 const ALPHA = cfg.pricing.alpha;
 const HORIZON = Object.fromEntries(cfg.pricing.rows.map((r) => [r.id, r.outcome.months])) as Record<PricingId, number>;
@@ -74,6 +80,49 @@ type TestRow = { id: PricingId; row: PricingRow; rec: RegimeRecord["pricing"][nu
  * same share (files written before the fields have neither; without hits the
  * text falls back to the share).
  */
+/**
+ * The forecast chart's plotted series, with values far beyond the rest left
+ * out (audit PAGES-15): when the largest |value| is over three times the
+ * 95th percentile, the axis is held to a nice bound above 1.3 × that
+ * percentile and the months beyond it are dropped from the plot (never
+ * clamped, so a hover cannot show a false value) and named in the caption.
+ */
+function robustSeries(
+  series: { key: string; label: string; color: string; points: [string, number][] }[],
+  unit: "pp" | "bp",
+): { series: typeof series; domain?: [number, number]; off: { from: string; to: string; n: number; max: number } | null } {
+  const abs = series.flatMap((x) => x.points.map(([, v]) => Math.abs(v))).sort((a, b) => a - b);
+  if (abs.length < 20) return { series, off: null };
+  const p95 = abs[Math.floor(0.95 * (abs.length - 1))];
+  const max = abs[abs.length - 1];
+  if (!(max > 3 * p95) || p95 <= 0) return { series, off: null };
+  const step = unit === "bp" ? 50 : 1;
+  const lim = Math.ceil((1.3 * p95) / step) * step;
+  const offMonths = new Set<string>();
+  const kept = series.map((x) => ({
+    ...x,
+    points: x.points.filter(([m, v]) => {
+      if (Math.abs(v) <= lim) return true;
+      offMonths.add(m);
+      return false;
+    }),
+  }));
+  const months = [...offMonths].sort();
+  return { series: kept, domain: [-lim, lim], off: months.length ? { from: months[0], to: months[months.length - 1], n: months.length, max } : null };
+}
+
+/** Months since `from` with no forecast after the series has started (a missing release), as one span, or null. */
+function missingForecastSpan(dataOnly: readonly (number | null)[], months: readonly string[], from: string): { from: string; to: string } | null {
+  const firstIdx = dataOnly.findIndex((v) => v != null);
+  let lastSeen = -1;
+  for (let i = dataOnly.length - 1; i >= 0; i--) if (dataOnly[i] != null) {
+    lastSeen = i;
+    break;
+  }
+  const miss = months.filter((m, i) => m >= from && i > firstIdx && i < lastSeen && dataOnly[i] == null);
+  return miss.length ? { from: miss[0], to: miss[miss.length - 1] } : null;
+}
+
 function convergenceOf({ row, rec }: Pick<TestRow, "row" | "rec">): { convergenceShare: number; convergenceN?: number; convergenceHits?: number } {
   const same = rec && rec.convergenceShare === row.convergenceShare;
   const n = row.convergenceN ?? (same ? rec.convergenceN : undefined);
@@ -200,9 +249,9 @@ export default function PricingPage() {
         </span>
       ),
     },
-    { key: "ic", label: "Rank correlation", align: "right", render: (r) => (r.rec ? num(r.rec.icU, 3) : "—") },
+    { key: "ic", label: "IC", align: "right", render: (r) => (r.rec ? num(r.rec.icU, 3) : "—") },
     { key: "pct", label: "Placebo percentile", align: "right", render: (r) => (r.rec ? ordinal(r.rec.pct) : "—") },
-    { key: "pPen", label: "p, penalised", align: "right", render: (r) => (r.rec ? num(r.rec.pPen, 2) : num(r.row.pPen, 2)) },
+    { key: "pPen", label: "p, penalised", align: "right", render: (r) => (r.rec ? num(r.rec.pPen, 3) : num(r.row.pPen, 3)) },
     {
       key: "pHolm",
       label: `p, Holm (bar ≤ ${num(ALPHA, 2)})`,
@@ -211,7 +260,7 @@ export default function PricingPage() {
         r.rec ? (
           <span className="inline-flex items-center justify-end gap-1">
             <CheckGlyph ok={r.rec.pHolm <= ALPHA} />
-            {num(r.rec.pHolm, 2)}
+            {num(r.rec.pHolm, 3)}
           </span>
         ) : (
           "—"
@@ -249,17 +298,22 @@ export default function PricingPage() {
       <Block
         id="tests"
         title="Have markets led the data?"
-        meta={`Out of sample from ${fmtMonth(cfg.pricing.start)}`}
+        meta={`Walk-forward from ${fmtMonth(cfg.pricing.start)}`}
         className="mt-6"
         caption={
           <>
             <p>
               Each month, two forecasts of the same data are fitted on everything published by then: one from the data alone, one with markets added.
               The test asks whether the gap between them (with market prices minus data alone) ranks with what the data then did beyond the data-only
-              forecast. Rank correlation: that relationship across all months, 0 meaning none. Placebo percentile: where it sits among the same
+              forecast. IC (information coefficient): the uncentred correlation of the two across all months, 0 meaning none. Placebo percentile: where it sits among the same
               statistic with markets shifted against the data by at least five years, which keeps each series&apos; own patterns but breaks their
               timing. p, penalised: the one-sided placebo p multiplied by the number of specifications tried. p, Holm: after adjusting for the three
               readouts tested together. The badge needs p, Holm of {num(ALPHA, 2)} or less.
+            </p>
+            <p>
+              These tests were not blinded: their results on this history were seen while the system was built, and the ×{cfg.specSearch.kSpec}{" "}
+              search penalty is the only charge for that. Each month uses only data published by then, but the clean test is the live record from{" "}
+              {fmtMonth(cfg.live.start)}.
             </p>
             <p>
               Flagged gaps the data then closed: of past months with a flagged gap and a known outcome, the share in which the data then moved
@@ -285,19 +339,37 @@ export default function PricingPage() {
         const rmse = pricingRmse(record, id);
         const h = HORIZON[id];
         const recentFrom = monthsBack(now.meta.decisionMonth, 180);
-        const forecastModel: LineChartModel | null = history
-          ? {
-              id: `pricing-${id}`,
-              label: `${PRICING_LABEL[id]}: forecasts of the ${PRICING_OUTCOME[id]} and what happened, ${unit === "bp" ? "basis points" : "percentage points"}`,
-              unit: unit === "bp" ? " bp" : " pp",
-              digits: unit === "bp" ? 0 : 2,
-              series: [
+        const robust = history
+          ? robustSeries(
+              [
                 { key: "aug", label: "With market prices", color: SERIES_SLOTS[0], points: historyPoints(history, history.pricing[id].marketImplied, { from: recentFrom, digits: 2 }) },
                 { key: "data", label: "Data alone", color: SERIES_SLOTS[1], points: historyPoints(history, history.pricing[id].dataOnly, { from: recentFrom, digits: 2 }) },
                 { key: "actual", label: "What happened", color: "#0a1628", points: historyPoints(history, history.pricing[id].actual, { from: recentFrom, digits: 2 }) },
               ],
-            }
+              unit,
+            )
           : null;
+        const forecastModel: LineChartModel | null =
+          history && robust
+            ? {
+                id: `pricing-${id}`,
+                label: `${PRICING_LABEL[id]}: forecasts of the ${PRICING_OUTCOME[id]} and what happened, ${unit === "bp" ? "basis points" : "percentage points"}`,
+                unit: unit === "bp" ? " bp" : " pp",
+                digits: unit === "bp" ? 0 : 2,
+                series: robust.series,
+                ...(robust.domain ? { domain: robust.domain } : {}),
+              }
+            : null;
+        // Forecast months at the end with no outcome yet, counted from the history (audit CONSISTENCY-16).
+        const pendingN = (() => {
+          if (!history) return h;
+          const act = history.pricing[id].actual;
+          const fc = history.pricing[id].dataOnly;
+          let n = 0;
+          for (let i = act.length - 1; i >= 0 && act[i] == null; i--) if (fc[i] != null || history.pricing[id].marketImplied[i] != null) n++;
+          return n;
+        })();
+        const missing = history ? missingForecastSpan(history.pricing[id].dataOnly, history.months, recentFrom) : null;
         const gap = history ? pricingGapPoints(history, id) : null;
         const gapModel: LineChartModel | null =
           gap && gap.points.length
@@ -335,7 +407,7 @@ export default function PricingPage() {
             <Block id={`now-${id}`} title={pricingHeadline(row)} meta={`${PRICING_READING[id]} ${fmtPct(row.now)} observed ${fmtMonth(row.obsMonth)}`} className="mt-4">
               <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,16rem)] sm:items-center">
                 <div>
-                  <PricingParts row={row} flagAt={flagAt} className="text-[13px]" />
+                  <PricingParts row={row} flagAt={flagAt} fine={pricingFine(history, now, id)} className="text-[13px]" />
                   {pricedPath ? (
                     <p className="mt-2 text-[12px] leading-snug text-fg-soft">
                       <Tag kind="context" className="mr-1.5 align-[1px]">
@@ -364,7 +436,7 @@ export default function PricingPage() {
                   : `After past flagged gaps, the data then moved toward markets ${conv.phrase}; a coin flip would give about 50% (descriptive, not tested).`}{" "}
                 {rec ? (
                   <span className="text-muted">
-                    Test: rank correlation {num(rec.icU, 3)}, {ordinal(rec.pct)} placebo percentile, p {num(rec.pPen, 2)} penalised, {num(rec.pHolm, 2)} Holm.
+                    Test: IC {num(rec.icU, 3)}, {ordinal(rec.pct)} placebo percentile, p {num(rec.pPen, 3)} penalised, {num(rec.pHolm, 3)} Holm.
                   </span>
                 ) : null}
               </p>
@@ -379,9 +451,21 @@ export default function PricingPage() {
                 caption={
                   <p>
                     Each point is the forecast made that month, plotted at the month it was made, and what then happened over the following {h}{" "}
-                    months. The last {h} months have no outcome yet. Forecasts are walk-forward: refitted monthly on data published by then. The
+                    months. The last {pendingN} forecast months have no outcome yet ({h}-month horizon
+                    {pendingN > h ? ", plus the wait for the last month's release" : ""}). Forecasts are walk-forward: refitted monthly on data
+                    published by then. The
                     test covers every month from {fmtMonth(cfg.pricing.start)}; the chart shows the last 15 years so the three lines can be told apart,
                     and the gap chart below runs the full period.
+                    {robust?.off
+                      ? ` ${
+                          id === "growth" && robust.off.from <= "2021-12" && robust.off.to >= "2020-01" ? "The 2020–21 pandemic payroll swings" : "Some values"
+                        } run off the scale (to about ±${fmtUnit(robust.off.max, unit, false).replace(/^[+−-]/, "")}): the ${robust.off.n} ${
+                          robust.off.n === 1 ? "month" : "months"
+                        } with such a value, plotted ${fmtMonthSpan(robust.off.from, robust.off.to)}, are left out of this chart so the other years can be read; the test and the gap chart include them.`
+                      : ""}
+                    {missing
+                      ? ` ${missing.from === missing.to ? fmtMonth(missing.from) : fmtMonthSpan(missing.from, missing.to)}: no forecast${missing.from >= "2025-10" && missing.to <= "2025-11" ? ", because the 2025 US government shutdown delayed the payroll and CPI releases" : ", because an input was not published"}.`
+                      : ""}{" "}
                     Outcomes use {id === "growth" ? "first-release payrolls" : id === "inflation" ? "unrevised CPI" : "the effective fed funds rate"}.
                     {pricingLastPointDiffers(history, now, id)
                       ? ` Note: the chart's last point, from the history file, differs from this month's readout above; the readout is this month's official output, and the disagreement is listed under the method page's cross-file checks.`

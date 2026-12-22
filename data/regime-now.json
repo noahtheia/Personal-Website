@@ -2,8 +2,8 @@
   "meta": {
     "version": "1.2.0",
     "configSha256": "c4563f9c2b1f836e0f5f7fc78e4e02da9a10d9effdb0fff62944d8004ffcb03f",
-    "codeRev": "8fa207c97d89",
-    "generatedAt": "2026-12-22T01:52:25.609Z",
+    "codeRev": "e9a8dacbae88",
+    "generatedAt": "2026-12-22T12:20:23.969Z",
     "decisionMonth": "2026-11",
     "obsMonths": {
       "g_lvl": [
@@ -61,7 +61,7 @@
   },
   "verdict": {
     "kind": "no-call",
-    "sentence": "No asset call clears the bar this month; hold strategic weights. Operative: price trend only; valuation and regime context add nothing measurable beyond it. Macro momentum is not counted: its test fires too often on pure noise (7.7% against a 7.5% limit).",
+    "sentence": "No asset call clears the bar this month: no tactical tilt is supported. Operative: price trend only; valuation and regime context add nothing that clears the bar beyond it. Macro momentum is not counted: its test fires too often on pure noise (7.7% against a 7.5% limit).",
     "sinceLastMonth": [],
     "operativeRungs": [
       1
@@ -146,7 +146,7 @@
       "range80": null,
       "rangeSpells": 3,
       "grade": "watch",
-      "basis": "placebo 100th at h = 1, not a call: misses the family-wise bar (q 0.10 after search penalty)",
+      "basis": "placebo 100th at h = 1, not a call: misses the family-wise bar (q 0.102 after search penalty)",
       "status": {
         "kind": "new",
         "since": "2026-11"
@@ -209,7 +209,7 @@
         "target": "DUR",
         "grade": "watch",
         "lacks": [
-          "q 0.10 after search penalty, above 0.10",
+          "q 0.102 after search penalty, above 0.10",
           "3 strong-score spells with today's sign, below 8"
         ],
         "trigger": null

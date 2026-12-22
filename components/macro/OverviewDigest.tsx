@@ -16,6 +16,7 @@ import {
   NAME_COLOR,
   NAME_LABEL,
   PRICING_LABEL,
+  TARGET_VS,
   SIGNALS_ROUTES,
   assetHref,
   cardStatusText,
@@ -24,7 +25,6 @@ import {
   fmtPp,
   fmtProb,
   fmtRegimeP,
-  fmtUnit,
   inflationDirWord,
   SIGNALS_ANCHORS,
   edgeParts,
@@ -37,14 +37,20 @@ import {
   targetPair,
   tidy,
   triggerWhen,
+  verdictWords,
+  type VerdictFacts,
 } from "@/lib/regime/labels";
 import type { MacroOutcome, PricingRow, RegimeNow } from "@/lib/regime/schema";
+import type { PricingId, TargetId } from "@/lib/regime/types";
+import { NoCallShare } from "@/components/macro/regime/NoCallCard";
 import type { AsOfItem } from "@/lib/regime/view";
 
 function signed(v: number | null, digits = 2): string {
   if (v == null) return "—";
   const body = Math.abs(v).toFixed(digits);
-  return v > 0 ? `+${body}` : v < 0 ? `−${body}` : body;
+  // A value that rounds to zero prints unsigned ("0.00σ", never "−0.00σ").
+  if (Number(body) === 0) return body;
+  return v > 0 ? `+${body}` : `−${body}`;
 }
 
 // --- what moved ----------------------------------------------------------------------
@@ -437,6 +443,11 @@ export function SignalsDigest({
   asOf,
   problems = [],
   firstMonth,
+  facts = null,
+  q = {},
+  lone = null,
+  since = "1972",
+  fine,
 }: {
   now: RegimeNow | null;
   /** view.asOfItems(now); the decision month and method items are dropped here. */
@@ -445,11 +456,21 @@ export function SignalsDigest({
   problems?: string[];
   /** First official decision month, "YYYY-MM" (view.liveRecord().since). */
   firstMonth: string;
+  /** Record facts for the verdict sentence (view.verdictFacts). */
+  facts?: VerdictFacts | null;
+  /** Each asset's stored false-discovery q (record.targets[].h1.q). */
+  q?: Partial<Record<TargetId, number>>;
+  /** The lowest q one asset can reach alone (view.loneAssetFloor). */
+  lone?: { q: number; bar: number; firstMonth: string | null } | null;
+  /** Year the walk-forward window starts. */
+  since?: string;
+  /** This month's forecasts per readout from the history (view.pricingFine). */
+  fine?: Record<PricingId, { dataOnly: number | null; marketImplied: number | null } | null>;
 }) {
   if (!now) return <NoVerdict problems={problems} firstMonth={firstMonth} />;
 
   const { verdict, regime } = now;
-  const [lead, rest] = splitLead(plainWords(verdict.sentence));
+  const [lead, rest] = splitLead(verdictWords(verdict.sentence, facts));
   const isCalls = verdict.kind === "calls";
   const rows = now.calls.slice(0, 3);
   const more = now.calls.length - rows.length;
@@ -488,7 +509,8 @@ export function SignalsDigest({
                     {tidy(card.headline)}
                   </Link>
                   <p className="mt-0.5 text-[12px] leading-snug text-fg-soft">
-                    Expected excess return <span className="font-semibold tabular-nums text-fg">{edgeParts(card.normalPp12, card.tiltPp12).expected}</span>{" "}
+                    Expected return over {TARGET_VS[card.target]}{" "}
+                    <span className="font-semibold tabular-nums text-fg">{edgeParts(card.normalPp12, card.tiltPp12).expected}</span>{" "}
                     over 12 months vs a normal <span className="tabular-nums">{edgeParts(card.normalPp12, card.tiltPp12).normal}</span>{" "}
                     <span className="whitespace-nowrap text-muted">(tilt {fmtPp(card.tiltPp12)})</span>
                   </p>
@@ -516,9 +538,9 @@ export function SignalsDigest({
             <div className="mt-3 border-t border-rule pt-3 text-[12px] leading-relaxed text-muted">
               {nearest ? (
                 <p>
-                  <span className="font-medium text-fg-soft">Nearest candidate: </span>
-                  {targetPair(nearest.target)} ({GRADE_WORD[nearest.grade]}, not a call)
-                  {nearest.lacks.length ? <>; {lowerFirst(plainWords(nearest.lacks[0]))}</> : null}.
+                  <span className="font-medium text-fg-soft">Strongest non-call reading: </span>
+                  {targetPair(nearest.target)} ({GRADE_WORD[nearest.grade]}, not a call; ranked by grade, then today&apos;s strength)
+                  {nearest.lacks.length ? <>; {lowerFirst(plainWords(nearest.lacks[0], q[nearest.target]))}</> : null}.
                   {nearest.trigger ? (
                     <>
                       {" "}
@@ -529,13 +551,21 @@ export function SignalsDigest({
                   ) : null}
                 </p>
               ) : null}
-              <p className="mt-1">Walk-forward since 1972: no call in {fmtProb(now.noCall.noCallShare)} of months.</p>
+              <p className="mt-1">
+                <NoCallShare
+                  share={now.noCall.noCallShare}
+                  callGrade={now.targets.some((t) => t.grade === "moderate" || t.grade === "strong")}
+                  since={since}
+                  lone={lone}
+                />
+              </p>
             </div>
           ) : null}
           {verdict.kind === "no-edge" ? (
             <p className="mt-3 border-t border-rule pt-3 text-[12px] leading-relaxed text-muted">
-              &lsquo;Hold strategic weights&rsquo; means no tactical tilt is supported, not that the outlook is neutral. No asset carries a tilt until a
-              signal layer beats chance out of sample; an empty month is the system working, not failing.
+              &lsquo;No tactical tilt is supported&rsquo; means no asset&apos;s record supports moving away from strategic weights, not that the
+              outlook is neutral. No asset carries a tilt until a signal layer beats chance in the walk-forward tests. No call means no asset clears
+              the bar; it is not a forecast of flat returns.
             </p>
           ) : null}
         </div>
@@ -594,10 +624,10 @@ export function SignalsDigest({
                         <Link href={SIGNALS_ANCHORS.pricingRow(row.id)} className="font-medium !text-fg underline decoration-dotted underline-offset-2">
                           {PRICING_LABEL[row.id]}:
                         </Link>{" "}
-                        data alone {pricingParts(row).dataAlone} by {pricingParts(row).by}; with market prices{" "}
-                        <span className="tabular-nums">{pricingParts(row).withMarkets}</span>; gap{" "}
-                        <span className="tabular-nums">{fmtUnit(row.gap, row.unit)}</span>
-                        <span className="text-muted">, {fmtMonth(row.obsMonth)} data</span>{" "}
+                        data alone {pricingParts(row, fine?.[row.id]).dataAlone} by {pricingParts(row, fine?.[row.id]).by}; with market prices{" "}
+                        <span className="tabular-nums">{pricingParts(row, fine?.[row.id]).withMarkets}</span>; gap{" "}
+                        <span className="tabular-nums">{pricingParts(row, fine?.[row.id]).gap}</span>
+                        <span className="text-muted"> ({pricingParts(row, fine?.[row.id]).base} data)</span>{" "}
                         {row.badge ? (
                           <Tag kind="tested" className="align-[1px]">
                             Markets have led this data

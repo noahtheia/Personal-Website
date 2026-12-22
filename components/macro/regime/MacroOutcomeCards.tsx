@@ -40,7 +40,14 @@ type InflationDir = { p: number; word: "rising" | "flat" | "falling" };
  * regime's inflation direction). Each line restates a stored reading; none is
  * tested against the takeaway.
  */
-export function macroAgreement(id: MacroOutcomeId, o: MacroOutcome, pricing: PricingRow[], inflationDir: InflationDir | null): string[] {
+export function macroAgreement(
+  id: MacroOutcomeId,
+  o: MacroOutcome,
+  pricing: PricingRow[],
+  inflationDir: InflationDir | null,
+  /** False when the inflation-momentum axis's calibration slope is outside the band: its direction is then a word with no percentage (audit STATS-07). */
+  inflationDirNumeric = true,
+): string[] {
   const out: string[] = [];
   if (id === "inf") {
     const up = o.p >= 0.5; // the takeaway leans "higher" when the odds are at least even
@@ -51,7 +58,7 @@ export function macroAgreement(id: MacroOutcomeId, o: MacroOutcome, pricing: Pri
     }
     if (inflationDir) {
       const lead = inflationDir.word === "flat" ? "Neutral" : (inflationDir.word === "rising") === up ? "Agrees" : "Conflicts";
-      out.push(`${lead}: the regime reads ${inflationDirWord(inflationDir.word)} (${fmtProb(inflationDir.p)})`);
+      out.push(`${lead}: the regime reads ${inflationDirWord(inflationDir.word)}${inflationDirNumeric ? ` (${fmtProb(inflationDir.p)})` : ""}`);
     }
   } else {
     const up = o.p > o.baseRate; // the takeaway leans "more likely than usual"
@@ -65,10 +72,20 @@ export function macroAgreement(id: MacroOutcomeId, o: MacroOutcome, pricing: Pri
 }
 
 /** Takeaway cards for the Supported outcomes; renders nothing when none is Supported. */
-export function MacroOutcomeCards({ macro, pricing = [], inflationDir = null }: { macro: Macro; pricing?: PricingRow[]; inflationDir?: InflationDir | null }) {
+export function MacroOutcomeCards({
+  macro,
+  pricing = [],
+  inflationDir = null,
+  inflationDirNumeric = true,
+}: {
+  macro: Macro;
+  pricing?: PricingRow[];
+  inflationDir?: InflationDir | null;
+  inflationDirNumeric?: boolean;
+}) {
   const shown = IDS.filter((id) => macro[id].supported);
   if (!shown.length) return null;
-  const agreement = (id: MacroOutcomeId, o: MacroOutcome) => macroAgreement(id, o, pricing, inflationDir);
+  const agreement = (id: MacroOutcomeId, o: MacroOutcome) => macroAgreement(id, o, pricing, inflationDir, inflationDirNumeric);
   return (
     <div className="grid gap-4 md:grid-cols-2">
       {shown.map((id) => {
@@ -95,7 +112,7 @@ export function MacroOutcomeCards({ macro, pricing = [], inflationDir = null }: 
               <OddsTrack o={o} />
             </div>
             <p className="mt-2 text-[11px] leading-snug text-muted">
-              Out of sample since 1977 the analog odds improve on the benchmark (Brier score better by {num(o.dBrier, 3)}; penalised placebo p{" "}
+              Walk-forward since 1977 the analog odds improve on the benchmark (Brier score better by {num(o.dBrier, 3)}; penalised placebo p{" "}
               {num(o.pPen, 2)}){o.loro ? ", with each recession left out in turn" : ""}.
             </p>
             {agreement(id, o).length ? (

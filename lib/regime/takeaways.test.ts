@@ -316,7 +316,7 @@ const issues = (r: { success: boolean; error?: { issues: { path: (string | numbe
 test("verdict calls: sentence, cards and rows agree", () => {
   const res = runTakeaways(makeInputs({ specs: CALLS_SPECS }));
   assert.equal(res.verdict.kind, "calls");
-  assert.equal(res.verdict.sentence, "Three asset calls clear the bar this month. Operative: price trend, macro momentum and regime context; valuation adds nothing measurable beyond them.");
+  assert.equal(res.verdict.sentence, "Three asset calls clear the bar this month. Operative: price trend, macro momentum and regime context; valuation adds nothing that clears the bar beyond them.");
   assert.deepEqual(res.verdict.operativeRungs, [1, 2, 4]);
   assert.deepEqual(
     res.calls.map((c) => c.target),
@@ -342,7 +342,7 @@ test("verdict no-call: sentence and no-call card", () => {
     }),
   );
   assert.equal(res.verdict.kind, "no-call");
-  assert.equal(res.verdict.sentence, "No asset call clears the bar this month; hold strategic weights. Operative: price trend only; the macro state adds nothing measurable beyond it.");
+  assert.equal(res.verdict.sentence, "No asset call clears the bar this month: no tactical tilt is supported. Operative: price trend only; the macro state adds nothing that clears the bar beyond it.");
   assert.equal(res.calls.length, 0);
   assert.ok(res.noCall);
   assert.equal(res.noCall.noCallShare, 0.62);
@@ -350,9 +350,9 @@ test("verdict no-call: sentence and no-call card", () => {
 
 test("verdict no-edge: system gate, calibration and demotion; no tilts, grades or Watch", () => {
   const cases: [Scenario, string][] = [
-    [{ systemGate: false }, "No demonstrated edge: no signal layer beats chance out of sample. Hold strategic weights; the regime and pricing below are descriptive."],
-    [{ calibrationOk: false }, "No demonstrated edge: calibration failed or missing. Hold strategic weights; the regime and pricing below are descriptive."],
-    [{ systemDemoted: true }, "No demonstrated edge: the live record no longer supports the signal layer. Hold strategic weights; the regime and pricing below are descriptive."],
+    [{ systemGate: false }, "No demonstrated edge: no signal layer beats chance out of sample. No tactical tilt is supported; the regime and pricing below are descriptive."],
+    [{ calibrationOk: false }, "No demonstrated edge: calibration failed or missing. No tactical tilt is supported; the regime and pricing below are descriptive."],
+    [{ systemDemoted: true }, "No demonstrated edge: the live record no longer supports the signal layer. No tactical tilt is supported; the regime and pricing below are descriptive."],
   ];
   for (const [sc, sentence] of cases) {
     const res = runTakeaways(makeInputs({ ...sc, specs: CALLS_SPECS }));
@@ -373,16 +373,16 @@ test("verdict no-edge: system gate, calibration and demotion; no tilts, grades o
 });
 
 test("operativeClause", () => {
-  assert.equal(operativeClause([1]), "Operative: price trend only; the macro state adds nothing measurable beyond it.");
-  assert.equal(operativeClause([1, 2, 4]), "Operative: price trend, macro momentum and regime context; valuation adds nothing measurable beyond them.");
-  assert.equal(operativeClause([1, 2]), "Operative: price trend and macro momentum; valuation and regime context add nothing measurable beyond them.");
+  assert.equal(operativeClause([1]), "Operative: price trend only; the macro state adds nothing that clears the bar beyond it.");
+  assert.equal(operativeClause([1, 2, 4]), "Operative: price trend, macro momentum and regime context; valuation adds nothing that clears the bar beyond them.");
+  assert.equal(operativeClause([1, 2]), "Operative: price trend and macro momentum; valuation and regime context add nothing that clears the bar beyond them.");
   assert.equal(operativeClause([4, 1, 3, 2]), "Operative: price trend, macro momentum, valuation and regime context.");
-  assert.equal(operativeClause([2]), "Operative: macro momentum only; price trend, valuation and regime context add nothing measurable beyond it.");
+  assert.equal(operativeClause([2]), "Operative: macro momentum only; price trend, valuation and regime context add nothing that clears the bar beyond it.");
   assert.equal(operativeClause([]), "");
-  // amendment A9: an oversize rung is not said to "add nothing measurable"; it is named with its rate instead
+  // amendment A9: an oversize rung is not said to "add nothing that clears the bar"; it is named with its rate instead
   assert.equal(
     operativeClause([1], [{ rung: 3, rejection5: 0.0812 }]),
-    "Operative: price trend only; macro momentum and regime context add nothing measurable beyond it. Valuation is not counted: its test fires too often on pure noise (8.1% against a 7.5% limit).",
+    "Operative: price trend only; macro momentum and regime context add nothing that clears the bar beyond it. Valuation is not counted: its test fires too often on pure noise (8.1% against a 7.5% limit).",
   );
   assert.equal(
     operativeClause([2, 4], [
@@ -468,7 +468,7 @@ test("amendment A9: an oversize target is on Watch, never a call, with the flag 
   // the gate closed with an oversize rung: the no-edge sentence says which rung is not counted and why
   const closed = runTakeaways(makeInputs({ systemGate: false, oversize: { rungs: [{ rung: 1, rejection5: 0.0812 }], targets: [] }, specs: CALLS_SPECS }));
   assert.equal(closed.verdict.kind, "no-edge");
-  assert.equal(closed.verdict.sentence, "No demonstrated edge: no signal layer beats chance out of sample. Price trend is not counted: its test fires too often on pure noise (8.1% against a 7.5% limit). Hold strategic weights; the regime and pricing below are descriptive.");
+  assert.equal(closed.verdict.sentence, "No demonstrated edge: no signal layer beats chance out of sample. Price trend is not counted: its test fires too often on pure noise (8.1% against a 7.5% limit). No tactical tilt is supported; the regime and pricing below are descriptive.");
 });
 
 // ---------------------------------------------------------------- card limit, ordering, EQ_DUR

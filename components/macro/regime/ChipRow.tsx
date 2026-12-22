@@ -7,12 +7,24 @@
 // word (vs history) and where the real rate sits against the neutral band.
 
 import type { RegimeView } from "@/lib/regime/schema";
-import { fmtMonth, fmtZ, policyChipNote, tidy } from "@/lib/regime/labels";
+import { fmtMonth, fmtZ, ordinal, policyChipNote, tidy } from "@/lib/regime/labels";
 
 export type Chip = RegimeView["chips"][number];
 
-export function ChipRow({ chips, exclude = [], showZ = false }: { chips: Chip[]; exclude?: readonly string[]; showZ?: boolean }) {
+export function ChipRow({
+  chips,
+  exclude = [],
+  showZ = false,
+  noveltyPct,
+}: {
+  chips: Chip[];
+  exclude?: readonly string[];
+  showZ?: boolean;
+  /** regime.novelty.pct: when given, the novelty chip's reading is re-printed from it with the same rounding as the other pages (audit CONSISTENCY-13). */
+  noveltyPct?: number;
+}) {
   const shown = chips.filter((c) => !exclude.includes(c.id));
+  const nativeOf = (c: Chip) => (c.id === "novelty" && noveltyPct != null ? `${ordinal(noveltyPct)} percentile of past distances` : tidy(c.native));
   return (
     <ul className="sm:grid sm:grid-cols-2 sm:gap-2 xl:grid-cols-3">
       {shown.map((c) => (
@@ -32,7 +44,7 @@ export function ChipRow({ chips, exclude = [], showZ = false }: { chips: Chip[];
                 {c.word}
                 {showZ && c.z != null ? <span className="ml-1.5 whitespace-nowrap text-[11px] font-normal tabular-nums text-muted">({fmtZ(c.z, 1)})</span> : null}
               </p>
-              <p className="mt-0.5 text-[11px] leading-snug text-fg-soft">{tidy(c.native)}</p>
+              <p className="mt-0.5 text-[11px] leading-snug text-fg-soft">{nativeOf(c)}</p>
             </>
           )}
         </li>

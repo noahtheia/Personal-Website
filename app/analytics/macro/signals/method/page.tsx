@@ -18,10 +18,13 @@ import {
   TARGET_SHORT,
   fmtCount,
   fmtMean,
+  CALIBRATION_BAR,
   CALIBRATION_LIMIT_TEXT,
   fmtCalibrationRate,
+  fmtDayYear,
   fmtMonth,
   fmtMonthSpan,
+  fmtRunTime,
   fmtPct,
   fmtPp,
   fmtProb,
@@ -225,8 +228,8 @@ function testName(t: string): string {
   const tgt12 = /^h12:([A-Z_]+)$/.exec(t);
   if (tgt12 && tgt12[1] in TARGET_SHORT) return `${TARGET_SHORT[tgt12[1] as keyof typeof TARGET_SHORT]}, 12 months`;
   if (t === "single target (WY)") return "A single asset (family-wise bar)";
-  if (t === "system-gate") return "System gate (any rung passing)";
-  if (t === "ladder:holm") return "Any ladder rung (Holm)";
+  if (t === "system-gate") return "System gate: a rung clearing the full bar (×5 penalty, Holm, stability checks)";
+  if (t === "ladder:holm") return "Any ladder rung, before the ×5 search penalty (Holm)";
   if (t === "h1:westfall-young") return "Any asset (Westfall-Young)";
   if (t === "h1:strong-bar") return "Strong bar met by any asset";
   if (t === "h1:moderate-bar") return "Moderate bar met by any asset";
@@ -316,7 +319,7 @@ export default function MethodPage() {
   const shows =
     "How the engine is built and how hard it is to pass: the frozen configuration in plain English, the penalty for the design search that produced it, every statistic examined so far, the test families and their bars, how the placebo works, whether the tests reject too often when nothing is there, how large an effect they can see, how deep each input goes, how return series are joined, and every live month logged.";
   const feeds =
-    "Every grade, badge and call on the other pages is decided by the rules here, which were fixed before any return was read. The live log is the only clean test: each official month is written once and never changed.";
+    "Every grade, badge and call on the other pages is decided by the rules here, frozen and hashed before this version was run on real returns. Earlier design pilots had seen the same 1970–2026 history; the ×5 search penalty is the only (crude) charge for that. The live log is the only clean test: each official month is written once and never changed.";
 
   if (!now) {
     return (
@@ -338,7 +341,7 @@ export default function MethodPage() {
   const ladderCols: Column<RegimeRecord["ladder"][number]>[] = [
     { key: "rung", label: "Rung", phone: "title", className: "text-fg", render: (l) => rungLabel(l.rung) },
     { key: "window", label: "Window", render: (l) => <span className="whitespace-nowrap">{fmtMonthSpan(l.window[0], l.window[1])}</span> },
-    { key: "ic", label: "Added rank corr.", align: "right", render: (l) => signed(l.icU, 3) },
+    { key: "ic", label: "Added IC", align: "right", render: (l) => signed(l.icU, 3) },
     { key: "pct", label: "Placebo pct", align: "right", render: (l) => ordinal(l.pct) },
     { key: "p", label: "p penalised · Holm", align: "right", render: (l) => `${num(l.pPen, 3)} · ${num(l.pHolm, 3)}` },
     { key: "ab", label: "Before · from 2000", align: "right", render: (l) => `${signed(l.icA, 3)} · ${signed(l.icB, 3)}` },
@@ -441,7 +444,7 @@ export default function MethodPage() {
     { key: "watch", label: "Watch", render: (e) => (e.watch.length ? e.watch.map((t) => TARGET_SHORT[t]).join(", ") : "none") },
     { key: "macro", label: "Recession · inflation odds", align: "right", render: (e) => `${fmtProb(e.rec)} · ${fmtProb(e.inf)}` },
     { key: "rungs", label: "Rungs", render: (e) => (e.operativeRungs.length ? e.operativeRungs.join(", ") : "none") },
-    { key: "logged", label: "Logged", render: (e) => <span className="whitespace-nowrap">{e.loggedAt.slice(0, 10)}</span> },
+    { key: "logged", label: "Logged", render: (e) => <span className="whitespace-nowrap">{fmtRunTime(e.loggedAt)}</span> },
   ];
 
   const nullMax = record && record.nullSize.length ? Math.max(...record.nullSize.map((n) => n.rejection5)) : null;
@@ -542,7 +545,7 @@ export default function MethodPage() {
               value: record ? <span className="break-all font-mono text-[12px]">{record.meta.inputsSha256.slice(0, 16)}…</span> : "—",
               note: "SHA-256 of the input manifests",
             },
-            { label: "Generated", value: now.meta.generatedAt.slice(0, 10), note: src?.kind === "fixture" ? `synthetic fixture: ${src.scenario}` : `decision month ${fmtMonth(now.meta.decisionMonth)}` },
+            { label: "Generated", value: <span className="whitespace-nowrap">{fmtRunTime(now.meta.generatedAt)}</span>, note: src?.kind === "fixture" ? `synthetic fixture: ${src.scenario}` : `decision month ${fmtMonth(now.meta.decisionMonth)}` },
           ]}
         />
         <ol className="mt-4 list-decimal space-y-2 border-t border-rule pt-4 pl-5 text-[13px] leading-relaxed text-fg-soft">
@@ -653,7 +656,8 @@ export default function MethodPage() {
         meta={`${EV.families.reduce((s, f) => s + f.tests, 0)} tests`}
         caption={
           <p>
-            One statistic throughout: the uncentred rank correlation between forecast and outcome, one-sided. Windows: the ladder and assets from{" "}
+            One statistic throughout: the uncentred correlation IC = Σxy / √(Σx²·Σy²) between forecast and outcome (an information
+            coefficient; no ranks, no demeaning), one-sided. Windows: the ladder and assets from{" "}
             {fmtMonth(EV.windows.ladder.start)} (regime context from {fmtMonth(EV.windows.rung4.start)}), macro outcomes from{" "}
             {fmtMonth(EV.windows.macro.start)} to {EV.windows.macro.endLag} months before today, pricing from {fmtMonth(EV.windows.pricing.start)}.
             The split at {fmtMonth(EV.windows.subPeriodSplit)} is a stability check, not a holdout: the design pilots saw both halves. A system gate
@@ -696,7 +700,14 @@ export default function MethodPage() {
                 <>
                   <span className="font-medium text-fg">How often chance opens the gate. </span>
                   When each draw also re-chooses its own layers, chance alone opens the system gate in {fmtPct(gateOpenRate * 100)} of the main
-                  draws.{" "}
+                  draws. These draws are shifted copies of the real data, which overlap heavily
+                  {sysRate != null && calMeta ? (
+                    <>
+                      ; the false-alarm rate to rely on is the {fmtPct(sysRate * 100)} measured on {fmtCount(calMeta.datasets)} independent synthetic
+                      datasets (null-size check below)
+                    </>
+                  ) : null}
+                  .{" "}
                 </>
               ) : null}
               The bands keep this month&apos;s choice of layers in every draw, as each asset&apos;s own test does, and the Watch and call bands are
@@ -862,9 +873,12 @@ export default function MethodPage() {
                   },
                   {
                     label: "Run",
-                    value: <span className="whitespace-nowrap">{/^\d{4}-\d{2}-\d{2}/.test(calMeta.createdAt) ? calMeta.createdAt.slice(0, 10) : calMeta.createdAt}</span>,
+                    value: <span className="whitespace-nowrap">{/^\d{4}-\d{2}-\d{2}/.test(calMeta.createdAt) ? fmtRunTime(calMeta.createdAt) : calMeta.createdAt}</span>,
                     note: (
                       <>
+                        {/^\d{4}-\d{2}-\d{2}T/.test(calMeta.createdAt) && calMeta.createdAt < now.meta.generatedAt && src?.kind !== "fixture"
+                          ? `completed before the unblinded run (generated ${fmtRunTime(now.meta.generatedAt)}); `
+                          : ""}
                         method <span className="break-all font-mono text-[10px]">{calMeta.method}</span>, {calStride === 1 ? "every" : `every ${ordinal(calStride)}`} admissible shift,{" "}
                         {dirWords(calDirs)}
                       </>
@@ -1034,10 +1048,12 @@ export default function MethodPage() {
                 : gateOver
                   ? "So the gate's nominal level understates how often it opens on noise."
                   : "So in this check a p at its floor is not weaker evidence than its value suggests."}{" "}
-              The gate is held to its measured rate (at most {CALIBRATION_LIMIT_TEXT}), not its nominal one.
+              {sysRate != null && gateDesign != null
+                ? `The calibration accepts the gate if it opens on no more than ${CALIBRATION_LIMIT_TEXT} of noise datasets. It measured ${ratePct(sysRate)}, so it is ${sysRate <= CALIBRATION_BAR.max ? "accepted" : "not accepted"}${sysRate > gateDesign ? `, but that is about ${num(sysRate / gateDesign, 1)} times the ${ratePct(gateDesign)} it was designed for` : ""}.`
+                : `The calibration accepts the gate if it opens on no more than ${CALIBRATION_LIMIT_TEXT} of noise datasets.`}
             </p>
             {loneFloor != null && mainDraws != null ? (
-              <p className="mt-4 border-t border-rule pt-3 text-[13px] leading-relaxed text-fg-soft">
+              <p id="lone-asset" className="mt-4 scroll-mt-16 border-t border-rule pt-3 text-[13px] leading-relaxed text-fg-soft">
                 <span className="font-medium text-fg">One asset on its own. </span>
                 Moderate needs a Benjamini-Hochberg q of at most {num(qBar, 2)} across the {nAssets} assets, after the ×{kSpec} penalty. An asset
                 that beats every one of the {fmtCount(mainDraws)} draws while the other {nAssets - 1} show nothing gets q = {kSpec} × {nAssets} /{" "}
@@ -1069,8 +1085,9 @@ export default function MethodPage() {
             A known effect of each size is injected into real outcomes and run against the real placebo bar for that test, penalty and family-wise
             control included, on up to {EV.power.maxDraws} shifts per size (every {EV.power.offsetStride === 1 ? "admissible shift" : `${ordinal(EV.power.offsetStride)} admissible shift`},{" "}
             {dirWords(EV.power.directions)}). Power is the share of runs that pass. Detectable: the smallest effect found{" "}
-            {fmtProb(EV.power.mdePower)} of the time. Effects below it are invisible at this depth of history, which is why an empty month is the
-            system working, not failing. A test that fires too often on pure noise cannot pass, so its power is 0.
+            {fmtProb(EV.power.mdePower)} of the time. Effects below it are found less than {fmtProb(EV.power.mdePower)} of the time, often far less,
+            so small real effects will usually be missed at this depth of history. A test that fires too often on pure noise cannot pass, so its
+            power is 0.
           </p>
         }
       >
@@ -1142,7 +1159,7 @@ export default function MethodPage() {
             </ul>
             <p className="mt-2 text-[12px] text-muted">
               {/^\d{4}-\d{2}-\d{2}$/.test(record.meta.unblindedAt)
-                ? `First production run (unblinded): ${record.meta.unblindedAt}.`
+                ? `First production run (unblinded): ${fmtDayYear(record.meta.unblindedAt)}, New York time. Later builds carry a new code hash when page wording in the engine changes; a rebuild of the same month must reproduce the same statistics. The engine version, the calibration it was checked against and the one hand correction (a variant-log date) are recorded in lib/regime/ENGINE.md under "The unblinded run".`
                 : `Not unblinded yet: ${record.meta.unblindedAt}.`}
             </p>
           </>
@@ -1190,7 +1207,11 @@ export default function MethodPage() {
             ))}
           </ul>
         ) : (
-          <p className="text-[13px] text-fg-soft">Every stored number that appears in more than one file agrees.</p>
+          <p className="text-[13px] text-fg-soft">
+            Every cross-file check passes: the history&apos;s last month against this month&apos;s odds, readouts and scores; grades, badges,
+            call records and calibration caps against the record; and the run&apos;s configuration hash, version, placebo window, chance meter,
+            Watch count and statistics examined in both files.
+          </p>
         )}
       </Block>
 

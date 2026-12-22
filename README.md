@@ -107,7 +107,26 @@ The Signals pages are the front end of a pre-registered regime engine (`lib/regi
 
 The old pages redirect: `/analytics/macro/markets` to `/signals/pricing`, `/analytics/macro/track-record` to `/signals/assets` and `/analytics/macro/analogs` to `/signals/regime`.
 
-The pages read four committed files through `lib/regime/view.ts`, each validated with `lib/regime/schema.ts`: `data/regime-now.json` (this month), `data/regime-history.json` (the monthly series behind the charts), `data/regime-record.json` (the walk-forward and live evidence) and the append-only `data/regime-log.json` (one entry per official month from December 2026, never edited). Until the first real build writes them, the pages show their empty state; `REGIME_FIXTURE=calls|no-call|no-edge npm run dev` shows the synthetic fixtures in `scripts/fixtures/regime/` instead (`npm run regime:fixtures` rebuilds them).
+The pages read four committed files through `lib/regime/view.ts`, each validated with `lib/regime/schema.ts`: `data/regime-now.json` (this month), `data/regime-history.json` (the monthly series behind the charts), `data/regime-record.json` (the walk-forward and live evidence) and the append-only `data/regime-log.json` (one entry per official month from December 2026, never edited). `REGIME_FIXTURE=calls|no-call|no-edge npm run dev` shows the synthetic fixtures in `scripts/fixtures/regime/` instead (`npm run regime:fixtures` rebuilds them).
+
+
+### First results
+
+The engine was unblinded once, on 2026-12-21 (New York time), under config 1.2.0. The null-size calibration was committed first (`data/regime-calibration.json`). It ran 717 noise datasets with 539 placebo draws each. On those datasets the system gate opened 2.2% of the time, within the 7.5% limit (design level 1%). One gated test is oversize: the macro-momentum rung, at 7.7%, so it cannot pass. The rest are within the limit.
+
+The results below are walk-forward from 1972, at decision month 2026-11:
+
+- **Price trend is the only signal in use.** Rung 1 beats every one of its 539 placebo draws, with rank IC 0.056 and Holm-adjusted p 0.037 after the ×5 search penalty, positive in both halves of the sample. Its p sits at the placebo floor, and the calibration found that floor values turn up on noise about 4 times as often as their face value. So trend passes under the frozen rules but still needs confirmation on data the design never saw.
+- **The other layers add nothing.**
+  - Valuation adds nothing that clears the bar beyond trend (rung 3, Holm p 0.53), and neither does regime context (rung 4).
+  - Macro momentum is not counted because it is oversize; its IC was 0.003 in any case.
+- **No asset clears a call bar.** Two are on Watch, both pointing underweight for the next 12 months:
+  - 7–10y Treasuries: the one-month test beats every placebo, but the false-discovery q is 0.102 after the search penalty, above the 0.10 bar. That is the lowest q a single asset can reach until the placebo window grows in September 2027.
+  - Gold: placebo 92nd percentile.
+- **The evidence as a whole is more than noise, but no single asset's is enough.** Nine of the 31 tests beat 95% of their placebos, against about 1.6 expected by chance (0–6 in 90% of placebo runs). None survives the corrections for testing many things at once and for the design search.
+- **The live record starts with December 2026.** Its first entry is written in early January 2027. Strong grades need 36 live months.
+
+A real build after the unblinded run reproduces the record, history and log byte for byte. Only wording in `regime-now.json` changes with page-text edits.
 
 ```bash
 npm run regime:fetch      # raw inputs into .cache/regime (git-ignored); FRED and ALFRED need FRED_API_KEY

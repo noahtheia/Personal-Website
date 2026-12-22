@@ -2698,7 +2698,7 @@
     },
     {
       "version": "1.2.0",
-      "date": "2026-12-22",
+      "date": "2026-12-21",
       "change": "Version 1.2.0, decided after the review of amendment A9 and still before the full calibration run and any return-based result: an oversize test cannot help any other test pass. The corrections for testing several things at once keep their size (4 signal rungs, 11 assets at one month), but they treat an oversize rung or asset as if it had found nothing (p = 1), in the month's own tests and in every placebo draw. Without this, an oversize test at its best possible p could make another rung pass or, before September 2027, be the second test that lets another asset reach Moderate. The oversize test's own figures are still shown as it scored them. The calibration also reports, without gating them, how often each asset's 1-month test fires on pure noise under each single forced set of signals; the oversize rule stays on the pooled row the configuration names.",
       "kSpec": 5
     }

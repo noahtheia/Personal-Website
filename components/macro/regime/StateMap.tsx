@@ -49,7 +49,7 @@ function ellipse(mx: number, my: number, [a, b, c]: [number, number, number], r2
   return pts;
 }
 
-function Panel({ panel }: { panel: MapPanel }) {
+function Panel({ panel, span }: { panel: MapPanel; span?: string }) {
   const [boxRef, measured] = useElementWidth<HTMLDivElement>();
   const [hover, setHover] = useState<number | null>(null);
   const [focusIdx, setFocusIdx] = useState<number | null>(null);
@@ -125,7 +125,7 @@ function Panel({ panel }: { panel: MapPanel }) {
         className="mt-1 w-full"
         style={{ maxWidth: MAX_W }}
         role="img"
-        aria-label={`${panel.title}: the last ${trail.length} months. ${fmtMonth(last.month)}: ${panel.xLabel} ${signed(last.x, 2)}, ${panel.yLabel} ${signed(last.y, 2)}.`}
+        aria-label={`${panel.title}: ${span ? `${span}, ${trail.length} with data` : `the last ${trail.length} months`}. ${fmtMonth(last.month)}: ${panel.xLabel} ${signed(last.x, 2)}, ${panel.yLabel} ${signed(last.y, 2)}.`}
         onPointerLeave={(e) => {
           if (e.pointerType !== "touch") setHover(null);
         }}
@@ -275,12 +275,12 @@ function Panel({ panel }: { panel: MapPanel }) {
   );
 }
 
-export function StateMap({ panels }: { panels: MapPanel[] }) {
+export function StateMap({ panels, span }: { panels: MapPanel[]; span?: string }) {
   return (
     <div>
       <div className="grid gap-6 md:grid-cols-2">
         {panels.map((p) => (
-          <Panel key={p.key} panel={p} />
+          <Panel key={p.key} panel={p} span={span} />
         ))}
       </div>
       <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-fg-soft">
@@ -298,7 +298,7 @@ export function StateMap({ panels }: { panels: MapPanel[] }) {
         </li>
       </ul>
       <details className="mt-3 text-[11px] text-muted">
-        <summary className="cursor-pointer select-none hover:text-fg-soft">Data table: the last {panels[0]?.trail.length ?? 0} months</summary>
+        <summary className="cursor-pointer select-none hover:text-fg-soft">Data table: {span ?? `the last ${panels[0]?.trail.length ?? 0} months`}</summary>
         <div className="mt-2 max-h-72 overflow-auto rounded-sm border border-rule">
           <table className="w-full tabular-nums">
             <thead className="sticky top-0 bg-surface">
