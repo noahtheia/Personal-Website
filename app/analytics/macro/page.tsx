@@ -23,7 +23,8 @@ import { quadrantOf } from "@/lib/macro-regime";
 import { indexPanels, indexTable, pillarColor, regimeTrail } from "@/lib/macro-views";
 import { NAME_COLOR, NAME_LABEL, SIGNALS_ROUTES, fmtMonth, fmtRegimeP } from "@/lib/regime/labels";
 import type { NameId } from "@/lib/regime/types";
-import { asOfItems, getHistory, getLog, getNow, liveRecord, modalOf, regimeFileProblems, regimeProblems } from "@/lib/regime/view";
+import { asOfItems, getHistory, getLog, getNow, getRecord, liveRecord, loneAssetFloor, mainDraws, modalOf, pricingFine, regimeFileProblems, regimeProblems, verdictFacts } from "@/lib/regime/view";
+import type { TargetId } from "@/lib/regime/types";
 
 export const metadata: Metadata = {
   title: "Macro · Analytics",
@@ -34,7 +35,9 @@ export const metadata: Metadata = {
 function signed(v: number | null, digits = 2): string {
   if (v == null) return "—";
   const body = Math.abs(v).toFixed(digits);
-  return v > 0 ? `+${body}` : v < 0 ? `−${body}` : body;
+  // A value that rounds to zero prints unsigned ("0.00σ", never "−0.00σ").
+  if (Number(body) === 0) return body;
+  return v > 0 ? `+${body}` : `−${body}`;
 }
 
 function Spark({ pillar }: { pillar: PillarView }) {
@@ -139,6 +142,7 @@ export default function MacroOverviewPage() {
   // The regime engine's files (spec 7.3): read and formatted only, never computed here.
   const regimeNow = getNow();
   const regimeHistory = getHistory();
+  const regimeRecord = getRecord();
   const firstLive = liveRecord(getLog()).since;
   const engineAt = (date: string): { id: NameId; p: number } | null => {
     if (!regimeHistory) return null;
@@ -162,7 +166,7 @@ export default function MacroOverviewPage() {
         <Link href="/analytics/macro/signals" className="underline decoration-dotted underline-offset-2 hover:text-fg-soft">
           Signals
         </Link>{" "}
-        holds this month&apos;s tested calls, the regime and what markets price against the data;{" "}
+        holds this month&apos;s verdict (calls, when any clear the bar), the regime and what markets price against the data;{" "}
         <Link href="/analytics/macro/data" className="underline decoration-dotted underline-offset-2 hover:text-fg-soft">
           data status
         </Link>{" "}
@@ -209,7 +213,25 @@ export default function MacroOverviewPage() {
           </h2>
           <p className="text-[12px] text-muted">This month&apos;s verdict, tested walk-forward since 1972, with the regime and what markets price.</p>
         </div>
-        <SignalsDigest now={regimeNow} asOf={regimeNow ? asOfItems(regimeNow) : []} problems={regimeProblems()} firstMonth={firstLive} />
+        <SignalsDigest
+          now={regimeNow}
+          asOf={regimeNow ? asOfItems(regimeNow) : []}
+          problems={regimeProblems()}
+          firstMonth={firstLive}
+          facts={verdictFacts(regimeRecord)}
+          q={Object.fromEntries((regimeRecord?.targets ?? []).map((t) => [t.id, t.h1.q])) as Partial<Record<TargetId, number>>}
+          lone={regimeNow ? loneAssetFloor(regimeRecord, regimeNow.meta.decisionMonth) : null}
+          since={(mainDraws(regimeRecord)?.window[0] ?? "1972-01").slice(0, 4)}
+          fine={
+            regimeNow
+              ? {
+                  growth: pricingFine(regimeHistory, regimeNow, "growth"),
+                  inflation: pricingFine(regimeHistory, regimeNow, "inflation"),
+                  policy: pricingFine(regimeHistory, regimeNow, "policy"),
+                }
+              : undefined
+          }
+        />
         <RegimeFilesNotice problems={regimeFileProblems()} className="mt-3" />
         <h3 className="mt-6 text-[11px] font-semibold uppercase tracking-wider text-muted">
           Context, not calls <span className="font-normal normal-case tracking-normal">· descriptive readings, each with its own page</span>

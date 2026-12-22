@@ -7,6 +7,7 @@
 
 import Link from "next/link";
 import type { Card, Trigger, WhyLine } from "@/lib/regime/schema";
+import type { TargetId } from "@/lib/regime/types";
 import {
   GRADE_WORD,
   NAME_COLOR,
@@ -15,8 +16,11 @@ import {
   SIGNALS_ANCHORS,
   SIGNALS_ROUTES,
   TARGET_LABEL,
+  TARGET_VS,
   TARGET_SINCE,
   TRIGGER_EFFECT,
+  triggerEffectText,
+  whyChipText,
   assetHref,
   cardStatusText,
   edgeParts,
@@ -124,12 +128,15 @@ export function EdgeStrip({ tiltPp12, normalPp12, range80 }: { tiltPp12: number;
   );
 }
 
-/** "Expected excess return −0.4% over 12 months vs a normal +1.4% (tilt −1.8 pp)", the same words wherever an edge is shown. */
-export function EdgeLine({ normalPp12, tiltPp12, className = "" }: { normalPp12: number; tiltPp12: number; className?: string }) {
+/**
+ * "Expected return over cash −0.4% over 12 months vs a normal +1.4% (tilt −1.8 pp)", the same words wherever an edge is shown. The
+ * benchmark is named (cash, or the matched leg of a pair: audit PAGES-17); without a target it reads "excess return".
+ */
+export function EdgeLine({ normalPp12, tiltPp12, target, className = "" }: { normalPp12: number; tiltPp12: number; target?: TargetId; className?: string }) {
   const e = edgeParts(normalPp12, tiltPp12);
   return (
     <p className={`leading-snug text-fg-soft ${className}`}>
-      Expected excess return <span className="font-semibold tabular-nums text-fg">{e.expected}</span> over 12 months vs a normal{" "}
+      {target ? `Expected return over ${TARGET_VS[target]}` : "Expected excess return"} <span className="font-semibold tabular-nums text-fg">{e.expected}</span> over 12 months vs a normal{" "}
       <span className="tabular-nums text-fg">{e.normal}</span> <span className="whitespace-nowrap text-muted">(tilt {e.tilt})</span>
     </p>
   );
@@ -146,7 +153,7 @@ export function WhyList({ why, regimeContext }: { why: WhyLine[]; regimeContext:
         {why.map((w, i) => (
           <li key={`${w.coord}-${i}`} className="grid grid-cols-[minmax(0,1fr)_4.5rem_3.5rem] items-center gap-x-2 text-[12px]">
             <span className="min-w-0 leading-snug">
-              <span className="font-medium text-fg">{tidy(w.chip)}</span>
+              <span className="font-medium text-fg">{whyChipText(w)}</span>
               <span className="block text-[11px] text-muted">
                 {tidy(w.native)}, {fmtMonth(w.obsMonth)}
               </span>
@@ -209,7 +216,22 @@ export function noTriggerReason(row: { status: "ok" | "stale"; tiltPp12: number 
 }
 
 /** "What would change it": each trigger's move, effect and the next print that could deliver it. */
-export function TriggerList({ triggers, reason = "evaluated" }: { triggers: Trigger[]; reason?: NoTriggerReason }) {
+export function TriggerList({
+  triggers,
+  reason = "evaluated",
+  state = "call",
+  s = 0,
+  nearZero = false,
+}: {
+  triggers: Trigger[];
+  reason?: NoTriggerReason;
+  /** The target's state: a call keeps the call wording; on Watch or neither, the move is said in terms of its score (labels.triggerEffectText). */
+  state?: "call" | "watch" | "none";
+  /** Today's score s (its sign is the lean a flip reverses). */
+  s?: number;
+  /** True when the tilt rounds to 0.0 pp. */
+  nearZero?: boolean;
+}) {
   if (!triggers.length) return <p className="text-[12px] text-muted">{NO_TRIGGER_TEXT[reason]}</p>;
   return (
     <ul className="space-y-1.5 text-[12px] leading-snug">
@@ -220,7 +242,7 @@ export function TriggerList({ triggers, reason = "evaluated" }: { triggers: Trig
             <span className="text-fg">{tidy(t.threshold)}</span>
             <span className="text-muted">
               {" "}
-              {TRIGGER_EFFECT[t.effect]}
+              {state === "call" ? TRIGGER_EFFECT[t.effect] : triggerEffectText(t.effect, state, s, nearZero)}
               {when ? (
                 <>
                   {" "}
@@ -273,7 +295,7 @@ function Details({ card, liveSince, record, episodes }: { card: Card; liveSince:
       <div className="space-y-4">
         <div>
           <SubHead>What would change it</SubHead>
-          <TriggerList triggers={card.triggers} />
+          <TriggerList triggers={card.triggers} state={card.kind === "watch" ? "watch" : "call"} s={card.direction === "underweight" ? -1 : 1} />
         </div>
         {card.conflicts.length ? (
           <div>
@@ -312,7 +334,7 @@ function WhyInline({ why }: { why: WhyLine[] }) {
       {top.map((w, i) => (
         <span key={`${w.coord}-${i}`}>
           <span className="whitespace-nowrap">
-            {tidy(w.chip)} <span className="tabular-nums text-fg">{fmtPp(w.pp)}</span>
+            {whyChipText(w)} <span className="tabular-nums text-fg">{fmtPp(w.pp)}</span>
             {i < top.length - 1 || why.length > 3 ? <span className="ml-1.5 text-rule-strong">·</span> : null}
           </span>{" "}
         </span>
@@ -366,7 +388,7 @@ export function CallCard({
 
       <div className="mt-2 grid gap-x-8 gap-y-2 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div>
-          <EdgeLine normalPp12={card.normalPp12} tiltPp12={card.tiltPp12} className="text-[14px]" />
+          <EdgeLine normalPp12={card.normalPp12} tiltPp12={card.tiltPp12} target={card.target} className="text-[14px]" />
           <p className="mt-0.5 text-[12px] text-muted">{rangeText(card.range80, card.rangeSpells)}</p>
           <div className="mt-2">
             <EdgeStrip tiltPp12={card.tiltPp12} normalPp12={card.normalPp12} range80={card.range80} />
@@ -396,7 +418,7 @@ export function CallCard({
             <>
               {tidy(first.threshold)}{" "}
               <span className="text-muted">
-                ({TRIGGER_EFFECT[first.effect]}
+                ({card.kind === "watch" ? triggerEffectText(first.effect, "watch", card.direction === "underweight" ? -1 : 1) : TRIGGER_EFFECT[first.effect]}
                 {triggerWhen(first) ? (
                   <>
                     ; <span className="whitespace-nowrap">{triggerWhen(first)}</span>

@@ -28,6 +28,16 @@ export type ScoreHistoryProps = {
   label: string;
 };
 
+/**
+ * The y-axis never stretches past ±4 (audit STATS-04): the only larger scores
+ * are the first non-zero readings after years of zero forecasts (1973–75 for
+ * several assets), which the expanding RMS scales against those zeros. They
+ * are drawn at the edge with a marker and keep their true value in the
+ * readout and the table.
+ */
+const AXIS_CAP = 4;
+const UNSCALED_FILL = "rgba(90, 100, 120, 0.07)";
+
 const STATUS_WORD = { C: "Call", W: "Watch, not a call", "": "No call" } as const;
 
 export function ScoreHistory({ months, scores, status, from, enter, nber, label }: ScoreHistoryProps) {
@@ -41,9 +51,15 @@ export function ScoreHistory({ months, scores, status, from, enter, nber, label 
   const geo = useMemo(() => {
     const xi = (i: number) => PAD.l + ((i - first) / Math.max(1, n - 1 - first)) * (W - PAD.l - PAD.r);
     const vals = scores.filter((v): v is number => v != null);
-    const lim = Math.max(enter * 1.5, ...vals.map((v) => Math.abs(v)));
+    const maxAbs = vals.length ? Math.max(...vals.map((v) => Math.abs(v))) : 0;
+    const lim = Math.max(enter * 1.5, Math.min(AXIS_CAP, maxAbs));
     const axis = stepAxis(-lim, lim, 5);
-    const yi = (v: number) => PAD.t + ((axis.hi - v) / (axis.hi - axis.lo)) * (H - PAD.t - PAD.b);
+    // Values beyond the axis are drawn at its edge (clamped), marked below.
+    const yi = (v: number) => PAD.t + ((axis.hi - Math.max(axis.lo, Math.min(axis.hi, v))) / (axis.hi - axis.lo)) * (H - PAD.t - PAD.b);
+    const off: { i: number; up: boolean }[] = [];
+    scores.forEach((v, i) => {
+      if (v != null && i >= first && (v > axis.hi || v < axis.lo)) off.push({ i, up: v > axis.hi });
+    });
     const fromIdx = Math.max(first, months.indexOf(from));
     const pathOf = (from: number, to: number) => {
       let d = "";
@@ -61,6 +77,14 @@ export function ScoreHistory({ months, scores, status, from, enter, nber, label 
     };
     const warm = fromIdx > first ? pathOf(first, fromIdx) : "";
     const live = pathOf(fromIdx, n - 1);
+    // Runs of months with no score after testing starts (the score's scale is not yet set): shaded, not left as a silent gap (audit PAGES-14).
+    const gaps: { a: number; b: number }[] = [];
+    for (let i = fromIdx; i < n; i++) {
+      if (scores[i] != null) continue;
+      const last = gaps[gaps.length - 1];
+      if (last && last.b === i - 1) last.b = i;
+      else gaps.push({ a: i, b: i });
+    }
     // Spans of consecutive call or Watch months.
     const spans: { kind: "C" | "W"; a: number; b: number }[] = [];
     for (let i = first; i < n; i++) {
@@ -76,7 +100,10 @@ export function ScoreHistory({ months, scores, status, from, enter, nber, label 
     const y1 = Number(months[n - 1].slice(0, 4));
     const every = [5, 10, 20].find((e) => (y1 - y0) / e <= Math.max(3, Math.floor((W - PAD.l - PAD.r) / 60))) ?? 20;
     for (let y = Math.ceil(y0 / every) * every; y <= y1; y += every) years.push(y);
-    return { xi, yi, axis, warm, live, spans, step, years, fromIdx };
+    // Off-scale months all within two years of the first non-zero score: the zero-forecast warm-up inflating the first readings.
+    const firstNonZero = scores.findIndex((v) => v != null && v !== 0);
+    const offEarly = off.length > 0 && firstNonZero >= 0 && off.every((o) => o.i - firstNonZero < 24);
+    return { xi, yi, axis, warm, live, spans, step, years, fromIdx, off, maxAbs, gaps, offEarly };
   }, [W, H, n, first, scores, status, months, from, enter]);
 
   const idxOf = (ym: string) => months.indexOf(ym);
@@ -111,6 +138,19 @@ export function ScoreHistory({ months, scores, status, from, enter, nber, label 
           if (a < first || z < 0) return null;
           return <rect key={b.from} x={geo.xi(a)} y={3} width={Math.max(2, geo.xi(z) - geo.xi(a))} height={6} rx={1.5} fill="var(--muted)" fillOpacity="0.7" />;
         })}
+        {/* months with no score after testing starts */}
+        {geo.gaps.map((g) => (
+          <rect
+            key={`gap-${g.a}`}
+            x={geo.xi(g.a) - geo.step / 2}
+            y={PAD.t}
+            width={Math.max(1.5, geo.xi(g.b) - geo.xi(g.a) + geo.step)}
+            height={H - PAD.t - PAD.b}
+            fill={UNSCALED_FILL}
+            stroke="var(--border)"
+            strokeDasharray="2 3"
+          />
+        ))}
         {/* call and Watch spans */}
         {geo.spans.map((s) => (
           <rect
@@ -136,13 +176,28 @@ export function ScoreHistory({ months, scores, status, from, enter, nber, label 
         {geo.fromIdx > first ? (
           <g>
             <line x1={geo.xi(geo.fromIdx)} x2={geo.xi(geo.fromIdx)} y1={PAD.t} y2={H - PAD.b} stroke="var(--fg-soft)" strokeWidth="1" strokeDasharray="2 3" />
-            <text x={geo.xi(geo.fromIdx) + 4} y={PAD.t + 10} fill="var(--fg-soft)" fontSize="10">
+            {/* Placed at the bottom when off-scale months are clipped along the top edge, so the label does not sit on the line. */}
+            <text
+              x={geo.xi(geo.fromIdx) + 4}
+              y={geo.off.some((o) => o.up) ? H - PAD.b - 4 : PAD.t + 10}
+              fill="var(--fg-soft)"
+              fontSize="10"
+              paintOrder="stroke"
+              stroke="var(--bg-elevated)"
+              strokeWidth="3"
+            >
               tested from {months[geo.fromIdx].slice(0, 4)}
             </text>
           </g>
         ) : null}
         {geo.warm ? <path d={geo.warm} fill="none" stroke="var(--muted)" strokeOpacity="0.6" strokeWidth="1.25" strokeLinejoin="round" /> : null}
         <path d={geo.live} fill="none" stroke="var(--fg)" strokeWidth="1.5" strokeLinejoin="round" />
+        {/* off-scale markers: a small triangle at the edge for each clipped month */}
+        {geo.off.map(({ i, up }) => {
+          const x = geo.xi(i);
+          const y = up ? PAD.t : H - PAD.b;
+          return <path key={`off-${i}`} d={up ? `M${x - 3} ${y + 5}L${x + 3} ${y + 5}L${x} ${y}Z` : `M${x - 3} ${y - 5}L${x + 3} ${y - 5}L${x} ${y}Z`} fill="var(--fg)" />;
+        })}
         {geo.years.map((y) => {
           const i = idxOf(`${y}-01`);
           if (i < first) return null;
@@ -185,6 +240,8 @@ export function ScoreHistory({ months, scores, status, from, enter, nber, label 
             <span className="font-medium text-fg">{scores[shown] != null ? signed(scores[shown] as number, 1) : "—"}</span>
             <span className="text-muted"> · {STATUS_WORD[status[shown] ?? ""]}</span>
             {shown < geo.fromIdx ? <span className="text-muted"> · before testing starts</span> : null}
+            {scores[shown] == null && shown >= geo.fromIdx ? <span className="text-muted"> · score not yet scaled</span> : null}
+            {geo.off.some((o) => o.i === shown) ? <span className="text-muted"> · off the chart&apos;s scale</span> : null}
           </>
         ) : (
           <span className="text-muted">Hover or tap the chart to read a month.</span>
@@ -211,7 +268,25 @@ export function ScoreHistory({ months, scores, status, from, enter, nber, label 
           <span aria-hidden className="inline-block h-1.5 w-4 rounded-[1.5px]" style={{ background: "var(--muted)", opacity: 0.7 }} />
           NBER recessions (strip above)
         </li>
+        {geo.gaps.length ? (
+          <li className="flex items-center gap-1.5">
+            <span aria-hidden className="inline-block h-3 w-3 rounded-[2px] border border-dashed border-rule-strong" style={{ background: UNSCALED_FILL }} />
+            No score yet: its scale is not set
+          </li>
+        ) : null}
       </ul>
+      {geo.off.length ? (
+        <p className="mt-1 text-[11px] leading-snug text-muted">
+          <span aria-hidden className="mr-1 text-fg">▲▼</span>
+          Off the scale: {fmtMonth(months[geo.off[0].i])}
+          {geo.off.length > 1 ? ` – ${fmtMonth(months[geo.off[geo.off.length - 1].i])}` : ""} ({geo.off.length} {geo.off.length === 1 ? "month" : "months"}, up to
+          ±{geo.maxAbs.toFixed(1)}).
+          {geo.offEarly
+            ? " These are the first non-zero readings after years of zero forecasts, scaled against those zeros, so they are inflated."
+            : ""}{" "}
+          The axis stops at ±{AXIS_CAP}; the readout and table keep the true values.
+        </p>
+      ) : null}
       <details className="mt-2 text-[11px] text-muted">
         <summary className="cursor-pointer select-none hover:text-fg-soft">Data table: the last 24 months</summary>
         <table className="mt-2 w-full max-w-md tabular-nums">

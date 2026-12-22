@@ -687,7 +687,7 @@ export function ladderPass(ws: Workspace, y: OutcomeSet): LadderStats {
  * count towards the gate. Holm still runs over all four rungs (m = 4), but
  * the other rungs' adjustment treats a blocked rung's p as 1, so a blocked
  * rung lends no step-down credit: its untrusted rejection cannot lower the
- * others' multipliers (lead decision A9-STAT-2, 2026-12-22, ENGINE.md choice
+ * others' multipliers (lead decision A9-STAT-2, 2026-12-21, ENGINE.md choice
  * 47). The blocked rung's own pPen and pHolm stay what they would be without
  * the block, so the record shows what it would have scored. Applied alike to
  * the observed selection and to every draw's re-selection.
@@ -1382,7 +1382,7 @@ function observedGradeInput(main: MainFamilyResult, a: number, o: { gate: boolea
  * families (m = 11) but the other targets' adjustments see its p as 1, and an
  * oversize rung stays in Holm (m = 4) with p = 1 for the other rungs, observed
  * and per draw; its own adjusted p values are those of the unmasked family
- * (lead decisions A9-STAT-1 and A9-STAT-2, 2026-12-22, ENGINE.md section 12
+ * (lead decisions A9-STAT-1 and A9-STAT-2, 2026-12-21, ENGINE.md section 12
  * item 14). No raw p changes. The calibration (scripts/
  * regime-calibrate.ts) runs with no oversize lists: what it measures is the
  * engine as built.
@@ -1553,7 +1553,7 @@ export function runMainFamily(
     h12Tests.push({ p: nanTo1(observedP(tObs[a].icU12, td.icU12[a])), pct: percentile(tObs[a].icU12, td.icU12[a]) });
   }
   const rp1 = td.icU1.map(rankPValues);
-  // Amendment A9, lead decision A9-STAT-1 (2026-12-22): an oversize target
+  // Amendment A9, lead decision A9-STAT-1 (2026-12-21): an oversize target
   // stays in the m = 11 family but enters the others' WY and BH as p = 1
   // (its draws still enter WY's successive minima, so the others' adjusted p
   // can only rise). It cannot help another target qualify. Its own pWY and q

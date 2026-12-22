@@ -62,13 +62,24 @@ export function GapBar({ gap, flagAt, unit }: { gap: number; flagAt: number | nu
 }
 
 /** "Data alone … · With market prices … · Gap …", the one vocabulary for all three readouts (main page and pricing page). */
-export function PricingParts({ row, flagAt, className = "" }: { row: PricingRow; flagAt: number | null; className?: string }) {
-  const parts = pricingParts(row);
+export function PricingParts({
+  row,
+  flagAt,
+  fine = null,
+  className = "",
+}: {
+  row: PricingRow;
+  flagAt: number | null;
+  /** This month's forecasts from the history (2 dp), so the two changes and the gap add up (labels.pricingParts). */
+  fine?: { dataOnly: number | null; marketImplied: number | null } | null;
+  className?: string;
+}) {
+  const parts = pricingParts(row, fine);
   return (
     <dl className={`grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-0.5 text-[12px] leading-snug ${className}`}>
       <dt className="text-muted">Data alone</dt>
       <dd className="text-fg-soft">
-        <span className="tabular-nums text-fg">{parts.dataAlone}</span> by {parts.by}
+        <span className="tabular-nums text-fg">{parts.dataAlone}</span> by {parts.by} <span className="text-muted">({parts.base})</span>
       </dd>
       <dt className="text-muted">With market prices</dt>
       <dd className="tabular-nums text-fg">{parts.withMarkets}</dd>
@@ -94,10 +105,10 @@ export function gapPctileSentence(row: { gapPctile?: number | null; gapPctileN?:
   return t ? `${t.charAt(0).toUpperCase()}${t.slice(1)}.` : null;
 }
 
-/** "Flags fired in 18% of months since 1972": the stored flagged months as a share, the base rate for a flag. */
+/** "Flagged in 18% of months since 1972 (91 of 658, this month included)": the stored flagged months as a share, the base rate for a flag. The count includes this month; the gap percentile beside it ranks today's gap among the past months only (audit PAGES-21e). */
 export function flagFrequencyText(freq: { flagged: number; months: number; since: string } | null): string | null {
   if (!freq) return null;
-  return `Flagged in ${fmtProb(freq.flagged / freq.months)} of months since ${freq.since.slice(0, 4)} (${freq.flagged} of ${freq.months})`;
+  return `Flagged in ${fmtProb(freq.flagged / freq.months)} of months since ${freq.since.slice(0, 4)} (${freq.flagged} of ${freq.months}, this month included)`;
 }
 
 export function PricingRows({
@@ -106,6 +117,7 @@ export function PricingRows({
   marketsAsOf,
   pricedPath = null,
   flagFreq,
+  fine,
 }: {
   rows: PricingRow[];
   /** Flag threshold per readout in its native unit (view.pricingFlagAt), or null. */
@@ -116,6 +128,8 @@ export function PricingRows({
   pricedPath?: { native: string; obsMonth: string } | null;
   /** How often each readout has been flagged (view.pricingFlagFrequency). */
   flagFreq?: Record<PricingId, { flagged: number; months: number; since: string } | null>;
+  /** This month's forecasts per readout from the history (view.pricingFine), so the changes and the gap add up. */
+  fine?: Record<PricingId, { dataOnly: number | null; marketImplied: number | null } | null>;
 }) {
   return (
     <ul className="divide-y divide-rule rounded-sm border border-rule bg-surface">
@@ -132,7 +146,7 @@ export function PricingRows({
                 {row.badge ? <Tag kind="tested">{PRICING_BADGE}</Tag> : <Tag kind="context">{PRICING_NO_BADGE}</Tag>}
               </div>
               <p className="mt-1 text-[14px] font-semibold leading-snug text-fg">{pricingHeadline(row)}</p>
-              <PricingParts row={row} flagAt={flag} className="mt-1.5" />
+              <PricingParts row={row} flagAt={flag} fine={fine?.[row.id] ?? null} className="mt-1.5" />
               <p className="mt-1.5 text-[11px] text-muted">
                 <span className="whitespace-nowrap">
                   {PRICING_READING[row.id]} {fmtPct(row.now)} in {fmtMonth(row.obsMonth)}
@@ -150,7 +164,7 @@ export function PricingRows({
             </div>
             <div className="min-w-0 lg:pt-6">
               <p className="text-[11px] leading-snug text-muted">
-                Gap {fmtUnit(row.gap, row.unit)} in the {PRICING_OUTCOME[row.id]}; dashed ticks mark the flag bar
+                Gap {pricingParts(row, fine?.[row.id] ?? null).gap} in the {PRICING_OUTCOME[row.id]}; dashed ticks mark the flag bar
               </p>
               <div className="mt-1 max-w-[22rem]">
                 <GapBar gap={row.gap} flagAt={flag} unit={row.unit} />

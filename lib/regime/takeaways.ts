@@ -28,18 +28,18 @@
 //   words and unsupported macro lines are "Neutral" (e.g. "Neutral: recession
 //   odds 8% (context, not supported)"); EQ_DUR's effect is EQ's minus DUR's;
 // - verdict sentences: no-edge "No demonstrated edge: no signal layer beats
-//   chance out of sample. Hold strategic weights; the regime and pricing below
+//   chance out of sample. No tactical tilt is supported; the regime and pricing below
 //   are descriptive." (calibration gate failed: "No demonstrated edge:
-//   calibration failed or missing. Hold strategic weights; the regime and
-//   pricing below are descriptive."; system demoted: "No demonstrated edge:
-//   the live record no longer supports the signal layer. Hold …"); no-call "No
-//   asset call clears the bar this month; hold strategic weights. Operative:
+//   calibration failed or missing. No tactical tilt is supported; the regime
+//   and pricing below are descriptive."; system demoted: "No demonstrated
+//   edge: the live record no longer supports the signal layer. No tactical …"); no-call "No
+//   asset call clears the bar this month: no tactical tilt is supported. Operative:
 //   …"; calls "Three asset calls clear the bar this month. Operative: …"
 //   (number words one..five);
 // - operative clause from the passing rungs (1 price trend, 2 macro momentum,
 //   3 valuation, 4 regime context): "Operative: price trend only; the macro
-//   state adds nothing measurable beyond it." for [1]; otherwise "Operative:
-//   <list>; <failed rungs> add(s) nothing measurable beyond them." or
+//   state adds nothing that clears the bar beyond it." for [1]; otherwise "Operative:
+//   <list>; <failed rungs> add(s) nothing that clears the bar beyond them." or
 //   "Operative: <list>." when all four pass;
 // - sinceLastMonth (call changes only; Watch changes are muted): "New:
 //   underweight 7-10y Treasuries", "Upgraded: overweight gold" (" (now
@@ -60,7 +60,7 @@ import { macroOutcomeAt } from "./macro.ts";
 import { pricingRowAt } from "./pricing.ts";
 import { realised12Pp } from "./returns.ts";
 import { largestRemainder } from "./output.ts";
-import { fmtLimitPct, fmtRateNearLimit } from "./rate-text.ts";
+import { fmtLimitPct, fmtNearBar, fmtRateNearLimit } from "./rate-text.ts";
 import { EQ_DUR_INDEX, MINUS, TARGET_INDEX, calIndex, fmtNum, fmtSigned, monthAbbr, nanVec } from "./engine-types.ts";
 import type { AnalogResult, Card, Chip, DataHealth, EvaluationResult, MacroResult, PricingResult, Precomputed, RegimeResult, ReturnsBook, StatePanel, TakeawaysResult, TargetDerived, TargetEvaluation, Trigger, Vec, WhyLine } from "./engine-types.ts";
 import type { StateMatrix } from "./analog.ts";
@@ -478,7 +478,7 @@ function spellTally(ev: TargetEvaluation, sToday: number): { n: number; right: n
 function basisFor(ctx: Ctx, id: TargetId, kind: "call" | "watch", ev: TargetEvaluation): string {
   const mod = CONFIG.evaluation.grades.moderate;
   if (kind === "call") {
-    const p = ev.grade === "strong" ? `family-wise p ${fmtP(ev.h1.pWY)} after search penalty` : `q ${fmtP(ev.h1.q)} after search penalty`;
+    const p = ev.grade === "strong" ? `family-wise p ${fmtP(ev.h1.pWY)} after search penalty` : `q ${fmtNearBar(ev.h1.q, mod.qBHPenMax)} after search penalty`;
     // The card's own record (callRecord), so the basis and the record line agree.
     const n = ev.callRecord.spells;
     const right = Math.round(ev.callRecord.hit * n);
@@ -491,7 +491,7 @@ function basisFor(ctx: Ctx, id: TargetId, kind: "call" | "watch", ev: TargetEval
   const h1 = ev.h1.pct >= w.pctMin || !(ev.h12.pct >= w.pctMin);
   const head = `placebo ${ordinal(h1 ? ev.h1.pct : ev.h12.pct)} at h = ${h1 ? 1 : 12}, ${w.label}`;
   const qFails = !(ev.h1.q <= mod.qBHPenMax);
-  if (qFails && ev.gradeUncapped !== "moderate" && ev.gradeUncapped !== "strong") return `${head}: misses the family-wise bar (q ${fmtP(ev.h1.q)} after search penalty)`;
+  if (qFails && ev.gradeUncapped !== "moderate" && ev.gradeUncapped !== "strong") return `${head}: misses the family-wise bar (q ${fmtNearBar(ev.h1.q, mod.qBHPenMax)} after search penalty)`;
   // amendment A9: the head already says "not a call", so the oversize reason drops its own "so it can be on Watch but not a call"
   if (ev.flags.calibrationOversize) return `${head}: ${oversizeLack(ctx, id, false)}`;
   const lacks = lacksFor(ctx, id, ev);
@@ -692,7 +692,7 @@ function lacksFor(ctx: Ctx, id: TargetId, ev: TargetEvaluation): string[] {
   const sToday = fin(s) ? s : 0;
   const reachesModerate = ev.gradeUncapped === "moderate" || ev.gradeUncapped === "strong";
   if (!reachesModerate) {
-    if (!(ev.h1.q <= mod.qBHPenMax)) out.push(`q ${fmtP(ev.h1.q)} after search penalty, above ${fmtBar(mod.qBHPenMax, 2)}`);
+    if (!(ev.h1.q <= mod.qBHPenMax)) out.push(`q ${fmtNearBar(ev.h1.q, mod.qBHPenMax)} after search penalty, above ${fmtBar(mod.qBHPenMax, 2)}`);
     if (!(ev.h12.pct >= mod.h12PctMin)) out.push(`12-month test ${ordinal(ev.h12.pct)}, below ${ordinal(mod.h12PctMin)}`);
     if (!(ev.icA > 0)) out.push(`IC before ${split} ${fmtSigned(ev.icA, 3)}, not positive`);
     if (!(ev.icB > 0)) out.push(`IC since ${split} ${fmtSigned(ev.icB, 3)}, not positive`);
@@ -926,7 +926,7 @@ export function oversizeRungClause(oversize: readonly { rung: 1 | 2 | 3 | 4; rej
 /**
  * The operative clause of the verdict sentence (header conventions). "" when
  * no rung operates. oversize (amendment A9): rungs the accepted calibration
- * found oversize are not said to "add nothing measurable" (they cannot pass);
+ * found oversize are not said to "add nothing that clears the bar" (they cannot pass);
  * oversizeRungClause names them instead.
  */
 export function operativeClause(operative: readonly (1 | 2 | 3 | 4)[], oversize: readonly { rung: 1 | 2 | 3 | 4; rejection5: number }[] = []): string {
@@ -935,17 +935,17 @@ export function operativeClause(operative: readonly (1 | 2 | 3 | 4)[], oversize:
   const over = oversize.filter((o) => !on.includes(o.rung));
   const extra = over.length ? ` ${oversizeRungClause(over)}` : "";
   const off = ([1, 2, 3, 4] as const).filter((r) => !on.includes(r) && !over.some((o) => o.rung === r));
-  if (on.length === 1 && on[0] === 1 && off.length === 3) return `Operative: ${RUNG_NAMES[1]} only; the macro state adds nothing measurable beyond it.`;
+  if (on.length === 1 && on[0] === 1 && off.length === 3) return `Operative: ${RUNG_NAMES[1]} only; the macro state adds nothing that clears the bar beyond it.`;
   const names = joinAnd(on.map((r) => RUNG_NAMES[r]));
   if (!off.length) return `Operative: ${names}${on.length === 1 ? " only" : ""}.${extra}`;
   const offNames = joinAnd(off.map((r) => RUNG_NAMES[r]));
   const verb = off.length === 1 ? "adds" : "add";
-  return on.length === 1 ? `Operative: ${names} only; ${offNames} ${verb} nothing measurable beyond it.${extra}` : `Operative: ${names}; ${offNames} ${verb} nothing measurable beyond them.${extra}`;
+  return on.length === 1 ? `Operative: ${names} only; ${offNames} ${verb} nothing that clears the bar beyond it.${extra}` : `Operative: ${names}; ${offNames} ${verb} nothing that clears the bar beyond them.${extra}`;
 }
 
 function verdictSentence(ctx: Ctx, calls: number): { kind: RegimeNow["verdict"]["kind"]; sentence: string } {
   const ev = ctx.ev;
-  const hold = "Hold strategic weights; the regime and pricing below are descriptive.";
+  const hold = "No tactical tilt is supported; the regime and pricing below are descriptive.";
   if (!ev.calibration.ok) return { kind: "no-edge", sentence: `No demonstrated edge: ${ev.calibration.reason ?? CONFIG.evaluation.calibration.onMissingOrFailed.reason}. ${hold}` };
   if (ev.systemDemoted) return { kind: "no-edge", sentence: `No demonstrated edge: the live record no longer supports the signal layer. ${hold}` };
   const overRungs = ev.calibration.oversize?.rungs ?? [];
@@ -955,7 +955,7 @@ function verdictSentence(ctx: Ctx, calls: number): { kind: RegimeNow["verdict"][
   }
   const clause = operativeClause(ev.operative, overRungs);
   const tail = clause ? ` ${clause}` : "";
-  if (calls === 0) return { kind: "no-call", sentence: `No asset call clears the bar this month; hold strategic weights.${tail}` };
+  if (calls === 0) return { kind: "no-call", sentence: `No asset call clears the bar this month: no tactical tilt is supported.${tail}` };
   const word = NUMBER_WORDS[calls] ?? String(calls);
   return { kind: "calls", sentence: `${word} asset call${calls === 1 ? " clears" : "s clear"} the bar this month.${tail}` };
 }

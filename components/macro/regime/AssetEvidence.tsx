@@ -104,7 +104,7 @@ export function Waterfall({ row, noEdge = false }: { row: TargetRow; noEdge?: bo
       row.status === "stale"
         ? "an input for this asset is late or its splice failed"
         : noEdge
-          ? "no layer of the forecast has a demonstrated out-of-sample edge this month"
+          ? "no layer of the forecast has a demonstrated walk-forward edge this month"
           : "the drivers net to nothing this month";
     return <p className="text-[13px] text-fg-soft">No tilt today: {why}. The forecast is the asset&apos;s normal return.</p>;
   }
@@ -231,7 +231,7 @@ function WBar({ zero, from, width, color }: { zero: number; from: number; width:
 // ---------------------------------------------------------------- placebo histogram
 
 /**
- * The placebo distribution of the 1-month rank correlation (20 equal bins
+ * The placebo distribution of the 1-month IC (uncentred correlation; 20 equal bins
  * over the stored range) with the observed value marked. An observed value
  * beyond the range is pinned to the edge and says so.
  */
@@ -280,7 +280,10 @@ export function PlaceboHistogram({ hist, range, observed, pct, nullMean }: { his
         <span>{num(hi, 2)}</span>
       </div>
       <figcaption className="mt-2 text-[11px] leading-relaxed text-muted">
-        {total.toLocaleString("en-US")} placebo draws of the 1-month rank correlation (grey); the draws {ASSET_PLACEBO_SHIFT}. Observed {num(observed, 3)} beats {num(pct, 1)}% of them; the placebo mean is {signed(nullMean, 3)}.
+        {total.toLocaleString("en-US")} placebo draws of the 1-month IC, the uncentred correlation of forecast and outcome (grey); the draws{" "}
+        {ASSET_PLACEBO_SHIFT}. Observed {num(observed, 3)} beats {num(pct, 1)}% of them (the percentile counts draws strictly below it); the
+        placebo mean is {signed(nullMean, 3)}. In many draws the shuffled returns give the trend layer no positive slope (the slope is shrunk
+        and never allowed below zero), so the forecast is flat and its IC is about 0: that is the tall middle bar.
         {clamped ? " The observed value lies beyond the drawn range and is pinned to the edge." : ""}
       </figcaption>
     </figure>
@@ -289,8 +292,8 @@ export function PlaceboHistogram({ hist, range, observed, pct, nullMean }: { his
 
 // ---------------------------------------------------------------- IC bars
 
-/** Rank correlations as diverging ink bars on a shared scale, the value printed on every row. */
-export function IcBars({ rows, scale }: { rows: { key: string; label: string; ic: number; note?: string }[]; scale?: number }) {
+/** ICs (uncentred correlations) as diverging ink bars on a shared scale, the value printed on every row; a muted row (a short span) is greyed. */
+export function IcBars({ rows, scale }: { rows: { key: string; label: string; ic: number; note?: string; muted?: boolean }[]; scale?: number }) {
   const lim = scale ?? Math.max(0.05, ...rows.map((r) => Math.abs(r.ic))) * 1.1;
   return (
     <ul className="text-[12px]">
@@ -305,9 +308,12 @@ export function IcBars({ rows, scale }: { rows: { key: string; label: string; ic
             </span>
             <span className="relative block h-3">
               <span className="absolute inset-y-[-3px] left-1/2 w-px bg-rule-strong" />
-              <span className="absolute inset-y-0 rounded-[2px] bg-fg-soft" style={{ width: `${w}%`, left: v >= 0 ? "50%" : `${50 - w}%` }} />
+              <span className={`absolute inset-y-0 rounded-[2px] ${r.muted ? "bg-rule-strong" : "bg-fg-soft"}`} style={{ width: `${w}%`, left: v >= 0 ? "50%" : `${50 - w}%` }} />
             </span>
-            <span className="text-right tabular-nums text-fg">{signed(r.ic, 3)}</span>
+            <span className={`text-right tabular-nums ${r.muted ? "text-muted" : "text-fg"}`}>
+              {signed(r.ic, 3)}
+              {Math.abs(r.ic) > lim ? <span className="text-[10px] text-muted"> ›</span> : null}
+            </span>
           </li>
         );
       })}

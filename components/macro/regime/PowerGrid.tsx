@@ -1,5 +1,5 @@
 // Power by test and true effect size (spec 5.8): one row per gated test, one
-// cell per simulated rank correlation, shaded on a single-hue sequential ramp
+// cell per simulated IC (uncentred correlation), shaded on a single-hue sequential ramp
 // and printed as a percent, with the minimum detectable effect at the end.
 // A grid on wider screens; a list of rows on phones.
 
@@ -56,7 +56,7 @@ export function PowerGrid({ power, mde, testLabel }: { power: { test: string; rh
             <span className="text-right font-medium tabular-nums text-fg">{mde[t] == null ? "none" : num(mde[t] as number, 2)}</span>
           </div>
         ))}
-        <p className="mt-1 text-[10px] uppercase tracking-wider text-muted">True rank correlation injected</p>
+        <p className="mt-1 text-[10px] uppercase tracking-wider text-muted">True correlation (IC) injected</p>
       </div>
       <ul className="divide-y divide-rule border-y border-rule md:hidden">
         {tests.map((t) => (

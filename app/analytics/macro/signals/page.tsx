@@ -23,9 +23,12 @@ import {
   fmtRegimeP,
   fmtUnit,
   gradeBasis,
+  nearTieNote,
   pricingHeadline,
   releaseText,
+  rungList,
   tidy,
+  verdictWords,
 } from "@/lib/regime/labels";
 import {
   asOfItems,
@@ -35,16 +38,23 @@ import {
   getLog,
   getNow,
   getRecord,
+  inflationDirNumeric,
   liveRecord,
+  loneAssetFloor,
+  mainDraws,
   mdeSummary,
+  pricingFine,
   pricingFlagAt,
   pricingFlagFrequency,
+  rawPassList,
   recordTarget,
   regimeConsistencyLogged,
   regimeFileState,
   regimeProblems,
   systemGateNoise,
+  verdictFacts,
 } from "@/lib/regime/view";
+import type { TargetId } from "@/lib/regime/types";
 
 export const metadata: Metadata = {
   title: "Signals · Macro · Analytics",
@@ -107,6 +117,13 @@ export default function SignalsPage() {
     ? { text: `${pricingHeadline(ledRow)} (gap ${fmtUnit(ledRow.gap, ledRow.unit)}); markets have led this data before`, href: "#pricing-" + ledRow.id }
     : null;
   regimeConsistencyLogged();
+  const facts = verdictFacts(record);
+  const passList = rawPassList(record, now);
+  const lone = loneAssetFloor(record, now.meta.decisionMonth);
+  const walkSince = (mainDraws(record)?.window[0] ?? "1972-01").slice(0, 4);
+  const qByTarget = Object.fromEntries((record?.targets ?? []).map((t) => [t.id, t.h1.q])) as Partial<Record<TargetId, number>>;
+  const newWatch = now.watch.filter((c) => c.status.kind === "new").map((c) => c.target);
+  const fine = { growth: pricingFine(history, now, "growth"), inflation: pricingFine(history, now, "inflation"), policy: pricingFine(history, now, "policy") };
 
   const tiles: ClickInTile[] = [
     {
@@ -147,6 +164,10 @@ export default function SignalsPage() {
           calls={now.calls}
           display={regime.display}
           pricingNote={pricingNote}
+          sentence={verdictWords(verdict.sentence, facts)}
+          passList={passList}
+          firstMonth={(getLog()?.entries.length ?? 0) === 0}
+          liveSince={live.since}
         />
       </div>
 
@@ -159,8 +180,8 @@ export default function SignalsPage() {
           />
           <HowToRead className="mt-1">
             <p>
-              Expected excess return is the return over cash expected for the next 12 months: the asset&apos;s normal (its long-run average)
-              plus the tilt. The 80% range is what past 12-month excess returns were after months with a similar reading. Size is in risk units:
+              Expected return is the return over the asset&apos;s benchmark (cash, or the matched leg named under each asset) expected for the
+              next 12 months: the asset&apos;s normal (its long-run average) plus the tilt. The 80% range is what past 12-month excess returns were after months with a similar reading. Size is in risk units:
               one unit adds about 1% tracking error.
             </p>
           </HowToRead>
@@ -187,18 +208,18 @@ export default function SignalsPage() {
 
       {verdict.kind === "no-call" && now.noCall ? (
         <section id="calls" aria-labelledby="calls-title" className="mt-8 scroll-mt-16">
-          <SectionHead id="calls-title" title="Closest to a call" meta="Hold strategic weights" />
+          <SectionHead id="calls-title" title="Closest to a call" meta="No tactical tilt supported" />
           <div className="mt-3">
-            <NoCallCard noCall={now.noCall} targets={now.targets} />
+            <NoCallCard noCall={now.noCall} targets={now.targets} since={walkSince} q={qByTarget} lone={lone} newTargets={newWatch} />
           </div>
         </section>
       ) : null}
 
       {supportedMacro ? (
         <section id="macro" aria-labelledby="macro-title" className="mt-8 scroll-mt-16">
-          <SectionHead id="macro-title" title="Macro takeaways" meta="Tested against benchmarks out of sample" />
+          <SectionHead id="macro-title" title="Macro takeaways" meta="Tested against benchmarks, walk-forward" />
           <div className="mt-3">
-            <MacroOutcomeCards macro={now.macro} pricing={now.pricing} inflationDir={regime.inflationDir} />
+            <MacroOutcomeCards macro={now.macro} pricing={now.pricing} inflationDir={regime.inflationDir} inflationDirNumeric={inflationDirNumeric(record)} />
           </div>
         </section>
       ) : null}
@@ -223,8 +244,9 @@ export default function SignalsPage() {
         <HowToRead className="mt-1">
           <p>
             Market-implied paths come from regressions of the next 6 (12) months of data on today&apos;s data plus market prices, refitted each
-            month on past data only. The badge means market prices have added out-of-sample information about this data since 1972, beyond
-            the data alone.
+            month on past data only. The badge means market prices have added information about this data in walk-forward tests since 1972, beyond
+            the data alone. These tests were not blinded: their results were seen while the system was built, and the ×5 search penalty is the
+            only correction for that.
           </p>
           <p>
             A gap is flagged when it is at least half the data-only forecast&apos;s typical out-of-sample miss: the dashed ticks on each bar.
@@ -238,6 +260,7 @@ export default function SignalsPage() {
             marketsAsOf={now.meta.marketsAsOf}
             pricedPath={pricedPath ? { native: pricedPath.native, obsMonth: pricedPath.obsMonth } : null}
             flagFreq={flagFreq}
+            fine={fine}
           />
         </div>
       </section>
@@ -280,6 +303,7 @@ export default function SignalsPage() {
               ))
             )}
           </p>
+          {nearTieNote(regime) ? <p className="mt-1 text-[11px] leading-snug text-muted">{nearTieNote(regime)}</p> : null}
           <HowToRead className="mt-2">
             <p>
               Each probability is the chance that, three months from now and after revisions, growth and inflation read on this side of their
@@ -298,7 +322,7 @@ export default function SignalsPage() {
               Words come from each reading&apos;s z against its own history to date (beyond ±0.5 earns a word other than neutral or fair; z
               shown beside it). Stress averages two z values. The native reading sits below each word.
             </p>
-            <ChipRow chips={regime.chips} exclude={PRICING_CHIP_IDS} showZ />
+            <ChipRow chips={regime.chips} exclude={PRICING_CHIP_IDS} showZ noveltyPct={regime.novelty.pct} />
           </div>
 
           <div className="mt-5 border-t border-rule pt-4">
@@ -356,6 +380,8 @@ export default function SignalsPage() {
           liveSince={live.since}
           record={regimeFileState("record")}
           gateNoise={systemGateNoise(record)}
+          mdeAsset={mde.perAsset}
+          gatePassedOn={verdict.kind === "no-edge" || !verdict.operativeRungs.length ? null : rungList(verdict.operativeRungs)}
         />
       </footer>
     </div>

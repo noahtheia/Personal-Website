@@ -4,10 +4,27 @@
 
 import Link from "next/link";
 import type { Card, RegimeNow } from "@/lib/regime/schema";
-import { CARD_STATUS_WORD, GRADE_WORD, SIGNALS_ANCHORS, edgeParts, fmtMean, fmtMonth, fmtUnits, plainSince, plainWords, tidy } from "@/lib/regime/labels";
+import { CARD_STATUS_WORD, CHANCE_RAW_PASS_PCT, GRADE_WORD, SIGNALS_ANCHORS, edgeParts, fmtMean, fmtMonth, fmtUnits, plainSince, plainWords, tidy } from "@/lib/regime/labels";
 import { HowToRead, Tag } from "./ui";
 
 type Band = { mean: number; lo: number; hi: number };
+
+/** The raw-pass mark of the chance meter (config evaluation.chance.rawPassPct). */
+const RAW_PASS_PCT = CHANCE_RAW_PASS_PCT;
+
+/** "price trend and valuation (ladder); …; and the three markets-vs-data readouts, whose results were seen while the system was built". */
+function passListText(p: { ladder: string[]; assets: string[]; pricing: string[]; macro: string[] }): string {
+  const and = (xs: string[]) => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
+  const parts: string[] = [];
+  if (p.ladder.length) parts.push(`${and(p.ladder)} (signal layers, pooled)`);
+  if (p.assets.length) parts.push(`the tests of ${and(p.assets)}`);
+  if (p.macro.length) parts.push(and(p.macro));
+  if (p.pricing.length)
+    parts.push(
+      `${p.pricing.length === 3 ? "the three" : and(p.pricing)} markets-vs-data readout${p.pricing.length === 1 ? "" : "s"}, whose results were seen while the system was built`,
+    );
+  return parts.length <= 1 ? (parts[0] ?? "") : `${parts.slice(0, -1).join("; ")}; and ${parts[parts.length - 1]}`;
+}
 
 /** Split "First sentence. Rest." into its lead sentence and the rest. */
 function splitLead(sentence: string): [string, string] {
@@ -109,6 +126,10 @@ export function Verdict({
   calls = [],
   display = "numeric",
   pricingNote = null,
+  sentence,
+  passList = null,
+  firstMonth = false,
+  liveSince = null,
 }: {
   verdict: RegimeNow["verdict"];
   decisionMonth: string;
@@ -119,8 +140,16 @@ export function Verdict({
   display?: "numeric" | "words";
   /** A tested "Markets vs data" readout worth a line in the verdict (badge earned and gap flagged). */
   pricingNote?: { text: string; href: string } | null;
+  /** The verdict sentence already in plain words with the record's facts spelled out (labels.verdictWords); plainWords of the stored sentence otherwise. */
+  sentence?: string;
+  /** The tests behind the raw passes (view.rawPassList), so the chance line can say which passed. */
+  passList?: { ladder: string[]; assets: string[]; pricing: string[]; macro: string[] } | null;
+  /** True in the first published month (no earlier official month to compare with). */
+  firstMonth?: boolean;
+  /** First month of the live record ("YYYY-MM"). */
+  liveSince?: string | null;
 }) {
-  const [lead, rest] = splitLead(plainWords(verdict.sentence));
+  const [lead, rest] = splitLead(sentence ?? plainWords(verdict.sentence));
   const { chance } = verdict;
   const isCalls = verdict.kind === "calls";
   return (
@@ -152,6 +181,13 @@ export function Verdict({
         </p>
       ) : null}
 
+      {!verdict.sinceLastMonth.length && firstMonth ? (
+        <p className="mt-3 text-[12px] leading-relaxed text-fg-soft">
+          <span className="font-semibold text-fg">Since last month: </span>
+          first published month, nothing to compare yet.
+        </p>
+      ) : null}
+
       {verdict.sinceLastMonth.length ? (
         <div className="mt-3 text-[12px] leading-relaxed text-fg-soft">
           <span className="font-semibold text-fg">Since last month: </span>
@@ -171,9 +207,13 @@ export function Verdict({
         <p className="text-[12px] leading-relaxed text-fg-soft sm:max-w-[26rem]">
           <span className="font-semibold text-fg tabular-nums">{chance.tests} tests</span>
           <span className="mx-1.5 text-rule-strong">·</span>
-          <span className="font-semibold text-fg tabular-nums">{chance.rawPasses} pass</span>
+          <span className="font-semibold text-fg tabular-nums">{chance.rawPasses} pass the raw 95% mark</span> (before the search penalty and the
+          corrections for testing many things)
           <span className="mx-1.5 text-rule-strong">·</span>
-          about {fmtMean(chance.rawExpected.mean)} expected by chance <span className="whitespace-nowrap">({chance.rawExpected.lo}–{chance.rawExpected.hi})</span>{" "}
+          chance alone gives about {fmtMean(chance.rawExpected.mean)}{" "}
+          <span className="whitespace-nowrap">
+            ({chance.rawExpected.lo}–{chance.rawExpected.hi} in 90% of placebo runs)
+          </span>{" "}
           <Link href={SIGNALS_ANCHORS.methodFamilies} className="whitespace-nowrap !text-muted underline decoration-dotted underline-offset-2 hover:!text-fg-soft">
             how it is tested
           </Link>
@@ -189,15 +229,23 @@ export function Verdict({
       <HowToRead className="mt-3">
         {rest ? <p className="sm:hidden">{rest}</p> : null}
         <p>
-          A call needs a demonstrated out-of-sample edge (placebo-tested, family-wise controlled and penalised for the design search that
-          produced this system), at least 8 past episodes mostly right, the 12-month test agreeing, and a strong enough reading today.
-          &lsquo;Hold strategic weights&rsquo; means no tactical tilt is supported, not that the outlook is neutral.
+          A call needs a demonstrated walk-forward edge (each month uses only data published by then, but on a history the designers had seen;
+          the live record{liveSince ? `, starting with the ${fmtMonth(liveSince)} decision,` : ""} is the only clean test), placebo-tested,
+          family-wise controlled and penalised for the design search that produced this system; at least 8 past episodes mostly right; the
+          12-month test clearing its bar; the 1- and 12-month forecasts pointing the same way; and a strong enough reading today. &lsquo;No
+          tactical tilt is supported&rsquo; means no asset&apos;s record supports moving away from strategic weights, not that the outlook is
+          neutral.
+        </p>
+        <p>
+          A pass in the chance line is one test beating {RAW_PASS_PCT}% of its placebo draws, with no penalty and no correction.
+          {passList ? ` This month's ${chance.rawPasses}: ${passListText(passList)}.` : ""} More passes than chance says something in the set is
+          likely real; it does not make any single asset a call.
         </p>
         <p>
           The chance meter re-runs every test on data shifted in time, so any real link is broken. The shaded band is the range of passes
           those placebo runs produce (5th to 95th percentile), the tick their average, the dot this month&apos;s count.
         </p>
-        {isCalls ? null : <p>An empty month is the system working, not failing.</p>}
+        {isCalls ? null : <p>No call means no asset clears the bar; it is not a forecast of flat returns.</p>}
       </HowToRead>
     </section>
   );

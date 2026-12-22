@@ -69,7 +69,7 @@ export function StateTable({ state, tails }: { state: StateRow[]; tails: Record<
         </span>
       ),
     },
-    { key: "pct", label: "Percentile", align: "right", render: (r) => <span className="whitespace-nowrap">{ordinal(r.pct)}</span> },
+    { key: "pct", label: "Percentile of z", align: "right", render: (r) => <span className="whitespace-nowrap">{ordinal(r.pct)}</span> },
     { key: "native", label: "Reading", phone: "full", className: "text-fg-soft min-w-[14rem]", render: (r) => tidy(r.native) },
     { key: "obs", label: "Observed", render: (r) => <span className="whitespace-nowrap">{fmtMonth(r.obsMonth)}</span> },
     {

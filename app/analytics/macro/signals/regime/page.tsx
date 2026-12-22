@@ -36,8 +36,10 @@ import {
   fmtProb,
   fmtRegimeP,
   fmtYears,
+  inflationDirWord,
   num,
   ordinal,
+  nearTieNote,
   releaseText,
   signed,
   tidy,
@@ -54,11 +56,16 @@ export const metadata: Metadata = {
 
 type Cfg = {
   regimes: { measurement: { calibration: { slopeBand: [number, number]; start: string } } };
+  evaluation: { windows: { macro: { start: string } } };
   analog: { embargo: number };
   live: { start: string };
 };
 const cfg = config as unknown as Cfg;
 const SLOPE_BAND = cfg.regimes.measurement.calibration.slopeBand;
+/** The macro outcomes' test window starts here; earlier benchmark values are walk-forward warm-up fits on too little data (audit PAGES-06, STATS-08). */
+const MACRO_FROM = cfg.evaluation.windows.macro.start;
+/** The axes the regime names are built from (regimes.displayMode). */
+const NAME_AXES = ["g_lvl", "g_mom", "i_lvl"] as const;
 
 /** What each tested outcome means, in plain words. */
 const MACRO_PLAIN: Record<MacroOutcomeId, string> = {
@@ -163,8 +170,59 @@ export default function RegimePage() {
       ]
     : [];
 
+  // The maps' span: the trail window, whatever months lack data (audit CONSISTENCY-14, PAGES-21).
+  const mapSpan =
+    history && trailIdx.length
+      ? `${fmtMonth(history.months[trailIdx[0]])} – ${fmtMonth(history.months[trailIdx[trailIdx.length - 1]])} (${trailIdx.length} months; months without data skipped)`
+      : "";
+  // Months whose name axes are missing but whose names are carried from the month before (audit PAGES-16).
+  const carriedNote = (() => {
+    if (!history) return null;
+    const AX = ["g_lvl", "g_mom", "i_lvl", "i_mom"] as const;
+    const gap = (i: number) => AX.some((c) => history.coords[c][i] == null);
+    // The most recent run of months since 2000 with a name axis missing.
+    let b = -1;
+    for (let i = history.months.length - 1; i > 0 && history.months[i] >= "2000-01"; i--) {
+      if (gap(i)) {
+        b = i;
+        break;
+      }
+    }
+    if (b < 0) return null;
+    let a = b;
+    while (a - 1 > 0 && gap(a - 1)) a--;
+    const before = a - 1;
+    const ids = Object.keys(history.names) as NameId[];
+    const carried = ids.every((id) => {
+      const v0 = history.names[id][before];
+      return Array.from({ length: b - a + 1 }, (_, k) => history.names[id][a + k]).every((v) => v != null && v0 != null && Math.abs(v - v0) < 1e-9);
+    });
+    const ma = history.months[a];
+    const mb = history.months[b];
+    const shutdown = ma >= "2025-10" && mb <= "2025-11" ? ", because the 2025 US government shutdown delayed the payroll and CPI releases" : "";
+    return `${a === b ? fmtMonth(ma) : fmtMonthSpan(ma, mb)}: some growth or inflation readings are missing${shutdown}${
+      carried ? `, so the memberships are carried from ${fmtMonth(history.months[before])}` : ""
+    }.`;
+  })();
+  // Which axes the display rule reads, and which are outside the band (audit PAGES-12, CONSISTENCY-03, STATS-07).
+  const calRows = record?.calibration ?? [];
+  const inBand = (slope: number) => slope >= SLOPE_BAND[0] && slope <= SLOPE_BAND[1];
+  const outside = calRows.filter((c) => !inBand(c.slope));
+  const outsideOther = outside.filter((c) => !(NAME_AXES as readonly string[]).includes(c.axis));
+  const band = `${num(SLOPE_BAND[0], 1)}–${num(SLOPE_BAND[1], 1)}`;
+  const probabilitiesText =
+    regime.display === "numeric"
+      ? `the names are shown as numbers: the calibration slopes of the three axes they use (growth level, growth momentum, inflation level) are inside ${band}.${
+          outsideOther.length
+            ? ` ${outsideOther.map((c) => `${AXIS_WORD[c.axis] ?? c.axis} (${num(c.slope, 2)})`).join(", ")} is outside, so the inflation direction is shown only as a word ("${inflationDirWord(regime.inflationDir.word)}").`
+            : ""
+        }`
+      : `shown as words: at least one of the axes the names use (growth level, growth momentum, inflation level) has a calibration slope outside ${band}${
+          outside.length ? ` (${outside.map((c) => `${(AXIS_WORD[c.axis] ?? c.axis).toLowerCase()} ${num(c.slope, 2)}`).join(", ")})` : ""
+        }, so numbers would claim more precision than the record supports.`;
   // Nearest spells: one column per target that has an outcome in any listed spell.
   const spells = regime.analogs.spells;
+  const listedShare = spells.reduce((sum, sp) => sum + sp.share, 0);
   const outcomeTargets = TARGET_IDS.filter((t) => spells.some((s) => s.outcomes.some((o) => o.target === t)));
   const spellColumns: Column<Spell>[] = [
     {
@@ -211,10 +269,10 @@ export default function RegimePage() {
       digits: 0,
       domain: [0, 100] as [number, number],
       series: [
-        { key: "analog", label: "Analog odds", color: SERIES_SLOTS[0], points: historyPoints(history, analog, { scale: 100, digits: 1 }) },
-        { key: "bench", label: "Benchmark", color: SERIES_SLOTS[1], points: historyPoints(history, bench, { scale: 100, digits: 1 }) },
+        { key: "analog", label: "Analog odds", color: SERIES_SLOTS[0], points: historyPoints(history, analog, { from: MACRO_FROM, scale: 100, digits: 1 }) },
+        { key: "bench", label: "Benchmark", color: SERIES_SLOTS[1], points: historyPoints(history, bench, { from: MACRO_FROM, scale: 100, digits: 1 }) },
       ],
-      ...(id === "rec" ? { bands: nberBands(history, "1977-01"), bandLabel: "NBER recessions" } : {}),
+      ...(id === "rec" ? { bands: nberBands(history, MACRO_FROM), bandLabel: "NBER recessions" } : {}),
     };
   };
 
@@ -287,9 +345,7 @@ export default function RegimePage() {
           </li>
           <li>
             <span className="font-medium text-fg">Probabilities: </span>
-            {regime.display === "numeric"
-              ? `shown as numbers: each axis's calibration slope is inside ${num(SLOPE_BAND[0], 1)}–${num(SLOPE_BAND[1], 1)}.`
-              : `shown as words: at least one axis's calibration slope is outside ${num(SLOPE_BAND[0], 1)}–${num(SLOPE_BAND[1], 1)}, so numbers would claim more precision than the record supports.`}
+            {probabilitiesText}
           </li>
         </ul>
         <div className="mt-4 border-t border-rule pt-3">
@@ -307,7 +363,9 @@ export default function RegimePage() {
             <p>
               Each coordinate is a robust z-score: the distance from its median in units of typical spread, clipped at ±3, using only data
               published by the end of each month. Growth and inflation levels are measured against the last 10 years, because their normal drifts;
-              everything else against history since 1950. Percentile: where today sits in the same frame. Change: in z over 1 and 3 months.
+              everything else against history since 1950. Percentile of z: the rank of today&apos;s z among this coordinate&apos;s past z values in
+              the same frame, each as measured then, so it can fall on the other side of 50 from today&apos;s z when recent years ran hotter or
+              colder. Change: in z over 1 and 3 months.
               Observed: the month the data describe (macro releases lag one month; market readings are month-end).
             </p>
             <p>Sparklines run on a fixed −3 to +3 scale; the line is zero.</p>
@@ -331,6 +389,7 @@ export default function RegimePage() {
                 from the live log and never recomputed. Probabilities before 1977 use the 1977 error estimate and are descriptive only.
               </p>
               <p>NBER recession dates are announced months later; they are shading for reference and never an input.</p>
+              {carriedNote ? <p>{carriedNote}</p> : null}
             </>
           }
         >
@@ -350,7 +409,7 @@ export default function RegimePage() {
           scrollMargin="scroll-mt-16"
           id="maps"
           title="The two maps behind the name"
-          subtitle={`Last ${panels[0].trail.length} months · z units`}
+          subtitle={`${mapSpan} · z units`}
           caption={
             <p>
               A named regime is the growth phase (left: level against the last 10 years, momentum against history since 1950) crossed with whether
@@ -360,7 +419,7 @@ export default function RegimePage() {
             </p>
           }
         >
-          <StateMap panels={panels} />
+          <StateMap panels={panels} span={mapSpan} />
         </Figure>
       ) : null}
 
@@ -378,6 +437,7 @@ export default function RegimePage() {
             ))}
           </ul>
         )}
+        {nearTieNote(regime) ? <p className="mt-2 text-[12px] leading-snug text-muted">{nearTieNote(regime)}</p> : null}
         <p className="mt-3 border-t border-rule pt-3 text-[11px] leading-relaxed text-muted">
           Each axis is moved in steps of 0.05 z between −2 and +2, holding the others, and the smallest move that changes the most likely name is
           converted back to the input most likely to deliver it, with the date of its next scheduled release.
@@ -427,11 +487,11 @@ export default function RegimePage() {
             <p>
               Past months whose whole state (growth, inflation, policy, pricing, valuation and stress) most resembles today, weighted by closeness,
               excluding the last {cfg.analog.embargo / 12} years. Months within three months of each other are merged into spells; the spells listed
-              carry half the weight. The effective sample is how many equally weighted months the weights are worth.
+              are the fewest that together carry at least half the weight ({fmtProb(listedShare)} this month). The effective sample is how many equally weighted months the weights are worth.
             </p>
             <p>
-              Outcomes are the mean excess return over cash in the 12 months after each spell&apos;s months, log, in percentage points, rounded to 0.5
-              pp. They describe what followed; they are not a forecast. They feed a forecast only through the regime-context layer, and only if it
+              Outcomes are the mean return over each asset&apos;s benchmark (cash, or the matched leg for a pair) in the 12 months after each
+              spell&apos;s months, log, in percentage points, rounded to 0.5 pp. They describe what followed; they are not a forecast. They feed a forecast only through the regime-context layer, and only if it
               passes its test (
               {operativeContext ? "it has this month" : contextBlocked ? "it cannot in this version: on synthetic data with nothing to find, its test passed too often" : "it has not this month"}
               ).
@@ -452,7 +512,7 @@ export default function RegimePage() {
         caption={
           <p>
             The regime mix 12 months after each analog month, weighted the same way. It shows where states like today&apos;s went next. It has no
-            out-of-sample test and is not a forecast or an input.
+            walk-forward test and is not a forecast or an input.
           </p>
         }
       >
@@ -474,7 +534,8 @@ export default function RegimePage() {
         </h2>
         <p className="mt-1 max-w-[48rem] text-[13px] leading-relaxed text-fg-soft">
           The closest past states also give odds of a recession starting, or core inflation rising, within 12 months. Each is tested against a
-          simple benchmark, out of sample from {fmtMonth("1977-01")} to {fmtMonth(macroWindowEnd)}. Only odds that beat their benchmark become a
+          simple benchmark, walk-forward from {fmtMonth(MACRO_FROM)} to {fmtMonth(macroWindowEnd)}; the charts start there too, since earlier
+          benchmark values are fitted on too little data. Only odds that beat their benchmark become a
           takeaway; the others are context.
         </p>
         {macroIds.map((id) => {
@@ -507,7 +568,7 @@ export default function RegimePage() {
                   { label: "Benchmark now", value: fmtProb(o.benchmark), note: MACRO_BENCHMARK[id] },
                   { label: "Base rate", value: fmtProb(o.baseRate), note: "share of past months" },
                   {
-                    label: "Out-of-sample test",
+                    label: "Walk-forward test",
                     value: r ? `${r.dBrier > 0 ? "Better" : r.dBrier < 0 ? "Worse" : "No different"}${r.dBrier !== 0 ? ` by ${num(Math.abs(r.dBrier), 3)}` : ""}` : "—",
                     note: r ? `Brier score; placebo ${ordinal(r.pct)} percentile · p ${num(r.pPen, 2)} penalised, ${num(r.pHolm, 2)} Holm` : undefined,
                   },
@@ -562,12 +623,18 @@ export default function RegimePage() {
                         <p className="text-[12px] font-semibold text-fg">Leave one recession out</p>
                         <p className="mt-0.5 text-[12px] leading-relaxed text-fg-soft">
                           Brier improvement over the benchmark with each recession&apos;s onset window dropped in turn. Positive is better.
-                          {o.loro === true ? " It stays positive every time." : o.loro === false ? " It does not stay positive every time." : ""}
+                          {r.loro.length && r.loro.every((l) => l.dBrier <= 0)
+                            ? " It is negative with every recession left out, as it is overall: the analogs never beat the benchmark."
+                            : o.loro === true
+                              ? " It stays positive every time."
+                              : o.loro === false
+                                ? " It does not stay positive every time."
+                                : ""}
                         </p>
                         <ul className="mt-2 grid grid-cols-2 gap-x-6 gap-y-1 text-[12px] tabular-nums sm:grid-cols-3">
                           {r.loro.map((l) => (
                             <li key={l.left} className="flex justify-between gap-2 border-b border-rule py-1">
-                              <span className="text-muted">Without {l.left}</span>
+                              <span className="text-muted">Without {fmtMonth(l.left)}</span>
                               <span className="text-fg">{signed(l.dBrier, 3)}</span>
                             </li>
                           ))}

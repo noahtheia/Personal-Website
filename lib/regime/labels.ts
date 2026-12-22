@@ -10,7 +10,7 @@
 
 import config from "./config-v1.json";
 import { NAME_IDS, TARGET_IDS } from "./ids.ts";
-import { fmtLimitPct, fmtRateNearLimit } from "./rate-text.ts";
+import { fmtLimitPct, fmtNearBar, fmtRateNearLimit } from "./rate-text.ts";
 import type { BlockId, CoordId, Grade, MacroOutcomeId, NameId, PricingId, TargetId } from "./types.ts";
 import type { Card, PricingRow, Trigger, WhyBlock } from "./schema.ts";
 
@@ -151,6 +151,36 @@ export function fmtDayYear(date: string): string {
   return `${fmtDay(date)} ${date.slice(0, 4)}`;
 }
 
+/**
+ * A run timestamp (an ISO instant such as meta.generatedAt, the calibration's
+ * createdAt or a log entry's loggedAt) in New York time, the zone the engine
+ * dates its runs in (record.meta.unblindedAt): "21 Dec 2026, 20:52 ET" (audit
+ * PAGES-04, CONSISTENCY-09). A string that is not an instant is returned as
+ * it is.
+ */
+export function fmtRunTime(iso: string): string {
+  const t = new Date(iso);
+  if (Number.isNaN(t.getTime())) return iso;
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "America/New_York",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).formatToParts(t);
+  const get = (k: string) => parts.find((p) => p.type === k)?.value ?? "";
+  return `${get("day")} ${get("month")} ${get("year")}, ${get("hour")}:${get("minute")} ET`;
+}
+
+/** A run timestamp's New York calendar date, "YYYY-MM-DD" (fmtRunTime's day), for comparing with dates the engine writes in that zone. */
+export function runDateNy(iso: string): string {
+  const t = new Date(iso);
+  if (Number.isNaN(t.getTime())) return iso.slice(0, 10);
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).format(t);
+}
+
 /** A spell's years: "1965–66", "2006", "1999–2001". */
 export function fmtYears(start: string, end: string): string {
   const a = start.slice(0, 4);
@@ -191,11 +221,14 @@ type Cfg = {
   pricing: { rows: { id: PricingId; label: string; unit: "pp" | "bp"; outcome: { months: number } }[]; badge: string; noBadge: string; alpha: number };
   calls: { enter: number; hysteresis: number; noveltyCapPct: number };
   evaluation: {
-    grades: { moderate: { qBHPenMax: number; h12PctMin: number } };
+    grades: { moderate: { qBHPenMax: number; h12PctMin: number }; watch: { pctMin: number; absSMin: number } };
     episodes: { minSpells: number; minHitRate: number; loeo: boolean };
     placebo: { minOffset: number; directions: ("forward" | "reversed")[]; directionsByFamily?: { main?: ("forward" | "reversed")[] } };
     calibration: { nominal: number; maxRejection: number };
+    chance: { rawPassPct: number };
+    integrity: { nullCentring: { maxAbsMean: number }; spliceSensitivity: { shiftMonths: number } };
   };
+  forecast: { callStrength: { rmsMinCount: number }; triggers: { dropLevel: number } };
   macroOutcomes: { outcomes: { id: MacroOutcomeId; label: string; definition: string }[] };
   ungraded: { label: string; list: { id: string; label: string }[] };
 };
@@ -469,7 +502,7 @@ export const GRADE_WORD: Record<Grade, string> = {
   strong: "Strong",
   moderate: "Moderate",
   watch: "Watch",
-  none: "Not reliable",
+  none: "Below Watch",
 };
 
 /**
@@ -482,9 +515,12 @@ export const GRADE_DESC: Record<Grade, string> = {
   strong:
     "The record passes the strict family-wise bar after the search penalty, the 12-month test clears its placebo bar, past episodes were mostly right, and it has at least 36 live months with a positive live record.",
   moderate: `The record passes the false-discovery bar after the search penalty (q ≤ ${cfg.evaluation.grades.moderate.qBHPenMax.toFixed(2)}), the 12-month test clears its placebo bar (the ${cfg.evaluation.grades.moderate.h12PctMin}th percentile) and past episodes were mostly right. Whether it is a call this month also depends on today's reading: see the call gates.`,
-  watch: "Beats most placebo draws but not the bar for a call. Not a call.",
-  none: "No reliable out-of-sample edge. Shown on the evidence pages only.",
+  watch: `Its 1- or 12-month test beats at least ${cfg.evaluation.grades.watch.pctMin}% of placebo draws (no penalty) and today's reading is strong (|s| ≥ ${cfg.evaluation.grades.watch.absSMin}), or a call-grade record is capped by an integrity check; either way the record does not clear the bar for a call. Not a call.`,
+  none: `No grade this month: the record does not clear the call bar, and either its walk-forward tests are below the ${cfg.evaluation.grades.watch.pctMin}th placebo percentile or today's reading is weaker than ${cfg.evaluation.grades.watch.absSMin}.`,
 };
+
+/** GRADE_DESC.none in a month when no signal layer passes (the system gate is shut), so nothing is graded at all. */
+export const GRADE_DESC_NO_EDGE = "No grade: no signal layer passed its test this month, so no asset is graded.";
 
 /** The call gates' thresholds (spec 4.7), from the config. */
 /**
@@ -501,6 +537,9 @@ export const ASSET_PLACEBO_SHIFT: string = (() => {
   const both = dirs.length > 1 ? ", forward and time-reversed" : "";
   return `shift returns ${how}against the state by at least ${by}${both}, wrapping round the window`;
 })();
+
+/** The chance meter's raw-pass mark: a test passes "raw" at this one-sided placebo percentile, with no penalty (config evaluation.chance.rawPassPct). */
+export const CHANCE_RAW_PASS_PCT = cfg.evaluation.chance.rawPassPct;
 
 export const CALL_RULES = { enter: cfg.calls.enter, hysteresis: cfg.calls.hysteresis, noveltyCapPct: cfg.calls.noveltyCapPct, minSpells: cfg.evaluation.episodes.minSpells };
 
@@ -535,20 +574,131 @@ export function episodeLine(ep: EpisodeStats): string {
  * Plain words for engine shorthand in grade bases, gate lists and verdict
  * lines: "placebo 93rd at h = 1" → "1-month test beats 93% of placebo draws",
  * "family-wise bar" → "strict bar for a call", "12-month test disagrees in
- * sign" → "1- and 12-month forecasts point opposite ways". Leaves anything it
- * does not recognise alone.
+ * sign" → "1- and 12-month forecasts point opposite ways". The "Lacks" items
+ * of a candidate are spelled out (audit HONESTY-11): "q 0.73 after search
+ * penalty, above 0.10" → "false-discovery rate q 0.73 after the
+ * design-search penalty (a call needs 0.10 or less)", "2 strong-score spells
+ * with today's sign, below 8" → "only 2 past episodes with a strong reading
+ * on today's side (a call needs 8)", "1 of 2 spells right, below 0.6" → "1 of
+ * those 2 right, 50% (a call needs 60%)", the integrity flags with what they
+ * do, "strength 0.7, below 0.75" → "today's reading strength 0.7 (a call
+ * needs 0.75)". `q`, when given, is the record's stored q for the target: a q
+ * the text prints at 2 dp is reprinted beside its bar with fmtNearBar, so a
+ * q of 0.102 no longer reads "0.10, above 0.10" (audit STATS-01; the engine's
+ * own text does this from the next build). Leaves anything it does not
+ * recognise alone.
  */
-export function plainWords(text: string): string {
+export function plainWords(text: string, q?: number): string {
+  const qBar = cfg.evaluation.grades.moderate.qBHPenMax;
+  const qText = (shown: string) => (q != null && Number.isFinite(q) && Math.abs(Number(shown) - q) < 0.006 ? fmtNearBar(q, qBar) : shown);
+  const shift = cfg.evaluation.integrity.spliceSensitivity.shiftMonths;
+  const shiftText = shift % 12 === 0 ? `${shift / 12} ${shift === 12 ? "year" : "years"}` : `${shift} months`;
   return tidy(text)
     .replace(/\bplacebo (\d+(?:\.\d)?)(?:st|nd|rd|th) at h = 1\b/g, "1-month test beats $1% of placebo draws")
     .replace(/\bplacebo (\d+(?:\.\d)?)(?:st|nd|rd|th) at h = 12\b/g, "12-month test beats $1% of placebo draws")
+    .replace(
+      /\bmisses the family-wise bar \(q (\d\.\d+) after (?:the )?search penalty\)/g,
+      (_m, v: string) => `misses the bar for a call (false-discovery rate q ${qText(v)} after the design-search penalty; a call needs ${qBar.toFixed(2)} or less)`,
+    )
     .replace(/\bfamily-wise bar\b/g, "strict bar for a call")
-    .replace(/(?<!false-discovery )\bq (\d\.\d+) after (the )?search penalty\b/g, "false-discovery q $1 after the search penalty")
+    .replace(
+      /(?<!false-discovery )\bq (\d\.\d+|< 0\.01) after (?:the )?search penalty(?:, above (\d\.\d+))?/g,
+      (_m, v: string, bar?: string) => `false-discovery rate q ${qText(v)} after the design-search penalty${bar ? ` (a call needs ${bar} or less)` : ""}`,
+    )
+    .replace(/\b(\d+) strong-score spells? with today's sign, below (\d+)\b/g, (_m, n: string, bar: string) =>
+      `only ${n} past ${n === "1" ? "episode" : "episodes"} with a strong reading on today's side (a call needs ${bar})`,
+    )
+    .replace(/\b(\d+) of (\d+) spells right, below (0\.\d+)\b/g, (_m, r: string, n: string, bar: string) =>
+      `${r} of those ${n} right, ${fmtProb(Number(r) / Number(n))} (a call needs ${fmtProb(Number(bar))})`,
+    )
+    .replace(/\bnull off-centre\b/g, "its placebo draws average away from zero, which caps it at Watch")
+    .replace(/\bsplice-sensitive\b/g, `its grade changes when the fund data are joined to the long history ${shiftText} earlier, which caps it at Watch`)
+    .replace(/\bstrength (\d\.\d+), below (\d\.\d+)\b/g, "today's reading strength $1 (a call needs $2)")
     .replace(/\b12-month test disagrees in sign\b/g, "1- and 12-month forecasts point opposite ways")
     .replace(/\b1-month and 12-month forecasts disagree in sign\b/g, "1- and 12-month forecasts point opposite ways")
     .replace(/\b12-month test agrees in sign\b/g, "1- and 12-month forecasts point the same way")
-    .replace(/\bOperative:\s*/g, "Signals with a tested edge right now: ")
+    .replace(/; hold strategic weights\./g, ": no tactical tilt is supported.")
+    .replace(/\bHold strategic weights;/g, "No tactical tilt is supported;")
+    .replace(/\bOperative:\s*/g, "Signal layer in use: ")
     .replace(/\bStrength (\d\.\d+)/g, "Call strength $1");
+}
+
+/** Record facts the verdict sentence is spelled out with (verdictWords); built by view.verdictFacts from the record and the calibration metadata. */
+export type VerdictFacts = {
+  /** Placebo draws in the main family (record.meta.draws main n). */
+  draws: number;
+  /** The ladder rows as stored: rung, one-sided placebo percentile, penalised Holm p, pass, oversize. */
+  ladder: { rung: 1 | 2 | 3 | 4; pct: number; pHolm: number; pass: boolean; oversize: boolean }[];
+  /** The ladder's Holm bar (config families ladder alpha). */
+  holmAlpha: number;
+  /** How often the system gate opened on pure-noise datasets, and its design level (record.nullSizeMeta familyWise system-gate), or null. */
+  gate: { rate: number; design: number; datasets: number } | null;
+  /** Assets the ladder pools over. */
+  pooledAssets: number;
+};
+
+/**
+ * The verdict sentence in plain words (plainWords), with what the engine's
+ * shorthand leaves out spelled out from the record (audit HONESTY-02, -12,
+ * -13, -26): the layer in use with the strength and scope of its pass and the
+ * system gate's measured false-alarm rate; the layers that did not pass with
+ * how far they got; an oversize rung with its own result and the rate beside
+ * the limit and the intended 5%. Without facts it is plainWords alone.
+ */
+export function verdictWords(sentence: string, facts: VerdictFacts | null): string {
+  let out = plainWords(sentence);
+  if (!facts) return out;
+  const row = (r: 1 | 2 | 3 | 4) => facts.ladder.find((l) => l.rung === r);
+  const beat = (pct: number) => (pct >= 100 ? `beating all ${fmtCount(facts.draws)} placebo draws, the strongest result that test can give` : `beating ${num(pct, pct % 1 ? 1 : 0)}% of placebo draws`);
+  // "Signal layer in use: price trend only; valuation and regime context add nothing that clears the bar beyond it."
+  out = out.replace(
+    /Signal layer in use: ([a-z ,]+?)( only)?; ([a-z ,]+?) (?:adds?) nothing (?:measurable|that clears the bar) beyond (?:it|them)\./,
+    (m, onText: string, only: string | undefined, offText: string) => {
+      const names = (t: string) => t.split(/, | and /).map((x) => x.trim()).filter(Boolean);
+      const ids = (t: string) => names(t).map((n) => (Object.entries(RUNG_LABEL).find(([, v]) => v === n)?.[0] ?? null)).map((k) => (k ? (Number(k) as 1 | 2 | 3 | 4) : null));
+      const on = ids(onText);
+      const off = ids(offText === "the macro state" ? "macro momentum, valuation and regime context" : offText);
+      if (on.some((r) => r == null || !row(r)) || off.some((r) => r == null || !row(r))) return m;
+      const onRows = on.map((r) => row(r!)!);
+      const what = on.length === 1 && on[0] === 1 ? `${RUNG_LABEL[1]}${only ?? ""} (each asset's own 12-month return)` : `${onText}${only ?? ""}`;
+      const pass =
+        onRows.length === 1
+          ? `It passed its test pooled across the ${NUMBER_WORD[facts.pooledAssets] ?? facts.pooledAssets} assets, ${beat(onRows[0].pct)}.`
+          : `They passed their tests pooled across the ${NUMBER_WORD[facts.pooledAssets] ?? facts.pooledAssets} assets.`;
+      const gate = facts.gate ? ` The system gate ${onRows.length === 1 ? "it" : "they"} opened is not perfect: on pure-noise data it opens about ${fmtProbFine(facts.gate.rate)} of the time, against the ${fmtProbFine(facts.gate.design)} designed.` : "";
+      const offRows = off.map((r) => row(r!)!);
+      const offWords = offRows.map((l) =>
+        l.pct >= cfg.evaluation.chance.rawPassPct
+          ? `${RUNG_LABEL[l.rung]} beat ${num(l.pct, l.pct % 1 ? 1 : 0)}% of placebo draws before the search penalty, but its p after the penalty and the Holm correction is ${num(l.pHolm, 2)}, against a ${facts.holmAlpha.toFixed(2)} bar`
+          : `${RUNG_LABEL[l.rung]} beat ${num(l.pct, l.pct % 1 ? 1 : 0)}% of placebo draws`,
+      );
+      const offHead = joinAnd(offRows.map((l) => RUNG_LABEL[l.rung]));
+      return `Signal layer in use: ${what}. ${pass}${gate} ${offHead[0].toUpperCase()}${offHead.slice(1)} did not pass: ${offWords.join("; ")}.`;
+    },
+  );
+  // "Macro momentum is not counted: its test fires too often on pure noise (7.7% against a 7.5% limit)."
+  out = out.replace(/\b([A-Z][a-z ]+?) is not counted: its test fires too often on pure noise \((\d+(?:\.\d+)?%) against a (\d+(?:\.\d+)?%) limit\)\./g, (m, name: string, rate: string, limit: string) => {
+    const r = (Object.entries(RUNG_LABEL).find(([, v]) => v === name.toLowerCase())?.[0] ?? null) as string | null;
+    const l = r ? row(Number(r) as 1 | 2 | 3 | 4) : undefined;
+    if (!l) return m;
+    const own = l.pct >= cfg.evaluation.chance.rawPassPct ? `beat ${num(l.pct, l.pct % 1 ? 1 : 0)}% of placebo draws but cannot count` : `showed nothing (${ordinal(l.pct)} percentile of placebo draws) and could not have counted anyway`;
+    const gap = Number(rate.replace("%", "")) - Number(limit.replace("%", ""));
+    return `${name} ${own}: on pure-noise data its test fired ${rate} of the time, ${gap < 0.5 ? "just over" : "over"} the pre-set ${limit} limit (${fmtProbFine(cfg.evaluation.calibration.nominal)} intended).`;
+  });
+  return out;
+}
+
+/** "a", "a and b", "a, b and c". */
+function joinAnd(items: string[]): string {
+  return items.length <= 1 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
+}
+
+const NUMBER_WORD: Record<number, string> = { 2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven", 8: "eight", 9: "nine", 10: "ten", 11: "eleven", 12: "twelve" };
+
+/** A rate (0–1) as a percent, 1 dp unless whole: 0.022 → "2.2%", 0.01 → "1%". */
+function fmtProbFine(p: number): string {
+  const v = Math.round(p * 1000) / 10;
+  return `${Number.isInteger(v) ? v.toFixed(0) : v.toFixed(1)}%`;
 }
 
 /**
@@ -642,7 +792,7 @@ export function callRecordText(rec: { spells: number; hit: number }, since: stri
  * are the record's callRecord as stored; nothing is counted here.
  */
 export function gradeBasis(rec: BasisRecord): string {
-  const bar = rec.grade === "strong" ? `family-wise p ${num(rec.h1.pWY, 3)} after the search penalty` : `false-discovery q ${rec.h1.q.toFixed(2)} after the search penalty`;
+  const bar = rec.grade === "strong" ? `family-wise p ${num(rec.h1.pWY, 3)} after the search penalty` : `false-discovery q ${fmtNearBar(rec.h1.q, cfg.evaluation.grades.moderate.qBHPenMax)} after the search penalty`;
   return [
     `1-month test beats ${num(rec.h1.pct, rec.h1.pct % 1 ? 1 : 0)}% of placebo draws (${bar})`,
     callRecordText(rec.callRecord, rec.start),
@@ -727,6 +877,43 @@ export function rungList(rungs: readonly number[]): string {
   return `${words.slice(0, -1).join(", ")} and ${words[words.length - 1]}`;
 }
 
+/**
+ * A driver line's chip in words. For own trend (coord "TR") the engine words
+ * the chip from the sign of the raw 12-month return ("Trend · rising") while
+ * the contribution follows its z against the asset's own history, so a rising
+ * return below its norm could read "rising" beside a negative contribution
+ * (audit HONESTY-27, STATS-11). The word is re-derived here from the z in the
+ * native reading ("(z −0.4)"), else from the sign of the contribution: "above
+ * its norm" / "below its norm", keeping any leg prefix ("US equities: Trend ·
+ * below its norm"). Other chips are only tidied.
+ */
+export function whyChipText(w: { coord: string; chip: string; native: string; pp: number }): string {
+  const chip = tidy(w.chip);
+  if (w.coord !== "TR") return chip;
+  const m = /\(z\s*([+\-\u2212]?\d+(?:\.\d+)?)\)/.exec(w.native);
+  const z = m ? Number(m[1].replace("\u2212", "-")) : NaN;
+  const sign = Number.isFinite(z) && z !== 0 ? Math.sign(z) : Math.sign(w.pp);
+  if (!sign) return chip;
+  return chip.replace(/\b(rising|falling)\s*$/, sign > 0 ? "above its norm" : "below its norm");
+}
+
+/**
+ * The note under "What would flip the name" when the name is a near tie
+ * (regime.mixed): small moves flip it, and because level and momentum errors
+ * are correlated a move can shift weight in a direction that looks backwards
+ * (audit PAGES-19). Null when the name is not mixed or nothing flips it.
+ */
+export function nearTieNote(
+  regime: { names: readonly { id: string; p: number }[]; modal: string; mixed: boolean; flips: unknown; display: "numeric" | "words" },
+): string | null {
+  if (!regime.mixed || regime.flips === "not close") return null;
+  const modal = regime.names.find((n) => n.id === regime.modal);
+  const runner = [...regime.names].filter((n) => n.id !== regime.modal).sort((a, b) => b.p - a.p)[0];
+  if (!modal || !runner) return null;
+  const label = (id: string) => NAME_LABEL[id as NameId] ?? id;
+  return `The name is a near tie (${label(modal.id)} ${fmtRegimeP(modal.p, regime.display)} vs ${label(runner.id)} ${fmtRegimeP(runner.p, regime.display)}), so small moves flip it, sometimes in a direction that looks backwards: level and momentum errors are correlated, so a higher level can shift weight toward a name with weaker momentum.`;
+}
+
 /** "½ unit", "1 unit", "0 units". */
 export function fmtUnits(units: 0 | 0.5 | 1): string {
   return units === 0.5 ? "½ unit" : units === 1 ? "1 unit" : "0 units";
@@ -737,6 +924,26 @@ export const TRIGGER_EFFECT: Record<Trigger["effect"], string> = {
   drop: "would drop it below call strength",
   qualify: "would qualify it as a call",
 };
+
+/**
+ * A trigger's effect worded for the target's state (audit PAGES-08,
+ * CONSISTENCY-07): a call keeps TRIGGER_EFFECT; an asset that is not a call
+ * (on Watch or neither) has no call to flip or drop, so the move is said in
+ * terms of its score: a flip reverses its lean (from the sign of today's
+ * score, "its near-zero score" when the tilt rounds to 0.0 pp), a drop takes
+ * |s| to the drop level (0.5, neutral; off Watch for a Watch item), a
+ * qualify brings |s| to call strength (0.75).
+ */
+export function triggerEffectText(effect: Trigger["effect"], state: "call" | "watch" | "none" = "call", s = 0, nearZero = false): string {
+  if (state === "call") return TRIGGER_EFFECT[effect];
+  const drop = cfg.forecast.triggers.dropLevel;
+  if (effect === "flip") {
+    if (nearZero || s === 0) return "would flip the sign of its (near-zero) score";
+    return `would flip its lean from ${s < 0 ? "underweight" : "overweight"} to ${s < 0 ? "overweight" : "underweight"}`;
+  }
+  if (effect === "drop") return `would bring its score down to neutral (|s| ${drop})${state === "watch" ? ", off Watch" : ""}`;
+  return `would bring its score to call strength (|s| ${cfg.calls.enter})`;
+}
 
 // ---------------------------------------------------------------- chips, pricing, macro outcomes
 
@@ -779,24 +986,48 @@ export function addMonthsYm(ym: string, k: number): string {
 
 /**
  * One vocabulary for all three readouts (data alone, with market prices, gap):
- * each forecast as the change in its native unit and the level it implies
- * (today's reading plus the change), and the month it is for.
+ * each forecast as the change in its native unit, the month it is for, and
+ * the reading it starts from. No level is derived: a level built from the
+ * rounded reading plus a rounded change could disagree with the gap and with
+ * the engine's own sentence (audit PAGES-05, CONSISTENCY-04, STATS-10). The
+ * two changes and the gap share one precision so that with-markets minus
+ * data-alone reads as the gap: the stored 1 dp, or, when the history's 2-dp
+ * forecasts for this month (`fine`) show that 1 dp would not add up (0.24
+ * and 0.26 read +0.2 and +0.3 beside a gap of 0.0), all three at 2 dp.
  */
-export function pricingParts(row: Pick<PricingRow, "id" | "unit" | "now" | "obsMonth" | "dataOnly" | "marketImplied" | "gap">): {
+export function pricingParts(
+  row: Pick<PricingRow, "id" | "unit" | "now" | "obsMonth" | "dataOnly" | "marketImplied" | "gap">,
+  fine?: { dataOnly: number | null; marketImplied: number | null } | null,
+): {
   by: string;
   dataAlone: string;
   withMarkets: string;
   gap: string;
+  base: string;
 } {
   const h = PRICING_HORIZON[row.id];
   const by = fmtMonth(addMonthsYm(row.obsMonth, h));
-  const level = (chg: number) => (row.unit === "bp" ? `${(row.now + chg / 100).toFixed(2)}%` : fmtPct(row.now + chg));
   const what = row.id === "policy" ? "fed funds" : row.id === "growth" ? "payroll growth y/y" : "core CPI y/y";
+  let d = row.dataOnly;
+  let m = row.marketImplied;
+  let g = row.gap;
+  let digits = 1;
+  if (row.unit === "pp" && fine && fine.dataOnly != null && fine.marketImplied != null && Number.isFinite(fine.dataOnly) && Number.isFinite(fine.marketImplied)) {
+    const r1 = (v: number) => Math.round(v * 10) / 10;
+    if (Math.abs(r1(fine.marketImplied) - r1(fine.dataOnly) - r1(row.gap)) > 1e-9) {
+      d = fine.dataOnly;
+      m = fine.marketImplied;
+      g = Math.round((fine.marketImplied - fine.dataOnly) * 100) / 100;
+      digits = 2;
+    }
+  }
+  const unit = (v: number) => (row.unit === "bp" ? fmtBp(v) : fmtPp(v, digits));
   return {
     by,
-    dataAlone: `${what} ${level(row.dataOnly)} (${fmtUnit(row.dataOnly, row.unit)})`,
-    withMarkets: `${level(row.marketImplied)} (${fmtUnit(row.marketImplied, row.unit)})`,
-    gap: fmtUnit(row.gap, row.unit),
+    dataAlone: `${what} ${unit(d)}`,
+    withMarkets: unit(m),
+    gap: unit(g),
+    base: `from ${fmtPct(row.now)} in ${fmtMonth(row.obsMonth)}`,
   };
 }
 
@@ -824,11 +1055,12 @@ export function pricingHeadline(row: Pick<PricingRow, "id" | "gap" | "flagged">)
  * flaggedSoFar (stored flagged months, from the history) only settles the
  * no-record case for files without convergenceN.
  * - none: true when there is no basis for a share;
- * - cell: a table cell ("58% (7 of 12)", "58% of 212", "none flagged yet");
- * - phrase: completes "the data then moved toward markets …" ("in 7 of 12
- *   flagged months (58%)", "in 58% of 212 flagged months", "58% of the
- *   time"); when none, a stand-alone clause ("no flagged month has a known
- *   outcome yet").
+ * - cell: a table cell ("58% (7 of 12 with a known outcome)", "58% of 212
+ *   with a known outcome", "none flagged yet");
+ * - phrase: completes "the data then moved toward markets …" ("in 7 of the
+ *   12 flagged months with a known outcome (58%)", "in 58% of the 212 flagged
+ *   months with a known outcome", "58% of the time"); when none, a
+ *   stand-alone clause ("no flagged month has a known outcome yet").
  */
 export function convergenceText(
   row: { convergenceShare: number; convergenceN?: number; convergenceHits?: number },
@@ -845,12 +1077,13 @@ export function convergenceText(
     };
   }
   if (n === undefined) return { none: false, cell: fmtProb(share), phrase: `${fmtProb(share)} of the time` };
-  const months = `${fmtCount(n)} flagged ${n === 1 ? "month" : "months"}`;
+  // "with a known outcome": a flagged month whose outcome is not yet published is in the flag count but not here (audit CONSISTENCY-17, HONESTY-29)
+  const months = `the ${fmtCount(n)} flagged ${n === 1 ? "month" : "months"} with a known outcome`;
   if (row.convergenceHits !== undefined || n <= 100) {
     const hits = row.convergenceHits ?? Math.round(share * n);
-    return { none: false, cell: `${fmtProb(share)} (${hits} of ${fmtCount(n)})`, phrase: `in ${hits} of ${months} (${fmtProb(share)})` };
+    return { none: false, cell: `${fmtProb(share)} (${hits} of ${fmtCount(n)} with a known outcome)`, phrase: `in ${hits} of ${months} (${fmtProb(share)})` };
   }
-  return { none: false, cell: `${fmtProb(share)} of ${fmtCount(n)}`, phrase: `in ${fmtProb(share)} of ${months}` };
+  return { none: false, cell: `${fmtProb(share)} of ${fmtCount(n)} with a known outcome`, phrase: `in ${fmtProb(share)} of ${months}` };
 }
 
 /**
@@ -882,7 +1115,7 @@ export const MACRO_BENCHMARK: Record<MacroOutcomeId, string> = {
  * do not beat it out of sample".
  */
 export function macroContextText(id: MacroOutcomeId, o: { p: number; benchmark: number; baseRate: number }): string {
-  return `benchmark (${MACRO_BENCHMARK[id]}) ${fmtProb(o.benchmark)}, base rate ${fmtProb(o.baseRate)}; the analog odds, ${fmtProb(o.p)}, do not beat the benchmark out of sample`;
+  return `benchmark (${MACRO_BENCHMARK[id]}) ${fmtProb(o.benchmark)}, base rate ${fmtProb(o.baseRate)}; the analog odds, ${fmtProb(o.p)}, do not beat the benchmark in walk-forward tests`;
 }
 
 /**
@@ -945,6 +1178,7 @@ export const SIGNALS_ANCHORS = {
   pricingRow: (id: PricingId) => `${SIGNALS_ROUTES.pricing}#readout-${id}`,
   methodFamilies: `${SIGNALS_ROUTES.method}#families`,
   methodCalibration: `${SIGNALS_ROUTES.method}#calibration`,
+  methodLoneAsset: `${SIGNALS_ROUTES.method}#lone-asset`,
 } as const;
 
 /**

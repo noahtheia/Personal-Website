@@ -16,12 +16,14 @@ import {
   CALL_RULES,
   EPISODE_RULES,
   GRADE_DESC,
+  GRADE_DESC_NO_EDGE,
   GRADE_WORD,
   addMonthsYm,
   inputLabel,
   NAME_COLOR,
   NAME_LABEL,
   REVISION_DEPENDENT_NOTE,
+  SIGNALS_ANCHORS,
   SIGNALS_ROUTES,
   TARGET_LABEL,
   TARGET_VS,
@@ -52,10 +54,14 @@ import {
   targetSlugAliases,
   tidy,
   triggerWhen,
+  watchHeadline,
+  fmtRunTime,
 } from "@/lib/regime/labels";
+import { fmtNearBar } from "@/lib/regime/rate-text";
+import { loneFloorNote } from "@/components/macro/regime/NoCallCard";
 import type { RegimeRecord, RegimeRecordTarget } from "@/lib/regime/schema";
 import type { TargetId } from "@/lib/regime/types";
-import { asOfItems, getHistory, getLog, getNow, getRecord, liveRowsFor, nberBands, oversizeTarget, recordTarget, regimeFileState, regimeProblems } from "@/lib/regime/view";
+import { asOfItems, getHistory, getLog, getNow, getRecord, liveRowsFor, loneAssetFloor, nberBands, oversizeTarget, recordTarget, regimeFileState, regimeProblems } from "@/lib/regime/view";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -72,7 +78,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   if (!t) return { title: "Asset evidence · Signals" };
   return {
     title: `${TARGET_LABEL[t]} · Asset evidence · Signals · Macro · Analytics`,
-    description: `The evidence behind the Signals score for ${TARGET_LABEL[t]} versus ${TARGET_VS[t]}: score history, today's drivers, out-of-sample tests, placebo distribution, past spells and the live record.`,
+    description: `The evidence behind the Signals score for ${TARGET_LABEL[t]} versus ${TARGET_VS[t]}: score history, today's drivers, walk-forward tests, placebo distribution, past spells and the live record.`,
   };
 }
 
@@ -90,10 +96,14 @@ type Cfg = {
       watch: { pctMin: number; absSMin: number };
     };
     episodes: { minSpells: number; minHitRate: number; absS: number; minLength: number; mergeGap: number };
-    integrity: { nullCentring: { maxAbsMean: number }; revisionDependence: { ratio: number }; spliceSensitivity: { shiftMonths: number } };
+    integrity: { nullCentring: { maxAbsMean: number; flag: string }; revisionDependence: { ratio: number }; spliceSensitivity: { shiftMonths: number } };
   };
 };
 const cfg = config as unknown as Cfg;
+/** Decade spans shorter than this many months are greyed and left off the bars' scale. */
+const DECADE_MIN = 24;
+/** Months of forecasts the score needs before its scale is set (config forecast.score.rmsMinCount). */
+const RMS_MIN = (config as unknown as { forecast: { score: { rmsMinCount: number } } }).forecast.score.rmsMinCount;
 const G = cfg.evaluation.grades;
 const EP = cfg.evaluation.episodes;
 const INTEG = cfg.evaluation.integrity;
@@ -203,7 +213,7 @@ export default async function AssetPage({ params }: Params) {
   if (slug !== targetSlug(id)) redirect(assetHref(id));
   const label = TARGET_LABEL[id];
   const now = getNow();
-  const shows = `Everything behind the score for ${label} against ${TARGET_VS[id]}: its history since testing began, what drives today's tilt, what would change it, the out-of-sample tests and placebo distribution its grade rests on, the past spells when the score was strong, how the return series is built, and the live record.`;
+  const shows = `Everything behind the score for ${label} against ${TARGET_VS[id]}: its history since testing began, what drives today's tilt, what would change it, the walk-forward tests and placebo distribution its grade rests on, the past spells when the score was strong, how the return series is built, and the live record.`;
   const feeds =
     "The grade here decides whether this asset can be a call on the takeaways (Moderate or Strong), Watch (not a call) or neither. The tilt and its drivers are what a call card shows.";
 
@@ -263,6 +273,74 @@ export default async function AssetPage({ params }: Params) {
   const calRate = over?.rate ?? nullRate;
   const calAccepted = record?.nullSizeMeta?.accepted ?? null;
   const limitText = CALIBRATION_LIMIT_TEXT;
+  // A tilt that rounds to 0.0 pp on an asset that uses a layer in use is a near-neutral reading, not a missing one (audit CONSISTENCY-06).
+  const nearNeutral = row.tiltPp12 === 0 && row.status === "ok" && !noEdge && rungs.length > 0;
+  // Null centring (audit PAGES-03, CONSISTENCY-01, HONESTY-15, STATS-02): the record publishes the 1-month null mean only; the
+  // engine's cap also checks the 12-month null, and its flag reaches the page through the no-call lacks or a card's flags.
+  const nullFlag = cfg.evaluation.integrity.nullCentring.flag;
+  const nullOff1 = rec ? Math.abs(rec.nullMean) > INTEG.nullCentring.maxAbsMean : false;
+  const nullOffFlag = (nearest?.lacks.includes(nullFlag) ?? false) || ((card?.flags as readonly string[] | undefined)?.includes(nullFlag) ?? false);
+  // With a card or a no-call entry the engine's flags are on the page, so an absent flag means both nulls are centred.
+  const nullKnown12 = !nullOff1 && !nullOffFlag && (card != null || nearest != null);
+  const nullCentringText = rec
+    ? nullOff1
+      ? `1-month placebo mean ${signed(rec.nullMean, 3)}: off-centre, so the grade is capped at Watch`
+      : nullOffFlag
+        ? `1-month placebo mean ${signed(rec.nullMean, 3)}, centred; the 12-month test's null is off-centre, so the grade is capped at Watch`
+        : nullKnown12
+          ? `centred at both horizons (1-month mean ${signed(rec.nullMean, 3)})`
+          : `1-month mean ${signed(rec.nullMean, 3)}, centred; the 12-month result is not published for this asset`
+    : "";
+  // The real-time vs revised check cannot fail when no revised input is in use (only price trend, or identical results) (audit HONESTY-14).
+  const revisionUntested = rec ? rec.realtimeVsRevised.rt === rec.realtimeVsRevised.rev || rungs.every((r) => r === 1) : false;
+  // The Watch rule as the engine applies it: either horizon at the bar, and today's |s| (audit PAGES-11, HONESTY-09).
+  const watchComputed = rec ? (rec.h1.pct >= G.watch.pctMin || rec.h12.pct >= G.watch.pctMin) && Math.abs(row.s) >= G.watch.absSMin : false;
+  const watchOk = noEdge ? false : row.grade !== "none" ? true : watchComputed;
+  // Decades: each one's months inside the 1-month test window [start, D − 1]; partial ones are labelled with their span (audit HONESTY-21, STATS-09).
+  const decadeRows = (() => {
+    if (!rec) return { rows: [], scale: undefined as number | undefined, partial: false };
+    const end = addMonthsYm(D, -1);
+    const rows = rec.decades.map((d) => {
+      const y0 = Number(d.decade.slice(0, 4));
+      const a = `${y0}-01` < rec.start ? rec.start : `${y0}-01`;
+      const z = `${y0 + 9}-12` > end ? end : `${y0 + 9}-12`;
+      const n = a > z ? 0 : (Number(z.slice(0, 4)) - Number(a.slice(0, 4))) * 12 + Number(z.slice(5, 7)) - Number(a.slice(5, 7)) + 1;
+      const span = a.slice(0, 4) === z.slice(0, 4) ? `${a.slice(0, 4)} only` : `${a.slice(0, 4)}–${z.slice(2, 4)}`;
+      return { key: d.decade, ic: d.icU, n, label: d.decade, note: n < 120 ? `${span}, ${n} months${n < DECADE_MIN ? " (too short to read)" : ""}` : undefined, muted: n < DECADE_MIN };
+    });
+    const full = rows.filter((r) => r.n >= DECADE_MIN);
+    const scale = full.length && full.length < rows.length ? Math.max(0.05, ...full.map((r) => Math.abs(r.ic))) * 1.1 : undefined;
+    return { rows, scale, partial: rows.some((r) => r.n < 120) };
+  })();
+  // Layers that cannot or did not enter this month, for the inputs note (audit HONESTY-23).
+  const blockedNote = (() => {
+    const over = record?.ladder.filter((l) => l.oversize).map((l) => l.rung) ?? [];
+    const failed = record?.ladder.filter((l) => !l.pass && !l.oversize && !now.verdict.operativeRungs.includes(l.rung)).map((l) => l.rung) ?? [];
+    const parts: string[] = [];
+    if (over.length) parts.push(`${rungWords(over as (1 | 2 | 3 | 4)[])} is blocked by the calibration`);
+    if (failed.length) parts.push(`${rungWords(failed as (1 | 2 | 3 | 4)[]).replace(/, ([^,]*)$/, " and $1")} did not pass`);
+    return parts.length ? ` (${parts.join("; ")})` : "";
+  })();
+  // DUR-style: a q at the lowest value one asset can reach alone (audit HONESTY-08, CONSISTENCY-02).
+  const floorNote = rec ? loneFloorNote(rec.h1.q, loneAssetFloor(record, D)) : null;
+  // The score's first month (it needs RMS_MIN months of forecasts to set its scale) and any missing run after testing starts (audit PAGES-14).
+  const testedFrom = rec?.start ?? tcfg?.inferenceStart ?? null;
+  const scoreArr = history?.scores[id] ?? [];
+  const firstIdx = scoreArr.findIndex((v) => v != null && v !== 0);
+  const firstScore = history && firstIdx >= 0 ? history.months[firstIdx] : null;
+  const gapAfterFrom = (() => {
+    if (!history || !testedFrom) return null;
+    const start = Math.max(history.months.indexOf(testedFrom), scoreArr.findIndex((v) => v != null));
+    if (start < 0) return null;
+    for (let i = start; i < scoreArr.length; i++) {
+      if (scoreArr[i] == null) {
+        let j = i;
+        while (j + 1 < scoreArr.length && scoreArr[j + 1] == null) j++;
+        return { from: history.months[i], to: history.months[j] };
+      }
+    }
+    return null;
+  })();
 
   const spellColumns: Column<Spell>[] = [
     {
@@ -273,10 +351,10 @@ export default async function AssetPage({ params }: Params) {
       render: (s) => <span className="whitespace-nowrap">{fmtMonthSpan(s.start, s.end)}</span>,
     },
     { key: "sign", label: "Score said", render: (s) => (s.sign > 0 ? "Overweight" : "Underweight") },
-    { key: "realised", label: "Returns then", render: (s) => (s.meanYSign > 0 ? "Above normal" : "Below normal") },
+    { key: "realised", label: "Next-month returns during the spell (hit test)", render: (s) => (s.meanYSign > 0 ? "Above normal" : "Below normal") },
     {
       key: "hit",
-      label: "Right?",
+      label: "Right? (1-month)",
       render: (s) => (
         <span className="inline-flex items-center gap-1">
           <span aria-hidden className="font-semibold text-fg">
@@ -286,7 +364,27 @@ export default async function AssetPage({ params }: Params) {
         </span>
       ),
     },
-    { key: "vs", label: "Mean vs normal, 12 months", align: "right", render: (s) => fmtPp(s.meanVsNormalPp) },
+    {
+      key: "vs",
+      label: "Following 12 months vs normal (not used for Right?)",
+      align: "right",
+      render: (s) =>
+        // No 12-month window has closed yet for a spell that starts within the last 12 months: the stored 0 is a placeholder (audit STATS-05).
+        addMonthsYm(s.start, 12) > D ? (
+          <span className="text-muted" title="no 12-month window closed yet">
+            —
+          </span>
+        ) : (
+          <span>
+            {fmtPp(s.meanVsNormalPp)}
+            {s.meanVsNormalPp !== 0 && Math.sign(s.meanVsNormalPp) !== s.meanYSign ? (
+              <span className="ml-1 text-[10px] text-muted" title="the 12-month result points the other way from the 1-month hit test">
+                ≠
+              </span>
+            ) : null}
+          </span>
+        ),
+    },
   ];
 
   const sections = [
@@ -317,13 +415,24 @@ export default async function AssetPage({ params }: Params) {
         }
         className="mt-6"
       >
-        {card ? <p className="mb-3 font-display text-[18px] font-semibold leading-snug text-fg">{tidy(card.headline)}</p> : null}
+        {card ? (
+          <p className="mb-3 font-display text-[18px] font-semibold leading-snug text-fg">
+            {card.kind === "watch" ? `${watchHeadline(card)} (not a call)` : tidy(card.headline)}
+          </p>
+        ) : null}
         <KeyFacts
           items={[
             {
-              label: "Expected excess return, 12 months",
+              label: row.isCall ? `Expected return vs ${TARGET_VS[id]}, 12 months` : `Model reading vs ${TARGET_VS[id]} (normal + tilt), 12 months`,
               value: row.status === "stale" ? "—" : edge.expected,
-              note: row.tiltPp12 === 0 || row.status === "stale" ? `the normal, ${edge.normal}: no tilt` : `vs a normal ${edge.normal} (tilt ${edge.tilt})`,
+              note:
+                row.status === "stale"
+                  ? `the normal, ${edge.normal}: no tilt while an input is stale`
+                  : row.tiltPp12 === 0
+                    ? nearNeutral
+                      ? `the normal, ${edge.normal}: tilt rounds to 0.0 pp`
+                      : `the normal, ${edge.normal}: no tilt`
+                    : `vs a normal ${edge.normal} (tilt ${edge.tilt})${row.isCall ? "" : "; a tested forecast only for a call grade"}`,
             },
             {
               label: "Grade",
@@ -335,19 +444,26 @@ export default async function AssetPage({ params }: Params) {
               value: signed(row.s, 1),
               note: noEdge ? "descriptive: no demonstrated edge" : `a call needs |s| ≥ ${CALL_RULES.enter}`,
             },
-            { label: "Signals with a tested edge", value: rungs.length ? rungWords(rungs) : "none", note: `for this asset, ${fmtMonth(D)}` },
+            {
+              label: "Signal layer in use",
+              value: rungs.length ? rungWords(rungs) : "none",
+              note: rungs.length
+                ? `passed ${rungs.length === 1 ? "its pooled test" : "their pooled tests"} across the ten assets in ${fmtMonth(D)}${rec ? `; this asset's own 1-month test: ${ordinal(rec.h1.pct)} percentile (see Grade)` : ""}`
+                : `none for this asset in ${fmtMonth(D)}`,
+            },
           ]}
         />
-        <p className="mt-3 text-[12px] leading-relaxed text-muted">{GRADE_DESC[row.grade]}</p>
+        <p className="mt-3 text-[12px] leading-relaxed text-muted">{noEdge && row.grade === "none" ? GRADE_DESC_NO_EDGE : GRADE_DESC[row.grade]}</p>
         {card ? (
           <ul className="mt-3 space-y-1 border-t border-rule pt-3 text-[12px] text-fg-soft">
             <li>
               <span className="font-medium text-fg">Basis: </span>
-              {plainWords(rec && card.kind === "call" ? gradeBasis(rec) : card.basis)}
+              {plainWords(rec && card.kind === "call" ? gradeBasis(rec) : card.basis, rec?.h1.q)}
             </li>
             <li>
-              <span className="font-medium text-fg">Range: </span>
-              {rangeText(card.range80, card.rangeSpells)}
+              {/* rangeText starts "80% range": set the label in ink rather than repeat it (audit PAGES-21c) */}
+              <span className="font-medium text-fg">80% range</span>
+              {rangeText(card.range80, card.rangeSpells).replace(/^80% range/, "")}
             </li>
             <li>
               <span className="font-medium text-fg">Size: </span>
@@ -409,7 +525,16 @@ export default async function AssetPage({ params }: Params) {
               {nearest.lacks.length ? (
                 <p>
                   <span className="font-medium text-fg">Lacks: </span>
-                  {nearest.lacks.map((l) => plainWords(l)).join("; ")}
+                  {nearest.lacks.map((l) => plainWords(l, rec?.h1.q)).join("; ")}
+                </p>
+              ) : null}
+              {floorNote ? (
+                <p className="mt-1 text-[11px] text-muted">
+                  {floorNote}
+                  {ep && ep.spells < EPISODE_RULES.minSpells ? ` Separately, it has ${ep.spells} of the ${EPISODE_RULES.minSpells} strong-score spells a call needs.` : ""}{" "}
+                  <a href={SIGNALS_ANCHORS.methodLoneAsset} className="whitespace-nowrap !text-muted underline decoration-dotted underline-offset-2 hover:!text-fg-soft">
+                    One asset on its own
+                  </a>
                 </p>
               ) : null}
               <p className="mt-1">
@@ -439,9 +564,13 @@ export default async function AssetPage({ params }: Params) {
           subtitle={`Call strength s, monthly · tested from ${fmtMonth(rec?.start ?? tcfg?.inferenceStart ?? D)}`}
           caption={
             <p>
-              The walk-forward score each month, using only data published by then. Shaded months were a call (accent) or Watch (grey) under the
-              rules of this version, applied in the past as if live. A call enters at |s| ≥ {cfg.calls.enter} and stays while |s| ≥{" "}
-              {cfg.calls.hysteresis}. Before testing starts the line is lighter: those months fit the scales and are never scored.
+              The walk-forward score each month, using only data published by then. Shading applies this month&apos;s grades, computed from the
+              whole record to date, to every past month: it shows where today&apos;s rules would have fired (call in accent, Watch in grey), not
+              what was known at the time. A call enters at |s| ≥ {cfg.calls.enter} and stays while |s| ≥ {cfg.calls.hysteresis}. Before testing
+              starts the line is lighter: those months fit the scales and are never scored.
+              {firstScore && testedFrom && firstScore > testedFrom
+                ? ` The score needs ${RMS_MIN} months of forecasts to set its scale (it reads 0 while every forecast so far is 0), so it starts in ${fmtMonth(firstScore)}${gapAfterFrom ? `; ${fmtMonthSpan(gapAfterFrom.from, gapAfterFrom.to)} is shaded as not yet scaled` : ""}. The tests use the forecasts from ${fmtMonth(testedFrom)}.`
+                : ""}
             </p>
           }
         >
@@ -460,7 +589,7 @@ export default async function AssetPage({ params }: Params) {
       <Block
         id="drivers"
         title="Why the tilt"
-        meta={row.tiltPp12 === 0 || row.status === "stale" ? "No tilt" : `${fmtPp(row.tiltPp12)} over 12 months`}
+        meta={row.status === "stale" ? "No tilt" : row.tiltPp12 === 0 ? (nearNeutral ? "Tilt rounds to 0.0 pp" : "No tilt") : `${fmtPp(row.tiltPp12)} over 12 months`}
         caption={
           <p>
             Each linear line is one input&apos;s contribution: its signed weight for this asset times its current reading, scaled to percentage points
@@ -488,7 +617,13 @@ export default async function AssetPage({ params }: Params) {
       </Block>
 
       <Block id="triggers" title="What would change it">
-        <TriggerList triggers={row.triggers} reason={noTriggerReason(row, noEdge)} />
+        <TriggerList
+          triggers={row.triggers}
+          reason={noTriggerReason(row, noEdge)}
+          state={row.isCall ? "call" : row.grade === "watch" && card?.kind === "watch" ? "watch" : "none"}
+          s={row.s}
+          nearZero={row.tiltPp12 === 0}
+        />
       </Block>
 
       <Block
@@ -499,7 +634,7 @@ export default async function AssetPage({ params }: Params) {
       >
         {noEdge ? (
           <p className="mb-3 text-[12px] leading-relaxed text-fg-soft">
-            No rung of the benchmark ladder passes this month, so the system gate fails: no asset is graded above {GRADE_WORD.none}, whatever its own
+            No rung of the benchmark ladder passes this month, so the system gate fails: no asset is graded at all, whatever its own
             tests show below.
           </p>
         ) : null}
@@ -508,7 +643,11 @@ export default async function AssetPage({ params }: Params) {
             <div>
               <h3 className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-muted">Moderate needs all of</h3>
               <ul className="space-y-1.5">
-                <CheckLine ok={rec.h1.q <= G.moderate.qBHPenMax} rule={`False-discovery q ≤ ${num(G.moderate.qBHPenMax, 2)}, after the search penalty`} value={`q ${num(rec.h1.q, 2)}`} />
+                <CheckLine
+                  ok={rec.h1.q <= G.moderate.qBHPenMax}
+                  rule={`False-discovery q ≤ ${num(G.moderate.qBHPenMax, 2)}, after the search penalty`}
+                  value={`q ${fmtNearBar(rec.h1.q, G.moderate.qBHPenMax)}${floorNote ? ", the lowest one asset can reach on its own for now (see Today)" : ""}`}
+                />
                 <CheckLine ok={rec.h12.pct >= G.moderate.h12PctMin} rule={`12-month test at the ${ordinal(G.moderate.h12PctMin)} placebo percentile or above`} value={ordinal(rec.h12.pct)} />
                 <CheckLine ok={abOk} rule="Positive before 2000 and from 2000" value={`${signed(rec.icA, 3)} · ${signed(rec.icB, 3)}`} />
                 {ep ? (
@@ -563,6 +702,12 @@ export default async function AssetPage({ params }: Params) {
                           : "no calibration result in this record, so nothing is graded"
                   }
                 />
+                <CheckLine
+                  ok={nullOff1 || nullOffFlag ? false : nullKnown12 ? true : null}
+                  status="1-month only"
+                  rule="Placebo null centred at 1 and 12 months, within ±0.01 (else capped at Watch)"
+                  value={nullCentringText}
+                />
               </ul>
             </div>
             <div>
@@ -571,9 +716,14 @@ export default async function AssetPage({ params }: Params) {
                 <CheckLine ok={rec.h1.pWY <= G.strong.pWYPenMax} rule={`Family-wise p ≤ ${num(G.strong.pWYPenMax, 2)}, after the search penalty`} value={`p ${num(rec.h1.pWY, 3)}`} />
                 <CheckLine ok={rec.h12.pct >= G.strong.h12PctMin} rule={`12-month test at the ${ordinal(G.strong.h12PctMin)} percentile or above`} value={ordinal(rec.h12.pct)} />
                 <CheckLine
-                  ok={!rec.realtimeVsRevised.flag}
+                  ok={revisionUntested ? null : !rec.realtimeVsRevised.flag}
+                  status="Not tested"
                   rule="Not dependent on data revisions"
-                  value={`real time ${signed(rec.realtimeVsRevised.rt, 3)} vs revised ${signed(rec.realtimeVsRevised.rev, 3)}`}
+                  value={
+                    revisionUntested
+                      ? "not tested this month (no revised input in use)"
+                      : `real time ${signed(rec.realtimeVsRevised.rt, 3)} vs revised ${signed(rec.realtimeVsRevised.rev, 3)}`
+                  }
                 />
                 <CheckLine
                   ok={rec.live.months >= G.strong.liveMonthsMin}
@@ -584,9 +734,9 @@ export default async function AssetPage({ params }: Params) {
               <h3 className="mb-1 mt-4 text-[11px] font-semibold uppercase tracking-wider text-muted">Watch (not a call)</h3>
               <ul className="space-y-1.5">
                 <CheckLine
-                  ok={rec.h1.pct >= G.watch.pctMin}
-                  rule={`1-month test at the ${ordinal(G.watch.pctMin)} placebo percentile or above, unpenalised, with |s| ≥ ${G.watch.absSMin}`}
-                  value={`${ordinal(rec.h1.pct)} · s ${signed(row.s, 1)}`}
+                  ok={watchOk}
+                  rule={`1- or 12-month test at the ${ordinal(G.watch.pctMin)} placebo percentile or above (no penalty), and today's |s| at least ${G.watch.absSMin}`}
+                  value={`${ordinal(rec.h1.pct)} / ${ordinal(rec.h12.pct)} · s ${signed(row.s, 1)}${Math.abs(row.s) < G.watch.absSMin ? `, below ${G.watch.absSMin}` : ""}`}
                 />
               </ul>
             </div>
@@ -599,18 +749,20 @@ export default async function AssetPage({ params }: Params) {
       {rec ? (
         <Block
           id="tests"
-          title="Out-of-sample tests"
+          title="Walk-forward tests"
           meta={`From ${fmtMonth(rec.start)}`}
           caption={
             <>
               <p>
-                Rank correlation: between the score each month and the asset&apos;s return over the next 1 or 12 months beyond its normal, scaled by
-                its volatility. 0 means no relationship; for monthly returns, 0.05 to 0.10 is a useful edge. Percentiles and p values are one-sided,
+                IC (information coefficient): the uncentred correlation between the forecast each month and the asset&apos;s return over the next
+                1 or 12 months beyond its normal, scaled by its volatility. 0 means no relationship; for monthly returns, 0.05 to 0.10 is a useful
+                edge. Each month uses only data published by then, but the history is one the designers had seen; the live record is the clean
+                test. Percentiles and p values are one-sided,
                 against placebo draws that {ASSET_PLACEBO_SHIFT}.
               </p>
               <p>
                 12-month coherence: the 12-month test is a check used only alongside the 1-month one; a call needs both to point the same way.
-                Out-of-sample R² compares the forecast with the asset&apos;s normal; the Clark-West t tests the same thing allowing for estimation
+                Walk-forward R² compares the forecast with the asset&apos;s normal; the Clark-West t tests the same thing allowing for estimation
                 noise.
               </p>
             </>
@@ -618,13 +770,17 @@ export default async function AssetPage({ params }: Params) {
         >
           <KeyFacts
             items={[
-              { label: "1-month rank correlation", value: num(rec.h1.icU, 3), note: `${ordinal(rec.h1.pct)} placebo pct · p ${num(rec.h1.pPen, 3)} penalised` },
-              { label: "12-month rank correlation", value: num(rec.h12.icU, 3), note: `${ordinal(rec.h12.pct)} placebo pct (coherence check)` },
-              { label: "Out-of-sample R²", value: `${signed(rec.ctR2 * 100, 1)}%`, note: `Clark-West t ${num(rec.cwT, 1)}` },
+              { label: "1-month IC", value: num(rec.h1.icU, 3), note: `${ordinal(rec.h1.pct)} placebo pct · p ${num(rec.h1.pPen, 3)} penalised` },
+              { label: "12-month IC", value: num(rec.h12.icU, 3), note: `${ordinal(rec.h12.pct)} placebo pct (coherence check)` },
+              { label: "Walk-forward R²", value: `${signed(rec.ctR2 * 100, 1)}%`, note: `Clark-West t ${num(rec.cwT, 1)}` },
               {
-                label: "Placebo mean",
+                label: "Placebo mean, 1-month test",
                 value: signed(rec.nullMean, 3),
-                note: Math.abs(rec.nullMean) > INTEG.nullCentring.maxAbsMean ? "off-centre: grade capped at Watch" : `centred (within ±${INTEG.nullCentring.maxAbsMean})`,
+                note: nullOff1
+                  ? "off-centre: grade capped at Watch"
+                  : nullOffFlag
+                    ? `centred at 1 month (within ±${INTEG.nullCentring.maxAbsMean}); the 12-month test's placebo mean is off-centre, which caps the grade at Watch`
+                    : `centred (within ±${INTEG.nullCentring.maxAbsMean}); the 12-month null is checked too but not published`,
               },
             ]}
           />
@@ -645,7 +801,13 @@ export default async function AssetPage({ params }: Params) {
                 <h3 className="mb-1 text-[12px] font-semibold text-fg">By decade</h3>
                 {rec.decades.length ? (
                   <>
-                    <IcBars rows={rec.decades.map((d) => ({ key: d.decade, label: d.decade, ic: d.icU }))} />
+                    <IcBars rows={decadeRows.rows} scale={decadeRows.scale} />
+                    {decadeRows.partial ? (
+                      <p className="mt-1 text-[11px] text-muted">
+                        Partial decades are labelled with their span and month count; spans under {DECADE_MIN} months are greyed and left off the
+                        scale, since a short span is noisy.
+                      </p>
+                    ) : null}
                     <p className="mt-1 text-[11px] text-muted">
                       {rec.lodo ? "Leaving out any one decade keeps the correlation positive." : "Leaving out one of the decades turns the correlation negative."}{" "}
                       {rec.loeo ? "So does leaving out any one episode." : "Leaving out one episode turns it negative."}
@@ -670,6 +832,8 @@ export default async function AssetPage({ params }: Params) {
                     ? "All zero: with no operative layer there is no forecast to correlate."
                     : rec.realtimeVsRevised.flag
                       ? `Revision-dependent: the real-time correlation is under ${fmtProb(INTEG.revisionDependence.ratio)} of the revised one, so Strong is barred.`
+                      : revisionUntested
+                      ? `This month's forecast uses only ${rungWords(rungs) || "price trend"}, built from market returns that have no real-time vintages, so real-time and revised data give the same result. Revisions would matter only if a macro layer were in use.`
                       : "Real-time and revised data tell a similar story, so the result does not rest on revisions."}
                 </p>
               </div>
@@ -686,11 +850,13 @@ export default async function AssetPage({ params }: Params) {
           caption={
             <p>
               A spell is a run of months with |s| ≥ {EP.absS} on one side, at least {EP.minLength} of them, gaps of {EP.mergeGap} months or less
-              merged. Right: the asset&apos;s 1-month returns over the spell were, on average, on the side the score said. The episode condition
-              counts only spells on today&apos;s side of the score; a call grade needs at least {EPISODE_RULES.minSpells} of them,{" "}
-              {fmtProb(EPISODE_RULES.minHitRate)} or more right, and a positive correlation with any one episode or decade left out. Mean vs normal: average 12-month excess return beyond normal across
-              the spell&apos;s months, rounded to 0.5 pp. The call-bucket record counts only the months the call rules (|s| ≥ {cfg.calls.enter}, the
-              grade and the other gates) would have called. Descriptive: the test is the rank correlation above.
+              merged. Right? (1-month): the asset&apos;s next-month returns during the spell were, on average, on the side the score said; that is
+              the horizon the test grades. The episode condition counts only spells on today&apos;s side of the score; a call grade needs at least{" "}
+              {EPISODE_RULES.minSpells} of them, {fmtProb(EPISODE_RULES.minHitRate)} or more right, and a positive correlation with any one episode
+              or decade left out. Following 12 months vs normal: the average 12-month return beyond normal, starting from each spell month, so it
+              runs past the spell&apos;s end and can point the other way from the 1-month verdict (marked ≠); &ldquo;—&rdquo; while no 12-month window
+              has closed. Rounded to 0.5 pp. The call-bucket record counts only the months the call rules (|s| ≥ {cfg.calls.enter}, the grade and
+              the other gates) would have called. Descriptive: the test is the IC above.
             </p>
           }
         >
@@ -722,8 +888,10 @@ export default async function AssetPage({ params }: Params) {
                 label: "Call episodes",
                 value: String(rec.callRecord.spells),
                 note: rec.callRecord.spells
-                  ? `runs of months the call rules would have made, since ${rec.start.slice(0, 4)}`
-                  : `the call rules would not have called it since ${rec.start.slice(0, 4)}`,
+                  ? `runs of months the call rules would have made, since ${rec.start.slice(0, 4)}, with this month's grade applied to every past month`
+                  : row.grade === "moderate" || row.grade === "strong"
+                    ? `the call rules would not have called it since ${rec.start.slice(0, 4)}`
+                    : "not a call grade this month, so the rules call no month on its path",
               },
               { label: "Right", value: rec.callRecord.spells ? fmtProb(rec.callRecord.hit) : "—", note: "returns went the call's way" },
               {
@@ -734,6 +902,11 @@ export default async function AssetPage({ params }: Params) {
             ]}
           />
           <div className="mt-4">
+            {rec.spells.length ? (
+              <p className="mb-2 text-[12px] leading-snug text-fg-soft">
+                Right? uses next-month returns, the horizon the test grades; the 12-month column can point the other way.
+              </p>
+            ) : null}
             {rec.spells.length ? (
               <ResponsiveTable columns={spellColumns} rows={[...rec.spells].reverse()} rowKey={(s) => s.start} caption={`${label}: strong-score spells`} dense />
             ) : (
@@ -769,7 +942,7 @@ export default async function AssetPage({ params }: Params) {
           Returns from {fmtMonth(tcfg?.firstReturnMonth ?? "")}; tests count from {fmtMonth(rec?.start ?? tcfg?.inferenceStart ?? "")}.
         </p>
         <div className="mt-3">
-          <h3 className="mb-1 text-[12px] font-semibold text-fg">What the score listens to</h3>
+          <h3 className="mb-1 text-[12px] font-semibold text-fg">What the score can listen to</h3>
           <ul className="space-y-0.5 text-[12px] text-fg-soft">
             {signRows.map((l) => (
               <li key={l.key}>
@@ -778,6 +951,11 @@ export default async function AssetPage({ params }: Params) {
               </li>
             ))}
           </ul>
+          <p className="mt-1 text-[11px] text-muted">
+            {noEdge
+              ? "This month no layer is in use, so none of these inputs moves the forecast."
+              : `This month only ${rungs.length ? rungWords(rungs) : "no layer"} is in use; the other inputs enter only when their layer passes its test${blockedNote}.`}
+          </p>
           {signRows.some((l) => l.word === "legs offset") ? (
             <p className="mt-1 text-[11px] text-muted">
               Legs offset: the input moves both legs the same way, so it reaches the spread only through the difference in their weights (see the
@@ -816,7 +994,7 @@ export default async function AssetPage({ params }: Params) {
           <KeyFacts
             items={[
               { label: "Live months", value: String(rec.live.months) },
-              { label: "Live rank correlation", value: rec.live.icU == null ? "—" : num(rec.live.icU, 3), note: rec.live.icU == null ? "needs live months" : undefined },
+              { label: "Live IC", value: rec.live.icU == null ? "—" : num(rec.live.icU, 3), note: rec.live.icU == null ? "needs live months" : undefined },
               { label: "Live calls scored", value: String(rec.live.callOutcomes.length) },
             ]}
           />
@@ -830,7 +1008,7 @@ export default async function AssetPage({ params }: Params) {
                 <span className="text-fg-soft">
                   {r.call ? `Call: ${r.call.dir > 0 ? "overweight" : "underweight"}, ${GRADE_WORD[r.call.grade]}, ${fmtPp(r.call.tiltPp12)}` : r.watch ? "Watch, not a call" : "No call"}
                 </span>
-                <span className="text-[11px] text-muted">logged {r.loggedAt.slice(0, 10)}</span>
+                <span className="text-[11px] text-muted">logged {fmtRunTime(r.loggedAt)}</span>
               </li>
             ))}
           </ul>

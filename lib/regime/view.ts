@@ -20,7 +20,7 @@ import config from "./config-v1.json";
 import { nextRelease, type ReleaseKind } from "./release-calendar.ts";
 import { REGIME_FILES, type PricingRow, type RegimeHistory, type RegimeLog, type RegimeNow, type RegimeRecord, type RegimeRecordTarget, type TargetRow, type Card } from "./schema.ts";
 import type { CoordId, PricingId, TargetId } from "./types.ts";
-import { NAME_LABEL, fmtDay, fmtMonth, fmtMonthShort, inputLabel } from "./labels.ts";
+import { NAME_LABEL, PRICING_LABEL, TARGET_LABEL, TARGET_VS, addMonthsYm, fmtDay, fmtMonth, fmtMonthShort, inputLabel, type VerdictFacts } from "./labels.ts";
 import { TARGET_IDS } from "./ids.ts";
 import { fmtLimitPct, fmtRateNearLimit } from "./rate-text.ts";
 
@@ -374,6 +374,19 @@ export function pricingFlagFrequency(history: RegimeHistory | null, id: PricingI
 }
 
 /**
+ * A readout's two forecasts for the decision month as the history stores them
+ * (2 dp), or null when the history does not end at the decision month or has
+ * no value: labels.pricingParts uses them so the two changes and the gap it
+ * prints add up (audit PAGES-05).
+ */
+export function pricingFine(history: RegimeHistory | null, now: RegimeNow, id: PricingId): { dataOnly: number | null; marketImplied: number | null } | null {
+  if (!history || history.months[history.months.length - 1] !== now.meta.decisionMonth) return null;
+  const p = history.pricing[id];
+  const i = history.months.length - 1;
+  return { dataOnly: p.dataOnly[i] ?? null, marketImplied: p.marketImplied[i] ?? null };
+}
+
+/**
  * True when the history's last point for a readout (the forecasts made in the
  * decision month) differs from this month's readout in regime-now.json, so a
  * chart's last point and the readout beside it disagree. Compares two stored
@@ -453,6 +466,84 @@ export function systemGateNoise(record: RegimeRecord | null): { rate: number; de
   return { rate: meta.systemGate.rejection5, design };
 }
 
+/** The main placebo family's draws (record.meta.draws, the entry labelled "main"; the first entry in files without family ids). */
+export function mainDraws(record: RegimeRecord | null): { window: [string, string]; n: number } | null {
+  if (!record) return null;
+  const d = record.meta.draws;
+  const e = d.some((x) => x.family) ? d.find((x) => x.family === "main") : d[0];
+  return e ? { window: e.window as [string, string], n: e.n } : null;
+}
+
+/**
+ * The record facts the verdict sentence is spelled out with (labels.verdictWords,
+ * audit HONESTY-02/12/13): the main draw count, the ladder rows, the ladder's
+ * Holm bar, the system gate's measured false-opening rate on pure noise and its
+ * design level, and the number of assets the ladder pools. Null without a record.
+ */
+export function verdictFacts(record: RegimeRecord | null): VerdictFacts | null {
+  const main = mainDraws(record);
+  if (!record || !main) return null;
+  const ladder = config.evaluation.families.find((f) => f.id === "ladder");
+  const gate = systemGateNoise(record);
+  return {
+    draws: main.n,
+    ladder: record.ladder.map((l) => ({ rung: l.rung as 1 | 2 | 3 | 4, pct: l.pct, pHolm: l.pHolm, pass: l.pass, oversize: l.oversize === true })),
+    holmAlpha: ladder?.alpha ?? 0.05,
+    gate: gate && gate.design != null ? { rate: gate.rate, design: gate.design, datasets: record.nullSizeMeta?.datasets ?? 0 } : null,
+    pooledAssets: TARGET_IDS.filter((id) => id !== "EQ_DUR").length,
+  };
+}
+
+/**
+ * The tests behind the chance meter's raw passes (audit HONESTY-03): each test
+ * whose stored one-sided placebo percentile is at the raw-pass mark (config
+ * evaluation.chance.rawPassPct, 95), counted as the engine counts them (the
+ * ladder rungs, each asset at 1 and 12 months, the two macro odds and the
+ * three markets-vs-data readouts). Null without a record, or when the stored
+ * (rounded) percentiles do not give the month's count, so no list is shown
+ * that disagrees with the number beside it.
+ */
+export function rawPassList(record: RegimeRecord | null, now: RegimeNow): { ladder: string[]; assets: string[]; pricing: string[]; macro: string[] } | null {
+  if (!record) return null;
+  const bar = config.evaluation.chance.rawPassPct;
+  const RUNG = { 1: "price trend", 2: "macro momentum", 3: "valuation", 4: "regime context" } as Record<number, string>;
+  const ladder = record.ladder.filter((l) => l.pct >= bar).map((l) => RUNG[l.rung]);
+  const assets: string[] = [];
+  for (const t of record.targets) {
+    const h1 = t.h1.pct >= bar;
+    const h12 = t.h12.pct >= bar;
+    if (h1 || h12) assets.push(`${TARGET_LABEL[t.id as TargetId]} vs ${TARGET_VS[t.id as TargetId]} (${h1 && h12 ? "1- and 12-month" : h1 ? "1-month" : "12-month"})`);
+  }
+  const macro = record.macro.filter((m) => m.pct >= bar).map((m) => (m.id === "rec" ? "recession odds" : "inflation odds"));
+  const pricing = record.pricing.filter((p) => p.pct >= bar).map((p) => PRICING_LABEL[p.id as PricingId].toLowerCase());
+  const count = ladder.length + macro.length + pricing.length + record.targets.reduce((n, t) => n + (t.h1.pct >= bar ? 1 : 0) + (t.h12.pct >= bar ? 1 : 0), 0);
+  return count === now.verdict.chance.rawPasses ? { ladder, assets, pricing, macro } : null;
+}
+
+/**
+ * The lowest false-discovery q one asset can reach on its own (A8-STAT-1): it
+ * beats every main draw while the others show nothing, q = K_spec × (number of
+ * assets) / (D + 1), capped at 1; and the draw count and decision month at
+ * which that floor first reaches the Moderate bar (the main window gains one
+ * draw per decision month). Shared by the Method page and the asset pages.
+ */
+export function loneAssetFloor(record: RegimeRecord | null, decisionMonth: string): { q: number; bar: number; draws: number; firstDraws: number; firstMonth: string | null } | null {
+  const main = mainDraws(record);
+  if (!main) return null;
+  const kSpec = config.specSearch.kSpec;
+  const bar = config.evaluation.grades.moderate.qBHPenMax;
+  const nAssets = TARGET_IDS.length;
+  const loneQ = (d: number) => Math.min(1, kSpec * Math.min(1, nAssets / (d + 1)));
+  let first = main.n;
+  while (first < main.n + 5000 && loneQ(first) > bar) first++;
+  return { q: loneQ(main.n), bar, draws: main.n, firstDraws: first, firstMonth: first > main.n ? addMonthsYm(decisionMonth, first - main.n) : null };
+}
+
+/** True when any asset holds a call grade (Moderate or Strong) this month. */
+export function anyCallGrade(now: RegimeNow): boolean {
+  return now.targets.some((t) => t.grade === "moderate" || t.grade === "strong");
+}
+
 /**
  * Cross-file consistency checks: the same quantity read from two of the four
  * files must agree, so a page never shows two numbers for one thing. Returns
@@ -509,6 +600,20 @@ export function regimeConsistency(): string[] {
         out.push(`${c.target} call record: the card says ${c.record.spells} episodes, ${Math.round(c.record.hit * 100)}% right; the record file ${r.callRecord.spells}, ${Math.round(r.callRecord.hit * 100)}%.`);
     }
     out.push(...oversizeDisagreements(now, record));
+    // Audit CONSISTENCY-12: the run's identity and the chance meter, stored in both files.
+    if (record.meta.configSha256 !== now.meta.configSha256) out.push(`Configuration hash: ${now.meta.configSha256.slice(0, 12)}… in this month's output, ${record.meta.configSha256.slice(0, 12)}… in the record.`);
+    if (record.meta.version !== now.meta.version) out.push(`Version: ${now.meta.version} in this month's output, ${record.meta.version} in the record.`);
+    const main = mainDraws(record);
+    const lag = config.evaluation.windows.ladder.endLag;
+    if (main && main.window[1] !== addMonthsYm(D, -lag)) out.push(`The record's main placebo window ends in ${fmtMonth(main.window[1])}, not ${fmtMonth(addMonthsYm(D, -lag))} (the decision month less ${lag}).`);
+    const ch = now.verdict.chance;
+    const rc = record.chance;
+    const band = (b: { mean: number; lo: number; hi: number }, r: readonly number[]) => Math.abs(b.mean - r[0]) <= 0.051 && b.lo === r[1] && b.hi === r[2];
+    if (rc.rawPasses !== ch.rawPasses) out.push(`Raw passes: ${ch.rawPasses} in this month's output, ${rc.rawPasses} in the record.`);
+    if (!band(ch.rawExpected, rc.rawExpected)) out.push(`Passes expected by chance: ${ch.rawExpected.mean} (${ch.rawExpected.lo}–${ch.rawExpected.hi}) in this month's output, ${rc.rawExpected[0]} (${rc.rawExpected[1]}–${rc.rawExpected[2]}) in the record.`);
+    if (rc.watch !== now.watch.length) out.push(`Watch count: ${now.watch.length} cards in this month's output, ${rc.watch} in the record's chance meter.`);
+    if (ch.watchExpected && !band(ch.watchExpected, rc.watchExpected)) out.push(`Watch items expected by chance: ${ch.watchExpected.mean} in this month's output, ${rc.watchExpected[0]} in the record.`);
+    if (record.statisticsExamined.total !== now.meta.statisticsExamined) out.push(`Statistics examined: ${now.meta.statisticsExamined} in this month's output, ${record.statisticsExamined.total} in the record.`);
   }
   // A flip must lead away from today's most likely name, never to it.
   if (now.regime.flips !== "not close") {
@@ -601,4 +706,17 @@ export function liveRowsFor(
       watch: e.watch.includes(id),
     };
   });
+}
+
+/**
+ * True when the inflation-momentum axis (i_mom) is calibrated well enough for
+ * its probability to be printed as a number: its slope in the record lies in
+ * the configured band (audit STATS-07). The names' display mode reads only
+ * g_lvl, g_mom and i_lvl, so the inflation direction needs its own check. A
+ * missing record or axis counts as outside.
+ */
+export function inflationDirNumeric(record: RegimeRecord | null): boolean {
+  const band = (config as unknown as { regimes: { measurement: { calibration: { slopeBand: [number, number] } } } }).regimes.measurement.calibration.slopeBand;
+  const row = record?.calibration.find((c) => c.axis === "i_mom");
+  return row != null && row.slope >= band[0] && row.slope <= band[1];
 }
