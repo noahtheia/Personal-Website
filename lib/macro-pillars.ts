@@ -713,8 +713,8 @@ export function pillarDefs(key: PillarKey, s: Snapshots): Def[] {
 }
 
 /**
- * A pillar's index from an earlier start than the pages show, for the analog
- * search and the scorecard. `minCoverage` lowers the share of components a
+ * A pillar's index from an earlier start than the pages show, for the Signals
+ * page's histories and the scorecard. `minCoverage` lowers the share of components a
  * month needs (default half), to reach back before every series starts.
  */
 export function pillarIndexSince(key: PillarKey, s: Snapshots, start: string, now = new Date(), { minCoverage }: { minCoverage?: number } = {}): IndexView {

@@ -49,6 +49,7 @@ export function LegendChip({
   label,
   detail,
   children,
+  plain = false,
 }: {
   on: boolean;
   onToggle: () => void;
@@ -58,6 +59,8 @@ export function LegendChip({
   label: string;
   detail?: string;
   children?: React.ReactNode;
+  /** No title tooltip (phones cannot show one; the Signals pages avoid them). The button keeps an aria-label. */
+  plain?: boolean;
 }) {
   return (
     <span
@@ -68,7 +71,8 @@ export function LegendChip({
       <button
         type="button"
         aria-pressed={on}
-        title={`${on ? "Hide" : "Show"} ${label}${onOnly ? " · double-click to show only this" : ""}`}
+        title={plain ? undefined : `${on ? "Hide" : "Show"} ${label}${onOnly ? " · double-click to show only this" : ""}`}
+        aria-label={plain ? `${on ? "Hide" : "Show"} ${label}` : undefined}
         onClick={onToggle}
         onDoubleClick={onOnly}
         className={`inline-flex items-center gap-1.5 px-2 py-1 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent ${
@@ -118,7 +122,8 @@ export function useHiddenSet(initial: string[] = []) {
   return { hidden, toggle, only, show, reset, isOn: (key: string) => !hidden.has(key) };
 }
 
-export function LegendHint() {
+export function LegendHint({ plain = false }: { plain?: boolean }) {
+  if (plain) return <span className="text-[10px] text-muted">Tap or click a key to show or hide its line</span>;
   return <span className="text-[10px] text-muted">Click a key to show or hide it · double-click to show only that one</span>;
 }
 

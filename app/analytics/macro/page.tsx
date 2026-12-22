@@ -2,32 +2,33 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Figure } from "@/components/macro/Figure";
 import { MacroLineChart } from "@/components/macro/MacroLineChart";
-import { GapTable } from "@/components/macro/MarketGaps";
-import { SignalCards, WhatMoved } from "@/components/macro/OverviewDigest";
-import { ReliableList } from "@/components/macro/TrackRecord";
+import { SignalCards, SignalsDigest, VerdictStrip, WhatMoved } from "@/components/macro/OverviewDigest";
 import { RegimeChart } from "@/components/macro/RegimeChart";
+import { RegimeFilesNotice } from "@/components/macro/regime/NoRegimeData";
+import { Swatch } from "@/components/macro/regime/ui";
 import { PageHeader } from "@/components/site/PageHeader";
 import {
   allPillarViews,
-  analogsView,
   commodityView,
   macroRetrieved,
   policyView,
   recessionView,
-  marketViews,
   revisionView,
   scorecardView,
   valuationView,
 } from "@/lib/macro-data";
 import { PILLARS, type PillarView } from "@/lib/macro-pillars";
 import { dayLabel, monthLabel, periodLabel } from "@/lib/macro-series";
-import { regimeOf } from "@/lib/macro-regime";
+import { quadrantOf } from "@/lib/macro-regime";
 import { indexPanels, indexTable, pillarColor, regimeTrail } from "@/lib/macro-views";
+import { NAME_COLOR, NAME_LABEL, SIGNALS_ROUTES, fmtMonth, fmtRegimeP } from "@/lib/regime/labels";
+import type { NameId } from "@/lib/regime/types";
+import { asOfItems, getHistory, getLog, getNow, liveRecord, modalOf, regimeFileProblems, regimeProblems } from "@/lib/regime/view";
 
 export const metadata: Metadata = {
   title: "Macro · Analytics",
   description:
-    "Eight macro indexes, growth, labor, consumer, housing, inflation, liquidity, financial conditions and fiscal, each built from the indicators that drive it and scored against its own trend, with recession risk, the policy stance, commodity pressure, valuation and historical analogs.",
+    "Eight macro indexes, growth, labor, consumer, housing, inflation, liquidity, financial conditions and fiscal, each built from the indicators that drive it and scored against its own trend, with this month's tested signals, the regime, what markets price against the data, recession risk, the policy stance, commodity pressure and valuation.",
 };
 
 function signed(v: number | null, digits = 2): string {
@@ -132,10 +133,22 @@ export default function MacroOverviewPage() {
   const table = indexTable(pillars);
   const trail = regimeTrail(pillars, 24);
   const now = trail[trail.length - 1];
-  const regime = now ? regimeOf(now.growth, now.inflation) : null;
+  const quadrant = now ? quadrantOf(now.growth, now.inflation) : null;
   const scorecard = scorecardView();
   const revisions = revisionView();
-  const markets = marketViews();
+  // The regime engine's files (spec 7.3): read and formatted only, never computed here.
+  const regimeNow = getNow();
+  const regimeHistory = getHistory();
+  const firstLive = liveRecord(getLog()).since;
+  const engineAt = (date: string): { id: NameId; p: number } | null => {
+    if (!regimeHistory) return null;
+    const i = regimeHistory.months.indexOf(date.slice(0, 7));
+    if (i < 0) return null;
+    const m = modalOf(regimeHistory.names, i);
+    return m.id ? { id: m.id as NameId, p: m.p } : null;
+  };
+  const display = regimeNow?.regime.display ?? "numeric";
+  const engineModal = regimeNow ? regimeNow.regime.names.find((n) => n.id === regimeNow.regime.modal) : null;
 
   return (
     <div>
@@ -144,6 +157,18 @@ export default function MacroOverviewPage() {
         title="Macro"
         lede="Eight indexes, one per part of the economy that moves markets: how fast output grows, how tight the labor market is, how strong consumers are, how busy housing is, whether prices run hot, how freely money and credit flow, how easy financial conditions are, and how much the federal budget adds. Each is scored against its own trend over the last 10 years (20 for growth and consumer), so zero is normal for that stretch."
       />
+      <p className="mt-3 text-[12px] text-muted">
+        Each card opens that index&apos;s tracker; the signal cards open theirs.{" "}
+        <Link href="/analytics/macro/signals" className="underline decoration-dotted underline-offset-2 hover:text-fg-soft">
+          Signals
+        </Link>{" "}
+        holds this month&apos;s tested calls, the regime and what markets price against the data;{" "}
+        <Link href="/analytics/macro/data" className="underline decoration-dotted underline-offset-2 hover:text-fg-soft">
+          data status
+        </Link>{" "}
+        shows when each series last updated.
+      </p>
+      <VerdictStrip now={regimeNow} />
 
       {SECTIONS.map((section) => (
         <section key={section.key} aria-labelledby={`section-${section.key}`} className="mt-10">
@@ -178,46 +203,25 @@ export default function MacroOverviewPage() {
       </Figure>
 
       <section aria-labelledby="section-signals" className="mt-10">
-        <div className="flex flex-wrap items-baseline gap-x-3">
-          <h2 id="section-signals" className="font-display text-xl font-semibold text-fg">
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <h2 id="section-signals" className="scroll-mt-6 font-display text-xl font-semibold text-fg">
             Signals
           </h2>
-          <p className="text-[12px] text-muted">Recession warning lights, the Fed&apos;s stance, commodities, valuation and the closest past months.</p>
+          <p className="text-[12px] text-muted">This month&apos;s verdict, tested walk-forward since 1972, with the regime and what markets price.</p>
         </div>
+        <SignalsDigest now={regimeNow} asOf={regimeNow ? asOfItems(regimeNow) : []} problems={regimeProblems()} firstMonth={firstLive} />
+        <RegimeFilesNotice problems={regimeFileProblems()} className="mt-3" />
+        <h3 className="mt-6 text-[11px] font-semibold uppercase tracking-wider text-muted">
+          Context, not calls <span className="font-normal normal-case tracking-normal">· descriptive readings, each with its own page</span>
+        </h3>
         <SignalCards
           recession={recessionView()}
           policy={policyView()}
           commodities={commodityView()}
           valuation={valuationView()}
-          analogs={analogsView()}
+          regimeRec={regimeNow?.macro.rec ?? null}
         />
       </section>
-
-      <Figure
-        title="Markets vs macro"
-        subtitle="Where prices and the data disagree, and the signals with a track record"
-        caption={
-          <p>
-            Gaps: markets less data, in standard deviations from each side&apos;s trend (percentage points for the policy path);{" "}
-            <Link href="/analytics/macro/markets" className="underline decoration-dotted underline-offset-2 hover:text-fg-soft">
-              how each is built
-            </Link>
-            . Track record: signal and asset pairs whose rank correlation with the next 3 or 12 months&apos; return over cash has a
-            t-statistic of at least 2.5 with both halves of the sample agreeing, out of {markets.record.short.tested + markets.record.long.tested}{" "}
-            tested (an asterisk marks a horizon where the pair does not pass);{" "}
-            <Link href="/analytics/macro/track-record" className="underline decoration-dotted underline-offset-2 hover:text-fg-soft">
-              every pair
-            </Link>
-            . Historical averages, not forecasts or advice.
-          </p>
-        }
-      >
-        <GapTable gaps={markets.gaps} compact />
-        <h3 className="mt-5 text-[11px] font-semibold uppercase tracking-wider text-muted">Signals that pass the bar</h3>
-        <div className="mt-2">
-          <ReliableList pairs={markets.reliable} limit={5} />
-        </div>
-      </Figure>
 
       <Figure
         title="The eight indexes since 2010"
@@ -238,7 +242,7 @@ export default function MacroOverviewPage() {
             <div key={pillar.key}>
               <PanelHeader pillar={pillar} />
               <div className="mt-1">
-                <MacroLineChart model={model} width={480} height={170} table={false} hint="Hover to read a month." />
+                <MacroLineChart model={model} width={480} height={170} table={false} hint="Hover to read a month." plainLegend />
               </div>
             </div>
           ))}
@@ -279,27 +283,38 @@ export default function MacroOverviewPage() {
         subtitle={`The growth index against the inflation index · last ${trail.length} months`}
         caption={
           <p>
-            Each dot is a month, darker as it gets more recent. The quadrants are the usual shorthand for the cycle: to the right
-            growth is above its trend, at the top inflation is. They describe where the two indexes sit relative to the last 10
-            years, not a forecast.
-            {now && regime
-              ? ` In ${periodLabel(now.date)} the economy sat in the ${regime.label.toLowerCase()} quadrant (${regime.blurb})${
+            Each dot is a month, darker as it gets more recent. To the right growth is above its trend, at the top inflation is.
+            The quadrants describe where the two indexes sit relative to the last 10 years, not a forecast, and carry no regime
+            names.
+            {now && quadrant
+              ? ` In ${periodLabel(now.date)} the indexes sat with ${quadrant.label}${
                   Math.abs(now.growth) < 0.25 || Math.abs(now.inflation) < 0.25 ? ", close to the line" : ""
                 }.`
+              : ""}{" "}
+            The named regimes come from the{" "}
+            <Link href={SIGNALS_ROUTES.regime} className="underline decoration-dotted underline-offset-2 hover:text-fg-soft">
+              Signals regime
+            </Link>
+            , which reads real-time payrolls, industrial production, unemployment and CPI against their own last 10 years, so it
+            can sit in a different quadrant from these broader indexes
+            {regimeNow && engineModal
+              ? ` (${fmtMonth(regimeNow.meta.decisionMonth)}: ${NAME_LABEL[engineModal.id]} ${fmtRegimeP(engineModal.p, display)})`
               : ""}
+            .
           </p>
         }
       >
         <div className="grid gap-6 lg:grid-cols-[minmax(0,40rem)_minmax(0,1fr)]">
-          <RegimeChart trail={trail} growthColor={pillarColor("growth")} inflationColor={pillarColor("inflation")} />
+          <RegimeChart trails={[{ key: "indexes", label: "Indexes", color: "#0a1628", points: trail }]} growthColor={pillarColor("growth")} inflationColor={pillarColor("inflation")} />
           <div className="text-[12px]">
             <h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted">The path</h3>
             <table className="mt-2 w-full tabular-nums">
               <thead>
                 <tr className="border-b border-rule text-left text-[11px] text-muted">
                   <th className="py-1 font-medium">Month</th>
-                  <th className="py-1 text-right font-medium">Growth</th>
-                  <th className="py-1 text-right font-medium">Inflation</th>
+                  <th className="py-1 pl-2 text-right font-medium">Growth</th>
+                  <th className="py-1 pl-2 text-right font-medium">Inflation</th>
+                  {regimeHistory ? <th className="py-1 pl-4 font-medium">Signals regime</th> : null}
                 </tr>
               </thead>
               <tbody>
@@ -307,14 +322,26 @@ export default function MacroOverviewPage() {
                   .filter((back, i, all) => back < trail.length && all.indexOf(back) === i)
                   .map((back) => {
                     const p = trail[trail.length - 1 - back];
+                    const engine = engineAt(p.date);
                     return (
-                      <tr key={p.date} className="border-b border-rule last:border-0">
-                        <td className="py-1.5 text-fg-soft">
-                          {periodLabel(p.date)}
-                          <span className="block text-[10px] text-muted">{regimeOf(p.growth, p.inflation).label}</span>
-                        </td>
-                        <td className="py-1.5 text-right text-fg">{signed(p.growth)}σ</td>
-                        <td className="py-1.5 text-right text-fg">{signed(p.inflation)}σ</td>
+                      <tr key={p.date} className="border-b border-rule align-top last:border-0">
+                        <td className="whitespace-nowrap py-1.5 text-fg-soft">{periodLabel(p.date)}</td>
+                        <td className="py-1.5 pl-2 text-right text-fg">{signed(p.growth)}σ</td>
+                        <td className="py-1.5 pl-2 text-right text-fg">{signed(p.inflation)}σ</td>
+                        {regimeHistory ? (
+                          <td className="py-1.5 pl-4 text-fg-soft">
+                            {engine ? (
+                              <span className="inline-flex items-baseline gap-1.5">
+                                <Swatch color={NAME_COLOR[engine.id]} className="translate-y-px" />
+                                <span>
+                                  {NAME_LABEL[engine.id]} <span className="text-muted">{fmtRegimeP(engine.p, display)}</span>
+                                </span>
+                              </span>
+                            ) : (
+                              <span className="text-muted">—</span>
+                            )}
+                          </td>
+                        ) : null}
                       </tr>
                     );
                   })}
@@ -323,6 +350,10 @@ export default function MacroOverviewPage() {
             <p className="mt-3 text-[11px] leading-snug text-muted">
               Growth reads GDP, income, spending, hours, an activity index, industry and leading indicators; inflation reads consumer, producer and import
               prices, expectations and 16 markets. Both are on their own pages.
+              {" "}A positive reading is above trend on that axis.
+              {regimeHistory
+                ? " Signals regime: the regime engine's most likely name for that month in real time, from its history file; a month it has not reached yet shows a dash."
+                : ""}
             </p>
           </div>
         </div>
@@ -394,8 +425,14 @@ export default function MacroOverviewPage() {
                   <td className="py-1.5 pr-3 text-fg">{PILLARS.find((p) => p.key === row.pillar)?.title}</td>
                   <td className="px-2 py-1.5 text-fg-soft">{row.label}</td>
                   {row.periods.map(({ from, fit }) => (
-                    <td key={from} className="px-2 py-1.5 text-right text-fg" title={fit ? `${fit.n} quarters, correlation ${fit.r.toFixed(2)}` : undefined}>
+                    <td key={from} className="px-2 py-1.5 text-right align-top text-fg">
                       {fit ? fit.r2.toFixed(2) : "—"}
+                      {/* Sample size and correlation printed, not hidden in a tooltip, so they read on touch too. */}
+                      {fit ? (
+                        <span className="block whitespace-nowrap text-[10px] text-muted">
+                          {fit.n} quarters · r {fit.r.toFixed(2)}
+                        </span>
+                      ) : null}
                     </td>
                   ))}
                 </tr>
@@ -416,7 +453,9 @@ export default function MacroOverviewPage() {
           data comes in. The site logs each index&apos;s latest reading every day
           {revisions.start ? ` from ${dayLabel(revisions.start)}` : ""}, and compares each month&apos;s first reading with where
           that month stands now.
-          {revisions.rows.length ? "" : " The comparison appears here once three months have moved past their first reading."}
+          {revisions.rows.length
+            ? " Typical size is the root mean square (RMS) of the revisions."
+            : " The comparison appears here once three months have moved past their first reading."}
         </p>
         {revisions.rows.length ? (
           <div className="-mx-4 mt-3 overflow-x-auto px-4 sm:mx-0 sm:px-0">
@@ -426,7 +465,7 @@ export default function MacroOverviewPage() {
                   <th className="py-2 pr-3 font-semibold">Index</th>
                   <th className="px-2 py-2 text-right font-semibold">Months</th>
                   <th className="px-2 py-2 text-right font-semibold">Average revision</th>
-                  <th className="px-2 py-2 text-right font-semibold">Typical size</th>
+                  <th className="px-2 py-2 text-right font-semibold">Typical size (RMS)</th>
                   <th className="px-2 py-2 text-right font-semibold">Largest</th>
                 </tr>
               </thead>
@@ -436,9 +475,7 @@ export default function MacroOverviewPage() {
                     <td className="py-1.5 pr-3 text-fg">{title}</td>
                     <td className="px-2 py-1.5 text-right text-fg-soft">{stats.months}</td>
                     <td className="px-2 py-1.5 text-right text-fg">{signed(stats.mean)}</td>
-                    <td className="px-2 py-1.5 text-right text-fg" title="Root mean square of the revisions">
-                      {stats.rms.toFixed(2)}
-                    </td>
+                    <td className="px-2 py-1.5 text-right text-fg">{stats.rms.toFixed(2)}</td>
                     <td className="px-2 py-1.5 text-right text-fg-soft">
                       {monthLabel(stats.largest.month)}: {signed(stats.largest.first)} → {signed(stats.largest.now)}
                     </td>

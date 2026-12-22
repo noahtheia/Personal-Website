@@ -1,0 +1,79 @@
+{
+ "chart": {
+  "result": [
+   {
+    "meta": {
+     "currency": "USD",
+     "symbol": "TEST",
+     "exchangeTimezoneName": "America/New_York",
+     "timezone": "EST",
+     "gmtoffset": -18000,
+     "dataGranularity": "1mo"
+    },
+    "timestamp": [
+     1733029200,
+     1735707600,
+     1738386000,
+     1740805200,
+     1743480000,
+     1746072000,
+     1747252800
+    ],
+    "indicators": {
+     "quote": [
+      {
+       "close": [
+        100.0,
+        102.0,
+        null,
+        104.0,
+        103.0,
+        106.0,
+        107.5
+       ],
+       "open": [
+        100.0,
+        102.0,
+        null,
+        104.0,
+        103.0,
+        106.0,
+        107.5
+       ]
+      }
+     ],
+     "adjclose": [
+      {
+       "adjclose": [
+        90.0,
+        92.0,
+        null,
+        95.0,
+        94.5,
+        106.0,
+        107.5
+       ]
+      }
+     ]
+    },
+    "events": {
+     "dividends": {
+      "1742563800": {
+       "amount": 1.25,
+       "date": 1742563800
+      }
+     },
+     "splits": {
+      "1743773400": {
+       "date": 1743773400,
+       "numerator": 2,
+       "denominator": 1,
+       "splitRatio": "2:1"
+      }
+     }
+    }
+   }
+  ],
+  "error": null
+ }
+}

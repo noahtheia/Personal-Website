@@ -1,0 +1,4247 @@
+{
+  "meta": {
+    "inputsSha256": "06966aea4f5f7499f3edc5150de5e028b2810f1e7341e84c3cda01ec9c0ddba0",
+    "configSha256": "c4563f9c2b1f836e0f5f7fc78e4e02da9a10d9effdb0fff62944d8004ffcb03f",
+    "version": "1.2.0",
+    "draws": [
+      {
+        "window": [
+          "1972-01",
+          "2026-10"
+        ],
+        "n": 539,
+        "family": "main"
+      },
+      {
+        "window": [
+          "1977-01",
+          "2023-11"
+        ],
+        "n": 888,
+        "family": "macro"
+      },
+      {
+        "window": [
+          "1972-01",
+          "2026-04"
+        ],
+        "n": 1066,
+        "family": "pricing:growth"
+      },
+      {
+        "window": [
+          "1972-01",
+          "2026-04"
+        ],
+        "n": 1066,
+        "family": "pricing:inflation"
+      },
+      {
+        "window": [
+          "1972-01",
+          "2025-11"
+        ],
+        "n": 1056,
+        "family": "pricing:policy"
+      }
+    ],
+    "unblindedAt": "synthetic fixture (not unblinded)"
+  },
+  "ladder": [
+    {
+      "rung": 1,
+      "window": [
+        "1972-01",
+        "2026-10"
+      ],
+      "icU": 0.037,
+      "pct": 100,
+      "pPen": 0.009,
+      "pHolm": 0.037,
+      "icA": 0.026,
+      "icB": 0.019,
+      "pctB": 87,
+      "pass": true,
+      "nullMean": -0.001,
+      "oversize": false
+    },
+    {
+      "rung": 2,
+      "window": [
+        "1972-01",
+        "2026-10"
+      ],
+      "icU": 0.003,
+      "pct": 58.3,
+      "pPen": 1,
+      "pHolm": 1,
+      "icA": -0.002,
+      "icB": -0.004,
+      "pctB": 42,
+      "pass": false,
+      "nullMean": 0,
+      "oversize": false
+    },
+    {
+      "rung": 3,
+      "window": [
+        "1972-01",
+        "2026-10"
+      ],
+      "icU": 0.037,
+      "pct": 100,
+      "pPen": 0.009,
+      "pHolm": 0.037,
+      "icA": 0.018,
+      "icB": 0.013,
+      "pctB": 89,
+      "pass": false,
+      "nullMean": 0.001,
+      "oversize": true
+    },
+    {
+      "rung": 4,
+      "window": [
+        "1977-01",
+        "2026-10"
+      ],
+      "icU": -0.005,
+      "pct": 34.1,
+      "pPen": 1,
+      "pHolm": 1,
+      "icA": -0.01,
+      "icB": -0.008,
+      "pctB": 36,
+      "pass": false,
+      "nullMean": 0.002,
+      "oversize": false
+    }
+  ],
+  "targets": [
+    {
+      "id": "EQ",
+      "start": "1972-01",
+      "h1": {
+        "icU": 0.034,
+        "pct": 92.2,
+        "pWY": 1,
+        "pPen": 0.39,
+        "q": 1
+      },
+      "h12": {
+        "icU": 0.023,
+        "pct": 77.9
+      },
+      "icA": 0.033,
+      "icB": -0.004,
+      "decades": [
+        {
+          "decade": "1970s",
+          "icU": -0.001
+        },
+        {
+          "decade": "1980s",
+          "icU": 0.029
+        },
+        {
+          "decade": "1990s",
+          "icU": 0.015
+        },
+        {
+          "decade": "2000s",
+          "icU": -0.002
+        },
+        {
+          "decade": "2010s",
+          "icU": 0.044
+        },
+        {
+          "decade": "2020s",
+          "icU": 0.016
+        }
+      ],
+      "lodo": true,
+      "loeo": false,
+      "spells": [
+        {
+          "start": "1973-10",
+          "end": "1975-07",
+          "sign": -1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 2
+        },
+        {
+          "start": "1979-02",
+          "end": "1981-10",
+          "sign": 1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 3
+        },
+        {
+          "start": "1982-03",
+          "end": "1983-04",
+          "sign": 1,
+          "meanYSign": -1,
+          "meanVsNormalPp": -2.5
+        },
+        {
+          "start": "1985-08",
+          "end": "1986-01",
+          "sign": 1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 1.5
+        },
+        {
+          "start": "1986-09",
+          "end": "1987-01",
+          "sign": 1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 0.5
+        },
+        {
+          "start": "1990-09",
+          "end": "1993-11",
+          "sign": -1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 4
+        },
+        {
+          "start": "1996-08",
+          "end": "1998-01",
+          "sign": -1,
+          "meanYSign": -1,
+          "meanVsNormalPp": -4
+        },
+        {
+          "start": "2000-03",
+          "end": "2000-06",
+          "sign": -1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 3
+        },
+        {
+          "start": "2005-10",
+          "end": "2006-10",
+          "sign": -1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 1
+        },
+        {
+          "start": "2008-04",
+          "end": "2012-08",
+          "sign": 1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 4
+        },
+        {
+          "start": "2014-11",
+          "end": "2016-06",
+          "sign": -1,
+          "meanYSign": -1,
+          "meanVsNormalPp": -1.5
+        },
+        {
+          "start": "2017-11",
+          "end": "2018-01",
+          "sign": -1,
+          "meanYSign": -1,
+          "meanVsNormalPp": -4.5
+        },
+        {
+          "start": "2019-06",
+          "end": "2021-02",
+          "sign": -1,
+          "meanYSign": -1,
+          "meanVsNormalPp": -1
+        },
+        {
+          "start": "2022-06",
+          "end": "2026-08",
+          "sign": 1,
+          "meanYSign": -1,
+          "meanVsNormalPp": -3.5
+        }
+      ],
+      "callRecord": {
+        "spells": 0,
+        "hit": 0,
+        "meanVsNormalPp": 0
+      },
+      "placeboHist": [
+        0,
+        1,
+        4,
+        8,
+        15,
+        25,
+        37,
+        49,
+        60,
+        66,
+        75,
+        60,
+        49,
+        37,
+        25,
+        15,
+        8,
+        4,
+        1,
+        0
+      ],
+      "placeboRange": [
+        -0.08,
+        0.08
+      ],
+      "realtimeVsRevised": {
+        "rt": 0.031,
+        "rev": 0.033,
+        "flag": false
+      },
+      "splice": {
+        "tail": "SPY − cash",
+        "overlap": [
+          "1993-02",
+          "2026-10"
+        ],
+        "corr": 0.986,
+        "teAnnPct": 0.8,
+        "sensitive": false
+      },
+      "nullMean": 0,
+      "ctR2": 0,
+      "cwT": 1.25,
+      "grade": "watch",
+      "episodes": {
+        "spells": 8,
+        "hits": 4,
+        "hitRate": 0.5,
+        "loeoPass": false,
+        "lodoPass": true,
+        "pass": false
+      },
+      "live": {
+        "months": 0,
+        "icU": null,
+        "callOutcomes": []
+      }
+    },
+    {
+      "id": "DUR",
+      "start": "1972-02",
+      "h1": {
+        "icU": 0.074,
+        "pct": 100,
+        "pWY": 0.101,
+        "pPen": 0.009,
+        "q": 0.051
+      },
+      "h12": {
+        "icU": 0.036,
+        "pct": 88.6
+      },
+      "icA": 0.079,
+      "icB": 0.059,
+      "decades": [
+        {
+          "decade": "1970s",
+          "icU": 0.08
+        },
+        {
+          "decade": "1980s",
+          "icU": 0.052
+        },
+        {
+          "decade": "1990s",
+          "icU": 0.077
+        },
+        {
+          "decade": "2000s",
+          "icU": 0.09
+        },
+        {
+          "decade": "2010s",
+          "icU": 0.106
+        },
+        {
+          "decade": "2020s",
+          "icU": 0.09
+        }
+      ],
+      "lodo": true,
+      "loeo": true,
+      "spells": [
+        {
+          "start": "1972-11",
+          "end": "1973-08",
+          "sign": -1,
+          "meanYSign": -1,
+          "meanVsNormalPp": -1.5
+        },
+        {
+          "start": "1975-03",
+          "end": "1975-05",
+          "sign": 1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 2
+        },
+        {
+          "start": "1977-10",
+          "end": "1978-06",
+          "sign": -1,
+          "meanYSign": -1,
+          "meanVsNormalPp": -1.5
+        },
+        {
+          "start": "1979-12",
+          "end": "1980-08",
+          "sign": 1,
+          "meanYSign": -1,
+          "meanVsNormalPp": -4
+        },
+        {
+          "start": "1981-06",
+          "end": "1982-10",
+          "sign": -1,
+          "meanYSign": -1,
+          "meanVsNormalPp": -3
+        },
+        {
+          "start": "1983-07",
+          "end": "1988-03",
+          "sign": -1,
+          "meanYSign": -1,
+          "meanVsNormalPp": -2.5
+        },
+        {
+          "start": "1989-09",
+          "end": "1990-06",
+          "sign": 1,
+          "meanYSign": -1,
+          "meanVsNormalPp": -1.5
+        },
+        {
+          "start": "1991-01",
+          "end": "1993-05",
+          "sign": 1,
+          "meanYSign": -1,
+          "meanVsNormalPp": -2.5
+        },
+        {
+          "start": "1996-01",
+          "end": "2002-05",
+          "sign": -1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 3.5
+        },
+        {
+          "start": "2003-02",
+          "end": "2004-05",
+          "sign": -1,
+          "meanYSign": -1,
+          "meanVsNormalPp": -2
+        },
+        {
+          "start": "2006-07",
+          "end": "2008-06",
+          "sign": -1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 1.5
+        },
+        {
+          "start": "2009-11",
+          "end": "2011-08",
+          "sign": -1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 3
+        },
+        {
+          "start": "2020-09",
+          "end": "2021-06",
+          "sign": -1,
+          "meanYSign": -1,
+          "meanVsNormalPp": -4.5
+        },
+        {
+          "start": "2022-09",
+          "end": "2023-01",
+          "sign": -1,
+          "meanYSign": -1,
+          "meanVsNormalPp": -2.5
+        },
+        {
+          "start": "2024-10",
+          "end": "2024-12",
+          "sign": -1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 3.5
+        }
+      ],
+      "callRecord": {
+        "spells": 21,
+        "hit": 0.76,
+        "meanVsNormalPp": -1.5
+      },
+      "placeboHist": [
+        0,
+        1,
+        4,
+        8,
+        15,
+        25,
+        37,
+        49,
+        60,
+        66,
+        75,
+        60,
+        49,
+        37,
+        25,
+        15,
+        8,
+        4,
+        1,
+        0
+      ],
+      "placeboRange": [
+        -0.08,
+        0.08
+      ],
+      "realtimeVsRevised": {
+        "rt": 0.066,
+        "rev": 0.077,
+        "flag": false
+      },
+      "splice": null,
+      "nullMean": -0.001,
+      "ctR2": 0.003,
+      "cwT": 2.45,
+      "grade": "moderate",
+      "episodes": {
+        "spells": 11,
+        "hits": 7,
+        "hitRate": 0.64,
+        "loeoPass": true,
+        "lodoPass": true,
+        "pass": true
+      },
+      "live": {
+        "months": 0,
+        "icU": null,
+        "callOutcomes": []
+      }
+    },
+    {
+      "id": "IG",
+      "start": "1972-01",
+      "h1": {
+        "icU": 0.001,
+        "pct": 51.2,
+        "pWY": 1,
+        "pPen": 1,
+        "q": 1
+      },
+      "h12": {
+        "icU": -0.025,
+        "pct": 20.3
+      },
+      "icA": -0.003,
+      "icB": 0.007,
+      "decades": [
+        {
+          "decade": "1970s",
+          "icU": 0.026
+        },
+        {
+          "decade": "1980s",
+          "icU": -0.028
+        },
+        {
+          "decade": "1990s",
+          "icU": 0.009
+        },
+        {
+          "decade": "2000s",
+          "icU": -0.019
+        },
+        {
+          "decade": "2010s",
+          "icU": -0.026
+        },
+        {
+          "decade": "2020s",
+          "icU": -0.023
+        }
+      ],
+      "lodo": false,
+      "loeo": false,
+      "spells": [
+        {
+          "start": "1975-12",
+          "end": "1977-02",
+          "sign": 1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 3.5
+        },
+        {
+          "start": "1978-12",
+          "end": "1981-05",
+          "sign": -1,
+          "meanYSign": -1,
+          "meanVsNormalPp": -2.5
+        },
+        {
+          "start": "1988-04",
+          "end": "1988-08",
+          "sign": -1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 3
+        },
+        {
+          "start": "1989-01",
+          "end": "1989-10",
+          "sign": -1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 4.5
+        },
+        {
+          "start": "1991-12",
+          "end": "1992-02",
+          "sign": -1,
+          "meanYSign": -1,
+          "meanVsNormalPp": -3
+        },
+        {
+          "start": "1994-09",
+          "end": "1995-01",
+          "sign": -1,
+          "meanYSign": -1,
+          "meanVsNormalPp": -4
+        },
+        {
+          "start": "1997-02",
+          "end": "1998-03",
+          "sign": -1,
+          "meanYSign": -1,
+          "meanVsNormalPp": -1.5
+        },
+        {
+          "start": "2000-11",
+          "end": "2001-04",
+          "sign": -1,
+          "meanYSign": -1,
+          "meanVsNormalPp": -2
+        },
+        {
+          "start": "2002-05",
+          "end": "2005-09",
+          "sign": 1,
+          "meanYSign": -1,
+          "meanVsNormalPp": -3
+        },
+        {
+          "start": "2006-11",
+          "end": "2011-10",
+          "sign": 1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 3
+        },
+        {
+          "start": "2015-05",
+          "end": "2015-10",
+          "sign": -1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 0.5
+        },
+        {
+          "start": "2016-05",
+          "end": "2019-01",
+          "sign": -1,
+          "meanYSign": -1,
+          "meanVsNormalPp": -3
+        },
+        {
+          "start": "2019-09",
+          "end": "2021-10",
+          "sign": 1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 1
+        },
+        {
+          "start": "2022-04",
+          "end": "2023-01",
+          "sign": 1,
+          "meanYSign": -1,
+          "meanVsNormalPp": -1.5
+        },
+        {
+          "start": "2023-11",
+          "end": "2024-07",
+          "sign": -1,
+          "meanYSign": -1,
+          "meanVsNormalPp": -2.5
+        }
+      ],
+      "callRecord": {
+        "spells": 0,
+        "hit": 0,
+        "meanVsNormalPp": 0
+      },
+      "placeboHist": [
+        0,
+        1,
+        4,
+        8,
+        15,
+        25,
+        37,
+        49,
+        60,
+        66,
+        75,
+        60,
+        49,
+        37,
+        25,
+        15,
+        8,
+        4,
+        1,
+        0
+      ],
+      "placeboRange": [
+        -0.08,
+        0.08
+      ],
+      "realtimeVsRevised": {
+        "rt": 0.001,
+        "rev": 0.001,
+        "flag": false
+      },
+      "splice": {
+        "tail": "LQD − 8.5y par bond",
+        "overlap": [
+          "2002-08",
+          "2025-12"
+        ],
+        "corr": 0.648,
+        "teAnnPct": 2.5,
+        "sensitive": false
+      },
+      "nullMean": -0.001,
+      "ctR2": -0.002,
+      "cwT": -0.26,
+      "grade": "none",
+      "episodes": {
+        "spells": 10,
+        "hits": 7,
+        "hitRate": 0.7,
+        "loeoPass": false,
+        "lodoPass": false,
+        "pass": false
+      },
+      "live": {
+        "months": 0,
+        "icU": null,
+        "callOutcomes": []
+      }
+    },
+    {
+      "id": "HY",
+      "start": "1995-01",
+      "h1": {
+        "icU": 0.001,
+        "pct": 52.4,
+        "pWY": 1,
+        "pPen": 1,
+        "q": 1
+      },
+      "h12": {
+        "icU": -0.033,
+        "pct": 13.5
+      },
+      "icA": -0.005,
+      "icB": -0.01,
+      "decades": [
+        {
+          "decade": "1990s",
+          "icU": -0.027
+        },
+        {
+          "decade": "2000s",
+          "icU": 0.023
+        },
+        {
+          "decade": "2010s",
+          "icU": -0.002
+        },
+        {
+          "decade": "2020s",
+          "icU": -0.005
+        }
+      ],
+      "lodo": false,
+      "loeo": false,
+      "spells": [
+        {
+          "start": "1995-03",
+          "end": "1998-02",
+          "sign": 1,
+          "meanYSign": -1,
+          "meanVsNormalPp": -0.5
+        },
+        {
+          "start": "2000-11",
+          "end": "2001-09",
+          "sign": -1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 1.5
+        },
+        {
+          "start": "2011-05",
+          "end": "2011-11",
+          "sign": 1,
+          "meanYSign": -1,
+          "meanVsNormalPp": -3
+        },
+        {
+          "start": "2013-03",
+          "end": "2014-01",
+          "sign": -1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 1
+        },
+        {
+          "start": "2016-06",
+          "end": "2019-03",
+          "sign": 1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 1.5
+        },
+        {
+          "start": "2022-09",
+          "end": "2023-11",
+          "sign": 1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 1
+        }
+      ],
+      "callRecord": {
+        "spells": 0,
+        "hit": 0,
+        "meanVsNormalPp": 0
+      },
+      "placeboHist": [
+        0,
+        1,
+        4,
+        8,
+        15,
+        25,
+        37,
+        49,
+        60,
+        66,
+        75,
+        60,
+        49,
+        37,
+        25,
+        15,
+        8,
+        4,
+        1,
+        0
+      ],
+      "placeboRange": [
+        -0.08,
+        0.08
+      ],
+      "realtimeVsRevised": {
+        "rt": 0.001,
+        "rev": 0.001,
+        "flag": false
+      },
+      "splice": null,
+      "nullMean": 0,
+      "ctR2": 0,
+      "cwT": -0.54,
+      "grade": "none",
+      "episodes": {
+        "spells": 2,
+        "hits": 0,
+        "hitRate": 0,
+        "loeoPass": false,
+        "lodoPass": false,
+        "pass": false
+      },
+      "live": {
+        "months": 0,
+        "icU": null,
+        "callOutcomes": []
+      }
+    },
+    {
+      "id": "CD",
+      "start": "1972-01",
+      "h1": {
+        "icU": 0.074,
+        "pct": 100,
+        "pWY": 0.101,
+        "pPen": 0.009,
+        "q": 0.051
+      },
+      "h12": {
+        "icU": 0.036,
+        "pct": 88.3
+      },
+      "icA": 0.075,
+      "icB": 0.079,
+      "decades": [
+        {
+          "decade": "1970s",
+          "icU": 0.087
+        },
+        {
+          "decade": "1980s",
+          "icU": 0.097
+        },
+        {
+          "decade": "1990s",
+          "icU": 0.047
+        },
+        {
+          "decade": "2000s",
+          "icU": 0.05
+        },
+        {
+          "decade": "2010s",
+          "icU": 0.068
+        },
+        {
+          "decade": "2020s",
+          "icU": 0.075
+        }
+      ],
+      "lodo": true,
+      "loeo": true,
+      "spells": [
+        {
+          "start": "1972-11",
+          "end": "1973-04",
+          "sign": -1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 3
+        },
+        {
+          "start": "1975-09",
+          "end": "1975-11",
+          "sign": -1,
+          "meanYSign": -1,
+          "meanVsNormalPp": -2.5
+        },
+        {
+          "start": "1977-04",
+          "end": "1977-07",
+          "sign": 1,
+          "meanYSign": -1,
+          "meanVsNormalPp": -3.5
+        },
+        {
+          "start": "1978-12",
+          "end": "1979-05",
+          "sign": 1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 1
+        },
+        {
+          "start": "1979-10",
+          "end": "1980-03",
+          "sign": 1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 2.5
+        },
+        {
+          "start": "1980-08",
+          "end": "1981-10",
+          "sign": 1,
+          "meanYSign": -1,
+          "meanVsNormalPp": -1.5
+        },
+        {
+          "start": "1983-01",
+          "end": "1986-10",
+          "sign": 1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 2.5
+        },
+        {
+          "start": "1987-12",
+          "end": "1988-10",
+          "sign": 1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 0.5
+        },
+        {
+          "start": "1990-07",
+          "end": "1991-01",
+          "sign": -1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 4.5
+        },
+        {
+          "start": "1991-08",
+          "end": "1992-03",
+          "sign": -1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 1
+        },
+        {
+          "start": "1995-09",
+          "end": "1996-03",
+          "sign": -1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 1
+        },
+        {
+          "start": "2000-09",
+          "end": "2001-02",
+          "sign": 1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 3
+        },
+        {
+          "start": "2006-01",
+          "end": "2006-08",
+          "sign": -1,
+          "meanYSign": -1,
+          "meanVsNormalPp": -1
+        },
+        {
+          "start": "2009-01",
+          "end": "2009-05",
+          "sign": -1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 2
+        },
+        {
+          "start": "2010-05",
+          "end": "2010-07",
+          "sign": 1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 1.5
+        },
+        {
+          "start": "2012-02",
+          "end": "2013-03",
+          "sign": -1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 3.5
+        },
+        {
+          "start": "2013-09",
+          "end": "2014-08",
+          "sign": -1,
+          "meanYSign": -1,
+          "meanVsNormalPp": -1
+        },
+        {
+          "start": "2015-02",
+          "end": "2015-09",
+          "sign": -1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 3
+        },
+        {
+          "start": "2016-09",
+          "end": "2017-08",
+          "sign": -1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 4
+        },
+        {
+          "start": "2021-05",
+          "end": "2021-09",
+          "sign": 1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 4.5
+        }
+      ],
+      "callRecord": {
+        "spells": 26,
+        "hit": 0.46,
+        "meanVsNormalPp": -0.5
+      },
+      "placeboHist": [
+        0,
+        1,
+        4,
+        8,
+        15,
+        25,
+        37,
+        49,
+        60,
+        66,
+        75,
+        60,
+        49,
+        37,
+        25,
+        15,
+        8,
+        4,
+        1,
+        0
+      ],
+      "placeboRange": [
+        -0.08,
+        0.08
+      ],
+      "realtimeVsRevised": {
+        "rt": 0.064,
+        "rev": 0.074,
+        "flag": false
+      },
+      "splice": {
+        "tail": "mean(XLY, XLI, XLK) − mean(XLP, XLU, XLV)",
+        "overlap": [
+          "1999-01",
+          "2026-10"
+        ],
+        "corr": 0.893,
+        "teAnnPct": 1.9,
+        "sensitive": false
+      },
+      "nullMean": 0,
+      "ctR2": 0.005,
+      "cwT": 2.27,
+      "grade": "moderate",
+      "episodes": {
+        "spells": 9,
+        "hits": 7,
+        "hitRate": 0.78,
+        "loeoPass": true,
+        "lodoPass": true,
+        "pass": true
+      },
+      "live": {
+        "months": 0,
+        "icU": null,
+        "callOutcomes": []
+      }
+    },
+    {
+      "id": "SL",
+      "start": "1972-01",
+      "h1": {
+        "icU": 0.004,
+        "pct": 56.5,
+        "pWY": 1,
+        "pPen": 1,
+        "q": 1
+      },
+      "h12": {
+        "icU": 0.013,
+        "pct": 67.1
+      },
+      "icA": -0.005,
+      "icB": 0.001,
+      "decades": [
+        {
+          "decade": "1970s",
+          "icU": 0.029
+        },
+        {
+          "decade": "1980s",
+          "icU": 0.011
+        },
+        {
+          "decade": "1990s",
+          "icU": 0.021
+        },
+        {
+          "decade": "2000s",
+          "icU": -0.007
+        },
+        {
+          "decade": "2010s",
+          "icU": 0.002
+        },
+        {
+          "decade": "2020s",
+          "icU": 0.009
+        }
+      ],
+      "lodo": false,
+      "loeo": false,
+      "spells": [
+        {
+          "start": "1972-06",
+          "end": "1973-03",
+          "sign": 1,
+          "meanYSign": -1,
+          "meanVsNormalPp": -1
+        },
+        {
+          "start": "1973-12",
+          "end": "1974-09",
+          "sign": 1,
+          "meanYSign": -1,
+          "meanVsNormalPp": -1.5
+        },
+        {
+          "start": "1978-01",
+          "end": "1979-08",
+          "sign": -1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 2
+        },
+        {
+          "start": "1980-09",
+          "end": "1981-01",
+          "sign": -1,
+          "meanYSign": -1,
+          "meanVsNormalPp": -1
+        },
+        {
+          "start": "1984-06",
+          "end": "1984-10",
+          "sign": -1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 3.5
+        },
+        {
+          "start": "1985-10",
+          "end": "1986-02",
+          "sign": 1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 1.5
+        },
+        {
+          "start": "1987-06",
+          "end": "1988-01",
+          "sign": -1,
+          "meanYSign": -1,
+          "meanVsNormalPp": -3
+        },
+        {
+          "start": "1991-08",
+          "end": "1992-06",
+          "sign": 1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 4.5
+        },
+        {
+          "start": "1994-02",
+          "end": "1995-07",
+          "sign": -1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 1.5
+        },
+        {
+          "start": "1997-11",
+          "end": "1999-09",
+          "sign": -1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 1
+        },
+        {
+          "start": "2004-03",
+          "end": "2006-02",
+          "sign": -1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 4.5
+        },
+        {
+          "start": "2007-05",
+          "end": "2008-03",
+          "sign": -1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 3.5
+        },
+        {
+          "start": "2012-01",
+          "end": "2012-08",
+          "sign": 1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 3
+        },
+        {
+          "start": "2014-08",
+          "end": "2015-06",
+          "sign": 1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 2.5
+        },
+        {
+          "start": "2022-11",
+          "end": "2023-02",
+          "sign": -1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 2
+        },
+        {
+          "start": "2024-04",
+          "end": "2024-08",
+          "sign": -1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 4
+        },
+        {
+          "start": "2025-01",
+          "end": "2026-04",
+          "sign": -1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 1.5
+        }
+      ],
+      "callRecord": {
+        "spells": 0,
+        "hit": 0,
+        "meanVsNormalPp": 0
+      },
+      "placeboHist": [
+        0,
+        1,
+        4,
+        8,
+        15,
+        25,
+        37,
+        49,
+        60,
+        66,
+        75,
+        60,
+        49,
+        37,
+        25,
+        15,
+        8,
+        4,
+        1,
+        0
+      ],
+      "placeboRange": [
+        -0.08,
+        0.08
+      ],
+      "realtimeVsRevised": {
+        "rt": 0.004,
+        "rev": 0.004,
+        "flag": false
+      },
+      "splice": {
+        "tail": "IWM − IVV",
+        "overlap": [
+          "2000-06",
+          "2026-10"
+        ],
+        "corr": 0.888,
+        "teAnnPct": 3.1,
+        "sensitive": false
+      },
+      "nullMean": -0.001,
+      "ctR2": -0.003,
+      "cwT": 0.57,
+      "grade": "none",
+      "episodes": {
+        "spells": 6,
+        "hits": 4,
+        "hitRate": 0.67,
+        "loeoPass": false,
+        "lodoPass": false,
+        "pass": false
+      },
+      "live": {
+        "months": 0,
+        "icU": null,
+        "callOutcomes": []
+      }
+    },
+    {
+      "id": "CM",
+      "start": "1972-01",
+      "h1": {
+        "icU": -0.004,
+        "pct": 43,
+        "pWY": 1,
+        "pPen": 1,
+        "q": 1
+      },
+      "h12": {
+        "icU": 0.019,
+        "pct": 74
+      },
+      "icA": -0.002,
+      "icB": -0.002,
+      "decades": [
+        {
+          "decade": "1970s",
+          "icU": 0.007
+        },
+        {
+          "decade": "1980s",
+          "icU": -0.019
+        },
+        {
+          "decade": "1990s",
+          "icU": -0.028
+        },
+        {
+          "decade": "2000s",
+          "icU": 0.027
+        },
+        {
+          "decade": "2010s",
+          "icU": 0.027
+        },
+        {
+          "decade": "2020s",
+          "icU": 0.01
+        }
+      ],
+      "lodo": false,
+      "loeo": false,
+      "spells": [
+        {
+          "start": "1972-01",
+          "end": "1973-02",
+          "sign": 1,
+          "meanYSign": -1,
+          "meanVsNormalPp": -4
+        },
+        {
+          "start": "1974-09",
+          "end": "1976-10",
+          "sign": -1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 2
+        },
+        {
+          "start": "1977-03",
+          "end": "1978-12",
+          "sign": -1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 2
+        },
+        {
+          "start": "1981-07",
+          "end": "1982-09",
+          "sign": -1,
+          "meanYSign": -1,
+          "meanVsNormalPp": -2.5
+        },
+        {
+          "start": "1983-05",
+          "end": "1986-07",
+          "sign": -1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 3
+        },
+        {
+          "start": "1987-04",
+          "end": "1987-08",
+          "sign": -1,
+          "meanYSign": -1,
+          "meanVsNormalPp": -4
+        },
+        {
+          "start": "1988-01",
+          "end": "1989-06",
+          "sign": -1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 0.5
+        },
+        {
+          "start": "1992-12",
+          "end": "1994-07",
+          "sign": -1,
+          "meanYSign": -1,
+          "meanVsNormalPp": -2.5
+        },
+        {
+          "start": "1997-03",
+          "end": "1998-05",
+          "sign": -1,
+          "meanYSign": -1,
+          "meanVsNormalPp": -3
+        },
+        {
+          "start": "1999-07",
+          "end": "1999-12",
+          "sign": 1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 1
+        },
+        {
+          "start": "2006-05",
+          "end": "2006-08",
+          "sign": -1,
+          "meanYSign": -1,
+          "meanVsNormalPp": -2.5
+        },
+        {
+          "start": "2009-02",
+          "end": "2009-06",
+          "sign": 1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 3
+        },
+        {
+          "start": "2011-04",
+          "end": "2015-05",
+          "sign": -1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 2
+        },
+        {
+          "start": "2015-11",
+          "end": "2017-12",
+          "sign": -1,
+          "meanYSign": -1,
+          "meanVsNormalPp": -2
+        },
+        {
+          "start": "2018-11",
+          "end": "2019-06",
+          "sign": 1,
+          "meanYSign": -1,
+          "meanVsNormalPp": -3
+        },
+        {
+          "start": "2020-06",
+          "end": "2024-05",
+          "sign": 1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 0.5
+        }
+      ],
+      "callRecord": {
+        "spells": 0,
+        "hit": 0,
+        "meanVsNormalPp": 0
+      },
+      "placeboHist": [
+        0,
+        1,
+        4,
+        8,
+        15,
+        25,
+        37,
+        49,
+        60,
+        66,
+        75,
+        60,
+        49,
+        37,
+        25,
+        15,
+        8,
+        4,
+        1,
+        0
+      ],
+      "placeboRange": [
+        -0.08,
+        0.08
+      ],
+      "realtimeVsRevised": {
+        "rt": -0.004,
+        "rev": -0.004,
+        "flag": false
+      },
+      "splice": {
+        "tail": "DBC − cash",
+        "overlap": [
+          "2006-03",
+          "2026-02"
+        ],
+        "corr": 0.94,
+        "teAnnPct": 2.2,
+        "sensitive": false
+      },
+      "nullMean": 0,
+      "ctR2": -0.002,
+      "cwT": -0.47,
+      "grade": "none",
+      "episodes": {
+        "spells": 5,
+        "hits": 3,
+        "hitRate": 0.6,
+        "loeoPass": false,
+        "lodoPass": false,
+        "pass": false
+      },
+      "live": {
+        "months": 0,
+        "icU": null,
+        "callOutcomes": []
+      }
+    },
+    {
+      "id": "AU",
+      "start": "1989-01",
+      "h1": {
+        "icU": -0.003,
+        "pct": 44.5,
+        "pWY": 1,
+        "pPen": 1,
+        "q": 1
+      },
+      "h12": {
+        "icU": 0.013,
+        "pct": 67
+      },
+      "icA": -0.002,
+      "icB": 0.009,
+      "decades": [
+        {
+          "decade": "1980s",
+          "icU": 0.024
+        },
+        {
+          "decade": "1990s",
+          "icU": 0.009
+        },
+        {
+          "decade": "2000s",
+          "icU": 0
+        },
+        {
+          "decade": "2010s",
+          "icU": -0.027
+        },
+        {
+          "decade": "2020s",
+          "icU": -0.003
+        }
+      ],
+      "lodo": false,
+      "loeo": false,
+      "spells": [
+        {
+          "start": "1991-01",
+          "end": "1991-10",
+          "sign": -1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 2
+        },
+        {
+          "start": "1994-11",
+          "end": "1995-05",
+          "sign": -1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 1.5
+        },
+        {
+          "start": "1997-09",
+          "end": "1998-02",
+          "sign": -1,
+          "meanYSign": -1,
+          "meanVsNormalPp": -4.5
+        },
+        {
+          "start": "2000-01",
+          "end": "2000-08",
+          "sign": -1,
+          "meanYSign": -1,
+          "meanVsNormalPp": -1
+        },
+        {
+          "start": "2003-04",
+          "end": "2006-01",
+          "sign": 1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 2
+        },
+        {
+          "start": "2009-08",
+          "end": "2009-11",
+          "sign": -1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 1.5
+        },
+        {
+          "start": "2012-03",
+          "end": "2012-07",
+          "sign": -1,
+          "meanYSign": -1,
+          "meanVsNormalPp": -3
+        },
+        {
+          "start": "2016-01",
+          "end": "2016-04",
+          "sign": -1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 3
+        },
+        {
+          "start": "2020-12",
+          "end": "2022-08",
+          "sign": 1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 3
+        },
+        {
+          "start": "2023-03",
+          "end": "2023-06",
+          "sign": 1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 0.5
+        }
+      ],
+      "callRecord": {
+        "spells": 0,
+        "hit": 0,
+        "meanVsNormalPp": 0
+      },
+      "placeboHist": [
+        0,
+        1,
+        4,
+        8,
+        15,
+        25,
+        37,
+        49,
+        60,
+        66,
+        75,
+        60,
+        49,
+        37,
+        25,
+        15,
+        8,
+        4,
+        1,
+        0
+      ],
+      "placeboRange": [
+        -0.08,
+        0.08
+      ],
+      "realtimeVsRevised": {
+        "rt": -0.003,
+        "rev": -0.003,
+        "flag": false
+      },
+      "splice": {
+        "tail": "GLD − cash",
+        "overlap": [
+          "2004-12",
+          "2017-04"
+        ],
+        "corr": 0.989,
+        "teAnnPct": 2.2,
+        "sensitive": false
+      },
+      "nullMean": 0,
+      "ctR2": -0.002,
+      "cwT": -0.09,
+      "grade": "none",
+      "episodes": {
+        "spells": 3,
+        "hits": 3,
+        "hitRate": 1,
+        "loeoPass": false,
+        "lodoPass": false,
+        "pass": false
+      },
+      "live": {
+        "months": 0,
+        "icU": null,
+        "callOutcomes": []
+      }
+    },
+    {
+      "id": "USD",
+      "start": "1981-02",
+      "h1": {
+        "icU": 0.033,
+        "pct": 91.5,
+        "pWY": 1,
+        "pPen": 0.425,
+        "q": 1
+      },
+      "h12": {
+        "icU": 0.006,
+        "pct": 58.2
+      },
+      "icA": 0.022,
+      "icB": 0.007,
+      "decades": [
+        {
+          "decade": "1980s",
+          "icU": 0.024
+        },
+        {
+          "decade": "1990s",
+          "icU": 0.01
+        },
+        {
+          "decade": "2000s",
+          "icU": 0.021
+        },
+        {
+          "decade": "2010s",
+          "icU": 0.001
+        },
+        {
+          "decade": "2020s",
+          "icU": 0.01
+        }
+      ],
+      "lodo": false,
+      "loeo": true,
+      "spells": [
+        {
+          "start": "1981-02",
+          "end": "1981-07",
+          "sign": -1,
+          "meanYSign": -1,
+          "meanVsNormalPp": -3.5
+        },
+        {
+          "start": "1982-04",
+          "end": "1986-01",
+          "sign": -1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 4.5
+        },
+        {
+          "start": "1986-11",
+          "end": "1987-12",
+          "sign": 1,
+          "meanYSign": -1,
+          "meanVsNormalPp": -1.5
+        },
+        {
+          "start": "1991-01",
+          "end": "1992-10",
+          "sign": 1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 4.5
+        },
+        {
+          "start": "1993-04",
+          "end": "1996-10",
+          "sign": 1,
+          "meanYSign": -1,
+          "meanVsNormalPp": -2
+        },
+        {
+          "start": "1997-04",
+          "end": "1999-02",
+          "sign": 1,
+          "meanYSign": -1,
+          "meanVsNormalPp": -2.5
+        },
+        {
+          "start": "2000-04",
+          "end": "2002-04",
+          "sign": 1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 3
+        },
+        {
+          "start": "2004-09",
+          "end": "2005-02",
+          "sign": 1,
+          "meanYSign": -1,
+          "meanVsNormalPp": -3.5
+        },
+        {
+          "start": "2008-10",
+          "end": "2009-04",
+          "sign": 1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 2
+        },
+        {
+          "start": "2010-11",
+          "end": "2011-01",
+          "sign": -1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 1
+        },
+        {
+          "start": "2011-11",
+          "end": "2012-04",
+          "sign": -1,
+          "meanYSign": -1,
+          "meanVsNormalPp": -4.5
+        },
+        {
+          "start": "2013-06",
+          "end": "2014-02",
+          "sign": -1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 1.5
+        },
+        {
+          "start": "2015-09",
+          "end": "2015-12",
+          "sign": 1,
+          "meanYSign": -1,
+          "meanVsNormalPp": -3.5
+        },
+        {
+          "start": "2018-04",
+          "end": "2018-11",
+          "sign": -1,
+          "meanYSign": -1,
+          "meanVsNormalPp": -3
+        },
+        {
+          "start": "2019-04",
+          "end": "2023-08",
+          "sign": -1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 3
+        },
+        {
+          "start": "2025-03",
+          "end": "2025-10",
+          "sign": 1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 3.5
+        }
+      ],
+      "callRecord": {
+        "spells": 0,
+        "hit": 0,
+        "meanVsNormalPp": 0
+      },
+      "placeboHist": [
+        0,
+        1,
+        4,
+        8,
+        15,
+        25,
+        37,
+        49,
+        60,
+        66,
+        75,
+        60,
+        49,
+        37,
+        25,
+        15,
+        8,
+        4,
+        1,
+        0
+      ],
+      "placeboRange": [
+        -0.08,
+        0.08
+      ],
+      "realtimeVsRevised": {
+        "rt": 0.029,
+        "rev": 0.034,
+        "flag": false
+      },
+      "splice": null,
+      "nullMean": 0,
+      "ctR2": 0.001,
+      "cwT": 1.32,
+      "grade": "watch",
+      "episodes": {
+        "spells": 9,
+        "hits": 4,
+        "hitRate": 0.44,
+        "loeoPass": true,
+        "lodoPass": false,
+        "pass": false
+      },
+      "live": {
+        "months": 0,
+        "icU": null,
+        "callOutcomes": []
+      }
+    },
+    {
+      "id": "INTL",
+      "start": "1985-01",
+      "h1": {
+        "icU": 0.003,
+        "pct": 55.2,
+        "pWY": 1,
+        "pPen": 1,
+        "q": 1
+      },
+      "h12": {
+        "icU": 0.011,
+        "pct": 64.2
+      },
+      "icA": -0.015,
+      "icB": 0.002,
+      "decades": [
+        {
+          "decade": "1980s",
+          "icU": 0.001
+        },
+        {
+          "decade": "1990s",
+          "icU": 0
+        },
+        {
+          "decade": "2000s",
+          "icU": -0.015
+        },
+        {
+          "decade": "2010s",
+          "icU": 0.021
+        },
+        {
+          "decade": "2020s",
+          "icU": -0.025
+        }
+      ],
+      "lodo": true,
+      "loeo": false,
+      "spells": [
+        {
+          "start": "1987-01",
+          "end": "1989-03",
+          "sign": 1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 4
+        },
+        {
+          "start": "1993-04",
+          "end": "1997-03",
+          "sign": 1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 1
+        },
+        {
+          "start": "1997-12",
+          "end": "2000-02",
+          "sign": 1,
+          "meanYSign": -1,
+          "meanVsNormalPp": -3
+        },
+        {
+          "start": "2000-07",
+          "end": "2001-06",
+          "sign": 1,
+          "meanYSign": -1,
+          "meanVsNormalPp": -2
+        },
+        {
+          "start": "2002-09",
+          "end": "2004-12",
+          "sign": -1,
+          "meanYSign": -1,
+          "meanVsNormalPp": -3
+        },
+        {
+          "start": "2009-06",
+          "end": "2013-08",
+          "sign": 1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 1.5
+        },
+        {
+          "start": "2015-02",
+          "end": "2015-09",
+          "sign": -1,
+          "meanYSign": -1,
+          "meanVsNormalPp": -0.5
+        },
+        {
+          "start": "2016-04",
+          "end": "2016-07",
+          "sign": -1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 3
+        },
+        {
+          "start": "2017-04",
+          "end": "2017-08",
+          "sign": -1,
+          "meanYSign": -1,
+          "meanVsNormalPp": -3.5
+        },
+        {
+          "start": "2019-02",
+          "end": "2019-04",
+          "sign": -1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 1.5
+        },
+        {
+          "start": "2022-04",
+          "end": "2026-01",
+          "sign": -1,
+          "meanYSign": -1,
+          "meanVsNormalPp": -4
+        }
+      ],
+      "callRecord": {
+        "spells": 0,
+        "hit": 0,
+        "meanVsNormalPp": 0
+      },
+      "placeboHist": [
+        0,
+        1,
+        4,
+        8,
+        15,
+        25,
+        37,
+        49,
+        60,
+        66,
+        75,
+        60,
+        49,
+        37,
+        25,
+        15,
+        8,
+        4,
+        1,
+        0
+      ],
+      "placeboRange": [
+        -0.08,
+        0.08
+      ],
+      "realtimeVsRevised": {
+        "rt": 0.003,
+        "rev": 0.003,
+        "flag": false
+      },
+      "splice": {
+        "tail": "EFA − SPY",
+        "overlap": [
+          "2001-01",
+          "2026-10"
+        ],
+        "corr": 0.99,
+        "teAnnPct": 3.2,
+        "sensitive": false
+      },
+      "nullMean": -0.001,
+      "ctR2": -0.001,
+      "cwT": -0.37,
+      "grade": "none",
+      "episodes": {
+        "spells": 6,
+        "hits": 4,
+        "hitRate": 0.67,
+        "loeoPass": false,
+        "lodoPass": true,
+        "pass": false
+      },
+      "live": {
+        "months": 0,
+        "icU": null,
+        "callOutcomes": []
+      }
+    },
+    {
+      "id": "EQ_DUR",
+      "start": "1972-02",
+      "h1": {
+        "icU": -0.015,
+        "pct": 26.1,
+        "pWY": 1,
+        "pPen": 1,
+        "q": 1
+      },
+      "h12": {
+        "icU": 0.006,
+        "pct": 57.7
+      },
+      "icA": 0.003,
+      "icB": -0.006,
+      "decades": [
+        {
+          "decade": "1970s",
+          "icU": 0.007
+        },
+        {
+          "decade": "1980s",
+          "icU": -0.005
+        },
+        {
+          "decade": "1990s",
+          "icU": 0.016
+        },
+        {
+          "decade": "2000s",
+          "icU": 0.002
+        },
+        {
+          "decade": "2010s",
+          "icU": 0.016
+        },
+        {
+          "decade": "2020s",
+          "icU": 0.021
+        }
+      ],
+      "lodo": false,
+      "loeo": false,
+      "spells": [
+        {
+          "start": "1973-12",
+          "end": "1979-05",
+          "sign": -1,
+          "meanYSign": -1,
+          "meanVsNormalPp": -2.5
+        },
+        {
+          "start": "1980-01",
+          "end": "1982-02",
+          "sign": 1,
+          "meanYSign": -1,
+          "meanVsNormalPp": -4
+        },
+        {
+          "start": "1983-08",
+          "end": "1985-03",
+          "sign": 1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 3
+        },
+        {
+          "start": "1987-10",
+          "end": "1989-08",
+          "sign": -1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 3
+        },
+        {
+          "start": "1990-07",
+          "end": "1991-06",
+          "sign": -1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 1
+        },
+        {
+          "start": "1992-11",
+          "end": "1993-05",
+          "sign": 1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 4.5
+        },
+        {
+          "start": "1994-01",
+          "end": "1994-07",
+          "sign": 1,
+          "meanYSign": -1,
+          "meanVsNormalPp": -2
+        },
+        {
+          "start": "1995-04",
+          "end": "1996-03",
+          "sign": 1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 2.5
+        },
+        {
+          "start": "1997-06",
+          "end": "1997-10",
+          "sign": 1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 2
+        },
+        {
+          "start": "2000-11",
+          "end": "2001-11",
+          "sign": 1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 3.5
+        },
+        {
+          "start": "2002-06",
+          "end": "2002-08",
+          "sign": 1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 2
+        },
+        {
+          "start": "2005-02",
+          "end": "2006-06",
+          "sign": -1,
+          "meanYSign": -1,
+          "meanVsNormalPp": -0.5
+        },
+        {
+          "start": "2008-04",
+          "end": "2008-06",
+          "sign": 1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 3.5
+        },
+        {
+          "start": "2009-03",
+          "end": "2009-06",
+          "sign": 1,
+          "meanYSign": -1,
+          "meanVsNormalPp": -1
+        },
+        {
+          "start": "2013-12",
+          "end": "2014-04",
+          "sign": 1,
+          "meanYSign": -1,
+          "meanVsNormalPp": -2.5
+        },
+        {
+          "start": "2016-05",
+          "end": "2017-04",
+          "sign": -1,
+          "meanYSign": -1,
+          "meanVsNormalPp": -4
+        },
+        {
+          "start": "2018-11",
+          "end": "2020-09",
+          "sign": -1,
+          "meanYSign": 1,
+          "meanVsNormalPp": 0.5
+        }
+      ],
+      "callRecord": {
+        "spells": 0,
+        "hit": 0,
+        "meanVsNormalPp": 0
+      },
+      "placeboHist": [
+        0,
+        1,
+        4,
+        8,
+        15,
+        25,
+        37,
+        49,
+        60,
+        66,
+        75,
+        60,
+        49,
+        37,
+        25,
+        15,
+        8,
+        4,
+        1,
+        0
+      ],
+      "placeboRange": [
+        -0.08,
+        0.08
+      ],
+      "realtimeVsRevised": {
+        "rt": -0.014,
+        "rev": -0.015,
+        "flag": false
+      },
+      "splice": null,
+      "nullMean": 0.001,
+      "ctR2": -0.003,
+      "cwT": -0.39,
+      "grade": "none",
+      "episodes": {
+        "spells": 6,
+        "hits": 3,
+        "hitRate": 0.5,
+        "loeoPass": false,
+        "lodoPass": false,
+        "pass": false
+      },
+      "live": {
+        "months": 0,
+        "icU": null,
+        "callOutcomes": []
+      }
+    }
+  ],
+  "splices": [
+    {
+      "id": "EQ_SPY",
+      "target": "EQ",
+      "academic": "French Mkt − RF",
+      "tail": "SPY − cash",
+      "overlap": [
+        "1993-02",
+        "2026-10"
+      ],
+      "corr": 0.986,
+      "minCorr": 0.95,
+      "teAnnPct": 0.8,
+      "pass": true
+    },
+    {
+      "id": "IG_LQD",
+      "target": "IG",
+      "academic": "Goyal corpr − ltr",
+      "tail": "LQD − 8.5y par bond",
+      "overlap": [
+        "2002-08",
+        "2025-12"
+      ],
+      "corr": 0.648,
+      "minCorr": 0.6,
+      "teAnnPct": 2.5,
+      "pass": true
+    },
+    {
+      "id": "CD_SPDR",
+      "target": "CD",
+      "academic": "French 12 industries, cyclicals − defensives",
+      "tail": "mean(XLY, XLI, XLK) − mean(XLP, XLU, XLV)",
+      "overlap": [
+        "1999-01",
+        "2026-10"
+      ],
+      "corr": 0.893,
+      "minCorr": 0.85,
+      "teAnnPct": 1.9,
+      "pass": true
+    },
+    {
+      "id": "SL_IWM",
+      "target": "SL",
+      "academic": "French SMB",
+      "tail": "IWM − IVV",
+      "overlap": [
+        "2000-06",
+        "2026-10"
+      ],
+      "corr": 0.888,
+      "minCorr": 0.85,
+      "teAnnPct": 3.1,
+      "pass": true
+    },
+    {
+      "id": "CM_DBC",
+      "target": "CM",
+      "academic": "AQR Century commodities (excess)",
+      "tail": "DBC − cash",
+      "overlap": [
+        "2006-03",
+        "2026-02"
+      ],
+      "corr": 0.94,
+      "minCorr": 0.9,
+      "teAnnPct": 2.2,
+      "pass": true
+    },
+    {
+      "id": "AU_GLD",
+      "target": "AU",
+      "academic": "BoE XUMLGPD − cash",
+      "tail": "GLD − cash",
+      "overlap": [
+        "2004-12",
+        "2017-04"
+      ],
+      "corr": 0.989,
+      "minCorr": 0.95,
+      "teAnnPct": 2.2,
+      "pass": true
+    },
+    {
+      "id": "INTL_DEVEXUS",
+      "target": "INTL",
+      "academic": "French Ind_all − US",
+      "tail": "French Developed ex US − US",
+      "overlap": [
+        "1990-07",
+        "2025-12"
+      ],
+      "corr": 0.96,
+      "minCorr": 0.95,
+      "teAnnPct": 1.9,
+      "pass": true
+    },
+    {
+      "id": "INTL_EFA",
+      "target": "INTL",
+      "academic": "French Developed ex US − US",
+      "tail": "EFA − SPY",
+      "overlap": [
+        "2001-01",
+        "2026-10"
+      ],
+      "corr": 0.99,
+      "minCorr": 0.95,
+      "teAnnPct": 3.2,
+      "pass": true
+    },
+    {
+      "id": "cash",
+      "target": null,
+      "academic": "French RF",
+      "tail": "DGS1MO at the prior month-end / 12",
+      "overlap": [
+        "2001-08",
+        "2026-10"
+      ],
+      "corr": 0.961,
+      "minCorr": 0.95,
+      "teAnnPct": 1.3,
+      "pass": true
+    },
+    {
+      "id": "s_vol_daily",
+      "target": null,
+      "academic": "French daily Mkt",
+      "tail": "^GSPC daily",
+      "overlap": [
+        "1990-01",
+        "2026-10"
+      ],
+      "corr": 0.98,
+      "minCorr": 0.95,
+      "teAnnPct": 2.4,
+      "pass": true
+    },
+    {
+      "id": "v_eq_price",
+      "target": null,
+      "academic": "Shiller P",
+      "tail": "^GSPC monthly average of daily closes",
+      "overlap": [
+        "1990-01",
+        "2026-10"
+      ],
+      "corr": 0.998,
+      "minCorr": 0.99,
+      "teAnnPct": 2.4,
+      "pass": true
+    }
+  ],
+  "macro": [
+    {
+      "id": "rec",
+      "dBrier": -0.002,
+      "pct": 80,
+      "pPen": 1,
+      "pHolm": 1,
+      "loro": [
+        {
+          "left": "1980",
+          "dBrier": -0.003
+        },
+        {
+          "left": "1981",
+          "dBrier": -0.002
+        },
+        {
+          "left": "1990",
+          "dBrier": -0.002
+        },
+        {
+          "left": "2001",
+          "dBrier": -0.001
+        },
+        {
+          "left": "2007",
+          "dBrier": 0
+        },
+        {
+          "left": "2020",
+          "dBrier": -0.002
+        }
+      ],
+      "reliability": [
+        {
+          "bin": "0–10%",
+          "p": 0.05,
+          "freq": 0,
+          "n": 51
+        },
+        {
+          "bin": "10–20%",
+          "p": 0.15,
+          "freq": 0.09,
+          "n": 10
+        },
+        {
+          "bin": "20–30%",
+          "p": 0.25,
+          "freq": 0.31,
+          "n": 31
+        },
+        {
+          "bin": "30–40%",
+          "p": 0.35,
+          "freq": 0.29,
+          "n": 12
+        },
+        {
+          "bin": "40–50%",
+          "p": 0.45,
+          "freq": 0.49,
+          "n": 61
+        },
+        {
+          "bin": "50–60%",
+          "p": 0.55,
+          "freq": 0.45,
+          "n": 29
+        },
+        {
+          "bin": "60–70%",
+          "p": 0.65,
+          "freq": 0.66,
+          "n": 26
+        },
+        {
+          "bin": "70–80%",
+          "p": 0.75,
+          "freq": 0.78,
+          "n": 29
+        },
+        {
+          "bin": "80–90%",
+          "p": 0.85,
+          "freq": 0.76,
+          "n": 16
+        },
+        {
+          "bin": "90–100%",
+          "p": 0.95,
+          "freq": 1,
+          "n": 11
+        }
+      ]
+    },
+    {
+      "id": "inf",
+      "dBrier": 0.011,
+      "pct": 99.6,
+      "pPen": 0.02,
+      "pHolm": 0.04,
+      "loro": [],
+      "reliability": [
+        {
+          "bin": "0–10%",
+          "p": 0.05,
+          "freq": 0.09,
+          "n": 53
+        },
+        {
+          "bin": "10–20%",
+          "p": 0.15,
+          "freq": 0.12,
+          "n": 68
+        },
+        {
+          "bin": "20–30%",
+          "p": 0.25,
+          "freq": 0.23,
+          "n": 69
+        },
+        {
+          "bin": "30–40%",
+          "p": 0.35,
+          "freq": 0.36,
+          "n": 49
+        },
+        {
+          "bin": "40–50%",
+          "p": 0.45,
+          "freq": 0.41,
+          "n": 56
+        },
+        {
+          "bin": "50–60%",
+          "p": 0.55,
+          "freq": 0.54,
+          "n": 19
+        },
+        {
+          "bin": "60–70%",
+          "p": 0.65,
+          "freq": 0.61,
+          "n": 12
+        },
+        {
+          "bin": "70–80%",
+          "p": 0.75,
+          "freq": 0.72,
+          "n": 10
+        },
+        {
+          "bin": "80–90%",
+          "p": 0.85,
+          "freq": 0.85,
+          "n": 61
+        },
+        {
+          "bin": "90–100%",
+          "p": 0.95,
+          "freq": 0.94,
+          "n": 52
+        }
+      ]
+    }
+  ],
+  "pricing": [
+    {
+      "id": "growth",
+      "icU": 0.033,
+      "pct": 91.8,
+      "pPen": 0.41,
+      "pHolm": 0.82,
+      "oosRmseDataOnly": 0.32,
+      "convergenceShare": 0.73,
+      "convergenceN": 249,
+      "convergenceHits": 183,
+      "gapPctile": 91.2,
+      "gapPctileN": 658
+    },
+    {
+      "id": "inflation",
+      "icU": 0.043,
+      "pct": 96.4,
+      "pPen": 0.18,
+      "pHolm": 0.54,
+      "oosRmseDataOnly": 0.2,
+      "convergenceShare": 0.73,
+      "convergenceN": 230,
+      "convergenceHits": 169,
+      "gapPctile": 99.4,
+      "gapPctileN": 658
+    },
+    {
+      "id": "policy",
+      "icU": 0.026,
+      "pct": 85.6,
+      "pPen": 0.72,
+      "pHolm": 0.82,
+      "oosRmseDataOnly": 48,
+      "convergenceShare": 0.71,
+      "convergenceN": 220,
+      "convergenceHits": 157,
+      "gapPctile": 41.3,
+      "gapPctileN": 658
+    }
+  ],
+  "calibration": [
+    {
+      "axis": "g_lvl",
+      "slope": 0.85,
+      "bins": [
+        {
+          "p": 0.1,
+          "freq": 0.07,
+          "n": 97
+        },
+        {
+          "p": 0.3,
+          "freq": 0.27,
+          "n": 118
+        },
+        {
+          "p": 0.5,
+          "freq": 0.49,
+          "n": 84
+        },
+        {
+          "p": 0.7,
+          "freq": 0.72,
+          "n": 51
+        },
+        {
+          "p": 0.9,
+          "freq": 0.88,
+          "n": 94
+        }
+      ]
+    },
+    {
+      "axis": "g_mom",
+      "slope": 0.95,
+      "bins": [
+        {
+          "p": 0.1,
+          "freq": 0.14,
+          "n": 40
+        },
+        {
+          "p": 0.3,
+          "freq": 0.28,
+          "n": 84
+        },
+        {
+          "p": 0.5,
+          "freq": 0.49,
+          "n": 46
+        },
+        {
+          "p": 0.7,
+          "freq": 0.72,
+          "n": 109
+        },
+        {
+          "p": 0.9,
+          "freq": 0.89,
+          "n": 50
+        }
+      ]
+    },
+    {
+      "axis": "i_lvl",
+      "slope": 1.05,
+      "bins": [
+        {
+          "p": 0.1,
+          "freq": 0.07,
+          "n": 87
+        },
+        {
+          "p": 0.3,
+          "freq": 0.26,
+          "n": 66
+        },
+        {
+          "p": 0.5,
+          "freq": 0.48,
+          "n": 104
+        },
+        {
+          "p": 0.7,
+          "freq": 0.72,
+          "n": 83
+        },
+        {
+          "p": 0.9,
+          "freq": 0.93,
+          "n": 81
+        }
+      ]
+    },
+    {
+      "axis": "i_mom",
+      "slope": 1.46,
+      "bins": [
+        {
+          "p": 0.1,
+          "freq": 0.13,
+          "n": 77
+        },
+        {
+          "p": 0.3,
+          "freq": 0.28,
+          "n": 111
+        },
+        {
+          "p": 0.5,
+          "freq": 0.46,
+          "n": 98
+        },
+        {
+          "p": 0.7,
+          "freq": 0.73,
+          "n": 70
+        },
+        {
+          "p": 0.9,
+          "freq": 0.92,
+          "n": 45
+        }
+      ]
+    }
+  ],
+  "power": [
+    {
+      "test": "ladder:r1",
+      "rho": 0.02,
+      "power": 0.37
+    },
+    {
+      "test": "ladder:r1",
+      "rho": 0.03,
+      "power": 0.59
+    },
+    {
+      "test": "ladder:r1",
+      "rho": 0.04,
+      "power": 0.78
+    },
+    {
+      "test": "ladder:r1",
+      "rho": 0.06,
+      "power": 0.96
+    },
+    {
+      "test": "ladder:r1",
+      "rho": 0.08,
+      "power": 0.99
+    },
+    {
+      "test": "ladder:r1",
+      "rho": 0.1,
+      "power": 1
+    },
+    {
+      "test": "ladder:r1",
+      "rho": 0.15,
+      "power": 1
+    },
+    {
+      "test": "ladder:r2",
+      "rho": 0.02,
+      "power": 0.29
+    },
+    {
+      "test": "ladder:r2",
+      "rho": 0.03,
+      "power": 0.5
+    },
+    {
+      "test": "ladder:r2",
+      "rho": 0.04,
+      "power": 0.71
+    },
+    {
+      "test": "ladder:r2",
+      "rho": 0.06,
+      "power": 0.94
+    },
+    {
+      "test": "ladder:r2",
+      "rho": 0.08,
+      "power": 0.99
+    },
+    {
+      "test": "ladder:r2",
+      "rho": 0.1,
+      "power": 1
+    },
+    {
+      "test": "ladder:r2",
+      "rho": 0.15,
+      "power": 1
+    },
+    {
+      "test": "ladder:r3",
+      "rho": 0.02,
+      "power": 0
+    },
+    {
+      "test": "ladder:r3",
+      "rho": 0.03,
+      "power": 0
+    },
+    {
+      "test": "ladder:r3",
+      "rho": 0.04,
+      "power": 0
+    },
+    {
+      "test": "ladder:r3",
+      "rho": 0.06,
+      "power": 0
+    },
+    {
+      "test": "ladder:r3",
+      "rho": 0.08,
+      "power": 0
+    },
+    {
+      "test": "ladder:r3",
+      "rho": 0.1,
+      "power": 0
+    },
+    {
+      "test": "ladder:r3",
+      "rho": 0.15,
+      "power": 0
+    },
+    {
+      "test": "ladder:r4",
+      "rho": 0.02,
+      "power": 0.17
+    },
+    {
+      "test": "ladder:r4",
+      "rho": 0.03,
+      "power": 0.33
+    },
+    {
+      "test": "ladder:r4",
+      "rho": 0.04,
+      "power": 0.54
+    },
+    {
+      "test": "ladder:r4",
+      "rho": 0.06,
+      "power": 0.88
+    },
+    {
+      "test": "ladder:r4",
+      "rho": 0.08,
+      "power": 0.98
+    },
+    {
+      "test": "ladder:r4",
+      "rho": 0.1,
+      "power": 1
+    },
+    {
+      "test": "ladder:r4",
+      "rho": 0.15,
+      "power": 1
+    },
+    {
+      "test": "h1:EQ",
+      "rho": 0.02,
+      "power": 0.01
+    },
+    {
+      "test": "h1:EQ",
+      "rho": 0.03,
+      "power": 0.02
+    },
+    {
+      "test": "h1:EQ",
+      "rho": 0.04,
+      "power": 0.04
+    },
+    {
+      "test": "h1:EQ",
+      "rho": 0.06,
+      "power": 0.19
+    },
+    {
+      "test": "h1:EQ",
+      "rho": 0.08,
+      "power": 0.59
+    },
+    {
+      "test": "h1:EQ",
+      "rho": 0.1,
+      "power": 0.9
+    },
+    {
+      "test": "h1:EQ",
+      "rho": 0.15,
+      "power": 1
+    },
+    {
+      "test": "h1:DUR",
+      "rho": 0.02,
+      "power": 0.03
+    },
+    {
+      "test": "h1:DUR",
+      "rho": 0.03,
+      "power": 0.06
+    },
+    {
+      "test": "h1:DUR",
+      "rho": 0.04,
+      "power": 0.14
+    },
+    {
+      "test": "h1:DUR",
+      "rho": 0.06,
+      "power": 0.5
+    },
+    {
+      "test": "h1:DUR",
+      "rho": 0.08,
+      "power": 0.86
+    },
+    {
+      "test": "h1:DUR",
+      "rho": 0.1,
+      "power": 0.97
+    },
+    {
+      "test": "h1:DUR",
+      "rho": 0.15,
+      "power": 1
+    },
+    {
+      "test": "h1:IG",
+      "rho": 0.02,
+      "power": 0.02
+    },
+    {
+      "test": "h1:IG",
+      "rho": 0.03,
+      "power": 0.04
+    },
+    {
+      "test": "h1:IG",
+      "rho": 0.04,
+      "power": 0.1
+    },
+    {
+      "test": "h1:IG",
+      "rho": 0.06,
+      "power": 0.41
+    },
+    {
+      "test": "h1:IG",
+      "rho": 0.08,
+      "power": 0.81
+    },
+    {
+      "test": "h1:IG",
+      "rho": 0.1,
+      "power": 0.96
+    },
+    {
+      "test": "h1:IG",
+      "rho": 0.15,
+      "power": 1
+    },
+    {
+      "test": "h1:HY",
+      "rho": 0.02,
+      "power": 0.01
+    },
+    {
+      "test": "h1:HY",
+      "rho": 0.03,
+      "power": 0.03
+    },
+    {
+      "test": "h1:HY",
+      "rho": 0.04,
+      "power": 0.07
+    },
+    {
+      "test": "h1:HY",
+      "rho": 0.06,
+      "power": 0.33
+    },
+    {
+      "test": "h1:HY",
+      "rho": 0.08,
+      "power": 0.75
+    },
+    {
+      "test": "h1:HY",
+      "rho": 0.1,
+      "power": 0.95
+    },
+    {
+      "test": "h1:HY",
+      "rho": 0.15,
+      "power": 1
+    },
+    {
+      "test": "h1:CD",
+      "rho": 0.02,
+      "power": 0.01
+    },
+    {
+      "test": "h1:CD",
+      "rho": 0.03,
+      "power": 0.02
+    },
+    {
+      "test": "h1:CD",
+      "rho": 0.04,
+      "power": 0.05
+    },
+    {
+      "test": "h1:CD",
+      "rho": 0.06,
+      "power": 0.25
+    },
+    {
+      "test": "h1:CD",
+      "rho": 0.08,
+      "power": 0.67
+    },
+    {
+      "test": "h1:CD",
+      "rho": 0.1,
+      "power": 0.93
+    },
+    {
+      "test": "h1:CD",
+      "rho": 0.15,
+      "power": 1
+    },
+    {
+      "test": "h1:SL",
+      "rho": 0.02,
+      "power": 0.01
+    },
+    {
+      "test": "h1:SL",
+      "rho": 0.03,
+      "power": 0.02
+    },
+    {
+      "test": "h1:SL",
+      "rho": 0.04,
+      "power": 0.04
+    },
+    {
+      "test": "h1:SL",
+      "rho": 0.06,
+      "power": 0.19
+    },
+    {
+      "test": "h1:SL",
+      "rho": 0.08,
+      "power": 0.59
+    },
+    {
+      "test": "h1:SL",
+      "rho": 0.1,
+      "power": 0.9
+    },
+    {
+      "test": "h1:SL",
+      "rho": 0.15,
+      "power": 1
+    },
+    {
+      "test": "h1:CM",
+      "rho": 0.02,
+      "power": 0.03
+    },
+    {
+      "test": "h1:CM",
+      "rho": 0.03,
+      "power": 0.06
+    },
+    {
+      "test": "h1:CM",
+      "rho": 0.04,
+      "power": 0.14
+    },
+    {
+      "test": "h1:CM",
+      "rho": 0.06,
+      "power": 0.5
+    },
+    {
+      "test": "h1:CM",
+      "rho": 0.08,
+      "power": 0.86
+    },
+    {
+      "test": "h1:CM",
+      "rho": 0.1,
+      "power": 0.97
+    },
+    {
+      "test": "h1:CM",
+      "rho": 0.15,
+      "power": 1
+    },
+    {
+      "test": "h1:AU",
+      "rho": 0.02,
+      "power": 0.02
+    },
+    {
+      "test": "h1:AU",
+      "rho": 0.03,
+      "power": 0.04
+    },
+    {
+      "test": "h1:AU",
+      "rho": 0.04,
+      "power": 0.1
+    },
+    {
+      "test": "h1:AU",
+      "rho": 0.06,
+      "power": 0.41
+    },
+    {
+      "test": "h1:AU",
+      "rho": 0.08,
+      "power": 0.81
+    },
+    {
+      "test": "h1:AU",
+      "rho": 0.1,
+      "power": 0.96
+    },
+    {
+      "test": "h1:AU",
+      "rho": 0.15,
+      "power": 1
+    },
+    {
+      "test": "h1:USD",
+      "rho": 0.02,
+      "power": 0.01
+    },
+    {
+      "test": "h1:USD",
+      "rho": 0.03,
+      "power": 0.03
+    },
+    {
+      "test": "h1:USD",
+      "rho": 0.04,
+      "power": 0.07
+    },
+    {
+      "test": "h1:USD",
+      "rho": 0.06,
+      "power": 0.33
+    },
+    {
+      "test": "h1:USD",
+      "rho": 0.08,
+      "power": 0.75
+    },
+    {
+      "test": "h1:USD",
+      "rho": 0.1,
+      "power": 0.95
+    },
+    {
+      "test": "h1:USD",
+      "rho": 0.15,
+      "power": 1
+    },
+    {
+      "test": "h1:INTL",
+      "rho": 0.02,
+      "power": 0.01
+    },
+    {
+      "test": "h1:INTL",
+      "rho": 0.03,
+      "power": 0.02
+    },
+    {
+      "test": "h1:INTL",
+      "rho": 0.04,
+      "power": 0.05
+    },
+    {
+      "test": "h1:INTL",
+      "rho": 0.06,
+      "power": 0.25
+    },
+    {
+      "test": "h1:INTL",
+      "rho": 0.08,
+      "power": 0.67
+    },
+    {
+      "test": "h1:INTL",
+      "rho": 0.1,
+      "power": 0.93
+    },
+    {
+      "test": "h1:INTL",
+      "rho": 0.15,
+      "power": 1
+    },
+    {
+      "test": "h1:EQ_DUR",
+      "rho": 0.02,
+      "power": 0.01
+    },
+    {
+      "test": "h1:EQ_DUR",
+      "rho": 0.03,
+      "power": 0.02
+    },
+    {
+      "test": "h1:EQ_DUR",
+      "rho": 0.04,
+      "power": 0.04
+    },
+    {
+      "test": "h1:EQ_DUR",
+      "rho": 0.06,
+      "power": 0.19
+    },
+    {
+      "test": "h1:EQ_DUR",
+      "rho": 0.08,
+      "power": 0.59
+    },
+    {
+      "test": "h1:EQ_DUR",
+      "rho": 0.1,
+      "power": 0.9
+    },
+    {
+      "test": "h1:EQ_DUR",
+      "rho": 0.15,
+      "power": 1
+    }
+  ],
+  "mde": {
+    "ladder:r1": 0.06,
+    "ladder:r2": 0.06,
+    "ladder:r3": null,
+    "ladder:r4": 0.06,
+    "h1:EQ": 0.1,
+    "h1:DUR": 0.08,
+    "h1:IG": 0.08,
+    "h1:HY": 0.1,
+    "h1:CD": 0.1,
+    "h1:SL": 0.1,
+    "h1:CM": 0.08,
+    "h1:AU": 0.08,
+    "h1:USD": 0.1,
+    "h1:INTL": 0.1,
+    "h1:EQ_DUR": 0.1
+  },
+  "chance": {
+    "rawPasses": 2,
+    "rawExpected": [
+      1.6,
+      0,
+      4
+    ],
+    "watch": 2,
+    "watchExpected": [
+      1.4,
+      0,
+      3
+    ],
+    "calls": 0,
+    "callsExpected": [
+      0.5,
+      0,
+      2
+    ],
+    "gateOpenRate": 0.037
+  },
+  "nullSize": [
+    {
+      "test": "ladder:r1",
+      "rejection5": 0.041
+    },
+    {
+      "test": "ladder:r2",
+      "rejection5": 0.044
+    },
+    {
+      "test": "ladder:r3",
+      "rejection5": 0.084
+    },
+    {
+      "test": "ladder:r4",
+      "rejection5": 0.05
+    },
+    {
+      "test": "h1:EQ",
+      "rejection5": 0.053
+    },
+    {
+      "test": "h1:DUR",
+      "rejection5": 0.056
+    },
+    {
+      "test": "h1:IG",
+      "rejection5": 0.059
+    },
+    {
+      "test": "h1:HY",
+      "rejection5": 0.041
+    },
+    {
+      "test": "h1:CD",
+      "rejection5": 0.044
+    },
+    {
+      "test": "h1:SL",
+      "rejection5": 0.047
+    },
+    {
+      "test": "h1:CM",
+      "rejection5": 0.05
+    },
+    {
+      "test": "h1:AU",
+      "rejection5": 0.053
+    },
+    {
+      "test": "h1:USD",
+      "rejection5": 0.056
+    },
+    {
+      "test": "h1:INTL",
+      "rejection5": 0.059
+    },
+    {
+      "test": "h1:EQ_DUR",
+      "rejection5": 0.041
+    }
+  ],
+  "nullSizeMeta": {
+    "datasets": 540,
+    "method": "forced-operative-v4-forward",
+    "drawStride": 1,
+    "directions": [
+      "forward"
+    ],
+    "pass": true,
+    "accepted": true,
+    "createdAt": "2026-12-20T22:00:00.000Z",
+    "systemGate": {
+      "rejection5": 0.044,
+      "calibrated": true
+    },
+    "familyWise": [
+      {
+        "family": "ladder:holm",
+        "rejection5": 0.052,
+        "designLevel": 0.05,
+        "n": 540,
+        "se": 0.0096
+      },
+      {
+        "family": "h1:westfall-young",
+        "rejection5": 0.061,
+        "designLevel": 0.05,
+        "n": 2700,
+        "se": 0.0101
+      },
+      {
+        "family": "system-gate",
+        "rejection5": 0.044,
+        "designLevel": 0.01,
+        "n": 540,
+        "se": 0.0088
+      },
+      {
+        "family": "h1:strong-bar",
+        "rejection5": 0.031,
+        "designLevel": 0.01,
+        "n": 2700,
+        "se": 0.0061
+      },
+      {
+        "family": "h1:moderate-bar",
+        "rejection5": 0.058,
+        "designLevel": 0.02,
+        "n": 2700,
+        "se": 0.0089
+      },
+      {
+        "family": "ladder:p-floor",
+        "rejection5": 0.009,
+        "designLevel": 0.00185185,
+        "n": 2160,
+        "se": 0.0021
+      },
+      {
+        "family": "h1:p-floor",
+        "rejection5": 0.012,
+        "designLevel": 0.00185185,
+        "n": 29700,
+        "se": 0.0009
+      }
+    ],
+    "oversize": [
+      {
+        "test": "ladder:r3",
+        "rejection5": 0.0838,
+        "consequence": "cannot pass: this rung cannot open the system gate or join the signals in use"
+      }
+    ],
+    "runRule": "one full run at the configured sizing; its result stands for this version",
+    "byTargetSet": [
+      {
+        "target": "EQ",
+        "set": "1",
+        "rejection5": 0.049,
+        "n": 540,
+        "se": 0.0093
+      },
+      {
+        "target": "EQ",
+        "set": "2",
+        "rejection5": 0.0941,
+        "n": 540,
+        "se": 0.0126
+      },
+      {
+        "target": "EQ",
+        "set": "3",
+        "rejection5": 0.055,
+        "n": 540,
+        "se": 0.0098
+      },
+      {
+        "target": "EQ",
+        "set": "4",
+        "rejection5": 0.061,
+        "n": 540,
+        "se": 0.0103
+      },
+      {
+        "target": "EQ",
+        "set": "1+2+3+4",
+        "rejection5": 0.061,
+        "n": 540,
+        "se": 0.0103
+      },
+      {
+        "target": "DUR",
+        "set": "1",
+        "rejection5": 0.048,
+        "n": 540,
+        "se": 0.0092
+      },
+      {
+        "target": "DUR",
+        "set": "2",
+        "rejection5": 0.054,
+        "n": 540,
+        "se": 0.0097
+      },
+      {
+        "target": "DUR",
+        "set": "3",
+        "rejection5": 0.06,
+        "n": 540,
+        "se": 0.0102
+      },
+      {
+        "target": "DUR",
+        "set": "4",
+        "rejection5": 0.06,
+        "n": 540,
+        "se": 0.0102
+      },
+      {
+        "target": "DUR",
+        "set": "1+2+3+4",
+        "rejection5": 0.066,
+        "n": 540,
+        "se": 0.0107
+      },
+      {
+        "target": "IG",
+        "set": "1",
+        "rejection5": 0.055,
+        "n": 540,
+        "se": 0.0098
+      },
+      {
+        "target": "IG",
+        "set": "2",
+        "rejection5": 0.055,
+        "n": 540,
+        "se": 0.0098
+      },
+      {
+        "target": "IG",
+        "set": "3",
+        "rejection5": 0.061,
+        "n": 540,
+        "se": 0.0103
+      },
+      {
+        "target": "IG",
+        "set": "4",
+        "rejection5": 0.067,
+        "n": 540,
+        "se": 0.0108
+      },
+      {
+        "target": "IG",
+        "set": "1+2+3+4",
+        "rejection5": 0.067,
+        "n": 540,
+        "se": 0.0108
+      },
+      {
+        "target": "HY",
+        "set": "1",
+        "rejection5": 0.037,
+        "n": 540,
+        "se": 0.0081
+      },
+      {
+        "target": "HY",
+        "set": "2",
+        "rejection5": 0.037,
+        "n": 540,
+        "se": 0.0081
+      },
+      {
+        "target": "HY",
+        "set": "3",
+        "rejection5": 0.043,
+        "n": 540,
+        "se": 0.0087
+      },
+      {
+        "target": "HY",
+        "set": "4",
+        "rejection5": 0.049,
+        "n": 540,
+        "se": 0.0093
+      },
+      {
+        "target": "HY",
+        "set": "1+2+3+4",
+        "rejection5": 0.049,
+        "n": 540,
+        "se": 0.0093
+      },
+      {
+        "target": "CD",
+        "set": "1",
+        "rejection5": 0.04,
+        "n": 540,
+        "se": 0.0084
+      },
+      {
+        "target": "CD",
+        "set": "2",
+        "rejection5": 0.04,
+        "n": 540,
+        "se": 0.0084
+      },
+      {
+        "target": "CD",
+        "set": "3",
+        "rejection5": 0.046,
+        "n": 540,
+        "se": 0.009
+      },
+      {
+        "target": "CD",
+        "set": "4",
+        "rejection5": 0.052,
+        "n": 540,
+        "se": 0.0096
+      },
+      {
+        "target": "CD",
+        "set": "1+2+3+4",
+        "rejection5": 0.052,
+        "n": 540,
+        "se": 0.0096
+      },
+      {
+        "target": "SL",
+        "set": "1",
+        "rejection5": 0.043,
+        "n": 540,
+        "se": 0.0087
+      },
+      {
+        "target": "SL",
+        "set": "2",
+        "rejection5": 0.043,
+        "n": 540,
+        "se": 0.0087
+      },
+      {
+        "target": "SL",
+        "set": "3",
+        "rejection5": 0.049,
+        "n": 540,
+        "se": 0.0093
+      },
+      {
+        "target": "SL",
+        "set": "4",
+        "rejection5": 0.055,
+        "n": 540,
+        "se": 0.0098
+      },
+      {
+        "target": "SL",
+        "set": "1+2+3+4",
+        "rejection5": 0.055,
+        "n": 540,
+        "se": 0.0098
+      },
+      {
+        "target": "CM",
+        "set": "1",
+        "rejection5": 0.046,
+        "n": 540,
+        "se": 0.009
+      },
+      {
+        "target": "CM",
+        "set": "2",
+        "rejection5": 0.046,
+        "n": 540,
+        "se": 0.009
+      },
+      {
+        "target": "CM",
+        "set": "4",
+        "rejection5": 0.058,
+        "n": 540,
+        "se": 0.0101
+      },
+      {
+        "target": "CM",
+        "set": "1+2+3+4",
+        "rejection5": 0.058,
+        "n": 540,
+        "se": 0.0101
+      },
+      {
+        "target": "AU",
+        "set": "1",
+        "rejection5": 0.049,
+        "n": 540,
+        "se": 0.0093
+      },
+      {
+        "target": "AU",
+        "set": "2",
+        "rejection5": 0.049,
+        "n": 540,
+        "se": 0.0093
+      },
+      {
+        "target": "AU",
+        "set": "3",
+        "rejection5": 0.055,
+        "n": 540,
+        "se": 0.0098
+      },
+      {
+        "target": "AU",
+        "set": "4",
+        "rejection5": 0.061,
+        "n": 540,
+        "se": 0.0103
+      },
+      {
+        "target": "AU",
+        "set": "1+2+3+4",
+        "rejection5": 0.061,
+        "n": 540,
+        "se": 0.0103
+      },
+      {
+        "target": "USD",
+        "set": "1",
+        "rejection5": 0.048,
+        "n": 540,
+        "se": 0.0092
+      },
+      {
+        "target": "USD",
+        "set": "2",
+        "rejection5": 0.054,
+        "n": 540,
+        "se": 0.0097
+      },
+      {
+        "target": "USD",
+        "set": "4",
+        "rejection5": 0.06,
+        "n": 540,
+        "se": 0.0102
+      },
+      {
+        "target": "USD",
+        "set": "1+2+3+4",
+        "rejection5": 0.066,
+        "n": 540,
+        "se": 0.0107
+      },
+      {
+        "target": "INTL",
+        "set": "1",
+        "rejection5": 0.053,
+        "n": 540,
+        "se": 0.0096
+      },
+      {
+        "target": "INTL",
+        "set": "2",
+        "rejection5": 0.059,
+        "n": 540,
+        "se": 0.0101
+      },
+      {
+        "target": "INTL",
+        "set": "3",
+        "rejection5": 0.059,
+        "n": 540,
+        "se": 0.0101
+      },
+      {
+        "target": "INTL",
+        "set": "4",
+        "rejection5": 0.065,
+        "n": 540,
+        "se": 0.0106
+      },
+      {
+        "target": "INTL",
+        "set": "1+2+3+4",
+        "rejection5": 0.071,
+        "n": 540,
+        "se": 0.0111
+      },
+      {
+        "target": "EQ_DUR",
+        "set": "1",
+        "rejection5": 0.033,
+        "n": 540,
+        "se": 0.0077
+      },
+      {
+        "target": "EQ_DUR",
+        "set": "2",
+        "rejection5": 0.039,
+        "n": 540,
+        "se": 0.0083
+      },
+      {
+        "target": "EQ_DUR",
+        "set": "3",
+        "rejection5": 0.045,
+        "n": 540,
+        "se": 0.0089
+      },
+      {
+        "target": "EQ_DUR",
+        "set": "4",
+        "rejection5": 0.045,
+        "n": 540,
+        "se": 0.0089
+      },
+      {
+        "target": "EQ_DUR",
+        "set": "1+2+3+4",
+        "rejection5": 0.051,
+        "n": 540,
+        "se": 0.0095
+      }
+    ]
+  },
+  "oldRuleCalibration": {
+    "nominal": 0.0124,
+    "placebo": 0.031
+  },
+  "statisticsExamined": {
+    "oldPage": 1118,
+    "pilots": 309,
+    "v1": 31,
+    "total": 1458
+  },
+  "variantLog": [
+    {
+      "version": "1.0.0",
+      "date": "2026-12-21",
+      "change": "Initial version: the method, every threshold and the number of specifications searched (5) were fixed in config v1.0.0 and hashed before the engine was run on real returns.",
+      "kSpec": 5
+    },
+    {
+      "version": "1.0.0",
+      "date": "2026-12-21",
+      "change": "Fix before unblinding (F1): each target's placebo test keeps today's selected signal set in every shuffled draw, so a target is compared with shuffles of the same model. The draws' own selections are used only to count how often chance alone opens the system gate; the chance meter's expected calls and Watch items keep today's selection, as the target tests do.",
+      "kSpec": 5
+    },
+    {
+      "version": "1.0.0",
+      "date": "2026-12-21",
+      "change": "Fix before unblinding (F2, F3): the power estimates test a planted predictor against a null of the same statistic, with the same family-wise correction as the real test (Westfall-Young step-down, then times 5 for the specifications searched); rung 4 keeps its input fixed.",
+      "kSpec": 5
+    },
+    {
+      "version": "1.0.0",
+      "date": "2026-12-21",
+      "change": "Fix before unblinding (F5): the null-size calibration runs each target's test with the signal set forced on, so every gated test is actually exercised; if any gated test is never exercised, nothing is graded.",
+      "kSpec": 5
+    },
+    {
+      "version": "1.0.0",
+      "date": "2026-12-21",
+      "change": "Fix before unblinding (LA-1): months before the real-time record starts read the data as published on the last day of the month before evaluation starts (or of the decision month, if that is earlier), so later revisions cannot leak in.",
+      "kSpec": 5
+    },
+    {
+      "version": "1.0.0",
+      "date": "2026-12-21",
+      "change": "Fix before unblinding (CONF-1, R1): the international-equity splices are checked by comparing their two long legs, as the spec's splice table says, and the state inputs built from returns read the returns before the per-target data checks.",
+      "kSpec": 5
+    },
+    {
+      "version": "1.0.0",
+      "date": "2026-12-21",
+      "change": "Fix before unblinding (CONF-3): each market-pricing readout shows how many flagged months its 'the data then moved toward markets' share is based on, so a share over no months is not read as a 0% record.",
+      "kSpec": 5
+    },
+    {
+      "version": "1.1.0",
+      "date": "2026-12-21",
+      "change": "Version 1.1.0 (amendment A8, before unblinding): the main placebo test now shifts time forward only, half as many draws as before (539 instead of 1,078 for a November 2026 decision month). A time-reversed shift lets the trend signal share terms with the outcome, which made the test too strict: on pure-noise data rung 1 passed 0.7% of the time instead of the nominal 5% (5.0% with forward shifts only). The macro and pricing tests keep both directions: their real results were already computed during blind development, so changing them now would be a change made after seeing results. The number of specifications searched stays 5: the change was decided on synthetic data, without seeing any real return result.",
+      "kSpec": 5
+    },
+    {
+      "version": "1.1.0",
+      "date": "2026-12-21",
+      "change": "Version 1.1.0 (amendment A8), a consequence recorded before unblinding: with forward shifts only, the main tests have 539 draws for a November 2026 decision month, so the smallest p any one test can reach is 1 in 540. After the Benjamini-Hochberg step over the 11 assets and the times-5 penalty, one asset on its own can reach at best q = 5 × 11 / 540 ≈ 0.102, just above the Moderate bar of 0.1. Until the main tests have 549 draws (decision month September 2027), a Moderate grade, and so a call, needs at least two assets that each beat every draw (in general, k assets whose p values are all at most k − 1 in 540). Strong needs 36 live months and is not possible before then in any case.",
+      "kSpec": 5
+    },
+    {
+      "version": "1.1.0",
+      "date": "2026-12-21",
+      "change": "Version 1.1.0 (amendment A8), recorded before unblinding: when the predictors are persistent, neighbouring shifts give nearly the same statistic, and the shifts within 59 months of the real alignment are left out, so the 539 draws act like far fewer independent ones. On synthetic data with no predictability the real alignment beat every draw about five times as often as 1 in 540, and the system gate opened about 3.5% of the time against the 1% it is designed for (0.05 divided by the penalty of 5). A p value at its floor therefore overstates the evidence. The null-size calibration now also reports the false-alarm rates of the Strong and Moderate bars and of the system gate as built, each beside its design level; which tests gate and the pass rule are unchanged.",
+      "kSpec": 5
+    },
+    {
+      "version": "1.1.0",
+      "date": "2026-12-21",
+      "change": "Fixes before unblinding (amendment A8 review): when the calibration check or a system demotion stops grading, the chance meter's expected calls and Watch items are 0, as the observed ones are; and a calibration file whose system-gate row is not marked calibrated is refused at the production draw density, where the gate can open.",
+      "kSpec": 5
+    },
+    {
+      "version": "1.1.0",
+      "date": "2026-12-21",
+      "change": "Version 1.1.0 (amendment A8) confirms four readings made before unblinding as part of the method: each target's placebo test keeps today's selected signal set (F1); months before the real-time record read the data as published just before evaluation starts (LA-1); the international-equity splices compare their long legs (CONF-1); and each market-pricing readout shows how many flagged months its share is based on (CONF-3).",
+      "kSpec": 5
+    },
+    {
+      "version": "1.1.0",
+      "date": "2026-12-21",
+      "change": "Version 1.1.0 (amendment A8): the power estimates use every second forward shift, at most 200 draws, to match the forward-only main test.",
+      "kSpec": 5
+    },
+    {
+      "version": "1.1.0",
+      "date": "2026-12-21",
+      "change": "Version 1.1.0 (amendment A8): the null-size calibration runs at the production draw density (every forward shift) on at least 500 synthetic datasets, about 60 minutes of computing, and its result is committed as data/regime-calibration.json so the scheduled builds can grade; without a passing file nothing is graded.",
+      "kSpec": 5
+    },
+    {
+      "version": "1.1.0",
+      "date": "2026-12-21",
+      "change": "Version 1.1.0 (amendment A8): with every forward shift the system gate can open on noise data (its smallest possible corrected p is about 0.037, below 0.05), so its false-opening rate is now calibrated too and must be at most 7.5% for the calibration to pass.",
+      "kSpec": 5
+    },
+    {
+      "version": "1.2.0",
+      "date": "2026-12-21",
+      "change": "Version 1.2.0 (amendment A9, decided before the full calibration run and before any return-based result, on synthetic evidence only): a calibration problem now has the scope of the test it concerns. Nothing is graded only when the calibration as a whole cannot be used: the file is missing or unreadable, was made for another configuration or method, has fewer than 500 synthetic datasets, ran at another draw density, lacks one of the 15 gated tests, or the system gate opened on more than 7.5% of the noise datasets. A single test that fires too often on pure noise (more than 7.5% of the time, against a nominal 5%) is marked oversize instead. An oversize signal rung cannot pass: it cannot open the system gate or join the signals in use. An oversize asset can be on Watch but never a call, and carries the flag \"calibration oversize\". The chance meter applies the same rules in every placebo draw. Reason: the measured rates have standard errors of up to about 1.5 percentage points, and synthetic pilots put several true rates near 6-7%, so stopping everything because of one row would mostly be a false alarm about that row. The number of specifications searched stays 5.",
+      "kSpec": 5
+    },
+    {
+      "version": "1.2.0",
+      "date": "2026-12-21",
+      "change": "Version 1.2.0 (amendment A9), the run rule: the full calibration runs once, at the configured size (at least 500 datasets, about 60 minutes, every forward shift). Its result stands for this version; it is not re-run with other seeds or sizes. The calibration file records this rule, and files made under the earlier pass rule are refused.",
+      "kSpec": 5
+    },
+    {
+      "version": "1.2.0",
+      "date": "2026-12-21",
+      "change": "Version 1.2.0 confirms a consequence of amendment A8 as pre-registered (A8-STAT-1): until the main tests have 549 draws (decision month September 2027), one asset on its own cannot reach Moderate, because its best corrected q (the false-discovery measure behind the Moderate grade) is about 0.102, above the 0.1 bar. This makes calls harder, not easier, so it stays.",
+      "kSpec": 5
+    },
+    {
+      "version": "1.2.0",
+      "date": "2026-12-21",
+      "change": "Version 1.2.0 (A8-STAT-2): the calibration reports, beside their design levels and without gating them, how often the system gate and the Strong and Moderate bars pass on pure noise, and how often a test beats every placebo draw, so that its p value sits at the floor of 1 in (draws + 1), about 1 in 540. Neighbouring placebo shifts give nearly the same result, so a p value at its floor overstates the evidence, and the system gate opens on noise more often than the 1% the search penalty aims at.",
+      "kSpec": 5
+    },
+    {
+      "version": "1.2.0",
+      "date": "2026-12-21",
+      "change": "Version 1.2.0 confirms (A8-CONF-4): the chance meter grades each placebo draw with this month's selected signals and this month's gate (the calibration check and any demotion included), as the per-asset tests do. Each draw's own re-selection of signals is used only to report how often chance alone opens the system gate.",
+      "kSpec": 5
+    },
+    {
+      "version": "1.2.0",
+      "date": "2026-12-22",
+      "change": "Version 1.2.0, decided after the review of amendment A9 and still before the full calibration run and any return-based result: an oversize test cannot help any other test pass. The corrections for testing several things at once keep their size (4 signal rungs, 11 assets at one month), but they treat an oversize rung or asset as if it had found nothing (p = 1), in the month's own tests and in every placebo draw. Without this, an oversize test at its best possible p could make another rung pass or, before September 2027, be the second test that lets another asset reach Moderate. The oversize test's own figures are still shown as it scored them. The calibration also reports, without gating them, how often each asset's 1-month test fires on pure noise under each single forced set of signals; the oversize rule stays on the pooled row the configuration names.",
+      "kSpec": 5
+    }
+  ],
+  "dataDepth": [
+    {
+      "input": "INDPRO",
+      "first": "1919-01",
+      "lag": "D−1",
+      "vintage": "pseudo"
+    },
+    {
+      "input": "INDPRO",
+      "first": "1927-01",
+      "lag": "D−1",
+      "vintage": "alfred"
+    },
+    {
+      "input": "PAYEMS",
+      "first": "1939-01",
+      "lag": "D−1",
+      "vintage": "pseudo"
+    },
+    {
+      "input": "PAYEMS",
+      "first": "1955-05",
+      "lag": "D−1",
+      "vintage": "alfred"
+    },
+    {
+      "input": "UNRATE",
+      "first": "1948-01",
+      "lag": "D−1",
+      "vintage": "pseudo"
+    },
+    {
+      "input": "UNRATE",
+      "first": "1960-04",
+      "lag": "D−1",
+      "vintage": "alfred"
+    },
+    {
+      "input": "CPIAUCNS",
+      "first": "1913-01",
+      "lag": "D−1",
+      "vintage": "nsa-unrevised"
+    },
+    {
+      "input": "CPILFENS",
+      "first": "1957-01",
+      "lag": "D−1",
+      "vintage": "nsa-unrevised"
+    },
+    {
+      "input": "SAHMREALTIME",
+      "first": "1959-12",
+      "lag": "D−1",
+      "vintage": "market"
+    },
+    {
+      "input": "FEDFUNDS",
+      "first": "1954-07",
+      "lag": "D",
+      "vintage": "market"
+    },
+    {
+      "input": "ONE_YEAR",
+      "first": "1953-04",
+      "lag": "D",
+      "vintage": "market"
+    },
+    {
+      "input": "DGS2",
+      "first": "1976-06",
+      "lag": "D",
+      "vintage": "market"
+    },
+    {
+      "input": "DGS5",
+      "first": "1962-01",
+      "lag": "D",
+      "vintage": "market"
+    },
+    {
+      "input": "DGS10",
+      "first": "1962-01",
+      "lag": "D",
+      "vintage": "market"
+    },
+    {
+      "input": "DGS1MO",
+      "first": "2001-07",
+      "lag": "D",
+      "vintage": "market"
+    },
+    {
+      "input": "T10YIE",
+      "first": "2003-01",
+      "lag": "D",
+      "vintage": "market"
+    },
+    {
+      "input": "GS10",
+      "first": "1953-04",
+      "lag": "D",
+      "vintage": "market"
+    },
+    {
+      "input": "TB3MS",
+      "first": "1934-01",
+      "lag": "D",
+      "vintage": "market"
+    },
+    {
+      "input": "BAA",
+      "first": "1919-01",
+      "lag": "D",
+      "vintage": "market"
+    },
+    {
+      "input": "AAA",
+      "first": "1919-01",
+      "lag": "D",
+      "vintage": "market"
+    },
+    {
+      "input": "BAA10YM",
+      "first": "1953-04",
+      "lag": "D",
+      "vintage": "market"
+    },
+    {
+      "input": "USREC",
+      "first": "1854-12",
+      "lag": "reference",
+      "vintage": "market"
+    },
+    {
+      "input": "SHILLER_P",
+      "first": "1871-01",
+      "lag": "D",
+      "vintage": "market"
+    },
+    {
+      "input": "SHILLER_E",
+      "first": "1871-01",
+      "lag": "D−6",
+      "vintage": "market"
+    },
+    {
+      "input": "DAILY_MKT",
+      "first": "1926-07",
+      "lag": "D",
+      "vintage": "market"
+    },
+    {
+      "input": "RET_EQ",
+      "first": "1926-07",
+      "lag": "D",
+      "vintage": "market"
+    },
+    {
+      "input": "RET_CD",
+      "first": "1926-07",
+      "lag": "D",
+      "vintage": "market"
+    },
+    {
+      "input": "RET_CM",
+      "first": "1926-07",
+      "lag": "D",
+      "vintage": "market"
+    }
+  ]
+}

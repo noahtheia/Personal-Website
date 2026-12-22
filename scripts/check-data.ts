@@ -7,7 +7,7 @@
 //
 //   npm run data:check
 
-import { appendFileSync, readFileSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -20,6 +20,8 @@ import {
   type FreshnessStatus,
   type SeriesFreshness,
 } from "../lib/data-status.ts";
+import { calendarWarnings, regimeFreshness, type RegimeFreshness } from "../lib/regime-freshness.ts";
+import { RELEASE_KINDS, calendarEnd } from "../lib/regime/release-calendar.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -56,6 +58,15 @@ function list(rows: SeriesFreshness[], limit = 12): string {
   return ids.join(", ") + (rows.length > limit ? ` and ${rows.length - limit} more` : "");
 }
 
+/** The regime engine's official month (data/regime-now.json) and its release calendar. */
+function regimeStatus(now: Date): { fresh: RegimeFreshness; calendar: string[] } {
+  const file = path.join(ROOT, "data/regime-now.json");
+  const meta = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")).meta : null;
+  const fresh = regimeFreshness(now, meta);
+  const calendar = calendarWarnings(now, Object.fromEntries(RELEASE_KINDS.map((k) => [k, calendarEnd(k)])));
+  return { fresh, calendar };
+}
+
 function main(): void {
   const now = new Date();
   const rows = dataFreshness(load(), now);
@@ -69,6 +80,10 @@ function main(): void {
   for (const r of problems) {
     console.log(`${LABEL[r.status].padEnd(8)} ${fileOf(r).padEnd(24)} ${r.id.padEnd(22)} latest ${r.latest ?? "—"}  ${detail(r)}`);
   }
+
+  const regime = regimeStatus(now);
+  console.log(`Regime engine: ${regime.fresh.status.toUpperCase()}, ${regime.fresh.message}.`);
+  for (const w of regime.calendar) console.log(`Release calendar (lib/regime/release-calendar.ts): ${w}.`);
 
   const failing = problems.filter((r) => r.status === "failing");
   const retrying = problems.filter((r) => r.status === "retrying");
@@ -88,6 +103,14 @@ function main(): void {
     if (late.length) {
       console.log(`::warning title=Data behind schedule::${escapeCommand(`${late.length} series are older than their source usually runs: ${list(late)}`)}`);
     }
+    if (regime.fresh.status === "failing") {
+      console.log(`::error title=Regime engine late::${escapeCommand(regime.fresh.message)}`);
+    } else if (regime.fresh.status !== "current") {
+      console.log(`::warning title=Regime engine ${regime.fresh.status}::${escapeCommand(regime.fresh.message)}`);
+    }
+    if (regime.calendar.length) {
+      console.log(`::warning title=Release calendar needs dates::${escapeCommand(`${regime.calendar.join("; ")}. Add the next year's dates to lib/regime/release-calendar.ts.`)}`);
+    }
   }
 
   const summaryFile = process.env.GITHUB_STEP_SUMMARY;
@@ -100,8 +123,11 @@ function main(): void {
       }
       lines.push(``);
     }
+    lines.push(`Regime engine: **${regime.fresh.status}**, ${cell(regime.fresh.message)}.`, ``);
+    for (const w of regime.calendar) lines.push(`- Release calendar: ${cell(w)}`);
+    if (regime.calendar.length) lines.push(``);
     lines.push(
-      `A fetch failing for ${PERSISTENT_FAILURE_DAYS} days or more fails the run; late series are a warning. Rules: lib/data-status.ts.`,
+      `A fetch failing for ${PERSISTENT_FAILURE_DAYS} days or more fails the run; late series are a warning. The regime engine fails the run once its official month is ${PERSISTENT_FAILURE_DAYS} days late. Rules: lib/data-status.ts and lib/regime-freshness.ts.`,
       ``,
     );
     appendFileSync(summaryFile, lines.join("\n"));
@@ -109,6 +135,10 @@ function main(): void {
 
   if (failing.length) {
     console.error(`${failing.length} series have failed for ${PERSISTENT_FAILURE_DAYS} days or more.`);
+    process.exitCode = 1;
+  }
+  if (regime.fresh.status === "failing") {
+    console.error(`The regime engine's official month is ${regime.fresh.lateDays} days late.`);
     process.exitCode = 1;
   }
 }

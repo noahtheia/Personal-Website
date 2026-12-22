@@ -1,0 +1,785 @@
+{
+  "meta": {
+    "version": "1.2.0",
+    "configSha256": "c4563f9c2b1f836e0f5f7fc78e4e02da9a10d9effdb0fff62944d8004ffcb03f",
+    "codeRev": "fixture",
+    "generatedAt": "2026-12-21T06:00:00.000Z",
+    "decisionMonth": "2026-11",
+    "obsMonths": {
+      "g_lvl": [
+        "2026-10"
+      ],
+      "g_mom": [
+        "2026-10"
+      ],
+      "i_lvl": [
+        "2026-10"
+      ],
+      "i_mom": [
+        "2026-10"
+      ],
+      "p_stance": [
+        "2026-11",
+        "2026-10"
+      ],
+      "p_path": [
+        "2026-11"
+      ],
+      "p_mom": [
+        "2026-11"
+      ],
+      "m_growth": [
+        "2026-11"
+      ],
+      "m_infl": [
+        "2026-11"
+      ],
+      "v_eq": [
+        "2026-11",
+        "2026-10",
+        "2026-05"
+      ],
+      "v_bond": [
+        "2026-11",
+        "2026-10"
+      ],
+      "v_credit": [
+        "2026-11"
+      ],
+      "s_vol": [
+        "2026-11"
+      ],
+      "s_credit": [
+        "2026-11"
+      ]
+    },
+    "marketsAsOf": "2026-11-30",
+    "officialHeld": false,
+    "staleInputs": [],
+    "nextOfficialUpdate": "2027-01-01",
+    "statisticsExamined": 1458
+  },
+  "verdict": {
+    "kind": "no-edge",
+    "sentence": "No demonstrated edge: no signal layer beats chance out of sample. Hold strategic weights; the regime and pricing below are descriptive.",
+    "sinceLastMonth": [
+      "Goldilocks 31% → 33%"
+    ],
+    "operativeRungs": [],
+    "chance": {
+      "tests": 31,
+      "rawPasses": 1,
+      "rawExpected": {
+        "mean": 1.6,
+        "lo": 0,
+        "hi": 4
+      },
+      "watchExpected": {
+        "mean": 0,
+        "lo": 0,
+        "hi": 0
+      },
+      "expectedFalseCalls": 0
+    }
+  },
+  "calls": [],
+  "watch": [],
+  "watchOnMain": false,
+  "noCall": null,
+  "macro": {
+    "rec": {
+      "p": 0.08,
+      "benchmark": 0.11,
+      "baseRate": 0.15,
+      "supported": false,
+      "dBrier": -0.002,
+      "pPen": 1,
+      "loro": false,
+      "sentence": "Analog onset odds 8%; not shown as a takeaway: they do not beat the yield-curve + Sahm benchmark out of sample"
+    },
+    "inf": {
+      "p": 0.41,
+      "benchmark": 0.44,
+      "baseRate": 0.49,
+      "supported": false,
+      "dBrier": 0.001,
+      "pPen": 0.21,
+      "loro": null,
+      "sentence": "Analog odds of higher core inflation 41%; not shown as a takeaway: they do not beat the inflation benchmark out of sample"
+    }
+  },
+  "pricing": [
+    {
+      "id": "growth",
+      "unit": "pp",
+      "now": 1.1,
+      "obsMonth": "2026-10",
+      "marketImplied": -0.4,
+      "dataOnly": -0.1,
+      "gap": -0.3,
+      "flagged": true,
+      "badge": false,
+      "pPen": 0.41,
+      "convergenceShare": 0.63,
+      "convergenceN": 226,
+      "convergenceHits": 143,
+      "gapPctile": 92.4,
+      "gapPctileN": 658,
+      "sentence": "Markets imply payroll growth y/y moves from 1.1% to 0.7% by Apr; the data alone imply 1.0%"
+    },
+    {
+      "id": "inflation",
+      "unit": "pp",
+      "now": 2.8,
+      "obsMonth": "2026-10",
+      "marketImplied": -0.2,
+      "dataOnly": 0.1,
+      "gap": -0.3,
+      "flagged": true,
+      "badge": false,
+      "pPen": 0.18,
+      "convergenceShare": 0.68,
+      "convergenceN": 241,
+      "convergenceHits": 163,
+      "gapPctile": 98.6,
+      "gapPctileN": 658,
+      "sentence": "Markets imply core CPI y/y 2.6% by Apr; data alone 2.9%"
+    },
+    {
+      "id": "policy",
+      "unit": "bp",
+      "now": 4.1,
+      "obsMonth": "2026-11",
+      "marketImplied": 25,
+      "dataOnly": 10,
+      "gap": 15,
+      "flagged": false,
+      "badge": false,
+      "pPen": 0.72,
+      "convergenceShare": 0.7,
+      "convergenceN": 250,
+      "convergenceHits": 174,
+      "gapPctile": 38.9,
+      "gapPctileN": 658,
+      "sentence": "Markets price +40 bp over 12 months; the reaction function implies +10 bp; data plus markets +25 bp"
+    }
+  ],
+  "regime": {
+    "names": [
+      {
+        "id": "overheating",
+        "label": "Overheating",
+        "p": 0.21
+      },
+      {
+        "id": "goldilocks",
+        "label": "Goldilocks",
+        "p": 0.33
+      },
+      {
+        "id": "late_cycle",
+        "label": "Late cycle",
+        "p": 0.14
+      },
+      {
+        "id": "disinflationary_slowdown",
+        "label": "Disinflationary slowdown",
+        "p": 0.18
+      },
+      {
+        "id": "stagflation",
+        "label": "Stagflation",
+        "p": 0.03
+      },
+      {
+        "id": "downturn",
+        "label": "Downturn",
+        "p": 0.04
+      },
+      {
+        "id": "reflation",
+        "label": "Reflation",
+        "p": 0.03
+      },
+      {
+        "id": "early_recovery",
+        "label": "Early recovery",
+        "p": 0.04
+      }
+    ],
+    "modal": "goldilocks",
+    "since": "2022-05",
+    "mixed": true,
+    "inflationDir": {
+      "p": 0.35,
+      "word": "falling"
+    },
+    "display": "numeric",
+    "alert": null,
+    "chips": [
+      {
+        "id": "policy",
+        "label": "Policy stance",
+        "word": "restrictive",
+        "z": 0.74,
+        "native": "Real fed funds 1.3% (fed funds 4.1% − core CPI 2.8%, Oct) against a 0.5–1.5% neutral band",
+        "obsMonth": "2026-11"
+      },
+      {
+        "id": "pricedPath",
+        "label": "Priced path",
+        "word": "pricing hikes",
+        "z": null,
+        "native": "+40 bp over 12 months priced (1y Treasury − fed funds, Nov month-end); 2y − fed funds +25 bp",
+        "obsMonth": "2026-11"
+      },
+      {
+        "id": "valuationEq",
+        "label": "Equities vs bonds",
+        "word": "rich",
+        "z": -0.89,
+        "native": "Excess CAPE yield 1.2%",
+        "obsMonth": "2026-11"
+      },
+      {
+        "id": "valuationBond",
+        "label": "Bonds",
+        "word": "fair",
+        "z": 0.12,
+        "native": "Real 10y yield 1.9%",
+        "obsMonth": "2026-11"
+      },
+      {
+        "id": "valuationCredit",
+        "label": "Credit",
+        "word": "rich",
+        "z": -1.31,
+        "native": "Baa − Aaa 62 bp",
+        "obsMonth": "2026-11"
+      },
+      {
+        "id": "stress",
+        "label": "Stress",
+        "word": "calm",
+        "z": 0.18,
+        "native": "Realised volatility 13%/yr; Baa − Aaa −4 bp over 3 months",
+        "obsMonth": "2026-11"
+      },
+      {
+        "id": "marketsGrowth",
+        "label": "Markets vs data: growth",
+        "word": "markets price weaker",
+        "z": null,
+        "native": "Gap -0.3 pp (markets plus data vs data alone)",
+        "obsMonth": "2026-10"
+      },
+      {
+        "id": "marketsInflation",
+        "label": "Markets vs data: inflation",
+        "word": "markets price weaker",
+        "z": null,
+        "native": "Gap -0.3 pp (markets plus data vs data alone)",
+        "obsMonth": "2026-10"
+      },
+      {
+        "id": "marketsPolicy",
+        "label": "Markets vs data: policy",
+        "word": "in line",
+        "z": null,
+        "native": "Gap +15 bp (markets plus data vs data alone)",
+        "obsMonth": "2026-11"
+      },
+      {
+        "id": "novelty",
+        "label": "Novelty",
+        "word": "typical",
+        "z": null,
+        "native": "87th percentile of past distances",
+        "obsMonth": "2026-11"
+      }
+    ],
+    "frameNote": "Levels vs the last 10 years",
+    "altFrame": {
+      "modal": "disinflationary_slowdown",
+      "p": 0.38
+    },
+    "flips": "not close",
+    "novelty": {
+      "pct": 87,
+      "unusual": false
+    },
+    "analogs": {
+      "kish": 144,
+      "spells80": 9,
+      "spells": [
+        {
+          "start": "1965-03",
+          "end": "1966-08",
+          "share": 0.14,
+          "regime": "overheating",
+          "outcomes": [
+            {
+              "target": "EQ",
+              "pp12": -3.5
+            },
+            {
+              "target": "DUR",
+              "pp12": 1.5
+            },
+            {
+              "target": "CM",
+              "pp12": 0.5
+            }
+          ]
+        },
+        {
+          "start": "1994-02",
+          "end": "1995-03",
+          "share": 0.12,
+          "regime": "late_cycle",
+          "outcomes": [
+            {
+              "target": "EQ",
+              "pp12": 1
+            },
+            {
+              "target": "DUR",
+              "pp12": 2
+            },
+            {
+              "target": "CM",
+              "pp12": -3
+            },
+            {
+              "target": "AU",
+              "pp12": -3
+            }
+          ]
+        },
+        {
+          "start": "2006-01",
+          "end": "2006-12",
+          "share": 0.09,
+          "regime": "overheating",
+          "outcomes": [
+            {
+              "target": "EQ",
+              "pp12": 2
+            },
+            {
+              "target": "DUR",
+              "pp12": 3.5
+            },
+            {
+              "target": "CM",
+              "pp12": -1
+            },
+            {
+              "target": "AU",
+              "pp12": 1.5
+            }
+          ]
+        },
+        {
+          "start": "2016-10",
+          "end": "2018-06",
+          "share": 0.08,
+          "regime": "goldilocks",
+          "outcomes": [
+            {
+              "target": "EQ",
+              "pp12": -4.5
+            },
+            {
+              "target": "DUR",
+              "pp12": -4
+            },
+            {
+              "target": "CM",
+              "pp12": -4.5
+            },
+            {
+              "target": "AU",
+              "pp12": 2
+            }
+          ]
+        },
+        {
+          "start": "1988-04",
+          "end": "1989-05",
+          "share": 0.07,
+          "regime": "late_cycle",
+          "outcomes": [
+            {
+              "target": "EQ",
+              "pp12": 4
+            },
+            {
+              "target": "DUR",
+              "pp12": -4.5
+            },
+            {
+              "target": "CM",
+              "pp12": 6.5
+            },
+            {
+              "target": "AU",
+              "pp12": -3.5
+            }
+          ]
+        }
+      ]
+    },
+    "forward12": [
+      {
+        "id": "overheating",
+        "p": 0.3
+      },
+      {
+        "id": "goldilocks",
+        "p": 0.17
+      },
+      {
+        "id": "late_cycle",
+        "p": 0.24
+      },
+      {
+        "id": "disinflationary_slowdown",
+        "p": 0.08
+      },
+      {
+        "id": "stagflation",
+        "p": 0.06
+      },
+      {
+        "id": "downturn",
+        "p": 0.05
+      },
+      {
+        "id": "reflation",
+        "p": 0.06
+      },
+      {
+        "id": "early_recovery",
+        "p": 0.04
+      }
+    ],
+    "measurementCov": [
+      [
+        0.3,
+        0.1,
+        0.02,
+        0.01
+      ],
+      [
+        0.1,
+        0.4,
+        0.01,
+        0.03
+      ],
+      [
+        0.02,
+        0.01,
+        0.12,
+        0.04
+      ],
+      [
+        0.01,
+        0.03,
+        0.04,
+        0.2
+      ]
+    ]
+  },
+  "state": [
+    {
+      "id": "g_lvl",
+      "block": "growth",
+      "z": 0.35,
+      "pct": 64,
+      "d1": -0.89,
+      "d3": -1.32,
+      "native": "IP y/y 1.2%, payrolls y/y 1.1%, unemployment 0.3 pp above its 12-month low",
+      "obsMonth": "2026-10",
+      "frame": "trailing120"
+    },
+    {
+      "id": "g_mom",
+      "block": "growth",
+      "z": -0.42,
+      "pct": 34,
+      "d1": -0.99,
+      "d3": -1.7,
+      "native": "IP y/y +0.4 pp, payrolls y/y −0.1 pp, unemployment +0.2 pp over 12 months",
+      "obsMonth": "2026-10",
+      "frame": "expanding"
+    },
+    {
+      "id": "i_lvl",
+      "block": "inflation",
+      "z": -0.35,
+      "pct": 36,
+      "d1": -0.64,
+      "d3": -1.39,
+      "native": "CPI y/y 2.9%, core 2.8%",
+      "obsMonth": "2026-10",
+      "frame": "trailing120"
+    },
+    {
+      "id": "i_mom",
+      "block": "inflation",
+      "z": -0.51,
+      "pct": 31,
+      "d1": 0.29,
+      "d3": 0.03,
+      "native": "CPI y/y +0.3 pp, core +0.4 pp over 12 months",
+      "obsMonth": "2026-10",
+      "frame": "expanding"
+    },
+    {
+      "id": "p_stance",
+      "block": "policy",
+      "z": 0.74,
+      "pct": 77,
+      "d1": 0.75,
+      "d3": 1.03,
+      "native": "Real fed funds 1.3% (fed funds 4.1% − core 2.8%)",
+      "obsMonth": "2026-11",
+      "frame": "expanding"
+    },
+    {
+      "id": "p_path",
+      "block": "policy",
+      "z": 0.55,
+      "pct": 71,
+      "d1": 0.11,
+      "d3": 0.62,
+      "native": "1y yield − fed funds +0.4 pp",
+      "obsMonth": "2026-11",
+      "frame": "expanding"
+    },
+    {
+      "id": "p_mom",
+      "block": "policy",
+      "z": -0.33,
+      "pct": 37,
+      "d1": -0.14,
+      "d3": -0.52,
+      "native": "1y yield +0.9 pp over 12 months",
+      "obsMonth": "2026-11",
+      "frame": "expanding"
+    },
+    {
+      "id": "m_growth",
+      "block": "pricing",
+      "z": 0.31,
+      "pct": 62,
+      "d1": 0.2,
+      "d3": 0.58,
+      "native": "Equities +6% over 6 months; cyclicals − defensives +2%; Baa − 10y −0.1 pp; 10y − 3m +0.5 pp",
+      "obsMonth": "2026-11",
+      "frame": "expanding"
+    },
+    {
+      "id": "m_infl",
+      "block": "pricing",
+      "z": 0.18,
+      "pct": 57,
+      "d1": -0.02,
+      "d3": 0.09,
+      "native": "Commodities +3% over 6 months; 10y yield +0.2 pp",
+      "obsMonth": "2026-11",
+      "frame": "expanding"
+    },
+    {
+      "id": "v_eq",
+      "block": "valuation",
+      "z": -0.89,
+      "pct": 19,
+      "d1": -0.57,
+      "d3": -1.66,
+      "native": "Excess CAPE yield 1.2%",
+      "obsMonth": "2026-11",
+      "frame": "expanding"
+    },
+    {
+      "id": "v_bond",
+      "block": "valuation",
+      "z": 0.12,
+      "pct": 55,
+      "d1": 0.06,
+      "d3": 0.1,
+      "native": "Real 10y yield 1.9%",
+      "obsMonth": "2026-11",
+      "frame": "expanding"
+    },
+    {
+      "id": "v_credit",
+      "block": "valuation",
+      "z": -1.31,
+      "pct": 10,
+      "d1": -0.66,
+      "d3": -1.28,
+      "native": "Baa − Aaa 62 bp",
+      "obsMonth": "2026-11",
+      "frame": "expanding"
+    },
+    {
+      "id": "s_vol",
+      "block": "stress",
+      "z": 0.48,
+      "pct": 68,
+      "d1": 0.07,
+      "d3": 0.33,
+      "native": "Realised volatility 13%/yr",
+      "obsMonth": "2026-11",
+      "frame": "expanding"
+    },
+    {
+      "id": "s_credit",
+      "block": "stress",
+      "z": -0.12,
+      "pct": 45,
+      "d1": 0.66,
+      "d3": 1.37,
+      "native": "Baa − Aaa −4 bp over 3 months",
+      "obsMonth": "2026-11",
+      "frame": "expanding"
+    }
+  ],
+  "targets": [
+    {
+      "id": "EQ",
+      "status": "ok",
+      "s": 0.4,
+      "tiltPp12": 0,
+      "normalPp12": 6.3,
+      "grade": "none",
+      "isCall": false,
+      "why": [],
+      "shapleyPp": null,
+      "triggers": []
+    },
+    {
+      "id": "DUR",
+      "status": "ok",
+      "s": 0.6,
+      "tiltPp12": 0,
+      "normalPp12": 1.4,
+      "grade": "none",
+      "isCall": false,
+      "why": [],
+      "shapleyPp": null,
+      "triggers": []
+    },
+    {
+      "id": "IG",
+      "status": "ok",
+      "s": 0.2,
+      "tiltPp12": 0,
+      "normalPp12": 0.5,
+      "grade": "none",
+      "isCall": false,
+      "why": [],
+      "shapleyPp": null,
+      "triggers": []
+    },
+    {
+      "id": "HY",
+      "status": "ok",
+      "s": 0.1,
+      "tiltPp12": 0,
+      "normalPp12": 1.2,
+      "grade": "none",
+      "isCall": false,
+      "why": [],
+      "shapleyPp": null,
+      "triggers": []
+    },
+    {
+      "id": "CD",
+      "status": "ok",
+      "s": -0.3,
+      "tiltPp12": 0,
+      "normalPp12": 0.4,
+      "grade": "none",
+      "isCall": false,
+      "why": [],
+      "shapleyPp": null,
+      "triggers": []
+    },
+    {
+      "id": "SL",
+      "status": "ok",
+      "s": -0.5,
+      "tiltPp12": 0,
+      "normalPp12": 0.2,
+      "grade": "none",
+      "isCall": false,
+      "why": [],
+      "shapleyPp": null,
+      "triggers": []
+    },
+    {
+      "id": "CM",
+      "status": "ok",
+      "s": -0.7,
+      "tiltPp12": 0,
+      "normalPp12": 2.1,
+      "grade": "none",
+      "isCall": false,
+      "why": [],
+      "shapleyPp": null,
+      "triggers": []
+    },
+    {
+      "id": "AU",
+      "status": "ok",
+      "s": 0.3,
+      "tiltPp12": 0,
+      "normalPp12": 1,
+      "grade": "none",
+      "isCall": false,
+      "why": [],
+      "shapleyPp": null,
+      "triggers": []
+    },
+    {
+      "id": "USD",
+      "status": "ok",
+      "s": -0.2,
+      "tiltPp12": 0,
+      "normalPp12": -0.3,
+      "grade": "none",
+      "isCall": false,
+      "why": [],
+      "shapleyPp": null,
+      "triggers": []
+    },
+    {
+      "id": "INTL",
+      "status": "ok",
+      "s": 0.5,
+      "tiltPp12": 0,
+      "normalPp12": -0.8,
+      "grade": "none",
+      "isCall": false,
+      "why": [],
+      "shapleyPp": null,
+      "triggers": []
+    },
+    {
+      "id": "EQ_DUR",
+      "status": "ok",
+      "s": -0.2,
+      "tiltPp12": 0,
+      "normalPp12": 4.9,
+      "grade": "none",
+      "isCall": false,
+      "why": [],
+      "shapleyPp": null,
+      "triggers": []
+    }
+  ],
+  "provisional": null
+}

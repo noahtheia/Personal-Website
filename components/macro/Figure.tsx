@@ -9,15 +9,18 @@ export function Figure({
   caption,
   children,
   id,
+  scrollMargin = "scroll-mt-6",
 }: {
   title: string;
   subtitle?: string;
   caption?: React.ReactNode;
   children: React.ReactNode;
   id?: string;
+  /** Scroll margin class for anchor links; pages with a sticky sub-nav pass a larger one ("scroll-mt-16"). */
+  scrollMargin?: string;
 }) {
   return (
-    <figure id={id} className="mt-8 scroll-mt-6 rounded-sm border border-rule bg-surface p-4 sm:p-5">
+    <figure id={id} className={`mt-8 ${scrollMargin} rounded-sm border border-rule bg-surface p-4 sm:p-5`}>
       <figcaption className="border-b border-rule pb-3">
         <div className="font-display text-lg font-semibold text-fg">{title}</div>
         {subtitle ? <div className="mt-1 text-[11px] font-medium uppercase tracking-wider text-muted">{subtitle}</div> : null}

@@ -1,0 +1,848 @@
+{
+  "_doc": "Pre-registered configuration of the Signals regime engine, v1. Every choice in sections 2-5 of the specification (as amended) lives here; engine code reads parameters from this file and hard-codes none. The SHA-256 of these exact bytes is CONFIG_SHA256 in lib/regime/config.ts, and it is written into every output and live-log entry. Any edit requires a new version and a variant-log entry (spec 5.1). Months are \"YYYY-MM\"; D is the decision month; a lag of k means observation month D-k.",
+  "version": "1.2.0",
+  "name": "signals-regime-engine",
+  "liveLogStart": "2026-12",
+  "sources": {
+    "_doc": "Amendments A1-A2: FRED/ALFRED (FRED_API_KEY required) is the only macro and rates source. Without a key the official month is held (fail closed). No BLS API, no Fed H.15 fallback, no RTDSM cross-check, and no provisional month-to-date block in v1.",
+    "macroAndRates": "fred-alfred",
+    "keyRequired": true,
+    "blsFallback": false,
+    "h15Fallback": false,
+    "rtdsmCrossCheck": false,
+    "provisional": false
+  },
+  "series": {
+    "_doc": "Logical input series referenced by coordinates, outcomes and readouts. source: fred (monthly as published), fredDaily (daily, reduced to the last valid observation of each month), alfred (real-time vintages), shiller, frenchDaily, target (a target's monthly log excess return, from the targets section), spliced (segments in order). key follows the field names of lib/regime/sources.ts (amendment B3). group sets the decision-timing lag (timing.groups). release names the scheduled release a trigger is paired with (releaseCalendar).",
+    "INDPRO": { "source": "alfred", "key": "INDPRO", "group": "macro", "vintage": "alfred", "release": "g17", "label": "Industrial production" },
+    "PAYEMS": { "source": "alfred", "key": "PAYEMS", "group": "macro", "vintage": "alfred", "release": "employment", "label": "Nonfarm payrolls" },
+    "UNRATE": { "source": "alfred", "key": "UNRATE", "group": "macro", "vintage": "alfred", "release": "employment", "label": "Unemployment rate" },
+    "CPIAUCNS": { "source": "fred", "key": "CPIAUCNS", "group": "macro", "vintage": "nsa-unrevised", "release": "cpi", "label": "CPI, all items (NSA)" },
+    "CPILFENS": { "source": "fred", "key": "CPILFENS", "group": "macro", "vintage": "nsa-unrevised", "release": "cpi", "label": "Core CPI (NSA)" },
+    "SAHMREALTIME": { "source": "fred", "key": "SAHMREALTIME", "group": "macro", "vintage": "market", "release": "employment", "label": "Real-time Sahm rule" },
+    "FEDFUNDS": { "source": "fred", "key": "FEDFUNDS", "group": "market", "vintage": "market", "release": "fomc", "label": "Fed funds rate (monthly average)" },
+    "ONE_YEAR": {
+      "source": "spliced",
+      "group": "market",
+      "vintage": "market",
+      "release": "monthEnd",
+      "label": "1-year Treasury yield",
+      "segments": [
+        { "source": "fred", "key": "GS1", "to": "1961-12", "_doc": "Monthly average before DGS1 month-end values exist." },
+        { "source": "fredDaily", "key": "DGS1", "from": "1962-01", "reduce": "monthEnd" }
+      ]
+    },
+    "DGS2": { "source": "fredDaily", "key": "DGS2", "reduce": "monthEnd", "group": "market", "vintage": "market", "release": "monthEnd", "label": "2-year Treasury yield (context only)" },
+    "DGS5": { "source": "fredDaily", "key": "DGS5", "reduce": "monthEnd", "group": "market", "vintage": "market", "release": "monthEnd", "label": "5-year Treasury yield" },
+    "DGS10": { "source": "fredDaily", "key": "DGS10", "reduce": "monthEnd", "group": "market", "vintage": "market", "release": "monthEnd", "label": "10-year Treasury yield (month-end)" },
+    "DGS1MO": { "source": "fredDaily", "key": "DGS1MO", "reduce": "monthEnd", "group": "market", "vintage": "market", "release": "monthEnd", "label": "1-month Treasury bill" },
+    "T10YIE": { "source": "fredDaily", "key": "T10YIE", "reduce": "monthEnd", "group": "market", "vintage": "market", "release": "monthEnd", "label": "10-year breakeven inflation (context only, 2003+)" },
+    "GS10": { "source": "fred", "key": "GS10", "group": "market", "vintage": "market", "release": "monthEnd", "label": "10-year Treasury yield (monthly average)" },
+    "TB3MS": { "source": "fred", "key": "TB3MS", "group": "market", "vintage": "market", "release": "monthEnd", "label": "3-month Treasury bill (monthly average)" },
+    "BAA": { "source": "fred", "key": "BAA", "group": "market", "vintage": "market", "release": "monthEnd", "label": "Moody's Baa yield" },
+    "AAA": { "source": "fred", "key": "AAA", "group": "market", "vintage": "market", "release": "monthEnd", "label": "Moody's Aaa yield" },
+    "BAA10YM": { "source": "fred", "key": "BAA10YM", "group": "market", "vintage": "market", "release": "monthEnd", "label": "Baa minus 10-year Treasury" },
+    "USREC": { "source": "fred", "key": "USREC", "group": "reference", "vintage": "market", "release": "none", "label": "NBER recession indicator (outcome and shading only)" },
+    "SHILLER_P": {
+      "source": "spliced",
+      "group": "market",
+      "vintage": "market",
+      "release": "monthEnd",
+      "label": "S&P composite price (monthly average)",
+      "segments": [
+        { "source": "shiller", "key": "p", "to": "sourceEnd" },
+        { "source": "yahooDaily", "key": "^GSPC", "from": "afterPrevious", "reduce": "monthAverage", "_doc": "Monthly average of daily closes." }
+      ],
+      "splice": "v_eq_price"
+    },
+    "SHILLER_E": { "source": "shiller", "key": "e", "group": "shillerEarnings", "vintage": "market", "release": "none", "label": "S&P composite earnings" },
+    "DAILY_MKT": {
+      "source": "spliced",
+      "group": "market",
+      "vintage": "market",
+      "release": "monthEnd",
+      "label": "US market daily total return",
+      "segments": [
+        { "source": "french", "key": "dailyMkt", "to": "sourceEnd", "_doc": "French daily Mkt-RF + RF, decimals." },
+        { "source": "yahooDaily", "key": "^GSPC", "from": "afterPrevious", "reduce": "dailyReturn", "_doc": "Daily close-to-close return." }
+      ],
+      "splice": "s_vol_daily"
+    },
+    "RET_EQ": { "source": "target", "key": "EQ", "group": "market", "vintage": "market", "release": "monthEnd", "label": "US equities, monthly log excess return" },
+    "RET_CD": { "source": "target", "key": "CD", "group": "market", "vintage": "market", "release": "monthEnd", "label": "Cyclicals minus defensives, monthly log return" },
+    "RET_CM": { "source": "target", "key": "CM", "group": "market", "vintage": "market", "release": "monthEnd", "label": "Commodities, monthly log excess return" }
+  },
+  "timing": {
+    "_doc": "Spec 2.1. An input enters decision month D only if published by the last calendar day of D. Observation month = D - lag for every input in a group, in the backtest and live alike.",
+    "groups": [
+      { "id": "macro", "lag": 1, "_doc": "Macro releases: CPI, payrolls, unemployment, IP (and SAHMREALTIME)." },
+      { "id": "market", "lag": 0, "_doc": "Market month-end values and monthly averages: Treasury yields, fed funds, Moody's yields, returns." },
+      { "id": "shillerEarnings", "lag": 6, "_doc": "Shiller earnings." },
+      { "id": "reference", "lag": null, "_doc": "Not a decision input (NBER dating, used for outcomes and shading)." }
+    ],
+    "realtime": {
+      "_doc": "INDPRO, PAYEMS, UNRATE: the value known at the end of D is read from the ALFRED vintage in force on the last calendar day of D. y/y and 12-month changes are computed inside that one vintage. Decision months before a series' first ALFRED vintage are pseudo-real-time (latest vintage, lagged one month) and flagged; they only warm up z-scores. Every evaluated month (1972 onward) is real-time.",
+      "series": ["INDPRO", "PAYEMS", "UNRATE"],
+      "vintageAt": "lastDayOfDecisionMonth",
+      "transformsWithinVintage": true,
+      "pseudoRealtime": { "vintage": "latest", "lagMonths": 1, "flag": true },
+      "expectedFirstVintage": { "INDPRO": "1927", "PAYEMS": "1955-05", "UNRATE": "1960-04", "_doc": "Informational; the engine reads coverage from the ALFRED rows." },
+      "evaluatedFrom": "1972-01"
+    },
+    "isolatedGap": {
+      "_doc": "A single missing month inside a series' span (e.g. the Oct-2025 CPI lost to the shutdown) is filled by log-linear interpolation of the level. At most one consecutive month; longer gaps stay missing. Same rule in the backtest and live.",
+      "maxMonths": 1,
+      "method": "logLinearLevel"
+    },
+    "official": {
+      "_doc": "The official month D advances on the first daily run after D ends at which all 14 coordinates and every graded target's return through D can be built. If a core coordinate is missing, the previous official output is kept unchanged with officialHeld = true and the missing inputs listed. Nothing is substituted and no block is rescaled.",
+      "requireAllCoordinates": true,
+      "requireTargetReturnsThroughD": true,
+      "onMissingCore": "hold",
+      "substitute": false,
+      "rescaleBlocks": false
+    }
+  },
+  "robustZ": {
+    "_doc": "z_j(t) = clip((x_j(t) - median(H)) / (madScale * MAD(H)), -clip, +clip), H = the coordinate member's own real-time history (the values as computed at each past decision month) up to and including t. A missing H count below the minimum gives a missing z.",
+    "madScale": 1.4826,
+    "clip": 3,
+    "includeCurrent": true,
+    "history": "realtime",
+    "expanding": { "start": "1950-01", "minCount": 60, "minCountValuation": 120, "_doc": "H runs from 1950-01 (or the series start if later) to t." },
+    "trailing": { "window": 120, "minCount": 60, "_doc": "H = t-119..t." }
+  },
+  "blocks": {
+    "_doc": "Six blocks, weighted equally in the analog distance (a prior, not estimated). Within a block each coordinate gets 1/|B| of the block's weight, so a coordinate's analog weight is (1/6)/|B|.",
+    "weighting": "equal",
+    "list": [
+      { "id": "growth", "label": "Growth", "coords": ["g_lvl", "g_mom"] },
+      { "id": "inflation", "label": "Inflation", "coords": ["i_lvl", "i_mom"] },
+      { "id": "policy", "label": "Policy", "coords": ["p_stance", "p_path", "p_mom"] },
+      { "id": "pricing", "label": "Market pricing", "coords": ["m_growth", "m_infl"] },
+      { "id": "valuation", "label": "Valuation", "coords": ["v_eq", "v_bond", "v_credit"] },
+      { "id": "stress", "label": "Stress", "coords": ["s_vol", "s_credit"] }
+    ]
+  },
+  "transformKinds": {
+    "_doc": "Per-input transforms used by coordinate members (inputs[].transform). x_t is the input's value at its observation month; for ALFRED series every transform is computed inside the vintage in force at D.",
+    "level": "x_t.",
+    "yoy": "100 * (x_t / x_{t-months} - 1), percent.",
+    "chg": "x_t - x_{t-months}.",
+    "chg_of_yoy": "yoy_t - yoy_{t-months}, with yoy over yoyMonths; percentage points.",
+    "level_minus_prior_min": "x_t - min(x_{t-months} .. x_{t-1}) (the prior months, current excluded).",
+    "mean_of_yoy": "mean of yoy (over yoyMonths) across the months observations t-months+1 .. t.",
+    "sum": "sum of the monthly values over t-months+1 .. t (used on monthly log excess returns).",
+    "log_realised_vol": "log(sqrt(annualisation / n * sum of squared daily returns within the observation month)), n = trading days in the month."
+  },
+  "combineKinds": {
+    "_doc": "How a member's inputs are combined into one raw value before its robust z.",
+    "single": "The one input's transformed value.",
+    "difference": "inputs[0] - inputs[1].",
+    "excess_cape_yield": "scale * E10 / P - (yield - inflation), E10 = mean over the earningsMonths earnings observation months ending at D-6 of E_m * CPI(D-1) / CPI(m) (real earnings in D-1 dollars). Roles: price, earnings, deflator, yield, inflation."
+  },
+  "coordinates": {
+    "_doc": "Spec 2.2. Fixed composition: every coordinate always has the same members and is missing if any member is missing. Each member's raw value (times its sign) is robust-z-scored on the coordinate's frame; the coordinate is the plain mean of its members' z (not re-standardised). minCount applies to every member's z history.",
+    "list": [
+      {
+        "id": "g_lvl", "block": "growth", "label": "Growth level", "frame": "trailing120", "minCount": 60, "firstStateMonth": "1954-01", "analogWeight": 0.08333333333333333, "combine": "mean_of_member_z",
+        "_doc": "Pseudo-real-time before 1960.",
+        "members": [
+          { "id": "ip_yoy", "label": "IP y/y", "sign": 1, "unit": "pct", "combine": { "kind": "single" }, "inputs": [ { "series": "INDPRO", "obsLag": 1, "transform": { "kind": "yoy", "months": 12 } } ] },
+          { "id": "payrolls_yoy", "label": "Payrolls y/y", "sign": 1, "unit": "pct", "combine": { "kind": "single" }, "inputs": [ { "series": "PAYEMS", "obsLag": 1, "transform": { "kind": "yoy", "months": 12 } } ] },
+          { "id": "unrate_vs_prior_min", "label": "Unemployment vs its prior 12-month low", "sign": -1, "unit": "pp", "combine": { "kind": "single" }, "inputs": [ { "series": "UNRATE", "obsLag": 1, "transform": { "kind": "level_minus_prior_min", "months": 12 } } ] }
+        ]
+      },
+      {
+        "id": "g_mom", "block": "growth", "label": "Growth momentum", "frame": "expanding", "minCount": 60, "firstStateMonth": "1955-01", "analogWeight": 0.08333333333333333, "combine": "mean_of_member_z",
+        "members": [
+          { "id": "ip_yoy_chg12", "label": "12-month change in IP y/y", "sign": 1, "unit": "pp", "combine": { "kind": "single" }, "inputs": [ { "series": "INDPRO", "obsLag": 1, "transform": { "kind": "chg_of_yoy", "months": 12, "yoyMonths": 12 } } ] },
+          { "id": "payrolls_yoy_chg12", "label": "12-month change in payrolls y/y", "sign": 1, "unit": "pp", "combine": { "kind": "single" }, "inputs": [ { "series": "PAYEMS", "obsLag": 1, "transform": { "kind": "chg_of_yoy", "months": 12, "yoyMonths": 12 } } ] },
+          { "id": "unrate_chg12", "label": "12-month change in unemployment", "sign": -1, "unit": "pp", "combine": { "kind": "single" }, "inputs": [ { "series": "UNRATE", "obsLag": 1, "transform": { "kind": "chg", "months": 12 } } ] }
+        ]
+      },
+      {
+        "id": "i_lvl", "block": "inflation", "label": "Inflation level", "frame": "trailing120", "minCount": 60, "firstStateMonth": "1963-01", "analogWeight": 0.08333333333333333, "combine": "mean_of_member_z",
+        "members": [
+          { "id": "cpi_yoy", "label": "CPI y/y", "sign": 1, "unit": "pct", "combine": { "kind": "single" }, "inputs": [ { "series": "CPIAUCNS", "obsLag": 1, "transform": { "kind": "yoy", "months": 12 } } ] },
+          { "id": "core_yoy", "label": "Core CPI y/y", "sign": 1, "unit": "pct", "combine": { "kind": "single" }, "inputs": [ { "series": "CPILFENS", "obsLag": 1, "transform": { "kind": "yoy", "months": 12 } } ] }
+        ]
+      },
+      {
+        "id": "i_mom", "block": "inflation", "label": "Inflation momentum", "frame": "expanding", "minCount": 60, "firstStateMonth": "1964-01", "analogWeight": 0.08333333333333333, "combine": "mean_of_member_z",
+        "_doc": "Binding coordinate: the full state starts here.",
+        "members": [
+          { "id": "cpi_yoy_chg12", "label": "12-month change in CPI y/y", "sign": 1, "unit": "pp", "combine": { "kind": "single" }, "inputs": [ { "series": "CPIAUCNS", "obsLag": 1, "transform": { "kind": "chg_of_yoy", "months": 12, "yoyMonths": 12 } } ] },
+          { "id": "core_yoy_chg12", "label": "12-month change in core CPI y/y", "sign": 1, "unit": "pp", "combine": { "kind": "single" }, "inputs": [ { "series": "CPILFENS", "obsLag": 1, "transform": { "kind": "chg_of_yoy", "months": 12, "yoyMonths": 12 } } ] }
+        ]
+      },
+      {
+        "id": "p_stance", "block": "policy", "label": "Policy stance", "frame": "expanding", "minCount": 60, "firstStateMonth": "1963-01", "analogWeight": 0.05555555555555555, "combine": "mean_of_member_z",
+        "members": [
+          { "id": "real_fed_funds", "label": "Real fed funds (fed funds minus core CPI y/y)", "sign": 1, "unit": "pct", "combine": { "kind": "difference" }, "inputs": [ { "series": "FEDFUNDS", "obsLag": 0, "transform": { "kind": "level" } }, { "series": "CPILFENS", "obsLag": 1, "transform": { "kind": "yoy", "months": 12 } } ] }
+        ]
+      },
+      {
+        "id": "p_path", "block": "policy", "label": "Priced policy path", "frame": "expanding", "minCount": 60, "firstStateMonth": "1959-07", "analogWeight": 0.05555555555555555, "combine": "mean_of_member_z",
+        "members": [
+          { "id": "one_year_minus_ff", "label": "1-year yield minus fed funds", "sign": 1, "unit": "pp", "combine": { "kind": "difference" }, "inputs": [ { "series": "ONE_YEAR", "obsLag": 0, "transform": { "kind": "level" } }, { "series": "FEDFUNDS", "obsLag": 0, "transform": { "kind": "level" } } ] }
+        ]
+      },
+      {
+        "id": "p_mom", "block": "policy", "label": "Policy momentum", "frame": "expanding", "minCount": 60, "firstStateMonth": "1959-04", "analogWeight": 0.05555555555555555, "combine": "mean_of_member_z",
+        "members": [
+          { "id": "one_year_chg12", "label": "12-month change in the 1-year yield", "sign": 1, "unit": "pp", "combine": { "kind": "single" }, "inputs": [ { "series": "ONE_YEAR", "obsLag": 0, "transform": { "kind": "chg", "months": 12 } } ] }
+        ]
+      },
+      {
+        "id": "m_growth", "block": "pricing", "label": "Markets' growth pricing", "frame": "expanding", "minCount": 60, "firstStateMonth": "1958-10", "analogWeight": 0.08333333333333333, "combine": "mean_of_member_z",
+        "members": [
+          { "id": "eq_excess_6m", "label": "6-month equity log excess return", "sign": 1, "unit": "logret", "combine": { "kind": "single" }, "inputs": [ { "series": "RET_EQ", "obsLag": 0, "transform": { "kind": "sum", "months": 6 } } ] },
+          { "id": "cyc_def_6m", "label": "6-month cyclicals minus defensives log return", "sign": 1, "unit": "logret", "combine": { "kind": "single" }, "inputs": [ { "series": "RET_CD", "obsLag": 0, "transform": { "kind": "sum", "months": 6 } } ] },
+          { "id": "baa10ym_chg6", "label": "6-month change in Baa minus 10-year", "sign": -1, "unit": "pp", "combine": { "kind": "single" }, "inputs": [ { "series": "BAA10YM", "obsLag": 0, "transform": { "kind": "chg", "months": 6 } } ] },
+          { "id": "term_spread", "label": "10-year minus 3-month yield", "sign": 1, "unit": "pp", "combine": { "kind": "difference" }, "inputs": [ { "series": "GS10", "obsLag": 0, "transform": { "kind": "level" } }, { "series": "TB3MS", "obsLag": 0, "transform": { "kind": "level" } } ] }
+        ]
+      },
+      {
+        "id": "m_infl", "block": "pricing", "label": "Markets' inflation pricing", "frame": "expanding", "minCount": 60, "firstStateMonth": "1958-10", "analogWeight": 0.08333333333333333, "combine": "mean_of_member_z",
+        "members": [
+          { "id": "commodities_6m", "label": "6-month commodity log excess return", "sign": 1, "unit": "logret", "combine": { "kind": "single" }, "inputs": [ { "series": "RET_CM", "obsLag": 0, "transform": { "kind": "sum", "months": 6 } } ] },
+          { "id": "gs10_chg6", "label": "6-month change in the 10-year yield", "sign": 1, "unit": "pp", "combine": { "kind": "single" }, "inputs": [ { "series": "GS10", "obsLag": 0, "transform": { "kind": "chg", "months": 6 } } ] }
+        ]
+      },
+      {
+        "id": "v_eq", "block": "valuation", "label": "Equities vs bonds valuation", "frame": "expanding", "minCount": 120, "firstStateMonth": "1963-04", "analogWeight": 0.05555555555555555, "combine": "mean_of_member_z",
+        "_doc": "High means equities are cheap vs bonds.",
+        "members": [
+          {
+            "id": "excess_cape_yield", "label": "Excess CAPE yield", "sign": 1, "unit": "pct",
+            "combine": { "kind": "excess_cape_yield", "earningsMonths": 120, "scale": 100 },
+            "inputs": [
+              { "role": "price", "series": "SHILLER_P", "obsLag": 0, "transform": { "kind": "level" } },
+              { "role": "earnings", "series": "SHILLER_E", "obsLag": 6, "transform": { "kind": "level" } },
+              { "role": "deflator", "series": "CPIAUCNS", "obsLag": 1, "transform": { "kind": "level" } },
+              { "role": "yield", "series": "GS10", "obsLag": 0, "transform": { "kind": "level" } },
+              { "role": "inflation", "series": "CPIAUCNS", "obsLag": 1, "transform": { "kind": "mean_of_yoy", "months": 120, "yoyMonths": 12 } }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "v_bond", "block": "valuation", "label": "Bond valuation (real 10-year yield)", "frame": "expanding", "minCount": 120, "firstStateMonth": "1963-04", "analogWeight": 0.05555555555555555, "combine": "mean_of_member_z",
+        "_doc": "High means bonds are cheap.",
+        "members": [
+          { "id": "real_10y", "label": "10-year yield minus 120-month mean CPI y/y", "sign": 1, "unit": "pct", "combine": { "kind": "difference" }, "inputs": [ { "series": "GS10", "obsLag": 0, "transform": { "kind": "level" } }, { "series": "CPIAUCNS", "obsLag": 1, "transform": { "kind": "mean_of_yoy", "months": 120, "yoyMonths": 12 } } ] }
+        ]
+      },
+      {
+        "id": "v_credit", "block": "valuation", "label": "Credit valuation (Baa minus Aaa)", "frame": "expanding", "minCount": 120, "firstStateMonth": "1959-12", "analogWeight": 0.05555555555555555, "combine": "mean_of_member_z",
+        "_doc": "High means credit is cheap.",
+        "members": [
+          { "id": "baa_aaa", "label": "Baa minus Aaa", "sign": 1, "unit": "pp", "combine": { "kind": "difference" }, "inputs": [ { "series": "BAA", "obsLag": 0, "transform": { "kind": "level" } }, { "series": "AAA", "obsLag": 0, "transform": { "kind": "level" } } ] }
+        ]
+      },
+      {
+        "id": "s_vol", "block": "stress", "label": "Equity volatility", "frame": "expanding", "minCount": 60, "firstStateMonth": "1954-12", "analogWeight": 0.08333333333333333, "combine": "mean_of_member_z",
+        "members": [
+          { "id": "realised_vol", "label": "Realised volatility within the month", "sign": 1, "unit": "log", "combine": { "kind": "single" }, "inputs": [ { "series": "DAILY_MKT", "obsLag": 0, "transform": { "kind": "log_realised_vol", "annualisation": 252 } } ] }
+        ]
+      },
+      {
+        "id": "s_credit", "block": "stress", "label": "Credit stress", "frame": "expanding", "minCount": 60, "firstStateMonth": "1954-12", "analogWeight": 0.08333333333333333, "combine": "mean_of_member_z",
+        "members": [
+          { "id": "baa_aaa_chg3", "label": "3-month change in Baa minus Aaa", "sign": 1, "unit": "pp", "combine": { "kind": "difference" }, "inputs": [ { "series": "BAA", "obsLag": 0, "transform": { "kind": "chg", "months": 3 } }, { "series": "AAA", "obsLag": 0, "transform": { "kind": "chg", "months": 3 } } ] }
+        ]
+      }
+    ],
+    "fullStateFrom": "1964-01"
+  },
+  "analog": {
+    "_doc": "Spec 3.5. One weight vector per decision month t, fitted to no return. d2(t,i) = sum over blocks of (1/6)(1/|B|) sum_j (z_j(t) - z_j(i))^2. w_i = exp(-(d2 - min d2) / (2 beta^2)), beta found by bisection on log beta until Kish N = (sum w)^2 / sum w^2 equals kish.fraction * |pool| within the relative tolerance.",
+    "embargo": 36,
+    "poolMin": 120,
+    "firstPoolMonth": "1976-12",
+    "firstWindowMonth": "1977-01",
+    "kish": { "fraction": 0.2, "tolerance": 0.005, "toleranceKind": "relative" },
+    "bandwidth": { "search": "bisectionLogBeta", "range": [0.001, 100], "maxSteps": 60 },
+    "spells": {
+      "_doc": "Pool months merged into spells when gaps are 3 months or less, ranked by weight share. The listed nearest spells cover 50% of the weight; spells80 counts the spells carrying 80%. Per-spell outcomes are aggregates only.",
+      "mergeGap": 3,
+      "listCover": 0.5,
+      "countCover": 0.8
+    },
+    "novelty": {
+      "_doc": "Statistic: mean distance to the k nearest months among i <= t - lag (state only, no embargo). Percentile against the same statistic at all earlier walk-forward months, at least minHistory of them. At or above unusualPct the chip reads Unusual and every grade is capped at Watch.",
+      "k": 10,
+      "lag": 12,
+      "minHistory": 60,
+      "unusualPct": 99
+    },
+    "forwardMix": { "horizon": 12, "tested": false, "_doc": "sum w_i membership_name(i+12) / sum w_i; descriptive, labelled not tested." }
+  },
+  "regimes": {
+    "measurement": {
+      "_doc": "Spec 3.1. A probability answers: will this axis read on this side of zero 3 months from now, after revisions? e_a(t) = x_a^rev(t+3) - x_a^rt(t), x^rev computed from the vintage in force revisionVintageLag months later. Sigma_t = 4x4 expanding covariance of e over months s with s + settledLag <= t, at least minMonths; months before firstEstimate use the firstEstimate covariance (flagged, descriptive only). P(cell) = mass of N(x(t), Sigma_t) in each of the 16 sign cells, from Halton points mapped through the inverse normal CDF and the Cholesky factor of Sigma_t.",
+      "axes": ["g_lvl", "g_mom", "i_lvl", "i_mom"],
+      "horizon": 3,
+      "revisionVintageLag": 24,
+      "settledLag": 27,
+      "minMonths": 120,
+      "firstEstimate": "1977-01",
+      "halton": { "points": 4096, "bases": [2, 3, 5, 7], "firstIndex": 1 },
+      "calibration": {
+        "_doc": "Walk-forward from start to D - endLag. Per axis, a logit of the realised revised sign on logit(P) gives a slope; inside slopeBand the axis (and the names that use it) is shown as numbers, otherwise as words.",
+        "start": "1977-01",
+        "endLag": 3,
+        "slopeBand": [0.7, 1.3]
+      },
+      "wordBins": [
+        { "lo": 0, "hi": 0.2, "word": "unlikely" },
+        { "lo": 0.2, "hi": 0.4, "word": "less likely" },
+        { "lo": 0.4, "hi": 0.6, "word": "toss-up" },
+        { "lo": 0.6, "hi": 0.8, "word": "likely" },
+        { "lo": 0.8, "hi": 1, "word": "very likely" }
+      ],
+      "_wordBinsDoc": "lo inclusive, hi exclusive, except the last bin which includes 1."
+    },
+    "phases": [
+      { "id": "expansion", "label": "Expansion", "level": 1, "momentum": 1 },
+      { "id": "slowdown", "label": "Slowdown", "level": 1, "momentum": -1 },
+      { "id": "contraction", "label": "Contraction", "level": -1, "momentum": -1 },
+      { "id": "recovery", "label": "Recovery", "level": -1, "momentum": 1 }
+    ],
+    "phaseAxes": { "level": "g_lvl", "momentum": "g_mom" },
+    "inflationAxis": "i_lvl",
+    "hotAt": 0,
+    "_hotDoc": "i_lvl >= 0 is hot (vs its last 10 years). Sign +1 on an axis means >= 0.",
+    "names": [
+      { "id": "overheating", "label": "Overheating", "phase": "expansion", "inflation": "hot" },
+      { "id": "goldilocks", "label": "Goldilocks", "phase": "expansion", "inflation": "cool" },
+      { "id": "late_cycle", "label": "Late cycle", "phase": "slowdown", "inflation": "hot" },
+      { "id": "disinflationary_slowdown", "label": "Disinflationary slowdown", "phase": "slowdown", "inflation": "cool" },
+      { "id": "stagflation", "label": "Stagflation", "phase": "contraction", "inflation": "hot" },
+      { "id": "downturn", "label": "Downturn", "phase": "contraction", "inflation": "cool" },
+      { "id": "reflation", "label": "Reflation", "phase": "recovery", "inflation": "hot" },
+      { "id": "early_recovery", "label": "Early recovery", "phase": "recovery", "inflation": "cool" }
+    ],
+    "direction": {
+      "_doc": "From P(i_mom > 0): rising at or above risingAt, falling at or below fallingAt, otherwise flat. Example headline: Overheating 41% · inflation rising.",
+      "axis": "i_mom",
+      "risingAt": 0.6,
+      "fallingAt": 0.4,
+      "words": { "rising": "inflation rising", "flat": "inflation flat", "falling": "inflation falling" }
+    },
+    "headline": {
+      "_doc": "The headline is the modal name. Below mixedBelow a mixed chip is added with the runner-up. A regime-change alert fires when a new modal name has stayed above alertLevel for alertMonths consecutive official months. Since counts from the month the modal name last crossed sinceLevel.",
+      "mixedBelow": 0.5,
+      "alertLevel": 0.5,
+      "alertMonths": 2,
+      "sinceLevel": 0.5
+    },
+    "frameSensitivity": {
+      "_doc": "Shown, not used: the named-regime distribution recomputed with g_lvl and i_lvl on the expanding frame.",
+      "coords": ["g_lvl", "i_lvl"],
+      "altFrame": "expanding",
+      "frameNote": "levels vs the last 10 years"
+    },
+    "flips": {
+      "_doc": "For each axis, scan delta over range in steps, holding the rest fixed; report the smallest move that changes the modal name, in native units with the next release of the member that would move it; otherwise 'not close'.",
+      "axes": ["g_lvl", "g_mom", "i_lvl", "i_mom"],
+      "range": [-2, 2],
+      "step": 0.05,
+      "notClose": "not close"
+    },
+    "historyFrom": "1964-01"
+  },
+  "chips": {
+    "_doc": "Spec 3.3. Chips read z values and native units, not probabilities.",
+    "list": [
+      {
+        "id": "policy", "label": "Policy stance", "kind": "zThreshold", "coords": ["p_stance"],
+        "upAt": 0.5, "downAt": -0.5, "words": { "up": "restrictive", "mid": "neutral", "down": "easy" },
+        "neutralBandPct": [0.5, 1.5],
+        "_doc": "Native: real fed funds x% (fed funds y% - core CPI z%, <core obs month>) against a 0.5-1.5% neutral band, a fixed convention shown beside the expanding-frame z so the ZLB decade cannot make today read restrictive."
+      },
+      {
+        "id": "pricedPath", "label": "Priced path", "kind": "nativeThreshold", "source": "pricing.policy.marketImplied",
+        "upAt": 25, "downAt": -25, "unit": "bp", "words": { "up": "pricing hikes", "mid": "on hold", "down": "pricing cuts" },
+        "context": ["DGS2", "FEDFUNDS"],
+        "_doc": "Market-implied 12-month change in fed funds (walk-forward OLS of the 12-month fed funds change on [1, 1y - FF]); 2y - FF shown as context."
+      },
+      { "id": "valuationEq", "label": "Equities vs bonds", "kind": "zThreshold", "coords": ["v_eq"], "upAt": 0.5, "downAt": -0.5, "words": { "up": "cheap", "mid": "fair", "down": "rich" }, "_doc": "Native: excess CAPE yield %." },
+      { "id": "valuationBond", "label": "Bonds", "kind": "zThreshold", "coords": ["v_bond"], "upAt": 0.5, "downAt": -0.5, "words": { "up": "cheap", "mid": "fair", "down": "rich" }, "_doc": "Native: real 10-year yield %." },
+      { "id": "valuationCredit", "label": "Credit", "kind": "zThreshold", "coords": ["v_credit"], "upAt": 0.5, "downAt": -0.5, "words": { "up": "cheap", "mid": "fair", "down": "rich" }, "_doc": "Native: Baa - Aaa in bp." },
+      {
+        "id": "stress", "label": "Stress", "kind": "meanZBands", "coords": ["s_vol", "s_credit"],
+        "bands": [ { "below": 0.5, "word": "calm" }, { "below": 1.5, "word": "elevated" }, { "below": null, "word": "stressed" } ],
+        "_doc": "mean(s_vol, s_credit): < 0.5 calm, 0.5-1.5 elevated, >= 1.5 stressed. Native: realised volatility %/yr; 3-month change in Baa - Aaa."
+      },
+      { "id": "marketsGrowth", "label": "Markets vs data: growth", "kind": "pricingGap", "source": "pricing.growth", "_doc": "From the pricing readout gap (4.9), native units." },
+      { "id": "marketsInflation", "label": "Markets vs data: inflation", "kind": "pricingGap", "source": "pricing.inflation", "_doc": "From the pricing readout gap (4.9), native units." },
+      { "id": "marketsPolicy", "label": "Markets vs data: policy", "kind": "pricingGap", "source": "pricing.policy", "_doc": "From the pricing readout gap (4.9), native units." },
+      { "id": "novelty", "label": "Novelty", "kind": "percentile", "source": "analog.novelty", "upAt": 99, "words": { "up": "unusual", "mid": "typical" } }
+    ]
+  },
+  "cash": {
+    "_doc": "Spec 4.1. Cash is defined once: French RF through French's last month, then DGS1MO at the end of the prior month / 12 (percent converted to decimals). The splice is validated on its overlap.",
+    "segments": [
+      { "source": "french", "key": "rf", "to": "sourceEnd" },
+      { "source": "fredDaily", "key": "DGS1MO", "from": "afterPrevious", "rule": "monthEndOfPriorMonthDiv12", "_doc": "cash(t) = DGS1MO(month-end of t-1) / 100 / 12." }
+    ],
+    "splice": { "overlap": ["2001-08", "sourceEnd"], "minCorr": 0.95 }
+  },
+  "parBond": {
+    "_doc": "Spec 6.4. 8.5-year par bond for DUR and duration legs. Monthly return = y_{t-1}/12 + P(y_t; T = maturity - 1/12, coupon y_{t-1}) - 1 with clean annuity pricing and semi-annual compounding, month-end yields (decimals). No DUR before firstReturnMonth.",
+    "maturityYears": 8.5,
+    "yieldWeights": { "DGS10": 0.6, "DGS5": 0.4 },
+    "couponsPerYear": 2,
+    "pricing": "cleanAnnuity",
+    "firstReturnMonth": "1962-02"
+  },
+  "targets": {
+    "_doc": "Spec 4.1 and 6.4. All targets are monthly log returns: log(1 + r_long) - log(1 + r_short), with the short leg cash for excess targets; a factor return (SMB) or an already-excess return (AQR commodities) has no short leg and is taken as log(1 + r). Segments run in order; to = sourceEnd ends a segment at the source's last month, from = afterPrevious starts it the month after (tails are used only after the academic leg ends, and are mandatory at D). signs are [G, I, P, TR, V] with G = g_mom, I = i_mom, P = p_mom, TR = the target's own trend, V = vCoord times vSign. A splice whose overlap correlation is below minCorr fails closed: the target is stale with no tilt and is excluded from pooled statistics for those months.",
+    "signOrder": ["G", "I", "P", "TR", "V"],
+    "coordTypes": { "G": "g_mom", "I": "i_mom", "P": "p_mom", "TR": "trend", "V": "valuation" },
+    "list": [
+      {
+        "id": "EQ", "label": "US equities", "vs": "cash", "graded": true, "primitive": true,
+        "segments": [
+          { "long": { "source": "french", "key": "mkt" }, "short": "cash", "from": "1926-07", "to": "sourceEnd" },
+          { "long": { "source": "yahooMonthly", "key": "SPY" }, "short": "cash", "from": "afterPrevious" }
+        ],
+        "splices": [ { "id": "EQ_SPY", "between": [0, 1], "overlap": ["1993-02", "sourceEnd"], "minCorr": 0.95 } ],
+        "firstReturnMonth": "1926-07", "inferenceStart": "1972-01",
+        "signs": [1, -1, -1, 1, 1], "vCoord": "v_eq", "vSign": 1,
+        "conflictChips": ["valuationEq", "rec", "marketsGrowth"]
+      },
+      {
+        "id": "DUR", "label": "7-10y Treasuries", "vs": "cash", "graded": true, "primitive": true,
+        "segments": [ { "long": { "source": "parBond" }, "short": "cash", "from": "1962-02" } ],
+        "splices": [],
+        "firstReturnMonth": "1962-02", "inferenceStart": "1972-02",
+        "signs": [-1, -1, -1, 1, 1], "vCoord": "v_bond", "vSign": 1,
+        "conflictChips": ["pricedPath", "marketsInflation", "valuationBond"]
+      },
+      {
+        "id": "IG", "label": "IG credit", "vs": "Treasuries", "graded": true, "primitive": true,
+        "segments": [
+          { "long": { "source": "goyal", "key": "corpr" }, "short": { "source": "goyal", "key": "ltr" }, "from": "1926-01", "to": "sourceEnd" },
+          { "long": { "source": "yahooMonthly", "key": "LQD" }, "short": { "source": "parBond" }, "from": "afterPrevious" }
+        ],
+        "splices": [ { "id": "IG_LQD", "between": [0, 1], "overlap": ["2002-08", "2025-12"], "minCorr": 0.6 } ],
+        "firstReturnMonth": "1926-01", "inferenceStart": "1972-01",
+        "signs": [1, 0, -1, 1, 1], "vCoord": "v_credit", "vSign": 1,
+        "conflictChips": ["valuationCredit", "stress", "rec"]
+      },
+      {
+        "id": "HY", "label": "High yield", "vs": "7-10y Treasuries", "graded": true, "primitive": true,
+        "segments": [ { "long": { "source": "yahooDaily", "key": "VWEHX", "reduce": "monthEndReturn" }, "short": { "source": "parBond" }, "from": "1985-01" } ],
+        "splices": [],
+        "firstReturnMonth": "1985-01", "inferenceStart": "1995-01",
+        "signs": [1, 0, -1, 1, 1], "vCoord": "v_credit", "vSign": 1,
+        "conflictChips": ["valuationCredit", "stress", "rec"],
+        "_doc": "Starts in 1985 because Vanguard fund adjusted closes undercount dividends before 1985."
+      },
+      {
+        "id": "CD", "label": "Cyclicals", "vs": "defensives", "graded": true, "primitive": true,
+        "segments": [
+          { "long": { "source": "french", "key": "ind12", "basket": ["Durbl", "Manuf", "BusEq", "Shops"] }, "short": { "source": "french", "key": "ind12", "basket": ["NoDur", "Utils", "Telcm", "Hlth"] }, "from": "1926-07", "to": "sourceEnd" },
+          { "long": { "source": "yahooMonthly", "basket": ["XLY", "XLI", "XLK"] }, "short": { "source": "yahooMonthly", "basket": ["XLP", "XLU", "XLV"] }, "from": "afterPrevious" }
+        ],
+        "basketWeighting": "equal",
+        "splices": [ { "id": "CD_SPDR", "between": [0, 1], "overlap": ["1999-01", "sourceEnd"], "minCorr": 0.85 } ],
+        "firstReturnMonth": "1926-07", "inferenceStart": "1972-01",
+        "signs": [1, 0, -1, 1, 0], "vCoord": null, "vSign": 0,
+        "conflictChips": ["marketsGrowth", "rec"],
+        "_doc": "Basket = equal-weight mean of the value-weighted French industry portfolios (or SPDR total returns in the tail)."
+      },
+      {
+        "id": "SL", "label": "Small caps", "vs": "large caps", "graded": true, "primitive": true,
+        "segments": [
+          { "long": { "source": "french", "key": "smb" }, "short": null, "from": "1926-07", "to": "sourceEnd" },
+          { "long": { "source": "yahooMonthly", "key": "IWM" }, "short": { "source": "yahooMonthly", "key": "IVV" }, "from": "afterPrevious" }
+        ],
+        "splices": [ { "id": "SL_IWM", "between": [0, 1], "overlap": ["2000-06", "sourceEnd"], "minCorr": 0.85 } ],
+        "firstReturnMonth": "1926-07", "inferenceStart": "1972-01",
+        "signs": [1, 0, -1, 1, 0], "vCoord": null, "vSign": 0,
+        "conflictChips": ["marketsGrowth", "rec"]
+      },
+      {
+        "id": "CM", "label": "Commodities", "vs": "cash", "graded": true, "primitive": true,
+        "segments": [
+          { "long": { "source": "aqr", "key": "commodities" }, "short": null, "from": "1926-07", "to": "sourceEnd", "_doc": "AQR Century 'Commodities Market', already an excess return." },
+          { "long": { "source": "yahooMonthly", "key": "DBC" }, "short": "cash", "from": "afterPrevious" }
+        ],
+        "splices": [ { "id": "CM_DBC", "between": [0, 1], "overlap": ["2006-03", "2026-02"], "minCorr": 0.9 } ],
+        "firstReturnMonth": "1926-07", "inferenceStart": "1972-01",
+        "signs": [1, 1, 0, 1, 0], "vCoord": null, "vSign": 0,
+        "conflictChips": ["marketsInflation", "valuationBond"]
+      },
+      {
+        "id": "AU", "label": "Gold", "vs": "cash", "graded": true, "primitive": true,
+        "segments": [
+          { "long": { "source": "boe", "key": "goldUsdMonthEnd" }, "short": "cash", "from": "1979-01", "to": "2017-04" },
+          { "long": { "source": "yahooMonthly", "key": "GLD" }, "short": "cash", "from": "2017-05" }
+        ],
+        "splices": [ { "id": "AU_GLD", "between": [0, 1], "overlap": ["2004-12", "2017-04"], "minCorr": 0.95 } ],
+        "firstReturnMonth": "1979-01", "inferenceStart": "1989-01",
+        "signs": [0, 1, -1, 1, 1], "vCoord": "v_bond", "vSign": -1,
+        "conflictChips": ["marketsInflation", "valuationBond"]
+      },
+      {
+        "id": "USD", "label": "US dollar", "vs": "basket of currencies", "graded": true, "primitive": true,
+        "segments": [ { "long": { "source": "yahooDaily", "key": "DX-Y.NYB", "reduce": "monthEndLogChange" }, "short": null, "from": "1971-02" } ],
+        "splices": [],
+        "firstReturnMonth": "1971-02", "inferenceStart": "1981-02",
+        "signs": [0, 0, 1, 1, 0], "vCoord": null, "vSign": 0,
+        "conflictChips": ["pricedPath"],
+        "_doc": "Month-end log change of DXY, price only: carry is not included (disclosed)."
+      },
+      {
+        "id": "INTL", "label": "Developed ex-US equities", "vs": "US equities", "graded": true, "primitive": true,
+        "segments": [
+          { "long": { "source": "french", "key": "intlIndAll" }, "short": { "source": "french", "key": "mkt" }, "from": "1975-01", "to": "1990-06" },
+          { "long": { "source": "french", "key": "devExUsMkt" }, "short": { "source": "french", "key": "mkt" }, "from": "1990-07", "to": "sourceEnd" },
+          { "long": { "source": "yahooMonthly", "key": "EFA" }, "short": { "source": "yahooMonthly", "key": "SPY" }, "from": "afterPrevious" }
+        ],
+        "splices": [
+          { "id": "INTL_DEVEXUS", "between": [0, 1], "overlap": ["1990-07", "2025-12"], "minCorr": 0.95 },
+          { "id": "INTL_EFA", "between": [1, 2], "overlap": ["2001-01", "sourceEnd"], "minCorr": 0.95 }
+        ],
+        "firstReturnMonth": "1975-01", "inferenceStart": "1985-01",
+        "signs": [0, 0, -1, 1, 0], "vCoord": null, "vSign": 0,
+        "conflictChips": ["pricedPath"],
+        "_doc": "USD returns. The French international file updates annually, so the EFA - SPY tail starts after Developed ex US ends."
+      },
+      {
+        "id": "EQ_DUR", "label": "Equities", "vs": "bonds", "graded": true, "primitive": false,
+        "derived": { "long": "EQ", "short": "DUR", "rule": "forecast(EQ) - forecast(DUR) in pp; outcome = r(EQ) - r(DUR)" },
+        "segments": [],
+        "splices": [],
+        "firstReturnMonth": "1962-02", "inferenceStart": "1972-02",
+        "signs": null, "vCoord": null, "vSign": 0,
+        "conflictChips": ["valuationEq", "rec", "pricedPath"],
+        "_doc": "Derived spread: shown only if neither leg is a call; excluded from pooled statistics."
+      }
+    ],
+    "spliceShiftMonths": 24
+  },
+  "stateSplices": {
+    "_doc": "Splices of state inputs (spec 6.4), validated on their overlap; below minCorr the coordinate is stale and the official month is held.",
+    "list": [
+      { "id": "s_vol_daily", "series": "DAILY_MKT", "overlap": ["1990-01", "sourceEnd"], "minCorr": 0.95, "_doc": "French daily vs ^GSPC daily returns." },
+      { "id": "v_eq_price", "series": "SHILLER_P", "overlap": ["1990-01", "sourceEnd"], "minCorr": 0.99, "_doc": "Shiller P vs ^GSPC monthly average of daily closes." }
+    ],
+    "mandatoryTails": ["trend", "m_growth", "m_infl", "s_vol"]
+  },
+  "ungraded": {
+    "_doc": "Display only: listed as 'history too short to grade' with no tilt.",
+    "source": "data/macro-assets.json",
+    "label": "history too short to grade",
+    "list": [
+      { "id": "em_stocks", "label": "EM equities" },
+      { "id": "reits", "label": "REITs" },
+      { "id": "tips", "label": "TIPS" },
+      { "id": "bitcoin", "label": "Bitcoin" }
+    ]
+  },
+  "forecast": {
+    "normal": { "_doc": "m_a(t) = expanding mean of the monthly log excess return from the target's start.", "kind": "expandingMean", "minMonths": 120 },
+    "volatility": { "_doc": "sigma_a(t) = max(sd over the trailing 36 months, sd over the trailing 6 months), monthly, sample sd (n - 1), full windows required.", "rule": "max", "windows": [36, 6] },
+    "horizons": [1, 12],
+    "displayHorizon": 12,
+    "standardisedOutcome": "y^h_a(t) = (sum_{k=1..h} r_a(t+k) - h m_a(t)) / (sigma_a(t) sqrt(h)).",
+    "trend": { "_doc": "TR_a = robust z of the trailing 12-month cumulative log excess return of target a through D, expanding from the target's start.", "months": 12, "frame": "expandingFromTargetStart", "minCount": 60 },
+    "rungs": [
+      { "rung": 1, "kind": "linear", "types": ["TR"] },
+      { "rung": 2, "kind": "linear", "types": ["TR", "G", "I", "P"] },
+      { "rung": 3, "kind": "linear", "types": ["TR", "G", "I", "P", "V"] },
+      { "rung": 4, "kind": "regimeContext", "types": [] }
+    ],
+    "score": {
+      "_doc": "c^k_a(t) = sum_{j in J_k} s_aj z_j(t) / n^k_a (n = nonzero signs in J_k); c_hat = c / RMS_{s<=t}(c), an expanding uncentred RMS.",
+      "rmsMinCount": 60,
+      "rmsCentred": false
+    },
+    "residualisation": {
+      "_doc": "Rung k >= 2 is tested through x_perp = c_hat^k - gamma c_hat^{k-1}, gamma = sum_{s<=t-1} c_hat^k c_hat^{k-1} / sum_{s<=t-1} (c_hat^{k-1})^2, per target, expanding, one-sided. Rung 4 uses A - gamma c_hat^3. Always residualised on all rungs below, whether or not they passed.",
+      "gammaMinCount": 60
+    },
+    "slope": {
+      "_doc": "b_h(t) = sum c_op y^h / sum c_op^2 over the primitive targets and months s with s + h <= t (no intercept). Shrinkage: t_b = b sqrt(sum c^2) / sd(residuals) / sqrt(h) (the sqrt(h) is the overlap correction at h = 12); b <- b max(0, 1 - 1/t_b^2); then b <- max(b, 0).",
+      "pooledOver": "primitive",
+      "minPooledTargetMonths": 120,
+      "intercept": false,
+      "purge": "s+h<=t",
+      "shrinkage": "jamesSteinT",
+      "floor": 0
+    },
+    "regimeContext": {
+      "_doc": "Spec 4.4. e^h_a(i) = y^h_a(i) - b_h(i) c_hat^3_a(i). A^h_a(t) = lambda_t [sum w_i e / sum w_i - mean_{i in P_t} e], lambda_t = K_t / (K_t + kappa), K_t = Kish N, kappa = 12 / s0^2 = 192. The pool is restricted to months where target a exists; with the 36-month embargo today's tilt needs returns only through D - 24.",
+      "kappa": 192,
+      "s0": 0.25,
+      "poolRestrictedToTarget": true
+    },
+    "operativeForecast": "f^h_a(t) = b_h(t) c_op_a(t) + 1[rung 4 operative] A^h_a(t). Tilt pp = 100 f sigma sqrt(h); normal pp = 100 h m. Spreads equal the difference of their legs.",
+    "callStrength": { "_doc": "s_a(t) = f^12_a(t) / RMS_{s<=t}(f^12_a(s)). The spec gives no separate minimum count; the score RMS minimum is used.", "rmsMinCount": 60 },
+    "range80": {
+      "_doc": "10th-90th percentile (type 7) of realised 12-month excess returns over past decision months whose s was within band of today's, windows closed by D. Shown only if those months span at least minSpells distinct strong-score spells (episode definition); otherwise the noRange text.",
+      "quantiles": [0.1, 0.9],
+      "band": 0.5,
+      "minSpells": 6,
+      "noRange": "range: too few comparable episodes"
+    },
+    "drivers": {
+      "_doc": "Linear contribution of coordinate j: s_aj z_j / n_a / RMS(c), summing to c_op; in pp times 100 b_12 sigma sqrt(12). Regime-context part: exact block-Shapley over the 6 blocks (64 subsets), v(S) = tilt with the distance restricted to S and the bandwidth re-solved to the Kish fraction, v(empty) = 0.",
+      "shapley": "blocks",
+      "lines": [3, 5]
+    },
+    "triggers": {
+      "_doc": "Linear part, per coordinate with s_aj != 0: flip move dz = -c_hat RMS(c) n_a / s_aj; drop move = the dz that brings |s| to dropLevel. Regime-context part: scan dz over scanRange per coordinate. Native units: single input draw = dz madScale MAD; a composite of m members moves the member released next, draw = m dz madScale MAD_member, others fixed. Show up to max triggers with |dz| <= maxAbsDz, smallest first; otherwise notClose.",
+      "max": 2,
+      "maxAbsDz": 2,
+      "dropLevel": 0.5,
+      "scanRange": [-2, 2],
+      "scanStep": 0.05,
+      "notClose": "Not close: the nearest is <coordinate> needing <move>"
+    }
+  },
+  "calls": {
+    "_doc": "Spec 4.7. A call needs all of: grade Moderate or Strong; |s| >= enter (or >= hysteresis if the item was a call in the previous official month); sign(f1) = sign(f12); novelty below the cap; every input at its expected observation month and the tail return through D; not flagged null off-centre or splice-sensitive.",
+    "enter": 0.75,
+    "hysteresis": 0.5,
+    "horizonCoherence": true,
+    "noveltyCapPct": 99,
+    "maxCards": 5,
+    "order": ["grade", "absTiltRiskUnits"],
+    "spreadOnlyIfNoLegCall": true,
+    "sizes": { "strong": 1, "moderate": 0.5, "watch": 0 },
+    "riskUnit": { "trackingErrorPct": 1, "_doc": "1 unit = an active weight of 1% / sigma_annual, i.e. 1% of portfolio tracking error. Sizes are not optimised." },
+    "statusKinds": ["new", "unchanged", "upgraded", "downgraded", "dropped"],
+    "expectedFalseCalls": "sum of the BH q-values of the calls shown"
+  },
+  "pricing": {
+    "_doc": "Spec 4.9. Three readouts, each a walk-forward OLS refitted monthly on expanding data, purged so the outcome was published by t (s + knownLag <= t). Gap = augmented - dataOnly in native units, flagged when |gap| >= flagRmse x the out-of-sample RMSE of the data-only forecast. Test: IC_u(augmented - dataOnly, realised - dataOnly) from start; placebo shifts the data and outcome block against the market regressor; Holm across the 3 tests on penalised p at alpha gives the badge 'Markets have led this data', otherwise 'context'. Gaps never enter return forecasts. Regressor terms: const; coord (a state z); native (a member's raw value at its observation month); spread (a - b, levels).",
+    "start": "1972-01",
+    "flagRmse": 0.5,
+    "alpha": 0.1,
+    "control": "holm",
+    "penalised": true,
+    "badge": "Markets have led this data",
+    "noBadge": "context",
+    "rows": [
+      {
+        "id": "growth", "label": "Growth", "unit": "pp",
+        "outcome": { "kind": "chg", "of": { "coord": "g_lvl", "member": "payrolls_yoy" }, "months": 6, "vintage": "firstRelease", "knownLag": 7, "_doc": "6-month change in payrolls y/y (pp), first-release values." },
+        "dataOnly": [ { "term": "const" }, { "term": "native", "coord": "g_lvl", "member": "payrolls_yoy" }, { "term": "coord", "coord": "g_mom" } ],
+        "augmented": [ { "term": "coord", "coord": "m_growth" } ],
+        "context": []
+      },
+      {
+        "id": "inflation", "label": "Inflation", "unit": "pp",
+        "outcome": { "kind": "chg", "of": { "coord": "i_lvl", "member": "core_yoy" }, "months": 6, "vintage": "nsa-unrevised", "knownLag": 7, "_doc": "6-month change in core CPI y/y (pp)." },
+        "dataOnly": [ { "term": "const" }, { "term": "native", "coord": "i_lvl", "member": "core_yoy" }, { "term": "coord", "coord": "i_mom" } ],
+        "augmented": [ { "term": "coord", "coord": "m_infl" } ],
+        "context": [ { "series": "T10YIE", "from": "2003-01" } ]
+      },
+      {
+        "id": "policy", "label": "Policy", "unit": "bp",
+        "outcome": { "kind": "chg", "of": { "series": "FEDFUNDS" }, "months": 12, "scale": 100, "vintage": "market", "knownLag": 12, "_doc": "12-month change in fed funds (bp)." },
+        "dataOnly": [ { "term": "const" }, { "term": "native", "coord": "i_lvl", "member": "core_yoy" }, { "term": "coord", "coord": "g_lvl" }, { "term": "native", "coord": "p_stance", "member": "real_fed_funds" } ],
+        "augmented": [ { "term": "native", "coord": "p_path", "member": "one_year_minus_ff" } ],
+        "marketImplied": [ { "term": "const" }, { "term": "native", "coord": "p_path", "member": "one_year_minus_ff" } ],
+        "context": [ { "spread": ["DGS2", "FEDFUNDS"] } ],
+        "_doc": "Data-only is the reaction function. The market-implied change (used by the priced-path chip) is a walk-forward OLS of the 12-month fed funds change on [1, 1y - FF], which absorbs the term premium; gap and test use augmented - dataOnly as in the other rows."
+      }
+    ]
+  },
+  "macroOutcomes": {
+    "_doc": "Spec 3.6. P_analog = lambda_t (sum w_i O_i / sum w_i) + (1 - lambda_t) (pool base rate), lambda_t = K_t / (K_t + kappa). Benchmarks and combo are walk-forward logits fitted on i <= t - embargo (covers the 12-month horizon plus NBER announcement lags up to 21 months). Statistic: dBrier = Brier(benchmark) - Brier(combo), combo = logit of O on [1, logit P_bench, logit P_analog]. Supported needs Holm-adjusted (2 tests) one-sided placebo p <= alpha after the penalty and, for REC, dBrier > 0 with each recession left out in turn.",
+    "kappa": 192,
+    "embargo": 36,
+    "window": { "start": "1977-01", "endLag": 36 },
+    "control": "holm",
+    "penalised": true,
+    "alpha": 0.05,
+    "logitClamp": [0.0001, 0.9999],
+    "_logitClampDoc": "Numerical guard: probabilities are clamped to this range before any logit (also used by the regime calibration logit).",
+    "combo": [ { "term": "const" }, { "term": "logitBenchmark" }, { "term": "logitAnalog" } ],
+    "placebo": "The outcome block and the benchmark's inputs are shifted together against the fixed state, so the benchmark keeps its skill while the analog's is broken.",
+    "outcomes": [
+      {
+        "id": "rec", "label": "Recession starting within 12 months",
+        "definition": "An NBER recession begins within (t, t+12] (USREC peak + 1).",
+        "horizon": 12,
+        "evaluatedOn": "expansion",
+        "poolRestriction": "expansion",
+        "benchmark": [ { "term": "const" }, { "term": "spread", "a": "GS10", "b": "TB3MS", "obsLag": 0 }, { "term": "series", "series": "SAHMREALTIME", "obsLag": 1 } ],
+        "loro": true,
+        "expectedOnsets": ["1980-02", "1981-08", "1990-08", "2001-04", "2008-01", "2020-03"],
+        "_doc": "Evaluated on months NBER later dated as expansion (onset forecasting, not nowcasting). expectedOnsets lists the first USREC = 1 month of the 6 onsets inside the window; informational, the engine reads USREC."
+      },
+      {
+        "id": "inf", "label": "Core inflation higher in 12 months",
+        "definition": "Core CPI y/y (CPILFENS) for observation month t+11 exceeds observation month t-1.",
+        "horizon": 12,
+        "evaluatedOn": "all",
+        "poolRestriction": "none",
+        "benchmark": [ { "term": "const" }, { "term": "coord", "coord": "i_lvl" }, { "term": "coord", "coord": "i_mom" } ],
+        "loro": false
+      }
+    ],
+    "reliabilityBins": [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1],
+    "_reliabilityDoc": "Bin edges for the published reliability tables (display only)."
+  },
+  "evaluation": {
+    "statistic": { "kind": "icU", "_doc": "IC_u(x, y) = sum x y / sqrt(sum x^2 sum y^2) over the window's target-months." },
+    "oneSided": true,
+    "pValue": "(1 + #{draws with stat >= observed}) / (1 + D_draws)",
+    "tests": {
+      "_doc": "Spec 5.3. Rung 1: IC_u(c_hat^1, y^1). Rung k >= 2: IC_u(x^k_perp, y^1). Pooled over all primitive target-months (EQ_DUR excluded). Per target: IC_u(f^1_a, y^1_a) and IC_u(f^12_a, y^12_a).",
+      "ladderHorizon": 1,
+      "pooledExcludes": ["EQ_DUR"]
+    },
+    "reportedNotGated": ["campbellThompsonR2", "clarkWestT", "monthlyHitRate", "icByDecade"],
+    "windows": {
+      "_doc": "Spec 5.2. endLag k means the window ends at D - k. Sub-period A = start..1999-12, B = 2000-01..end; B was seen by the pilots, so it is a stability check, not a holdout.",
+      "ladder": { "start": "1972-01", "endLag": 1 },
+      "rung4": { "start": "1977-01", "endLag": 1 },
+      "perTarget": { "start": "inferenceStart", "endLagH1": 1, "endLagH12": 12 },
+      "macro": { "start": "1977-01", "endLag": 36 },
+      "pricing": { "start": "1972-01", "end": "lastPublishedOutcome" },
+      "subPeriodSplit": "2000-01",
+      "walkForwardFrom": "1964-01"
+    },
+    "placebo": {
+      "_doc": "Spec 5.4. For a family window [W0, W1] of length L, every offset k in [minOffset, L - minOffset]: forward sigma(t) = W0 + ((t - W0 + k) mod L); reversed sigma(t) = W1 - ((t - W0 + k) mod L). D_draws = 2 (L - 119). No RNG. Each draw replaces every standardised outcome y^h_a(t) by y^h_a(sigma(t)) jointly for all targets; a target with no outcome at sigma(t) drops that month. Predictors and analog weights stay fixed; slopes and shrinkage, residuals, analog tilts, gamma, ladder selection, operative forecasts, per-target statistics, grade logic and Watch and call counts are re-run inside each draw. Amendment A8 (v1.1.0, made before unblinding, blind to every real return statistic): the main family (ladder, per-target h1 and h12) uses forward shifts only, D_draws = L - 119. A reversed map is an involution, so for a predictor built from the target's own past returns (TR) the reversed draws share terms with the outcome; on synthetic nulls this made rung 1 reject 0.7% at nominal 5% (forward only: 5.0%). The macro and pricing families keep both directions: their real results were computed during blind development, so they are not changed.",
+      "minOffset": 60,
+      "directions": ["forward", "reversed"],
+      "directionsByFamily": { "main": ["forward"] },
+      "drawsPerUnitLength": 2,
+      "drawsOffset": 119,
+      "maxStatistic": "rankMinP",
+      "_maxStatisticDoc": "Westfall-Young step-down min-p (Westfall and Young 1993, algorithm 4.1) with per-draw p-values from ranks against the other draws."
+    },
+    "families": [
+      { "id": "ladder", "tests": 4, "horizon": 1, "pooled": true, "control": "holm", "penalised": true, "alpha": 0.05, "icPositiveInAB": true, "minPctB": 80, "pctBPenalised": false, "_doc": "Holm across the 4 increments on penalised p; also increment IC_u > 0 in A and in B, and B's one-sided placebo percentile >= 80 (unpenalised)." },
+      { "id": "targetH1", "tests": 11, "horizon": 1, "pooled": false, "control": "westfallYoung", "penalised": true, "alpha": 0.05, "bh": { "q": 0.1, "penalised": true }, "_doc": "WY step-down min-p, then x K_spec; BH q on raw p, then x K_spec." },
+      { "id": "targetH12", "tests": 11, "horizon": 12, "pooled": false, "control": "none", "penalised": false, "alpha": null, "_doc": "One-sided percentile, unpenalised: a coherence check used only together with h = 1." },
+      { "id": "macro", "tests": 2, "horizon": 12, "pooled": false, "control": "holm", "penalised": true, "alpha": 0.05, "_doc": "Plus leave-one-recession-out for REC." },
+      { "id": "pricing", "tests": 3, "horizon": null, "pooled": false, "control": "holm", "penalised": true, "alpha": 0.1, "_doc": "Context badge." }
+    ],
+    "totalTests": 31,
+    "systemGate": { "_doc": "At least one ladder increment passes; otherwise the verdict is no demonstrated edge: no tilts, no Watch list, every score labelled descriptive.", "minLadderPasses": 1, "failVerdict": "no-edge" },
+    "grades": {
+      "_doc": "Spec 5.5, only if the system gate passes. Percentiles are one-sided placebo percentiles (0-100).",
+      "strong": { "pWYPenMax": 0.05, "h12PctMin": 90, "icPositiveInAB": true, "episodes": true, "notRevisionDependent": true, "liveMonthsMin": 36, "liveIcPositive": true, "earliestDecisionMonth": "2029-11" },
+      "moderate": { "qBHPenMax": 0.1, "h12PctMin": 80, "icPositiveInAB": true, "episodes": true },
+      "watch": { "pctMin": 90, "horizons": [1, 12], "penalised": false, "absSMin": 0.75, "label": "not a call" },
+      "none": { "label": "Not reliable", "_doc": "Everything else; shown on the evidence pages only." }
+    },
+    "episodes": {
+      "_doc": "All of: at least minSpells distinct strong-score spells with today's sign (|s| >= absS for at least minLength months, gaps of mergeGap months or less merged); episode hit rate >= minHitRate (a hit is a spell whose mean y^1 has the spell's sign); leave-one-episode-out keeps IC_u > 0 every time; leave-one-decade-out keeps IC_u > 0 every time.",
+      "absS": 1,
+      "minLength": 3,
+      "mergeGap": 3,
+      "minSpells": 8,
+      "minHitRate": 0.6,
+      "loeo": true,
+      "lodoDecades": ["1970s", "1980s", "1990s", "2000s", "2010s", "2020s"]
+    },
+    "integrity": {
+      "_doc": "Spec 5.6.",
+      "nullCentring": { "maxAbsMean": 0.01, "flag": "null off-centre", "cap": "watch" },
+      "revisionDependence": { "ratio": 0.5, "flag": "revision-dependent", "_doc": "Full re-run with latest-vintage macro; if real-time IC_u < ratio x revised IC_u (with revised > 0) the flag is set and Strong is barred." },
+      "spliceSensitivity": { "shiftMonths": 24, "flag": "splice-sensitive", "cap": "watch", "_doc": "Re-run each target with tails starting shiftMonths earlier, inside the overlap; if the grade changes, flag and cap." },
+      "novelty": { "pct": 99, "cap": "watch" },
+      "dataHealth": { "_doc": "Any coordinate or target input not at its expected observation month: no call for that target; official month held if it is a core coordinate." }
+    },
+    "power": {
+      "_doc": "Spec 5.8 with amendment A5. Inject y_sim = rho x_tilde + sqrt(1 - rho^2) y_shifted, x_tilde the standardised tested predictor, y_shifted a placebo-shifted real outcome; compare the simulated statistic against the real data's placebo null for that test (no nested placebo); report power at each test's actual bar (penalty and Holm/WY included). MDE = the smallest rho with power >= mdePower. Offsets: every offsetStride-th admissible offset, forward first and then reversed, the first maxDraws of them. Amendment A8: forward only, every 2nd offset (about 270 at L = 658), the first 200, matching the main family's forward-only null.",
+      "rhos": [0.02, 0.03, 0.04, 0.06, 0.08, 0.1, 0.15],
+      "maxDraws": 200,
+      "offsetStride": 2,
+      "directions": ["forward"],
+      "mdePower": 0.8
+    },
+    "calibration": {
+      "_doc": "Amendment A6 (supersedes the [3%, 7%] band of spec 5.4). scripts/regime-calibrate.ts: synthetic datasets with the real panel length and missingness, persistent AR(1) predictors (phi 0.97) and a trend predictor built from the synthetic returns, zero true predictability, the full pipeline, each with a reduced draw set (every drawStride-th admissible offset, forward and reversed). Enough datasets to fit about targetMinutes locally, at least minDatasets. Pass if every gated test's rejection rate at nominal 5% is <= maxRejection; report undersize. If the file is missing or failed, the build refuses to grade. Amendment A8: production draw density (drawStride 1, forward only, as the main family), so the ladder gate can open (smallest Holm-penalised p 4 x 5 / (L - 118), about 0.037) and the system gate and per-target tests are calibrated as run; at least 500 datasets, so a true 5% rate exceeds the 7.5% bar by chance in about 0.5% of tests (binomial standard error about 1%); the file is a committed derived output (synthetic data only) so CI builds can grade. Amendment A9 (lead decision before the full calibration run and before any return-based result; it rests on synthetic evidence only): a failure has the scope of the test that failed. The file fails, and the build refuses to grade, if it is missing or unreadable, made for another config or method, smaller than minDatasets, at another draw density or direction, without a row for every gated test, or if the system gate opens on more than maxRejection of the datasets. A gated test whose rate exceeds maxRejection is oversize and onOversize applies: a ladder rung cannot pass (it cannot open the system gate or join the operative set), and a target's grade is capped at Watch. Reason: there are 15 gated tests, the per-target rows have standard errors (clustered by dataset) of up to about 1.5%, and synthetic pilots put several true rates near 6-7%, so failing the whole system on one row would mostly be a false alarm about that row. runRule: one full run at the configured sizing; its result stands for this version, and no run is repeated with other seeds or sizes. The grading bars as built (system gate, Strong bar, Moderate bar) and the share of tests at the smallest placebo p are reported beside their design levels and are not gated. Adjacent placebo offsets are strongly correlated, so a p at its floor of 1 / (1 + draws) overstates the evidence: on synthetic noise it occurs several times more often than nominal, and the system gate opens more often than the 1% the spec-search penalty aims at.",
+      "minDatasets": 500,
+      "targetMinutes": 60,
+      "ar1Phi": 0.97,
+      "drawStride": 1,
+      "directions": ["forward"],
+      "nominal": 0.05,
+      "maxRejection": 0.075,
+      "reportUndersize": true,
+      "file": "data/regime-calibration.json",
+      "onMissingOrFailed": { "verdict": "no-edge", "reason": "calibration failed or missing" },
+      "onOversize": { "ladderRung": "cannot pass", "target": "watch", "flag": "calibration oversize" },
+      "runRule": "one full run at the configured sizing; its result stands for this version",
+      "smokeTest": { "datasets": 20, "maxRejection": 0.15 }
+    },
+    "chance": {
+      "_doc": "Spec 5.8. Each placebo draw runs the full grading. Raw passes at the one-sided rawPassPct percentile; bands are the 5-95% placebo range. The Watch list appears on the main page only if the observed Watch count exceeds the placebo watchOnMainPct percentile. Amendment A9 records the reading the lead confirmed (F1, A8-CONF-4): each draw is graded with this month's operative set and the effective gate (calibration and demotion included), as the per-target tests are; each draw's own re-selection is reported as the share of draws that open the gate (gateOpenRate).",
+      "rawPassPct": 95,
+      "band": [5, 95],
+      "watchOnMainPct": 95
+    },
+    "oldRule": { "_doc": "Old |t| >= 2.5 Newey-West rule, reported on the Method page under placebo.", "tAbs": 2.5, "nominal": 0.0124 }
+  },
+  "live": {
+    "_doc": "Spec 5.7. data/regime-log.json is append-only, one entry per official decision month from start (written in early January 2027). Live statistics are recomputed monthly from cached returns and published only as aggregates.",
+    "start": "2026-12",
+    "scoreRounding": 0.1,
+    "callOutcomeRoundingPp": 1,
+    "demotion": {
+      "target": { "minLiveMonths": 36, "minCallEpisodes": 3, "rule": "mean live call-bucket outcome has the wrong sign: demote to Watch and log it" },
+      "system": { "minLiveMonths": 36, "rollingWindow": 36, "pct": 5, "rule": "pooled live IC_u of the operative forecast below the 5th percentile of the backtest's rolling 36-month IC_u: verdict no demonstrated edge until a new version earns its own live record" }
+    }
+  },
+  "specSearch": {
+    "_doc": "Spec 5.1. Every backtest p-value used in a gate is replaced by min(1, kSpec p) before Holm, Westfall-Young or BH.",
+    "kSpec": 5,
+    "itemisation": [
+      { "item": "Design families compared on the same returns (similarity, clock, latent, skeptic)", "count": 4 },
+      { "item": "Skeptic pilot switched its gate statistic after seeing results", "count": 1 }
+    ],
+    "versionRules": {
+      "bugfixOrDataSource": "keeps backtest grades, kSpec raised by 1",
+      "loosening": "capped at Watch until 36 months of its own live record",
+      "anyOtherChange": "new version and a variant-log entry"
+    }
+  },
+  "statisticsExamined": {
+    "_doc": "Counter that only grows (spec 5.1); bookkeeping, not a parameter. total = oldPage + pilots + v1.",
+    "oldPage": { "total": 1118, "regime": 586, "singleReading": 532 },
+    "pilots": {
+      "total": 309,
+      "similarity": 99,
+      "clock": 24,
+      "latent": 146,
+      "skeptic": 40,
+      "specFigure": 272,
+      "_note": "Recounted from the pilot files under the design scratchpad (analog = similarity, clock, hmm = latent, skeptic) before freezing. Counting rule: one statistic per distinct (pilot, model variant, target or pooled, horizon, sample window, formula) whose value was computed on real outcomes and compared with a placebo distribution, a placebo-derived family-wise threshold or a significance cut-off, in a printed or saved output. The same formula recomputed on the same data counts once (a different seed or draw set does not make a new statistic); descriptive figures with no null (OOS R2 or IC by sub-period, hit rates, AUROC, LOO ranges), synthetic power runs, placebo-only calibration and state-only counts are not counted. Similarity 99: pilot_results.csv 22 cells x (full-window IC vs placebo, discovery IC vs family-wise threshold, confirmation IC vs placebo) = 66; proto_fw2 bucket-payoff z for 22 cells vs the joint family-wise null = 22; proto_bucket_null hit rate and mean payoff vs placebo for 3 cells = 6; proto_pooled pooled IC (all, h=3, h=12) = 3; proto_macro recession and inflation Brier skill vs placebo = 2. Clock 24: 12 targets x h in {3, 12} OOS R2 vs placebo with max-stat FWER (placebo.json). Latent 146: 4 placebo runs (k4c, k5, k6p, k6p60) x 36 cells (12 targets x h in {1, 3, 12}) = 144, plus risk.py drawdown Brier skill and RV incremental R2 vs placebo = 2. Skeptic 40: result_v0.json 2 variants x (pooled OOS R2 + 7 Clark-West) = 16; ic.py 2 variants x (7 targets + pooled) IC 1972- = 16; ladder.py 4 rungs x 2 windows + 2 incremental = 10; confirm.py 2; less 4 duplicates (ladder full and macro+trend 1972- repeat ic.py pooled; confirm.py repeats ladder 2000- full and macro+trend). The recount replaces the spec's provisional 272 (49 + 25 + 146 + 52), which applied this rule unevenly; it is larger, so the counter still only grows."
+    },
+    "v1": 31,
+    "total": 1458
+  },
+  "releaseCalendar": {
+    "_doc": "Amendment A7: only dates verified from official pages are used; an unverified date is omitted and the trigger says 'next release' (macro) or 'month-end' (market coordinates). The calendar itself (lib/regime/release-calendar.ts) is not hashed; its sources are.",
+    "module": "lib/regime/release-calendar.ts",
+    "sources": {
+      "cpi": "https://www.bls.gov/schedule/news_release/cpi.htm",
+      "employment": "https://www.bls.gov/schedule/news_release/empsit.htm",
+      "fomc": "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm",
+      "g17": "https://www.federalreserve.gov/releases/g17/release_dates.htm"
+    },
+    "unverified": { "macro": "next release", "market": "month-end" },
+    "warnDaysLeft": 60
+  },
+  "output": {
+    "_doc": "Spec 6.5-6.7. Only derived statistics are committed, at these roundings; the no-leak scan checks every monthly numeric array of at least minLength entries against each cached raw return series and its 3- and 12-month sums.",
+    "rounding": { "z": 2, "score": 1, "probability": 2, "spellMeanPp": 0.5, "callOutcomePp": 1 },
+    "placeboHistBins": 20,
+    "validation": { "targets": 11, "probSumTolerance": 0.000001 },
+    "noLeak": { "minLength": 24, "maxAbsCorr": 0.97, "sums": [3, 12] }
+  }
+}
