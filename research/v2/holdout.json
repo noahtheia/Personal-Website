@@ -1,0 +1,82 @@
+{
+ "about": "Member holdout of the Signals v2 lab (research/v2/PROTOCOL.md section 3). A member is held out iff the first byte of SHA-256(\"signals-v2-holdout|\" + panel + \"|\" + id) is odd. lib/v2/quarantine.ts applies the rule; this file records the result and a test checks they agree. P1 is added when the French country file's member ids are first read.",
+ "rule": {
+  "salt": "signals-v2-holdout",
+  "hash": "sha256",
+  "heldOutIf": "first byte odd",
+  "timeHoldoutBefore": "1964-01"
+ },
+ "panels": {
+  "P2": {
+   "heldOut": [
+    "Food",
+    "Soda",
+    "Beer",
+    "Smoke",
+    "Fun",
+    "Books",
+    "MedEq",
+    "Txtls",
+    "BldMt",
+    "Cnstr",
+    "FabPr",
+    "Mach",
+    "Autos",
+    "Aero",
+    "Guns",
+    "Gold",
+    "Mines",
+    "Coal",
+    "Util",
+    "PerSv",
+    "Softw",
+    "Whlsl",
+    "Rtail",
+    "Banks",
+    "Other"
+   ],
+   "explore": [
+    "Agric",
+    "Toys",
+    "Hshld",
+    "Clths",
+    "Hlth",
+    "Drugs",
+    "Chems",
+    "Rubbr",
+    "Steel",
+    "ElcEq",
+    "Ships",
+    "Oil",
+    "Telcm",
+    "BusSv",
+    "Hardw",
+    "Chips",
+    "LabEq",
+    "Paper",
+    "Boxes",
+    "Trans",
+    "Meals",
+    "Insur",
+    "RlEst",
+    "Fin"
+   ]
+  },
+  "P3": {
+   "heldOut": [
+    "CAD",
+    "DKK",
+    "EUR",
+    "JPY",
+    "SEK"
+   ],
+   "explore": [
+    "AUD",
+    "CHF",
+    "GBP",
+    "NOK",
+    "NZD"
+   ]
+  }
+ }
+}
