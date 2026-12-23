@@ -35,11 +35,54 @@
 
 ## Decision needed
 
+*Decided on 2026-12-22: the owner chose option 2, written as amendment A21 and corrected before its run by A23. Its result is in the next section.*
+
 The protocol's result stands: family A has no short-list entry from grids 1 and 2. Whether to change how family A is tested is the owner's decision. Any change now is made after seeing these results and must be labelled as such. Options:
 
 1. **Keep the result.** The short list is P9 trend (provisional). Stage 2 calibrates family B.
 2. **Add a labelled amendment for a studentised reality check.** Each trial's statistic would be standardised by its own spread across the placebo draws (Hansen 2005), with a step-down (Romano and Wolf 2005) so that more than one trial can be identified. It would be computed once on the same 110 trials and draws and reported beside the pre-registered p, never in place of it. A family A entry it admits would carry the post-hoc label into Stage 3. Stage 3's held-out test with Holm is what protects against false confirmation, and selection on exploration data cannot weaken it. *(Withdrawn by amendment A23 before the test ran: held-out members are contemporaneous with the exploration data and some are echoed in it, so selection can weaken Stage 3; and the test's nominal level is not its size. A23 calibrates the level and doubles an A21 entry's Stage 3 p.)*
 3. **Split family A by asset class** (equities, FX, commodities, US anomalies) for future grids only, declared before they run.
+
+## Amendment A21: the studentised step-down (post hoc, 2026-12-23)
+
+**Post hoc.** A21 was written after this run's results were seen, at the owner's choice (option 2 above). Adversarial reviews before its run found its nominal level unreliable, so A23 corrected it: a calibrated level, admission only on panels with member holdouts, and a doubled Stage 3 p for any entry it admits. Section 4's p, 0.177, stays the pre-registered result. A21 is reported beside it, never in its place.
+
+- **The calibration (A23), run once.** 400 null replicates, seeds 1 to 400, computed from commit 232e244 in 2.7 hours. Each keeps family A's real panel shapes, calendars, members, missing months and carry and value inputs, and replaces returns with a fat-tailed, volatility-clustering null.
+  - **The step-down's size at the nominal 0.10:** its family p was at or below 0.10 in 36 of 400 replicates (9.0%). The rule takes α* as the smaller of 0.10 and the 40th smallest replicate p, so **α* = 0.10**.
+  - **Per panel:** the observed studentised t is compressed on P10, the emerging-market currencies (null mean t² 0.13, maximum 1.7, never the top trial). On the other nine panels the null mean t² is 0.92 to 1.15. So A21 had almost no power on P10, and P10 trials not being admitted says little against them.
+  - **Section 4's test on the same nulls** never had a p at or below 0.10, and its smallest was 0.126. *Descriptive only, not a test the protocol specifies:* 8 of the 400 null replicates had a section 4 p at or below the observed 0.177. On these shapes, section 4's p is far from its nominal size.
+  - Record: `research/v2/stepdown-calibration.json`, committed (480233c) before the step-down ran.
+- **The step-down, run once** from commit 480233c, on grid 2's family A line (110 trials, 683 draws).
+  - It first reproduced section 4's p of 0.177 exactly.
+  - **Family p: 0.037**, under α* = 0.10. On the null replicates, 15 of 400 had a family p at or below 0.037. The net Sharpe step-down's family p is 0.051 (reported only).
+  - **10 trials meet A21:** BSS > 0, net Sharpe > 0, and adjusted p ≤ 0.10.
+  - **7 are admitted.** P4 and P6 have no member holdout, so their three trials cannot be confirmed.
+  - Record: `research/v2/stepdown.jsonl` and `research/v2/stepdown-2.json`, committed together (d51ab72).
+
+| Panel | Signal | h | BSS | Net Sharpe | Studentised t | Adjusted p | Admitted |
+|---|---|---|---|---|---|---|---|
+| Commodity groups (P6) | Reversal 60–12m | 3 | +0.70% | 0.43 | 7.17 | 0.037 | no (no member holdout) |
+| Commodity groups (P6) | Reversal 60–12m | 1 | +0.41% | 0.45 | 7.15 | 0.037 | no (no member holdout) |
+| US industries (P2) | Momentum 12m (skip 1) | 1 | +0.15% | 0.50 | 6.05 | 0.052 | yes |
+| Government bonds (P4) | Carry | 1 | +0.37% | 0.08 | 5.61 | 0.059 | no (no member holdout) |
+| US anomaly portfolios (P9) | Momentum 12m (skip 1) | 1 | +0.59% | 0.67 | 5.54 | 0.063 | yes |
+| US industries (P2) | Momentum 12m (skip 1) | 3 | +0.27% | 0.47 | 5.13 | 0.068 | yes |
+| US anomaly portfolios (P9) | Combination | 1 | +0.22% | 0.38 | 4.85 | 0.075 | yes |
+| US anomaly portfolios (P9) | Momentum 12m (skip 1) | 3 | +1.07% | 0.63 | 4.83 | 0.076 | yes |
+| Single commodities (P8) | Reversal 60–12m | 3 | +0.64% | 0.48 | 4.76 | 0.084 | yes |
+| Single commodities (P8) | Reversal 60–12m | 1 | +0.28% | 0.53 | 4.64 | 0.092 | yes |
+
+The next trials are P9 momentum 6m at h = 1 (adjusted p 0.125), P10's combination at h = 1 (0.221) and P10 carry at h = 1 (0.314). Every trial's statistics are in `stepdown-2.json`.
+
+- **The short list with A21**, under section 1's caps (two per family, ranked by Brier skill):
+  - **Family A, post hoc (A21):**
+    - anomaly momentum, P9, 12 months, h = 3: BSS +1.07%, net Sharpe 0.63, adjusted p 0.076;
+    - single-commodity reversal, P8, h = 3: BSS +0.64%, net Sharpe 0.48, adjusted p 0.084.
+  - **Family B, provisional (A12):** P9 12-month trend at h = 3 and h = 1, unchanged.
+- **How to read them.**
+  - **Stage 3 bar:** each A21 entry enters Stage 3's Holm procedure with p′ = min(1, 2p). Its report says that its held-out members are contemporaneous with the exploration data, and names every echo A17 lists. For P9 those are near-variant predictors on both sides of the holdout and the hindsight in how predictors are chosen and signed; A17's Stage 2 robustness variant (months before each paper's publication blanked) now applies to both P9 entries. For P8 they are the P6 overlap and P2's Gold and Mines.
+  - **Related entries:** P9 anomaly momentum (cross-sectional) and P9 trend (time-series) are two forms of factor momentum on the same panel. If both confirm, that is not two independent findings.
+  - **Grid 1's commodity-group reversal** has the largest studentised t of all, but P6 cannot be confirmed. P8's single-commodity reversal is the confirmable form of the same hypothesis, and it is on the list.
 
 ## Every grid-2 trial
 
@@ -101,6 +144,6 @@ The columns are as in `research/v2/EXPLORATION.md`, sorted by Brier skill.
 
 ## Next (needs the owner's review)
 
-- **The short-list decision above**, then Stage 2: freeze `config-v2.json` and run the null-size calibration once, with the P9 robustness variant of A17 declared and ledgered.
+- **The owner's review of the short list** (four entries: two post hoc A21 entries from family A and two provisional family B entries), then Stage 2: freeze `config-v2.json` and run the null-size calibration once, with A17's P9 robustness variant declared and ledgered for each P9 entry.
 - **Stage 3:** one confirmatory run of the short list on the held-out members and the pre-1964 data, with Holm across the list. Beside each result it states the disclosures of A17 to A19, including the echoes across panels. It is published whatever the result.
 - **Nothing reaches the site's Signals page before Stage 3.**
