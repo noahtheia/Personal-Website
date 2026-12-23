@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { fedPeriod, fedXmlSeries, historyPlan, mergeSnapshot, readXls, splicePoints, type Fresh } from "./macro-common.ts";
+import { UA, YAHOO_UA, fedPeriod, fedXmlSeries, getText, historyPlan, mergeSnapshot, readXls, splicePoints, userAgentFor, type Fresh } from "./macro-common.ts";
 
 const XML = `<?xml version="1.0" encoding="UTF-8"?>
 <message:MessageGroup>
@@ -166,5 +166,34 @@ describe("reading legacy .xls workbooks", () => {
 
   it("refuses a file that is not a compound document", () => {
     assert.throws(() => readXls(Buffer.from("not a workbook, just text padding it out to a header")), /not an \.xls/);
+  });
+});
+
+describe("the user agent each host gets", () => {
+  it("sends Yahoo's hosts the compatible string and every other host the browser string", () => {
+    assert.notEqual(YAHOO_UA, UA);
+    assert.equal(userAgentFor("https://query1.finance.yahoo.com/v8/finance/chart/SPY?interval=1mo"), YAHOO_UA);
+    assert.equal(userAgentFor("https://query2.finance.yahoo.com/v8/finance/chart/%5EGSPC"), YAHOO_UA);
+    assert.equal(userAgentFor("https://finance.yahoo.com/quote/SPY/"), YAHOO_UA);
+    assert.equal(userAgentFor("https://api.bls.gov/publicAPI/v2/timeseries/data/"), UA);
+    assert.equal(userAgentFor("https://notyahoo.com/v8/finance/chart/SPY"), UA);
+    assert.equal(userAgentFor("not a url"), UA);
+  });
+
+  it("puts that string on each request, unless the caller sets its own", async () => {
+    const seen: string[] = [];
+    const real = globalThis.fetch;
+    globalThis.fetch = (async (_input: string | URL | Request, init?: RequestInit) => {
+      seen.push(new Headers(init?.headers).get("user-agent") ?? "");
+      return new Response("ok");
+    }) as typeof fetch;
+    try {
+      await getText("https://query1.finance.yahoo.com/v8/finance/chart/SPY");
+      await getText("https://api.bls.gov/publicAPI/v2/timeseries/data/");
+      await getText("https://query1.finance.yahoo.com/v8/finance/chart/IWM", { init: { headers: { "user-agent": "caller" } } });
+    } finally {
+      globalThis.fetch = real;
+    }
+    assert.deepEqual(seen, [YAHOO_UA, UA, "caller"]);
   });
 });
