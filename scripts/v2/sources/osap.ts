@@ -33,8 +33,11 @@
 //     node:zlib's zstdDecompressSync (Node 22.15 and later) is passed in.
 //
 //   SignalDoc.csv
-//     One row per signal. Only two columns are read, Acronym and
-//     LongDescription, for member labels. Its other columns include
+//     One row per signal. Only three columns are read: Acronym and
+//     LongDescription, for member labels, and Year, the publication year of
+//     each predictor's original paper (amendments A17 and A33 (g): A17's
+//     publication-year variant blanks a member's months before January of that
+//     year; Year is the only column read for it). Its other columns include
 //     statistics hand-collected from the original papers (mean returns,
 //     t-statistics); nothing here reads them. PredictorSummary.xlsx (summary
 //     statistics of the portfolios) is never fetched.
@@ -206,6 +209,57 @@ export function parseSignalDocLabels(text: string): Map<string, string> {
   return labels;
 }
 
+/** The earliest Year this lab accepts for A33 (g)'s publication-year variant: its own sanity bound, with the current year as the latest (the protocol names no range). */
+export const OSAP_YEAR_MIN = 1900;
+
+/** A Year cell that is an integer: decimal digits, with an optional zero fraction (1996.0, as a spreadsheet export may write it). */
+const YEAR_CELL = /^\d+(\.0+)?$/;
+
+/**
+ * SignalDoc.csv's Year column by acronym (amendments A17 and A33 (g)): the
+ * publication year of each predictor's original paper. Only the Acronym and
+ * Year columns are read, by header name. A Year cell that is an integer gives
+ * that integer, whatever its range; any other non-blank cell gives NaN; a
+ * blank cell gives no entry. A file without a Year column gives an empty map.
+ * Nothing here refuses a year: the panel and every trial that is not a
+ * publication-year variant ignore it, and a variant refuses each member whose
+ * year signalDocYearProblem rejects, so no member is left unblanked. Throws, as
+ * parseSignalDocLabels does, when the Acronym column is missing or an acronym
+ * repeats. Pure.
+ */
+export function parseSignalDocYears(text: string): Map<string, number> {
+  const rows = parseCsvRows(text.replace(/^\uFEFF/, ""));
+  const header = (rows[0] ?? []).map((c) => c.trim().toLowerCase());
+  const a = header.indexOf("acronym");
+  const y = header.indexOf("year");
+  if (a < 0) throw new Error(`osap: ${OSAP_DOC_NAME} has no Acronym column`);
+  const years = new Map<string, number>();
+  const seen = new Set<string>();
+  for (const r of rows.slice(1)) {
+    const acronym = (r[a] ?? "").trim();
+    if (!acronym) continue;
+    if (seen.has(acronym)) throw new Error(`osap: ${OSAP_DOC_NAME} lists ${acronym} twice`);
+    seen.add(acronym);
+    const cell = y < 0 ? "" : (r[y] ?? "").trim();
+    if (!cell) continue;
+    years.set(acronym, YEAR_CELL.test(cell) ? Number(cell) : NaN);
+  }
+  return years;
+}
+
+/**
+ * Why a member's publication year cannot date A17's publication-year variant
+ * (A33 (g)), or null when it can: "missing" (no Year cell), "not an integer",
+ * or outside this lab's bound, OSAP_YEAR_MIN to thisYear (the current year;
+ * the protocol names no range). Pure.
+ */
+export function signalDocYearProblem(year: number | undefined, thisYear: number): string | null {
+  if (year === undefined) return "missing";
+  if (!Number.isInteger(year)) return "not an integer";
+  if (year < OSAP_YEAR_MIN || year > thisYear) return `${year} is outside ${OSAP_YEAR_MIN} to ${thisYear}`;
+  return null;
+}
+
 // ---------------------------------------------------------------------------
 // Fetch
 // ---------------------------------------------------------------------------
@@ -250,10 +304,11 @@ export async function loadOsapCached(opts: CacheOpts = {}): Promise<OsapLongShor
   return { ...(await parseOsapLongShort(buf)), ...rec };
 }
 
-/** The cached SignalDoc.csv's labels by acronym, with the manifest entry of its bytes. Throws when it was never fetched. */
-export function loadOsapLabelsCached(opts: CacheOpts = {}): { labels: Map<string, string> } & Recorded {
+/** The cached SignalDoc.csv's labels and publication years (A33 (g)) by acronym, with the manifest entry of its bytes. Throws when it was never fetched. */
+export function loadOsapLabelsCached(opts: CacheOpts = {}): { labels: Map<string, string>; years: Map<string, number> } & Recorded {
   const { buf, ...rec } = cachedWithEntry(OSAP_DOC_NAME, opts);
-  return { labels: parseSignalDocLabels(buf.toString("utf8")), ...rec };
+  const text = buf.toString("utf8");
+  return { labels: parseSignalDocLabels(text), years: parseSignalDocYears(text), ...rec };
 }
 
 /** Shape of the parsed file, for the fetch log: no values, only spans and finite counts (and how many predictors start before the time holdout ends). */

@@ -23,6 +23,17 @@ export type Member = {
    * signals (momentum, reversal) are computed by the lab from `excess` and are not stored here.
    */
   inputs: Record<string, Float64Array>;
+  /**
+   * P9 only (amendments A17 and A33 (g)): the publication year of the
+   * predictor's original paper, SignalDoc.csv's Year column (NaN when the cell
+   * is not an integer; absent when it is blank). Only A17's publication-year
+   * variant reads it: it blanks the member's months before January of this
+   * year, and refuses unless the year is an integer from 1900 to the current
+   * year (the lab's bound; the protocol names no range). The quarantine
+   * digest (member ids only), the arrays and every other
+   * trial ignore it.
+   */
+  publicationYear?: number;
 };
 
 export type Panel = {

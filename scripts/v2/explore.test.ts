@@ -38,6 +38,7 @@ import {
   dryRunSeeds,
   panelsNeeded,
   POST_HOC_A24_LABEL,
+  POST_HOC_A33_LABEL,
   selectionP,
   P_AS_SPECIFIED,
   P_UNCALIBRATED,
@@ -342,7 +343,8 @@ async function runSyntheticGrid(grid: GridTrial[]): Promise<ExplorationReport> {
 }
 
 test("family D is reported, not confirmed (protocol section 5): a D trial that meets the rule is never short-listed; the same trial in family A is", async () => {
-  assert.deepEqual(NOT_CONFIRMED_FAMILIES, ["D", "G"]);
+  // A33 (g): family I, A17's publication-year variants on P9, is reported only too.
+  assert.deepEqual(NOT_CONFIRMED_FAMILIES, ["D", "G", "I"]);
   const report = await sameTrialInFamilies(["A", "D"]);
   const [a, d] = ["A", "D"].map((f) => report.trials.find((t) => t.family === f)!);
   // Both trials meet the rule on the same data ...
@@ -428,6 +430,13 @@ test("A28: families E and F select at a family p of 0.05, place at most one entr
   const plain = await sameTrialInFamilies(["A"]);
   assert.match(plain.about, /sections 8 and 9: A1–A20/);
   assert.ok(!plain.about.includes(A24_ABOUT));
+});
+
+test("A33: the label \"post hoc (A33)\" is a constant beside A24's, pinned as the protocol requires (family I's own tests are in explore-a33.test.ts)", () => {
+  assert.equal(POST_HOC_A33_LABEL, "post hoc (A33)");
+  assert.notEqual(POST_HOC_A33_LABEL, POST_HOC_A24_LABEL);
+  const protocol = readFileSync(path.join(HERE, "..", "..", "research", "v2", "PROTOCOL.md"), "utf8");
+  assert.ok(protocol.includes(`carries the label "${POST_HOC_A33_LABEL}", a constant in \`scripts/v2/explore.ts\` beside \`POST_HOC_A24_LABEL\`, pinned by a test`));
 });
 
 test("A27: a panel's publication gap adds to A1's gap, the reach counts it, and the book's scale is lagged by it", () => {

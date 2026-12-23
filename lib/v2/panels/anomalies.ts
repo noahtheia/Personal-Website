@@ -28,8 +28,13 @@
 // 2025-12, so P9 serves exploration and confirmation, not live forecasts,
 // until a later release.
 //
+// Each member also carries its paper's publication year (SignalDoc.csv's
+// Year column; amendments A17 and A33 (g)), which only A17's publication-year
+// variant reads (blankBeforePublicationYear). The quarantine digest, the
+// arrays and every other trial ignore it.
+//
 // Node only (buildAnomalyPanel reads the git-ignored cache);
-// buildAnomalyPanelFrom and p9MemberIds are pure.
+// buildAnomalyPanelFrom, blankBeforePublicationYear and p9MemberIds are pure.
 
 import { monthDiff } from "../../regime/months.ts";
 import {
@@ -40,6 +45,8 @@ import {
   OSAP_LICENCE,
   OSAP_LS_NAME,
   OSAP_SOURCE,
+  OSAP_YEAR_MIN,
+  signalDocYearProblem,
   type OsapLongShort,
 } from "../../../scripts/v2/sources/osap.ts";
 import type { Member, Panel } from "../types.ts";
@@ -82,9 +89,11 @@ export function p9Label(id: string, labels: ReadonlyMap<string, string>): string
  * excess return is its long-short return as it stands: no T-bill is
  * subtracted. The calendar runs from the first to the last month in which some
  * member has a return; NaN stays NaN. `labels` are SignalDoc.csv's long
- * descriptions by acronym. Pure.
+ * descriptions by acronym; `years` its publication years (parseSignalDocYears),
+ * set as a member's publicationYear when the map has the member (A33 (g)).
+ * Pure.
  */
-export function buildAnomalyPanelFrom(parsed: Pick<OsapLongShort, "months" | "columns">, sources: PanelSource[], labels: ReadonlyMap<string, string> = new Map()): Panel {
+export function buildAnomalyPanelFrom(parsed: Pick<OsapLongShort, "months" | "columns">, sources: PanelSource[], labels: ReadonlyMap<string, string> = new Map(), years: ReadonlyMap<string, number> = new Map()): Panel {
   const { months, columns } = parsed;
   for (let k = 1; k < months.length; k++) {
     if (monthDiff(months[k - 1], months[k]) !== 1) throw new Error(`P9: ${months[k]} follows ${months[k - 1]} (the calendar must be consecutive months)`);
@@ -101,8 +110,50 @@ export function buildAnomalyPanelFrom(parsed: Pick<OsapLongShort, "months" | "co
   let k1 = months.length - 1;
   while (k1 >= k0 && !any(k1)) k1--;
   if (k0 > k1) throw new Error("P9: no member has a return in any month");
-  const members: Member[] = ids.map((id, j) => ({ id, label: p9Label(id, labels), excess: Float64Array.from(series[j].subarray(k0, k1 + 1)), inputs: {} }));
+  const members: Member[] = ids.map((id, j) => {
+    const m: Member = { id, label: p9Label(id, labels), excess: Float64Array.from(series[j].subarray(k0, k1 + 1)), inputs: {} };
+    // A33 (g): the year is kept as parsed; only the publication-year variant checks it.
+    if (years.has(id)) m.publicationYear = years.get(id);
+    return m;
+  });
   return { id: "P9", label: P9_LABEL, months: months.slice(k0, k1 + 1), members, basis: P9_BASIS, sources, averaged: false };
+}
+
+/** A copy of v with every value before index k blanked (NaN). */
+function nanBefore(v: Float64Array, k: number): Float64Array {
+  const out = Float64Array.from(v);
+  out.fill(NaN, 0, Math.min(k, out.length));
+  return out;
+}
+
+/**
+ * A17's publication-year variant of a panel (amendment A33 (g)): a copy with
+ * each member's excess returns and every input array blanked (NaN) in each
+ * month before January of the member's publication year. The months, the
+ * members, their order and every other field (an explore-mode panel's
+ * quarantine digest, holdout and window included) are kept, so a variant is
+ * scored on the same panel with fewer readable months. Throws, naming each,
+ * when a member's year is missing, not an integer or outside OSAP_YEAR_MIN
+ * to thisYear (the current year): a variant never runs with a member left
+ * unblanked. Pure.
+ */
+export function blankBeforePublicationYear<P extends Panel>(panel: P, thisYear: number): P {
+  if (!Number.isInteger(thisYear)) throw new Error(`${panel.id}: the current year must be an integer (got ${thisYear})`);
+  const bad = panel.members.flatMap((m) => {
+    const why = signalDocYearProblem(m.publicationYear, thisYear);
+    return why === null ? [] : [`${m.id} (${why})`];
+  });
+  if (bad.length) {
+    const shown = bad.slice(0, 12).concat(bad.length > 12 ? [`and ${bad.length - 12} more`] : []);
+    throw new Error(`${panel.id}: the publication-year variant (amendments A17 and A33 (g)) needs each member's publication year from ${OSAP_DOC_NAME}'s Year column; this lab accepts an integer from ${OSAP_YEAR_MIN} to ${thisYear} (the protocol names no range); refused, ${bad.length} of ${panel.members.length} members have no valid year: ${shown.join(", ")}`);
+  }
+  const members = panel.members.map((m) => {
+    const from = `${m.publicationYear}-01`;
+    const k = panel.months.findIndex((x) => x >= from);
+    const cut = k < 0 ? panel.months.length : k;
+    return { ...m, excess: nanBefore(m.excess, cut), inputs: Object.fromEntries(Object.entries(m.inputs).map(([key, v]) => [key, nanBefore(v, cut)])) };
+  });
+  return { ...panel, members };
 }
 
 /** P9's source lines: the manifest key and recorded URL of each cached OSAP file, with the terms this code states (OSAP_LICENCE). */
@@ -116,13 +167,13 @@ export function osapSources(ls: { url: string }, doc: { url: string }): PanelSou
 /**
  * Panel P9 from the cached OSAP files (fetch them with
  * scripts/v2/sources/osap.ts): the long-short returns and SignalDoc.csv's
- * labels. Throws when either file was never fetched or its cached bytes are not
- * in the manifest.
+ * labels and publication years (A33 (g)). Throws when either file was never
+ * fetched or its cached bytes are not in the manifest.
  */
 export async function buildAnomalyPanel(opts: { cacheDir?: string; manifestFile?: string } = {}): Promise<Panel> {
   const ls = await loadOsapCached(opts);
   if (!ls.url) throw new Error(`anomalies: the cached ${OSAP_SOURCE}/${OSAP_LS_NAME} is not in the manifest; fetch it again`);
   const doc = loadOsapLabelsCached(opts);
   if (!doc.url) throw new Error(`anomalies: the cached ${OSAP_SOURCE}/${OSAP_DOC_NAME} is not in the manifest; fetch it again`);
-  return buildAnomalyPanelFrom(ls, osapSources({ url: ls.url }, { url: doc.url }), doc.labels);
+  return buildAnomalyPanelFrom(ls, osapSources({ url: ls.url }, { url: doc.url }), doc.labels, doc.years);
 }
