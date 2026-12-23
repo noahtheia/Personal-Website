@@ -8,6 +8,7 @@ import { HowToRead, Tag, type TagKind } from "@/components/macro/regime/ui";
 import config from "@/lib/regime/config-v1.json";
 import { NAME_IDS } from "@/lib/regime/ids";
 import {
+  accuracyAnswer,
   addMonthsYm,
   assetHref,
   CALIBRATION_LIMIT_TEXT,
@@ -38,7 +39,7 @@ import { asOfItems, calibrationOversize, getLog, getNow, getRecord, mainDraws, r
 export const metadata: Metadata = {
   title: "Method & record · Signals · Macro · Analytics",
   description:
-    "Is the Signals system getting more accurate? Each version's tested accuracy (Brier score, Sharpe ratio and the other tests) and live record, what changed in each version, and how a new version has to prove itself.",
+    "Is the Signals system getting more accurate? What each version has been scored on so far, its live record, what changed in each version, and how a new version has to prove itself.",
 };
 
 // ---------------------------------------------------------------- config read for display
@@ -46,39 +47,47 @@ export const metadata: Metadata = {
 type Cfg = {
   liveLogStart: string;
   specSearch: { kSpec: number; versionRules: { loosening: string } };
-  statisticsExamined: { oldPage: { total: number } };
-  evaluation: { windows: { macro: { start: string } }; grades: { strong: { earliestDecisionMonth: string; liveMonthsMin: number } } };
+  statisticsExamined: { oldPage: { total: number; regime: number; singleReading: number } };
+  evaluation: { windows: { macro: { start: string } } };
 };
 const cfg = config as unknown as Cfg;
 const KSPEC = cfg.specSearch.kSpec;
 const LIVE_START = cfg.liveLogStart;
-const STRONG = cfg.evaluation.grades.strong;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 // ---------------------------------------------------------------- versions
 
 /**
  * One sentence for each version the code knows, written from its variant-log
- * entries, and which versions were fixed blind and never run on real returns.
+ * entries, and which versions were replaced before any run on real returns.
  * A version the code does not know is summarised by its first entry's first
  * sentence; whether it ran is read from the record.
  */
 const VERSION_NOTES: Record<string, { summary: string; neverRun?: true }> = {
   "1.0.0": {
     summary:
-      "The method, every threshold and the ×5 search penalty were frozen and hashed before the engine was run on real returns, and the fixes that followed (among them placebo draws that keep the month's chosen signals, power and noise checks that test what actually runs, and no revised data leaking into early months) were all made blind.",
+      "The rules, every threshold and the ×5 search penalty were frozen before any run on real returns, and the fixes that followed were made blind too.",
     neverRun: true,
   },
   "1.1.0": {
     summary:
-      "The main placebo test now shifts time forward only, because on synthetic data the time-reversed shifts made the trend test far too strict, and the check on pure noise moved to the draw density the real tests run at, with a limit on how often the system gate may open by chance.",
+      "The main placebo test now shifts time forward only (shifting both ways had made the trend test far too strict), and the noise check runs at the same density as the real tests.",
     neverRun: true,
   },
   "1.2.0": {
     summary:
-      "A test that fires too often on pure noise is now set aside on its own (an oversize signal layer cannot pass, an oversize asset can be on Watch but never a call, and neither can help another test pass) instead of stopping all grading, and the noise check runs once, its result standing for the version.",
+      "A test that fires too often on pure noise no longer stops all grading (a signal layer is set aside, an asset capped at Watch), and the noise check runs once per version, all decided before any result on real returns.",
   },
 };
+
+/**
+ * v1 versions whose recession, inflation and markets-vs-data tests are the
+ * same test: those tests use no asset returns, and no entry of these versions
+ * in the variant log changes them (1.1.0 keeps their placebo as it was, because
+ * their real results were already seen). A version not listed here is not
+ * claimed to share them.
+ */
+const SAME_NON_RETURN_TESTS = new Set(["1.0.0", "1.1.0", "1.2.0"]);
 
 /** "price trend" → "Price trend". */
 const cap = (s: string) => (s ? `${s[0].toUpperCase()}${s.slice(1)}` : s);
@@ -93,10 +102,10 @@ function firstSentence(text: string): string {
  * live: the record's version, run on real returns (the record has a real
  * unblinding date); unrun: the record's version in a build that was never
  * unblinded (the synthetic fixtures); current: the version in force when the
- * record cannot be read; blind: fixed before any run on real returns (marked
- * in VERSION_NOTES, or any older version when nothing was unblinded);
- * retired: an older version otherwise, which ran on real returns until it was
- * replaced.
+ * record cannot be read; blind: replaced before any run on real returns
+ * (marked in VERSION_NOTES, or any older version when nothing was
+ * unblinded); retired: an older version otherwise, which ran on real returns
+ * until it was replaced.
  */
 type VersionStatus = "live" | "unrun" | "current" | "blind" | "retired";
 
@@ -129,18 +138,45 @@ function v1Versions(record: RegimeRecord | null, nowVersion: string): V1Version[
 }
 
 const ranOnReturns = (v: V1Version) => v.status === "live" || v.status === "retired";
+const isCurrent = (v: V1Version) => v.status === "live" || v.status === "unrun" || v.status === "current";
+const sharesNonReturnTests = (list: readonly V1Version[]) => list.length > 0 && list.every((v) => SAME_NON_RETURN_TESTS.has(v.version));
 
 /** "21 Dec 2026", or the stored text when it is not a date. */
 const dayText = (d: string) => (DATE_RE.test(d) ? fmtDayYear(d) : d);
 
+/** The dates of a group of versions: "21 Dec 2026", or "1 Dec 2026 to 21 Dec 2026". */
+function dateSpan(list: readonly V1Version[]): string {
+  const dates = list.flatMap((v) => (v.date ? [v.date] : [])).sort();
+  if (!dates.length) return "Undated";
+  const [a, b] = [dates[0], dates[dates.length - 1]];
+  return a === b ? dayText(a) : `${dayText(a)} to ${dayText(b)}`;
+}
+
 // ---------------------------------------------------------------- small pieces
 
 const MACRO_NOUN: Record<MacroOutcomeId, string> = { rec: "Recession odds", inf: "Inflation odds" };
+const MACRO_SHORT: Record<MacroOutcomeId, string> = { rec: "recession", inf: "inflation" };
 
 /** A stored dBrier (benchmark minus combined; positive is better) in words: "0.033 worse than its benchmark". */
 function brierWords(d: number): string {
   if (d === 0) return "no different from its benchmark";
   return `${num(Math.abs(d), 3)} ${d > 0 ? "better" : "worse"} than its benchmark`;
+}
+
+/**
+ * The stored Brier results in one clause, for the direct answer: "both score
+ * worse than their benchmarks, by 0.033 and 0.011". Reads each dBrier as
+ * stored; nothing is combined.
+ */
+function brierResult(macro: RegimeRecord["macro"]): string {
+  const first = macro[0]?.dBrier ?? 0;
+  if (first !== 0 && macro.every((m) => Math.sign(m.dBrier) === Math.sign(first))) {
+    const who = macro.length === 1 ? "it scores" : macro.length === 2 ? "both score" : "all score";
+    return `${who} ${first > 0 ? "better" : "worse"} than ${macro.length === 1 ? "its benchmark" : "their benchmarks"}, by ${joinAnd(macro.map((m) => num(Math.abs(m.dBrier), 3)))}`;
+  }
+  return joinAnd(
+    macro.map((m) => `the ${MACRO_SHORT[m.id]} odds ${m.dBrier === 0 ? "match" : `score ${num(Math.abs(m.dBrier), 3)} ${m.dBrier > 0 ? "better" : "worse"} than`} their benchmark`),
+  );
 }
 
 /** A cell of short lines. */
@@ -188,17 +224,15 @@ export default function MethodPage() {
   const now = getNow();
   const shows = (
     <>
-      Whether the system is getting more accurate from one version to the next: what each version was scored on (Brier score, Sharpe ratio and
-      the other tests), its live record, and what changed in each version. How the engine is built and tested in full (configuration, test
-      families, placebo, null-size check, power, data depth) is on the{" "}
+      Whether the system is getting more accurate from one version to the next, what each version has been scored on and what changed. The full
+      method is on the{" "}
       <Link href={SIGNALS_ROUTES.methodTechnical} className={linkClass}>
         technical method
       </Link>{" "}
       page.
     </>
   );
-  const feeds =
-    "Every grade, badge and call on the other pages comes from the current version's frozen rules. Backtests reuse history the design had already seen, so the live record, written once a month and never changed, is the only clean test of whether a version is accurate.";
+  const feeds = "Every grade, badge and call on the other pages comes from the current version's frozen rules.";
 
   if (!now) {
     return (
@@ -216,15 +250,16 @@ export default function MethodPage() {
   const log = getLog();
   const src = regimeSource();
   const logFailed = regimeFileState("log") === "failed";
-  const recordMissing =
-    regimeFileState("record") === "failed" ? "Hidden: the record file failed its checks for this build" : "The record is not available in this build";
+  const recordFailed = regimeFileState("record") === "failed";
+  const recordMissing = recordFailed ? "Hidden: the record file failed its checks for this build" : "The record is not available in this build";
 
-  // Versions and their status: what ran on real returns and what was fixed blind.
+  // Versions and their status: what ran on real returns and what was replaced before any run.
   const v1 = v1Versions(record, now.meta.version);
   const ran = v1.filter(ranOnReturns);
   const blind = v1.filter((v) => v.status === "blind");
   const unblinded = record && DATE_RE.test(record.meta.unblindedAt) ? record.meta.unblindedAt : null;
-  const vNames = (list: V1Version[]) => joinAnd(list.map((v) => `v${v.version}`));
+  const firstRun = ran.length ? ran[ran.length - 1] : null;
+  const vNames = (list: readonly V1Version[]) => joinAnd(list.map((v) => `v${v.version}`));
 
   // The live record: entries logged (all versions), those under the record's own configuration, and the months already scored.
   const entries = log?.entries ?? [];
@@ -240,6 +275,7 @@ export default function MethodPage() {
   const main = mainDraws(record);
   const backtestYears = main ? fmtYears(main.window[0], main.window[1]) : null;
   const macroWindow = record?.meta.draws.find((d) => d.family === "macro")?.window ?? null;
+  const macroYears = macroWindow ? fmtYears(macroWindow[0], macroWindow[1]) : null;
   const pooled = verdictFacts(record)?.pooledAssets ?? null;
   const oversize = calibrationOversize(record);
   const blockedRungs = record ? record.ladder.filter((l) => !l.pass && (l.oversize || oversize.rungs.some((r) => r.rung === l.rung))) : [];
@@ -247,38 +283,66 @@ export default function MethodPage() {
   const failingRungs = record ? record.ladder.filter((l) => !l.pass && !blockedRungs.includes(l)) : [];
   const badges = now.pricing.filter((p) => p.badge).length;
   const old = record?.oldRuleCalibration ?? null;
-  const oldTimes = old ? old.placebo / old.nominal : null;
   const se = record?.statisticsExamined ?? null;
   const statsTotal = se?.total ?? now.meta.statisticsExamined;
   const statsOld = se?.oldPage ?? cfg.statisticsExamined.oldPage.total;
   const calDatasets = record?.nullSizeMeta?.datasets ?? null;
   const gatedTests = record?.nullSize.length ?? 0;
-  const oversizeWords = [
-    ...oversize.rungs.map((r) => `${RUNG_LABEL[r.rung]}${r.rate != null ? `, at ${fmtCalibrationRate(r.rate)}` : ""}`),
-    ...oversize.targets.map((t) => `${TARGET_SHORT[t.target]}, at ${fmtCalibrationRate(t.rate)}`),
+  // What the noise check has done so far, by scope: a signal layer set aside, an asset capped at Watch.
+  const withRate = (name: string, rate: number | null) => (rate != null ? `${name} (${fmtCalibrationRate(rate)})` : name);
+  const noiseSoFar = [
+    ...(oversize.rungs.length
+      ? [`${joinAnd(oversize.rungs.map((r) => withRate(RUNG_LABEL[r.rung], r.rate)))} ${oversize.rungs.length === 1 ? "is" : "are"} set aside`]
+      : []),
+    ...(oversize.targets.length
+      ? [`${joinAnd(oversize.targets.map((t) => withRate(TARGET_SHORT[t.target], t.rate)))} ${oversize.targets.length === 1 ? "is" : "are"} capped at Watch`]
+      : []),
   ];
 
   // ------------------------------------------------------------ the direct answer
-  let answerHead = "Too early to tell.";
-  let answerBody: ReactNode;
-  if (ran.length > 1) {
-    answerHead = `${ran.length} versions have been run on real returns.`;
-    answerBody =
-      "Their records are below. Compare them only where both were scored on the same yardstick, and on live months: the backtests reuse history the design had already seen.";
+  const answerHead = `${accuracyAnswer(logFailed ? null : logged)}.`;
+  const sharpeSentence = "No version has a Sharpe ratio yet: v1 runs no portfolio, and v2 is still in research.";
+  const brierSentence =
+    record && record.macro.length
+      ? `v${record.meta.version}'s only Brier scores are for the ${joinAnd(record.macro.map((m) => MACRO_SHORT[m.id]))} odds${sharesNonReturnTests(v1) ? ", a test that is the same in every v1 version" : ""}: in the ${macroYears ? `${macroYears} ` : ""}backtest ${brierResult(record.macro)}.`
+      : null;
+  let answer: (string | null)[];
+  if (!record) {
+    answer = [
+      recordFailed
+        ? "The record file failed its checks for this build, so which versions have run on real returns, and what they scored, is hidden."
+        : "The record is not available in this build, so which versions have run on real returns, and what they scored, cannot be shown.",
+      sharpeSentence,
+    ];
   } else if (!ran.length) {
-    answerBody = "No version has been run on real returns in this build, so there is no accuracy to compare yet.";
+    answer = ["No v1 version has been run on real returns in this build, so there is no accuracy to compare yet.", sharpeSentence, brierSentence];
+  } else if (ran.length > 1) {
+    answer = [
+      `${vNames(ran)} have run on real returns, but the record keeps only the current version's backtest and the live statistics pool every logged month, whichever version made it, so there is no like-for-like comparison yet.`,
+      sharpeSentence,
+      brierSentence,
+    ];
   } else if (logFailed) {
-    answerBody = `Only one version, v${ran[0].version}, has been run on real returns, and its live log could not be read for this build.`;
+    answer = [`Only one v1 version, v${ran[0].version}, has been run on real returns, and its live log could not be read for this build.`, sharpeSentence, brierSentence];
   } else if (!logged) {
-    answerBody = `Only one version, v${ran[0].version}, has been run on real returns, and its live record has no month yet: the first, the ${fmtMonth(LIVE_START)} decision, is logged in early ${firstWritten}. No two versions share a Brier score or Sharpe ratio measured the same way, so there is no trend to read.`;
+    answer = [
+      `Only one v1 version, v${ran[0].version}, has been run on real returns, and its live record has no month yet: the first, the ${fmtMonth(LIVE_START)} decision, is logged in early ${firstWritten}.`,
+      sharpeSentence,
+      brierSentence,
+      "With one scored version, there is no trend to read.",
+    ];
   } else {
-    answerHead = `Too early to tell: ${logged} live ${logged === 1 ? "month" : "months"} so far.`;
-    answerBody = `Only one version, v${ran[0].version}, has been run on real returns. Its live record has ${logged} ${logged === 1 ? "month" : "months"} since ${fmtMonth(firstLogged ?? LIVE_START)}${scored != null ? `, ${scored} of them scored against the next month's returns` : ""}, and fills in below each month. A trend across versions needs a second version scored on the same yardstick.`;
+    answer = [
+      `Only one v1 version, v${ran[0].version}, has been run on real returns. Its live record has ${logged} ${logged === 1 ? "month" : "months"} since ${fmtMonth(firstLogged ?? LIVE_START)}${scored != null ? `, ${scored} of them scored against the next month's returns` : ""}, and fills in below each month.`,
+      sharpeSentence,
+      brierSentence,
+      "A trend across versions needs a second version scored on the same yardstick.",
+    ];
   }
+  const answerBody = answer.filter(Boolean).join(" ");
 
   // ------------------------------------------------------------ accuracy by version
-  const never = <Reason>Never run on real returns</Reason>;
-  const afterTest = <Reason>After its held-out test</Reason>;
+  const noPortfolio = <Reason>Not measured: v1 runs no portfolio</Reason>;
   const otherLines: ReactNode[] = record
     ? [
         ...passingRungs.map((l) => (
@@ -290,16 +354,20 @@ export default function MethodPage() {
           </span>
         )),
         ...(failingRungs.length ? [`${cap(joinAnd(failingRungs.map((l) => RUNG_LABEL[l.rung])))}: ${failingRungs.length === 1 ? "does" : "do"} not pass`] : []),
-        ...(blockedRungs.length ? [`${cap(joinAnd(blockedRungs.map((l) => RUNG_LABEL[l.rung])))}: blocked, ${blockedRungs.length === 1 ? "fires" : "fire"} too often on noise`] : []),
+        ...(blockedRungs.length ? [`${cap(joinAnd(blockedRungs.map((l) => RUNG_LABEL[l.rung])))}: set aside, ${blockedRungs.length === 1 ? "fires" : "fire"} too often on noise`] : []),
         ...(oversize.targets.length
           ? [`${joinAnd(oversize.targets.map((t) => TARGET_SHORT[t.target]))}: capped at Watch, ${oversize.targets.length === 1 ? "fires" : "fire"} too often on noise`]
           : []),
         `${now.calls.length ? `${now.calls.length} asset ${now.calls.length === 1 ? "call" : "calls"} cleared ${now.calls.length === 1 ? "its bar" : "their bars"}` : "No asset call cleared its bar"}${now.watch.length ? `; ${now.watch.length} on Watch, not calls` : ""}`,
         `Markets vs data: ${badges} of ${now.pricing.length} readouts ${badges === 1 ? "passes its" : "pass their"} test`,
-        <Yard key="yard">
-          IC: correlation with next month&apos;s returns{pooled != null ? `, pooled over ${pooled} assets` : ""}
-          {backtestYears ? `; ${backtestYears} backtest` : "; backtest"}
-        </Yard>,
+        ...(passingRungs.length
+          ? [
+              <Yard key="yard">
+                IC: correlation with next month&apos;s returns{pooled != null ? `, pooled over ${pooled} assets` : ""}
+                {backtestYears ? `; ${backtestYears} backtest` : "; backtest"}
+              </Yard>,
+            ]
+          : []),
       ]
     : [<Reason key="missing">{recordMissing}</Reason>];
 
@@ -307,19 +375,7 @@ export default function MethodPage() {
     if (logFailed) return <Reason>Hidden: the live log failed its checks</Reason>;
     if (v.status === "unrun") return <Reason>None: not run on real returns</Reason>;
     const n = ownEntries.length;
-    if (!n)
-      return (
-        <Lines
-          items={[
-            <span key="n" className="text-fg">
-              None yet
-            </span>,
-            <Yard key="y">
-              first: the {fmtMonth(LIVE_START)} decision, logged early {firstWritten}
-            </Yard>,
-          ]}
-        />
-      );
+    if (!n) return <span className="text-fg">None yet</span>;
     return (
       <Lines
         items={[
@@ -338,16 +394,14 @@ export default function MethodPage() {
   };
 
   const v1Row = (v: V1Version): ScoreRow => {
-    const isCurrent = v.status === "live" || v.status === "unrun" || v.status === "current";
-    const when = `${v.date ? dayText(v.date) : "Undated"}${isCurrent ? " · current" : ""}`;
+    const when = `${v.date ? dayText(v.date) : "Undated"}${isCurrent(v) ? " · current" : ""}`;
     const version = <VersionCell name={`v${v.version}`} when={when} tag={STATUS_TAG[v.status]} />;
-    if (v.status === "blind") return { key: v.version, version, brier: never, sharpe: never, other: never, live: <Reason>None: never live</Reason> };
     if (v.status === "retired")
       return {
         key: v.version,
         version,
         brier: <Reason>Replaced: the record keeps only the current version&apos;s backtest</Reason>,
-        sharpe: <Reason>Not measured: v1 runs no portfolio</Reason>,
+        sharpe: noPortfolio,
         other: <Reason>Replaced: the record keeps only the current version&apos;s backtest</Reason>,
         live: <Reason>Its months are in the live log below</Reason>,
       };
@@ -362,28 +416,50 @@ export default function MethodPage() {
                 <span className="text-fg">{MACRO_NOUN[m.id]}:</span> {brierWords(m.dBrier)}
               </span>
             )),
-            <Yard key="yard">Brier score{macroWindow ? `, ${fmtYears(macroWindow[0], macroWindow[1])} backtest` : `, backtest from ${cfg.evaluation.windows.macro.start.slice(0, 4)}`}</Yard>,
+            <Yard key="yard">Brier score{macroYears ? `, ${macroYears} backtest` : `, backtest from ${cfg.evaluation.windows.macro.start.slice(0, 4)}`}</Yard>,
           ]}
         />
       ) : (
         <Reason>{recordMissing}</Reason>
       ),
-      sharpe: <Reason>Not measured: v1 runs no portfolio</Reason>,
+      sharpe: noPortfolio,
       other: <Lines items={otherLines} />,
       live: currentLive(v),
     };
   };
 
+  // The versions replaced before any run on real returns share one row (the timeline below lists them one by one).
+  const current = v1.find(isCurrent) ?? null;
+  const blindShares = record != null && current != null && sharesNonReturnTests([...blind, current]);
+  const blindRow: ScoreRow | null = blind.length
+    ? {
+        key: "blind",
+        version: <VersionCell name={vNames(blind)} when={dateSpan(blind)} tag={STATUS_TAG.blind} />,
+        brier: blindShares ? (
+          <Reason>
+            Same recession and inflation test as v{current?.version} (it uses no returns and was not changed); only v{current?.version}&apos;s
+            result is recorded
+          </Reason>
+        ) : (
+          <Reason>Not recorded: the record keeps only the current version&apos;s results</Reason>
+        ),
+        sharpe: noPortfolio,
+        other: <Reason>Asset tests: never run on real returns{blindShares ? `. Markets vs data: same test as v${current?.version}` : ""}</Reason>,
+        live: <Reason>None: never live</Reason>,
+      }
+    : null;
+
   const scoreRows: ScoreRow[] = [
     {
       key: "v2",
-      version: <VersionCell name="v2" when="Research branch, not merged" tag={{ text: "In research", kind: "context" }} />,
-      brier: afterTest,
-      sharpe: afterTest,
-      other: afterTest,
-      live: <Reason>None: not live before its held-out test</Reason>,
+      version: <VersionCell name="v2" when="In research, not live" tag={{ text: "In research", kind: "context" }} />,
+      brier: <Reason>Against the base rate, after its held-out test</Reason>,
+      sharpe: <Reason>Portfolio after trading costs, after its held-out test</Reason>,
+      other: <Reason>After its held-out test</Reason>,
+      live: <Reason>Not live yet</Reason>,
     },
-    ...v1.map(v1Row),
+    ...v1.filter((v) => v.status !== "blind").map(v1Row),
+    ...(blindRow ? [blindRow] : []),
     {
       key: "board",
       version: <VersionCell name="Before v1: signal board" when="Until 21 Dec 2026" tag={{ text: "Retired", kind: "context" }} />,
@@ -392,10 +468,11 @@ export default function MethodPage() {
       other: (
         <Lines
           items={[
-            "Rank correlations with 14 assets' next 3- and 12-month returns since 1990, flagged at |t| ≥ 2.5",
+            `Rank correlations with 14 assets' next 3- and 12-month returns since 1990, flagged at |t| ≥ 2.5${old ? ` (taken as a ${fmtPct(old.nominal * 100, 2)} false-alarm rate)` : ""}`,
             old ? (
               <Yard key="old">
-                Under v1&apos;s placebo that rule passes {fmtPct(old.placebo * 100)} of the time, not the {fmtPct(old.nominal * 100, 2)} it assumed
+                The same bar on the regime flags drafted just before v1 (a Newey-West t) passes {fmtPct(old.placebo * 100)} of the time under v1&apos;s
+                placebo
               </Yard>
             ) : (
               <Yard key="old">No correction for searching</Yard>
@@ -410,9 +487,9 @@ export default function MethodPage() {
   const scoreCols: Column<ScoreRow>[] = [
     { key: "version", label: "Version", phone: "title", className: "w-[11rem] text-fg", render: (r) => r.version },
     { key: "brier", label: "Brier score", phone: "full", render: (r) => r.brier },
-    { key: "sharpe", label: "Sharpe ratio", render: (r) => r.sharpe },
+    { key: "sharpe", label: "Sharpe ratio", phone: "full", render: (r) => r.sharpe },
     { key: "other", label: "Other tested accuracy", phone: "full", render: (r) => r.other },
-    { key: "live", label: "Live record", render: (r) => r.live },
+    { key: "live", label: "Live record", phone: "full", render: (r) => r.live },
   ];
 
   // ------------------------------------------------------------ the live record
@@ -470,7 +547,15 @@ export default function MethodPage() {
 
   return (
     <div>
-      <SignalsHeader title="Method & record" asOf={asOfItems(now)} />
+      <SignalsHeader
+        title="Method & record"
+        lede={
+          <>
+            Is it getting more accurate? <span className="font-semibold text-fg">{answerHead}</span>
+          </>
+        }
+        asOf={asOfItems(now)}
+      />
       <PageIntro
         shows={shows}
         feeds={feeds}
@@ -484,8 +569,7 @@ export default function MethodPage() {
       />
 
       <Block id="progress" title="Is it getting more accurate?" className="mt-6">
-        <p className="font-display text-xl font-semibold text-fg">{answerHead}</p>
-        <p className="mt-1 max-w-[48rem] text-[14px] leading-relaxed text-fg-soft">{answerBody}</p>
+        <p className="max-w-[48rem] text-[14px] leading-relaxed text-fg-soft">{answerBody}</p>
         {src?.kind === "fixture" ? (
           <p className="mt-2 text-[12px] text-muted">This build reads the synthetic fixture &ldquo;{src.scenario}&rdquo;: its numbers are made up for development.</p>
         ) : null}
@@ -493,22 +577,24 @@ export default function MethodPage() {
           className="mt-4 border-t border-rule pt-4"
           items={[
             {
-              label: "Versions run on real returns",
-              value: `${ran.length} of ${v1.length}`,
-              note: ran.length
-                ? `${vNames(ran)}${blind.length ? `; ${vNames(blind)} ${blind.length === 1 ? "was" : "were"} fixed blind` : ""}`
-                : record
-                  ? "none unblinded in this build"
-                  : recordMissing.toLowerCase(),
+              label: "v1 versions run on real returns",
+              value: record ? `${ran.length} of ${v1.length}` : "—",
+              note: !record
+                ? recordMissing.toLowerCase()
+                : ran.length
+                  ? `${vNames(ran)}${blind.length ? `; ${vNames(blind)} ${blind.length === 1 ? "was" : "were"} replaced before ${ran.length === 1 ? "it" : "the first"} ran` : ""}`
+                  : "none unblinded in this build",
             },
             {
               label: "Live months scored",
-              value: logFailed || scored == null ? "—" : String(scored),
+              value: logFailed ? "—" : !logged ? "0" : scored == null ? "—" : String(scored),
               note: logFailed
                 ? "hidden: the live log failed its checks"
-                : logged
-                  ? `${logged} logged since ${fmtMonth(firstLogged ?? LIVE_START)}; a month is scored once the next month's returns are in`
-                  : `none logged yet; first: the ${fmtMonth(LIVE_START)} decision, logged early ${firstWritten}`,
+                : !logged
+                  ? "none logged yet"
+                  : scored == null
+                    ? `${logged} logged since ${fmtMonth(firstLogged ?? LIVE_START)}; ${recordMissing.toLowerCase()}`
+                    : `${logged} logged since ${fmtMonth(firstLogged ?? LIVE_START)}; a month is scored once the next month's returns are in`,
             },
             {
               label: "Asset calls made",
@@ -520,32 +606,30 @@ export default function MethodPage() {
             {
               label: "Statistics examined",
               value: fmtCount(statsTotal),
-              note: `the old board's ${fmtCount(statsOld)} included; each backtest p value ×${KSPEC} for the search`,
+              note: `${fmtCount(statsOld)} of them from the pages before v1`,
             },
           ]}
         />
-        <div className="mt-4 max-w-[48rem] space-y-3 border-t border-rule pt-4 text-[13px] leading-relaxed text-fg-soft">
+        <div className="mt-4 space-y-3 border-t border-rule pt-4 text-[13px] leading-relaxed text-fg-soft [&>p]:max-w-[48rem]">
           <p>
             <span className="font-medium text-fg">{ran.length > 1 ? "Why versions are hard to compare. " : "Why there is no trend yet. "}</span>
-            {blind.length
-              ? `${vNames(blind)} ${blind.length === 1 ? "was" : "were"} fixed blind, before any result on real returns, so no change could be kept for scoring well. `
+            {unblinded
+              ? `Every v1 change up to the first run on real returns was fixed before any result on them, so none could be kept for scoring well${blind.length ? `; ${vNames(blind)} ${blind.length === 1 ? "was" : "were"} replaced before that run` : ""}. `
               : ""}
-            {ran.length === 1
-              ? `Only ${vNames(ran)} has run on real returns, and its numbers are backtests on history the design had already seen. `
-              : ran.length
-                ? `${vNames(ran)} have run on real returns; their numbers are backtests on history the design had already seen. `
-                : ""}
-            The board before v1 measured neither a Brier score nor a Sharpe ratio, and v2 has not had its held-out test.
+            {ran.length
+              ? `v${ran[0].version}'s backtests reuse history the design had already seen${scored ? `, and the live record has ${scored} scored ${scored === 1 ? "month" : "months"} so far (below)` : ""}. `
+              : ""}
+            The board before v1 measured neither a Brier score nor a Sharpe ratio, and v2 has no scores until its held-out test.
           </p>
           <p>
             <span className="font-medium text-fg">What has improved: how honestly signals are tested. </span>
-            {old && oldTimes != null ? (
+            {old ? (
               <>
-                The old board took |t| ≥ 2.5 to mean a {fmtPct(old.nominal * 100, 2)} false-alarm rate; under v1&apos;s placebo that rule passes{" "}
-                {fmtPct(old.placebo * 100)} of the time, about {num(oldTimes, oldTimes >= 3 ? 0 : 1)} times as often.{" "}
+                Before v1, |t| ≥ 2.5 was taken to mean a {fmtPct(old.nominal * 100, 2)} false-alarm rate; under v1&apos;s placebo, the regime-flag form of
+                that rule (a Newey-West t, drafted just before v1) passes {fmtPct(old.placebo * 100)} of the time.{" "}
               </>
             ) : (
-              <>The old board flagged a relationship at |t| ≥ 2.5 and made no correction for searching. </>
+              <>Before v1, a relationship was flagged at |t| ≥ 2.5 with no correction for searching. </>
             )}
             v1{" "}
             <Link href={SIGNALS_ANCHORS.methodCalibration} className={linkClass}>
@@ -553,21 +637,15 @@ export default function MethodPage() {
                 ? `checks each of its ${gatedTests} gated tests on ${fmtCount(calDatasets)} synthetic datasets with nothing to find`
                 : "checks every gated test on synthetic data with nothing to find"}
             </Link>
-            {oversizeWords.length
-              ? `, limits any test that fires too often (${joinAnd(oversizeWords)}, against a ${CALIBRATION_LIMIT_TEXT} limit)`
-              : `, limits any test that fires more than ${CALIBRATION_LIMIT_TEXT} of the time`}
-            {" "}and charges every backtest p value ×{KSPEC} for the design search.
+            : a signal layer whose test passes more than {CALIBRATION_LIMIT_TEXT} of the time on that noise is set aside, and an asset whose test
+            does is capped at Watch.{" "}
+            {noiseSoFar.length ? `So far ${joinAnd(noiseSoFar)}. ` : record?.nullSizeMeta?.accepted ? "So far every test is within that limit. " : ""}
+            Every backtest p value used in a gate is also multiplied by {KSPEC} for the design search.
           </p>
           <p>
             <span className="font-medium text-fg">What comes next. </span>
-            {logged
-              ? `The live record has ${logged} ${logged === 1 ? "month" : "months"} so far, `
-              : `The live record starts with the ${fmtMonth(LIVE_START)} decision, logged in early ${firstWritten}, `}
-            and this page fills in as months arrive; a Strong grade needs {STRONG.liveMonthsMin} live months, so none before{" "}
-            {fmtMonth(STRONG.earliestDecisionMonth)}. v2, in research on another branch, turns each signal into a probability scored by Brier score
-            against the base rate and by the Sharpe ratio of a portfolio after trading costs, across equities, bonds, currencies, commodities and
-            long-short factor portfolios, and records every trial, kept or not. Part of its data is held out for one confirmatory test, published
-            here whatever it shows; only then can v2 go live.
+            {logFailed ? "The live log could not be read for this build. " : ""}
+            This page fills in as live months arrive. v2 goes live only after one held-out test, published whatever it shows.
           </p>
         </div>
       </Block>
@@ -584,8 +662,8 @@ export default function MethodPage() {
               portfolio&apos;s return per unit of risk. IC: the correlation between a forecast and the return that followed.
             </p>
             <p>
-              Each number is as the files store it; nothing here is recomputed. Backtests reuse history the design had already seen, so only live
-              months are a clean test, and a version can be compared with another only on the same yardstick.
+              Backtests reuse history the design had already seen, so only live months are a clean test, and a version can be compared with another
+              only on the same yardstick.
             </p>
           </>
         }
@@ -599,8 +677,8 @@ export default function MethodPage() {
         meta="Newest first"
         caption={
           <p>
-            {unblinded
-              ? `First run on real returns (unblinded): ${fmtDayYear(unblinded)}, New York time. The engine version, the calibration it was checked against and the one hand correction (a variant-log date) are recorded in lib/regime/ENGINE.md under "The unblinded run".`
+            {unblinded && firstRun
+              ? `First run on real returns (unblinded): ${fmtDayYear(unblinded)}, New York time, with v${firstRun.version}.`
               : record
                 ? `Not unblinded yet: ${record.meta.unblindedAt}.`
                 : `${recordMissing}.`}
@@ -612,17 +690,21 @@ export default function MethodPage() {
             <span aria-hidden className="absolute -left-[1.3rem] top-1.5 h-2 w-2 rounded-full border border-rule-strong bg-surface sm:-left-[1.55rem]" />
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
               <h3 className="text-[14px] font-semibold text-fg">v2</h3>
-              <span className="text-[12px] text-muted">Research branch, not merged</span>
+              <span className="text-[12px] text-muted">In research, not live</span>
               <Tag kind="context">In research</Tag>
             </div>
             <p className="mt-1 max-w-[48rem] text-[13px] leading-relaxed text-fg-soft">
-              Not live: each signal becomes a probability, scored by Brier score against the base rate and by the Sharpe ratio of a portfolio after
-              trading costs, across a wider set of assets.
+              Each signal becomes a probability, scored by Brier score against the base rate and by the Sharpe ratio of a portfolio after trading
+              costs, across a wider set of assets (equities, bonds, currencies, commodities and long-short factor portfolios), with every trial
+              recorded, kept or not.
             </p>
           </li>
-          {v1.map((v) => {
+          {v1.map((v, i) => {
             const tag = STATUS_TAG[v.status];
             const kSpecs = [...new Set(v.entries.map((e) => e.kSpec))];
+            // The search penalty is named only where it changed from the version before.
+            const older = v1[i + 1]?.entries ?? [];
+            const kChanged = kSpecs.length === 1 && older.length > 0 && older[older.length - 1].kSpec !== kSpecs[0];
             const summary = VERSION_NOTES[v.version]?.summary ?? (v.entries[0] ? firstSentence(v.entries[0].change) : "No variant-log entry in this build.");
             const n = v.entries.length;
             return (
@@ -638,11 +720,15 @@ export default function MethodPage() {
                 </div>
                 <p className="mt-1 max-w-[48rem] text-[13px] leading-relaxed text-fg-soft">{summary}</p>
                 {n ? (
-                  <HowToRead label={`${n} ${n === 1 ? "change" : "changes"}${kSpecs.length === 1 ? ` · search penalty ×${kSpecs[0]}` : ""}`} className="mt-1.5">
+                  <HowToRead
+                    label={`Show ${n === 1 ? "the change" : `the ${n} changes`} in v${v.version}${kChanged ? ` · search penalty ×${kSpecs[0]}` : ""}`}
+                    className="mt-1"
+                    summaryClassName="py-1 text-[12px] text-fg-soft hover:text-fg"
+                  >
                     <ol className="list-decimal space-y-1.5 pl-5 text-[12px] [overflow-wrap:anywhere]">
-                      {v.entries.map((e, i) => (
+                      {v.entries.map((e, j) => (
                         // Entries can share a version and a date, so the index keeps keys unique.
-                        <li key={`${i}-${e.date}`}>
+                        <li key={`${j}-${e.date}`}>
                           {tidy(e.change)}
                           {kSpecs.length > 1 ? <span className="text-muted"> (search penalty ×{e.kSpec})</span> : null}
                         </li>
@@ -662,7 +748,9 @@ export default function MethodPage() {
             </div>
             <p className="mt-1 max-w-[48rem] text-[13px] leading-relaxed text-fg-soft">
               Macro indexes, their recent changes and market-versus-macro gaps, with a track record of how each lined up with 14 assets&apos; next 3-
-              and 12-month returns since 1990, flagged at |t| ≥ 2.5 with both halves of the sample agreeing and no correction for searching.
+              and 12-month returns since 1990, flagged at |t| ≥ 2.5 with both halves of the sample agreeing and no correction for searching. A draft
+              Signals page made during the rebuild added regime flags ({fmtCount(cfg.statisticsExamined.oldPage.regime)} tests, a Newey-West |t| ≥
+              2.5); v1 replaced it in the same rebuild.
             </p>
           </li>
         </ol>
@@ -686,7 +774,7 @@ export default function MethodPage() {
           <p className="text-[13px] text-fg-soft">Hidden: the live log file (regime-log.json) failed its checks for this build.</p>
         ) : (
           <p className="text-[13px] text-fg-soft">
-            No live month logged yet. The first entry is the {fmtMonth(LIVE_START)} decision, written in early January 2027.
+            No live month logged yet. The first entry is the {fmtMonth(LIVE_START)} decision, written in early {firstWritten}.
           </p>
         )}
         {record && anyLiveTarget ? (
@@ -700,21 +788,22 @@ export default function MethodPage() {
       <Block id="rules" title="How a new version has to prove itself">
         <ul className="list-disc space-y-1.5 pl-5 text-[13px] leading-relaxed text-fg-soft">
           <li>
-            <span className="font-medium text-fg">Every change is a new version</span> with its own entry in the variant log. A bug fix or a new
-            data source keeps the backtest grades but raises the search penalty by one, from ×{KSPEC} to ×{KSPEC + 1}.
+            <span className="font-medium text-fg">Every change is logged</span> in the variant log under a version number. A bug fix or a new data
+            source keeps the backtest grades but raises the search penalty by one, from ×{KSPEC} to ×{KSPEC + 1}; any other change is a new version.
           </li>
           <li>
-            <span className="font-medium text-fg">A loosening earns nothing from the backtest.</span> Any loosening of a gate, threshold or test
+            <span className="font-medium text-fg">A loosening cannot earn a call from the backtest.</span> Any loosening of a gate, threshold or test
             family is {cfg.specSearch.versionRules.loosening}.
           </li>
           <li>
-            <span className="font-medium text-fg">Every statistic counts.</span> The count of statistics examined only grows ({fmtCount(statsTotal)}{" "}
-            so far, the old board&apos;s {fmtCount(statsOld)} included), and every backtest p value is multiplied by {KSPEC} for the design search
-            before any correction for testing several things at once.
+            <span className="font-medium text-fg">Every statistic counts.</span> The count of statistics examined only grows ({fmtCount(statsTotal)} so
+            far, {fmtCount(statsOld)} of them from the pages before v1: {fmtCount(cfg.statisticsExamined.oldPage.regime)} regime-flag and{" "}
+            {fmtCount(cfg.statisticsExamined.oldPage.singleReading)} single-reading tests), and every backtest p value used in a gate is multiplied by{" "}
+            {KSPEC} for the design search before any correction for testing several things at once.
           </li>
           <li>
             <span className="font-medium text-fg">v2 has to pass a held-out test first.</span> Part of its data is set aside for one confirmatory
-            test; the result is published here whatever it shows, and only then can v2 go live.
+            test; the result is published whatever it shows, and only then can v2 go live.
           </li>
         </ul>
         <p className="mt-4 border-t border-rule pt-3 text-[13px]">

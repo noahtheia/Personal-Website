@@ -1138,6 +1138,17 @@ export function policyChipNote(chip: { word: string; z: number | null; native: s
   return { word, band: `real rate ${fmtPct(r)}, ${where} the ${band[1]}–${band[2]}% neutral band` };
 }
 
+/**
+ * The direct answer to "Is it getting more accurate?", on Method & record and
+ * its tile on the takeaways, with the live months logged so far when there are
+ * any. No two versions share a like-for-like record yet: the record keeps only
+ * the current version's backtest, the live statistics pool every logged month
+ * and no version has a Sharpe ratio. Wording only.
+ */
+export function accuracyAnswer(liveMonths: number | null = null): string {
+  return liveMonths ? `Too early to tell: ${liveMonths} live ${liveMonths === 1 ? "month" : "months"} so far` : "Too early to tell";
+}
+
 // ---------------------------------------------------------------- routes
 
 const BASE = "/analytics/macro/signals";

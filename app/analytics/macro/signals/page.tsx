@@ -15,6 +15,7 @@ import { HowToRead, SectionHead } from "@/components/macro/regime/ui";
 import { Verdict } from "@/components/macro/regime/Verdict";
 import { WatchList } from "@/components/macro/regime/WatchList";
 import {
+  accuracyAnswer,
   NAME_LABEL,
   PRICING_CHIP_IDS,
   SIGNALS_ANCHORS,
@@ -146,8 +147,11 @@ export default function SignalsPage() {
     {
       href: SIGNALS_ROUTES.method,
       title: "Method & record",
-      value: `v${now.meta.version} · ${live.months} live ${live.months === 1 ? "month" : "months"}`,
-      detail: "Is it getting more accurate? Version history, accuracy by version and the live record.",
+      value: accuracyAnswer(),
+      detail:
+        regimeFileState("log") === "failed"
+          ? `Whether it is getting more accurate: v${now.meta.version}, whose live log could not be read for this build. Accuracy by version, what changed and the live record.`
+          : `Whether it is getting more accurate: v${now.meta.version}, ${live.months} live ${live.months === 1 ? "month" : "months"} so far. Accuracy by version, what changed and the live record.`,
     },
   ];
 

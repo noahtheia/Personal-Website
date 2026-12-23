@@ -17,6 +17,7 @@ import {
   TARGET_LABEL,
   TARGET_SHORT,
   fmtCount,
+  fmtDayYear,
   fmtMean,
   CALIBRATION_BAR,
   CALIBRATION_LIMIT_TEXT,
@@ -330,7 +331,7 @@ export default function TechnicalMethodPage() {
   if (!now) {
     return (
       <div>
-        <SignalsHeader title="Technical method" asOf={null} />
+        <SignalsHeader title="Technical method" eyebrow="Analytics · Macro · Signals · Method & record" asOf={null} />
         <PageIntro shows={shows} feeds={feeds} />
         <div className="mt-6">
           <NoRegimeData problems={regimeProblems()} />
@@ -495,7 +496,7 @@ export default function TechnicalMethodPage() {
 
   return (
     <div>
-      <SignalsHeader title="Technical method" asOf={asOfItems(now)} />
+      <SignalsHeader title="Technical method" eyebrow="Analytics · Macro · Signals · Method & record" asOf={asOfItems(now)} />
       <PageIntro
         shows={shows}
         feeds={feeds}
@@ -515,7 +516,21 @@ export default function TechnicalMethodPage() {
         ]}
       />
 
-      <Block id="config" title="The configuration, in plain English" meta={`Version ${now.meta.version}`} className="mt-6">
+      <Block
+        id="config"
+        title="The configuration, in plain English"
+        meta={`Version ${now.meta.version}`}
+        className="mt-6"
+        caption={
+          record && /^\d{4}-\d{2}-\d{2}$/.test(record.meta.unblindedAt) ? (
+            <p>
+              First run on real returns (unblinded): {fmtDayYear(record.meta.unblindedAt)}, New York time. A rebuild of the same month must reproduce
+              the same statistics. The engine version, the calibration it was checked against and the one hand correction (a variant-log date) are
+              recorded in lib/regime/ENGINE.md under &ldquo;The unblinded run&rdquo;.
+            </p>
+          ) : undefined
+        }
+      >
         <KeyFacts
           items={[
             { label: "Version", value: now.meta.version, note: `code ${now.meta.codeRev}` },
@@ -1046,8 +1061,9 @@ export default function TechnicalMethodPage() {
             ) : null}
             <p className="mt-4 border-t border-rule pt-3 text-[13px] leading-relaxed text-fg-soft">
               <span className="font-medium text-fg">The old rule, for comparison. </span>
-              The previous Signals page flagged a reading when |t| ≥ 2.5 (Newey-West), nominally a {fmtPct(record.oldRuleCalibration.nominal * 100, 2)}{" "}
-              false-positive rate. Under this placebo it passes {fmtPct(record.oldRuleCalibration.placebo * 100)} of the time, about{" "}
+              The regime flags drafted just before v1 used |t| ≥ 2.5 (Newey-West) as their bar, nominally a{" "}
+              {fmtPct(record.oldRuleCalibration.nominal * 100, 2)} false-positive rate. Under this placebo it passes{" "}
+              {fmtPct(record.oldRuleCalibration.placebo * 100)} of the time, about{" "}
               {num(record.oldRuleCalibration.placebo / record.oldRuleCalibration.nominal, 1)} times its nominal rate, before counting how many readings
               it was applied to.
             </p>

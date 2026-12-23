@@ -58,11 +58,25 @@ export function SectionHead({ id, title, meta, sub }: { id?: string; title: stri
   );
 }
 
-/** The "How to read this" disclosure for longer captions (spec 7.4); opens on tap. */
-export function HowToRead({ children, label = "How to read this", className = "" }: { children: ReactNode; label?: string; className?: string }) {
+/**
+ * The "How to read this" disclosure for longer captions (spec 7.4); opens on tap.
+ * summaryClassName replaces the summary's size and colour (a larger tap target
+ * where the disclosure is a list, not a caption).
+ */
+export function HowToRead({
+  children,
+  label = "How to read this",
+  className = "",
+  summaryClassName = "text-[11px] text-muted hover:text-fg-soft",
+}: {
+  children: ReactNode;
+  label?: string;
+  className?: string;
+  summaryClassName?: string;
+}) {
   return (
     <details className={`group text-[12px] ${className}`}>
-      <summary className="inline-flex cursor-pointer select-none list-none items-center gap-1 text-[11px] font-medium text-muted hover:text-fg-soft [&::-webkit-details-marker]:hidden">
+      <summary className={`inline-flex cursor-pointer select-none list-none items-center gap-1 font-medium [&::-webkit-details-marker]:hidden ${summaryClassName}`}>
         <span aria-hidden className="inline-block transition-transform group-open:rotate-90">
           ›
         </span>
