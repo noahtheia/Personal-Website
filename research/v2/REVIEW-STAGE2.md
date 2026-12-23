@@ -1,5 +1,7 @@
 # Signals v2: amendment A33 and your choices before Stage 2
 
+> **Decided on 2026-12-23.** The owner approved A33 with the recommended answers: "yes, approve A33 with your recommendations". A33 is now section 13 of `research/v2/PROTOCOL.md`. The later decisions (5 to 7) are still open. The packet below is unchanged.
+
 *Written 2026-12-23 against commit c8ae454. This asks you to approve A33 and answer its four choices. Your section 6 review of the short list (keep or remove entries) comes later, at Stage 2 step 4, once the P8 audit, the books' correlations, B's and F's calibrations and the P9 publication-year variants are committed. Nothing is confirmed yet: every result here is exploratory.*
 
 **Labels.** [measured]: recomputed from the committed records. [theory]: a model or simulation; its inputs are partly assumptions, stated in section 5. [in-sample hindsight]: uses the outcomes being scored. [literature]: published work.

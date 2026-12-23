@@ -1,3 +1,5 @@
+> **Adopted on 2026-12-23** as section 13 of `research/v2/PROTOCOL.md`, which governs. The owner approved this draft with the recommended answer to each of its four choices: "yes, approve A33 with your recommendations". This file keeps the text the owner read and approved, unchanged below this note.
+
 ## 13. Amendment before Stage 2 (DRAFT, proposed 2026-12-23; not adopted)
 
 **Draft, not adopted.** The lead wrote this section on 2026-12-23, after every result of grids 1 to 3, A21's step-down and the short list had been seen, so it is post hoc. It takes effect only when the owner approves it and it is committed, dated, before any Stage 2 code runs. Until then nothing in it binds, and nothing it declares has run. On adoption, the heading carries the commit date, and this paragraph is replaced by the owner's approval and answers, quoted and dated.
