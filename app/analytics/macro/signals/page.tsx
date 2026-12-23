@@ -19,7 +19,6 @@ import {
   PRICING_CHIP_IDS,
   SIGNALS_ANCHORS,
   SIGNALS_ROUTES,
-  fmtCount,
   fmtRegimeP,
   fmtUnit,
   gradeBasis,
@@ -147,8 +146,8 @@ export default function SignalsPage() {
     {
       href: SIGNALS_ROUTES.method,
       title: "Method & record",
-      value: `${fmtCount(record?.statisticsExamined.total ?? now.meta.statisticsExamined)} statistics examined`,
-      detail: "Every test family and bar, power, data depth and the full live log.",
+      value: `v${now.meta.version} · ${live.months} live ${live.months === 1 ? "month" : "months"}`,
+      detail: "Is it getting more accurate? Version history, accuracy by version and the live record.",
     },
   ];
 

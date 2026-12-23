@@ -476,7 +476,7 @@ export default async function AssetPage({ params }: Params) {
           <p className="mt-3 border-t border-rule pt-3 text-[12px] leading-relaxed text-fg-soft">
             <span className="font-medium text-fg">Calibration oversize. </span>
             {oversizeTargetNote(calRate)}{" "}
-            <a href={`${SIGNALS_ROUTES.method}#calibration`} className="whitespace-nowrap !text-fg-soft underline decoration-dotted underline-offset-2 hover:!text-fg">
+            <a href={SIGNALS_ANCHORS.methodCalibration} className="whitespace-nowrap !text-fg-soft underline decoration-dotted underline-offset-2 hover:!text-fg">
               How the tests are checked
             </a>
           </p>
@@ -1020,7 +1020,7 @@ export default async function AssetPage({ params }: Params) {
             <a href={`${SIGNALS_ROUTES.method}#live-log`} className="!text-fg-soft underline decoration-dotted underline-offset-2">
               full live log
             </a>{" "}
-            is on the method page.
+            is on the Method &amp; record page.
           </p>
         )}
       </Block>

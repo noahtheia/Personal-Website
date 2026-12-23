@@ -328,7 +328,7 @@ export default function PricingPage() {
           <p className="mt-3 text-[11px] leading-relaxed text-muted">
             Note: for {holmDisagrees.map((r) => PRICING_LABEL[r.id].toLowerCase()).join(" and ")}, the badge in this month&apos;s output and the
             stored Holm p disagree. The page shows both as published and does not recompute either; the badge shown is the one in this month&apos;s
-            output, and the disagreement is listed under the method page&apos;s cross-file checks.
+            output, and the disagreement is listed under the technical method page&apos;s cross-file checks.
           </p>
         ) : null}
       </Block>
@@ -468,7 +468,7 @@ export default function PricingPage() {
                       : ""}{" "}
                     Outcomes use {id === "growth" ? "first-release payrolls" : id === "inflation" ? "unrevised CPI" : "the effective fed funds rate"}.
                     {pricingLastPointDiffers(history, now, id)
-                      ? ` Note: the chart's last point, from the history file, differs from this month's readout above; the readout is this month's official output, and the disagreement is listed under the method page's cross-file checks.`
+                      ? ` Note: the chart's last point, from the history file, differs from this month's readout above; the readout is this month's official output, and the disagreement is listed under the technical method page's cross-file checks.`
                       : ""}
                   </p>
                 }

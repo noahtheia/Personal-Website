@@ -689,7 +689,7 @@ export function verdictWords(sentence: string, facts: VerdictFacts | null): stri
 }
 
 /** "a", "a and b", "a, b and c". */
-function joinAnd(items: string[]): string {
+export function joinAnd(items: string[]): string {
   return items.length <= 1 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
 }
 
@@ -1149,6 +1149,8 @@ export const SIGNALS_ROUTES = {
   pricing: `${BASE}/pricing`,
   assets: `${BASE}/assets`,
   method: `${BASE}/method`,
+  /** The technical method (configuration, test families, placebo, null size, power, data), one level under Method & record. */
+  methodTechnical: `${BASE}/method/technical`,
 } as const;
 
 /** URL slug of a target: "dur", "eq-dur". */
@@ -1176,9 +1178,9 @@ export const SIGNALS_ANCHORS = {
   regimeAnalogs: `${SIGNALS_ROUTES.regime}#analogs`,
   regimeOutcome: (id: MacroOutcomeId) => `${SIGNALS_ROUTES.regime}#outcome-${id}`,
   pricingRow: (id: PricingId) => `${SIGNALS_ROUTES.pricing}#readout-${id}`,
-  methodFamilies: `${SIGNALS_ROUTES.method}#families`,
-  methodCalibration: `${SIGNALS_ROUTES.method}#calibration`,
-  methodLoneAsset: `${SIGNALS_ROUTES.method}#lone-asset`,
+  methodFamilies: `${SIGNALS_ROUTES.methodTechnical}#families`,
+  methodCalibration: `${SIGNALS_ROUTES.methodTechnical}#calibration`,
+  methodLoneAsset: `${SIGNALS_ROUTES.methodTechnical}#lone-asset`,
 } as const;
 
 /**

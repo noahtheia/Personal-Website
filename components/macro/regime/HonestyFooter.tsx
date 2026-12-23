@@ -2,8 +2,9 @@
 // passes expected by chance, the smallest detectable effect, how often the
 // system gate opens on pure noise against the level it is built for (A8-STAT-2,
 // amendment A9; hidden without a calibration record), live months, and a link
-// to the Method page, which holds the statistics-examined counter and the
-// search accounting.
+// to the Method & record page, which holds the version history, accuracy by
+// version and the live record (the search accounting is on the technical
+// method page under it).
 
 import Link from "next/link";
 import { SIGNALS_ANCHORS, SIGNALS_ROUTES, addMonthsYm, fmtIc, fmtMean, fmtMonth, fmtPct } from "@/lib/regime/labels";
