@@ -2,8 +2,8 @@
   "meta": {
     "version": "1.2.0",
     "configSha256": "c4563f9c2b1f836e0f5f7fc78e4e02da9a10d9effdb0fff62944d8004ffcb03f",
-    "codeRev": "e9a8dacbae88",
-    "generatedAt": "2026-12-22T19:59:55.096Z",
+    "codeRev": "8f6533595167",
+    "generatedAt": "2026-12-23T19:40:42.862Z",
     "decisionMonth": "2026-11",
     "obsMonths": {
       "g_lvl": [
@@ -54,75 +54,9 @@
       ]
     },
     "marketsAsOf": "2026-11-30",
-    "officialHeld": true,
-    "staleInputs": [
-      {
-        "id": "RET_EQ",
-        "expected": "2026-11",
-        "last": "2026-10"
-      },
-      {
-        "id": "RET_CD",
-        "expected": "2026-11",
-        "last": "2026-10"
-      },
-      {
-        "id": "RET_CM",
-        "expected": "2026-11",
-        "last": "2026-02"
-      },
-      {
-        "id": "DAILY_MKT",
-        "expected": "2026-11",
-        "last": "2026-10"
-      },
-      {
-        "id": "EQ_SPY",
-        "expected": "2026-11",
-        "last": "2026-10"
-      },
-      {
-        "id": "IG_LQD",
-        "expected": "2026-11",
-        "last": "2025-12"
-      },
-      {
-        "id": "HY return",
-        "expected": "2026-11",
-        "last": ""
-      },
-      {
-        "id": "CD_SPDR",
-        "expected": "2026-11",
-        "last": "2026-10"
-      },
-      {
-        "id": "SL_IWM",
-        "expected": "2026-11",
-        "last": "2026-10"
-      },
-      {
-        "id": "CM_DBC",
-        "expected": "2026-11",
-        "last": "2026-02"
-      },
-      {
-        "id": "AU_GLD",
-        "expected": "2026-11",
-        "last": "2017-04"
-      },
-      {
-        "id": "USD return",
-        "expected": "2026-11",
-        "last": ""
-      },
-      {
-        "id": "INTL_EFA",
-        "expected": "2026-11",
-        "last": "2026-10"
-      }
-    ],
-    "nextOfficialUpdate": "2026-12-23",
+    "officialHeld": false,
+    "staleInputs": [],
+    "nextOfficialUpdate": "2027-01-01",
     "statisticsExamined": 1458
   },
   "verdict": {
