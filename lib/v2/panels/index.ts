@@ -48,6 +48,14 @@ import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { monthDiff, monthRange } from "../../regime/months.ts";
 import { A17_HOLDOUT_PANELS, isHeldOut, MEMBER_HOLDOUT_PANELS, quarantine, TIME_HOLDOUT_BEFORE } from "../quarantine.ts";
+import { buildAqrFactorPanel, P12_WINDOW } from "./aqrfactors.ts";
+import { buildOecdBondPanel, P13_WINDOW } from "./oecdbonds.ts";
+import { checkA24Holdouts } from "./a24-holdouts.ts";
+import { annuityFactor, BOND_YEARS, bondExcessReturn, parBondReturn } from "./bond-math.ts";
+
+export { annuityFactor, BOND_YEARS, bondExcessReturn, parBondReturn };
+import { AQR_WORKBOOKS, fetchAqr } from "../../../scripts/v2/sources/aqr.ts";
+import { FRED_V, fetchFred, fredSpecs } from "../../../scripts/v2/sources/fred.ts";
 import { withHoldout, type HoldoutRecord } from "./french.ts";
 import type { Member, Month, Panel, PanelId, QuarantinedPanel } from "../types.ts";
 import { buildAnomalyPanel } from "./anomalies.ts";
@@ -75,10 +83,14 @@ import {
   type SpliceGap,
 } from "../../../scripts/v2/sources/rates.ts";
 import { fetchWorldBank } from "../../../scripts/v2/sources/worldbank.ts";
-import { MANIFEST_FILE, readManifest, V2_CACHE, type FetchSpec } from "../../../scripts/v2/fetch-common.ts";
+import { loadArchived, MANIFEST_FILE, readManifest, V2_CACHE, type FetchSpec } from "../../../scripts/v2/fetch-common.ts";
 import { ROOT, sleep } from "../../../scripts/macro-common.ts";
 
-export const PANEL_IDS: readonly PanelId[] = ["P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8", "P9", "P10", "P11"];
+export const PANEL_IDS: readonly PanelId[] = ["P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8", "P9", "P10", "P11", "P12", "P13"];
+/** Amendment A24's panels: built only from the bytes pinned in research/v2/a24-pins.json (A25 R4). */
+export const A24_PANEL_IDS: readonly PanelId[] = ["P12", "P13"];
+/** The panels before A24, which never read A24's pins or cache. */
+export const PRE_A24_PANEL_IDS: readonly PanelId[] = PANEL_IDS.filter((id) => !A24_PANEL_IDS.includes(id));
 
 export type PanelSource = Panel["sources"][number];
 
@@ -259,34 +271,7 @@ export function buildFxPanelFrom(
 // P4: 10-year government bonds
 // ---------------------------------------------------------------------------
 
-/** Maturity of P4's bonds, years. */
-export const BOND_YEARS = 10;
-
 export const P4_LABELS: Readonly<Record<string, string>> = { US: "United States", DE: "Germany", GB: "United Kingdom", JP: "Japan", AU: "Australia", CH: "Switzerland" };
-
-/** (1 − (1 + y)^−m) / y, the annual-compounding annuity factor (m at y = 0); NaN for y ≤ −1. */
-export function annuityFactor(y: number, m: number): number {
-  if (!(y > -1)) return NaN;
-  if (Math.abs(y) < 1e-12) return m;
-  return -Math.expm1(-m * Math.log1p(y)) / y;
-}
-
-/**
- * One month's return of an n-year par bond bought at yield yPrev and valued a
- * month later at yield yNow with n − 1/12 years left (annual compounding,
- * coupons as an annuity), plus the month's accrual yPrev/12. Exactly yPrev/12
- * when the yield does not move.
- */
-export function parBondReturn(yPrev: number, yNow: number, n = BOND_YEARS): number {
-  const m = n - 1 / 12;
-  const price = yPrev * annuityFactor(yNow, m) + Math.exp(-m * Math.log1p(yNow));
-  return price - 1 + yPrev / 12;
-}
-
-/** parBondReturn less the local short rate (known at t − 1) over 12. */
-export function bondExcessReturn(yPrev: number, yNow: number, shortPrev: number, n = BOND_YEARS): number {
-  return parBondReturn(yPrev, yNow, n) - shortPrev / 12;
-}
 
 /** The annual-effective yield of a continuously compounded one, decimal in and out: expm1(y) (amendment A13). */
 export function annualEffective(yContinuous: number): number {
@@ -367,17 +352,21 @@ const P4_RATE_KEYS: SpecKey[] = ["bundesbank", "boeGilt", "mofAll", "mofCurrent"
  * Fetch every v2 source through fetchToCache, one module after another, each
  * file sequentially with the module's own pause between files and `pauseMs`
  * between modules: French, Fed (H.10, German mark pages, GSW), rates (OECD and
- * central banks), World Bank, Open Source Asset Pricing, BIS. With `only`, just
- * the named modules (amendment A17's sources can be fetched without fetching
- * again the files earlier runs read).
+ * central banks), World Bank, Open Source Asset Pricing, BIS, and amendment
+ * A24's AQR workbooks and FRED series. With `only`, just the named modules
+ * (amendment A17's sources can be fetched without fetching again the files
+ * earlier runs read; A24's must be: A25 R4).
  */
-export const SOURCE_MODULES = ["french", "fed", "rates", "worldbank", "osap", "bis"] as const;
+export const SOURCE_MODULES = ["french", "fed", "rates", "worldbank", "osap", "bis", "fred", "aqr"] as const;
+/** Amendment A24's source modules, fetched once and pinned (A25 R4, A30): FRED first (every series' metadata is checked before any request for data), AQR last. */
+export const A24_SOURCE_MODULES: readonly SourceModule[] = ["fred", "aqr"];
 export type SourceModule = (typeof SOURCE_MODULES)[number];
 
 export async function fetchAllSources(opts: { pauseMs?: number; log?: (line: string) => void; only?: readonly SourceModule[] } = {}): Promise<void> {
   const pause = opts.pauseMs ?? 3000;
   const log = opts.log ?? (() => {});
-  const only = opts.only ?? SOURCE_MODULES;
+  // A24's modules are fetched only when named (A30).
+  const only = opts.only ?? SOURCE_MODULES.filter((m) => !A24_SOURCE_MODULES.includes(m));
   for (const m of only) if (!SOURCE_MODULES.includes(m)) throw new Error(`fetch: unknown source module ${m} (${SOURCE_MODULES.join(", ")})`);
   const steps: Record<SourceModule, () => Promise<unknown>> = {
     french: () => (log("french: Ken French Data Library (6 files)"), fetchFrench({}, pause)),
@@ -386,6 +375,8 @@ export async function fetchAllSources(opts: { pauseMs?: number; log?: (line: str
     worldbank: () => (log("worldbank: Commodity Markets page and the Pink Sheet workbook"), fetchWorldBank({}, pause)),
     osap: () => (log("osap: Open Source Asset Pricing release 2026.10 (PredictorLSretWide.parquet, SignalDoc.csv)"), fetchOsap({}, pause)),
     bis: () => (log(`bis: exchange rates, policy rates, real effective exchange rates (${BIS_KEYS.length} files)`), fetchBis({}, pause)),
+    aqr: () => (log("aqr: AQR Data Library, four monthly workbooks (amendment A24)"), fetchAqr({}, pause)),
+    fred: () => (log("fred: 74 OECD series via the FRED API, pinned to one vintage (amendment A24)"), fetchFred({})),
   };
   const run = SOURCE_MODULES.filter((m) => only.includes(m));
   for (let i = 0; i < run.length; i++) {
@@ -394,14 +385,82 @@ export async function fetchAllSources(opts: { pauseMs?: number; log?: (line: str
   }
 }
 
+export const A24_PINS_FILE = path.join(ROOT, "research", "v2", "a24-pins.json");
+
 /**
- * The eleven panels, unquarantined. With fetch, every source is fetched first
- * (fetchAllSources); without, everything comes from the cache and nothing is
- * fetched. Exploration code must not use this: it reads loadExplorePanels.
+ * Amendment A25, R4: the one version of each AQR and FRED file grid 3, any
+ * re-scoring and Stage 3 read, by source and file name; with the commit that
+ * held P12's and P13's recorded lists when the bytes were fetched, and the AQR
+ * files that changed since an earlier, interrupted attempt (A30).
  */
-export async function buildPanels(opts: { fetch: boolean; cacheDir?: string; pauseMs?: number; log?: (line: string) => void }): Promise<Record<PanelId, Panel>> {
+export type A24Pins = {
+  about: string;
+  fredVintage: string;
+  pinnedAt: string;
+  holdoutCommit: string;
+  changedSinceEarlierAttempt: string[];
+  aqr: Record<string, string>;
+  fred: Record<string, string>;
+};
+
+/**
+ * The committed pins, or null before the A24 fetch has written them. A file
+ * that exists must pin exactly the four AQR workbooks and the 74 FRED files
+ * at V, each to a SHA-256 (review FET-6): anything else throws, so no build
+ * can fall back to unpinned bytes.
+ */
+export function readA24Pins(file = A24_PINS_FILE): A24Pins | null {
+  if (!existsSync(file)) return null;
+  const p = JSON.parse(readFileSync(file, "utf8")) as Partial<A24Pins> | null;
+  const bad = (why: string) => new Error(`a24-pins: ${path.relative(ROOT, file)} ${why} (A25 R4)`);
+  if (!p || typeof p !== "object") throw bad("is not an object");
+  if (p.fredVintage !== FRED_V) throw bad(`pins vintage ${JSON.stringify(p.fredVintage)}, not ${FRED_V}`);
+  const want = { aqr: Object.values(AQR_WORKBOOKS).map((w) => w.file), fred: fredSpecs(FRED_V).map((s) => s.name) };
+  for (const src of ["aqr", "fred"] as const) {
+    const got = p[src];
+    if (!got || typeof got !== "object" || Array.isArray(got)) throw bad(`has no ${src} pins`);
+    if (JSON.stringify(Object.keys(got).sort()) !== JSON.stringify([...want[src]].sort())) throw bad(`does not pin exactly the ${want[src].length} declared ${src} files`);
+    for (const [name, sha] of Object.entries(got)) if (typeof sha !== "string" || !/^[0-9a-f]{64}$/.test(sha)) throw bad(`${src}/${name} is not pinned to a SHA-256`);
+  }
+  if (typeof p.holdoutCommit !== "string" || !/^[0-9a-f]{40}$/.test(p.holdoutCommit)) throw bad("names no holdout commit");
+  if (!Array.isArray(p.changedSinceEarlierAttempt) || p.changedSinceEarlierAttempt.some((x) => typeof x !== "string")) throw bad("has no changedSinceEarlierAttempt list");
+  return p as A24Pins;
+}
+
+type BuildOptions = { fetch: boolean; cacheDir?: string; pauseMs?: number; log?: (line: string) => void; pinsFile?: string };
+
+/**
+ * The panels, unquarantined: all thirteen, or with opts.panels only those
+ * named. With fetch, every source is fetched first (fetchAllSources); without,
+ * everything comes from the cache and nothing is fetched. P12 and P13 read only
+ * the versions pinned in research/v2/a24-pins.json (A25 R4): when either is
+ * asked for and there is no pins file, it throws (the A24 fetch writes it); a
+ * build that asks for neither never reads the pins or A24's cache (review
+ * FET-3). Exploration code must not use this: it reads loadExplorePanels.
+ */
+export async function buildPanels(opts: BuildOptions & { panels?: undefined }): Promise<Record<PanelId, Panel>>;
+export async function buildPanels(opts: BuildOptions & { panels: readonly PanelId[] }): Promise<Partial<Record<PanelId, Panel>>>;
+export async function buildPanels(opts: BuildOptions & { panels?: readonly PanelId[] }): Promise<Partial<Record<PanelId, Panel>>> {
+  const want = opts.panels ?? PANEL_IDS;
+  for (const id of want) if (!PANEL_IDS.includes(id)) throw new Error(`panels: unknown panel ${id}`);
   if (opts.fetch) await fetchAllSources({ pauseMs: opts.pauseMs, log: opts.log });
   const cacheDir = opts.cacheDir ?? V2_CACHE;
+  const out: Partial<Record<PanelId, Panel>> = {};
+  if (want.some((id) => A24_PANEL_IDS.includes(id))) {
+    const pins = readA24Pins(opts.pinsFile);
+    if (!pins) throw new Error(`panels: P12 and P13 read only their pinned bytes (A25 R4), and ${path.relative(ROOT, opts.pinsFile ?? A24_PINS_FILE)} does not exist; the A24 fetch (npm run v2:fetch:fred) writes it`);
+    if (want.includes("P12")) out.P12 = buildAqrFactorPanel(pins.aqr, { cacheDir });
+    if (want.includes("P13")) out.P13 = buildOecdBondPanel(pins.fred, { cacheDir });
+  }
+  if (want.some((id) => PRE_A24_PANEL_IDS.includes(id))) {
+    const base: Partial<Record<PanelId, Panel>> = await buildPreA24Panels(cacheDir);
+    for (const id of PRE_A24_PANEL_IDS) if (want.includes(id)) out[id] = base[id];
+  }
+  return out;
+}
+
+/** P1–P11 from the cache. */
+async function buildPreA24Panels(cacheDir: string): Promise<Record<Exclude<PanelId, "P12" | "P13">, Panel>> {
   const french = loadFrenchPanels(cacheDir);
   const fx = await fxMonthEnd({ cacheDir });
   const short = shortRatesCached({ cacheDir });
@@ -453,8 +512,11 @@ export function withP3Value(p3: Panel, value: ReadonlyMap<string, Float64Array>,
 // Exploration: quarantine and window
 // ---------------------------------------------------------------------------
 
-/** Start of each panel's exploration window (protocol section 2); null: by member availability (P4). */
-export const EXPLORATION_FROM: Readonly<Record<PanelId, Month | null>> = {
+/** A26: a window that starts at the first month from notBefore in which at least minExplore exploration members have a return, evaluated on the quarantined panel (so only exploration members' shapes decide it). */
+export type WindowRule = { notBefore: Month; minExplore: number };
+
+/** Start of each panel's exploration window (protocol section 2); null: by member availability (P4); a rule: computed (amendment A26). */
+export const EXPLORATION_FROM: Readonly<Record<PanelId, Month | null | WindowRule>> = {
   P1: "1975-01",
   P2: "1964-01",
   P3: "1972-01",
@@ -467,7 +529,21 @@ export const EXPLORATION_FROM: Readonly<Record<PanelId, Month | null>> = {
   P9: "1964-01",
   P10: "1972-01",
   P11: "1975-01",
+  // Amendment A26:
+  P12: { notBefore: P12_WINDOW.notBefore, minExplore: P12_WINDOW.minExplore },
+  P13: { notBefore: P13_WINDOW.notBefore, minExplore: P13_WINDOW.minExplore },
 };
+
+/** The first month of a quarantined panel at or after rule.notBefore in which at least rule.minExplore members have a finite return; throws when there is none. */
+export function windowStart(q: Pick<QuarantinedPanel, "id" | "months" | "members">, rule: WindowRule): Month {
+  for (let k = 0; k < q.months.length; k++) {
+    if (q.months[k] < rule.notBefore) continue;
+    let n = 0;
+    for (const m of q.members) if (Number.isFinite(m.excess[k])) n++;
+    if (n >= rule.minExplore) return q.months[k];
+  }
+  throw new Error(`${q.id}: no month from ${rule.notBefore} has ${rule.minExplore} exploration members with a return`);
+}
 
 /** A panel as exploration code sees it: quarantined in explore mode, and blank before its exploration window. */
 export type ExplorePanel = QuarantinedPanel & { mode: "explore"; explorationFrom: Month };
@@ -486,7 +562,8 @@ function blankBefore(v: Float64Array, k0: number): Float64Array {
  */
 export function explorePanel(panel: Panel): ExplorePanel {
   const q = quarantine(panel, "explore");
-  const w = EXPLORATION_FROM[panel.id];
+  const rule = EXPLORATION_FROM[panel.id];
+  const w = rule !== null && typeof rule === "object" ? windowStart(q, rule) : rule;
   const from = w && w > q.readableFrom ? w : q.readableFrom;
   const k0 = q.months.findIndex((m) => m >= from);
   const cut = k0 < 0 ? q.months.length : k0;
@@ -512,12 +589,17 @@ export function assertExplorePanel(p: ExplorePanel): void {
 }
 
 /** Every panel in explore mode, from the cache only (never fetches, never confirm mode). */
-export async function loadExplorePanels(opts: { cacheDir?: string } = {}): Promise<Record<PanelId, ExplorePanel>> {
-  const raw = await buildPanels({ fetch: false, cacheDir: opts.cacheDir });
-  const out = {} as Record<PanelId, ExplorePanel>;
-  for (const id of PANEL_IDS) {
-    out[id] = explorePanel(raw[id]);
-    assertExplorePanel(out[id]);
+export async function loadExplorePanels(opts?: { cacheDir?: string; panels?: undefined }): Promise<Record<PanelId, ExplorePanel>>;
+/** The named panels in explore mode (review FET-3: a run that needs neither P12 nor P13 never reads A24's pins or cache). */
+export async function loadExplorePanels(opts: { cacheDir?: string; panels: readonly PanelId[] }): Promise<Partial<Record<PanelId, ExplorePanel>>>;
+export async function loadExplorePanels(opts: { cacheDir?: string; panels?: readonly PanelId[] } = {}): Promise<Partial<Record<PanelId, ExplorePanel>>> {
+  const want = opts.panels ?? PANEL_IDS;
+  const raw = await buildPanels({ fetch: false, cacheDir: opts.cacheDir, panels: want });
+  const out: Partial<Record<PanelId, ExplorePanel>> = {};
+  for (const id of want) {
+    const p = explorePanel(raw[id]!);
+    assertExplorePanel(p);
+    out[id] = p;
   }
   return out;
 }
@@ -549,6 +631,8 @@ export function checkHoldoutRecord(panels: Partial<Record<PanelId, ExplorePanel>
     if (key(r.heldOut) !== key(p.heldOut)) throw new Error(`holdout: ${id} dropped members differ from the recorded held-out list`);
     lines.push(`${id}: ${r.explore.length} explore, ${r.heldOut.length} held out (agrees with the rule)`);
   }
+  // Amendment A24: rule.a24 and P12's and P13's lists as recorded from the declared ids.
+  if (panels.P12 || panels.P13) checkA24Holdouts(file);
   return lines;
 }
 
@@ -595,12 +679,27 @@ export function manifestHashes(panels: readonly Pick<Panel, "sources">[], opts: 
   const cacheDir = opts.cacheDir ?? V2_CACHE;
   const entries = readManifest(opts.manifestFile ?? MANIFEST_FILE).entries;
   const keys = [...new Set(panels.flatMap((p) => p.sources.map((s) => s.name)))].sort();
+  // A25 R4: a source read at a pinned version is hashed from its archived copy, not the latest cached one.
+  const pinned = new Map<string, string>();
+  for (const p of panels) {
+    for (const s of p.sources) {
+      if (!s.sha256) continue;
+      const had = pinned.get(s.name);
+      if (had && had !== s.sha256) throw new Error(`manifest: ${s.name} is pinned to two versions`);
+      pinned.set(s.name, s.sha256);
+    }
+  }
   return keys.map((key) => {
     const slash = key.indexOf("/");
     if (slash < 0) throw new Error(`manifest: source ${key} is not a manifest key`);
-    const file = path.join(cacheDir, key.slice(0, slash), key.slice(slash + 1));
-    if (!existsSync(file)) throw new Error(`manifest: ${key} is not cached`);
-    const buf = readFileSync(file);
+    const pin = pinned.get(key);
+    let buf: Buffer;
+    if (pin) buf = loadArchived(key.slice(0, slash), key.slice(slash + 1), pin, cacheDir);
+    else {
+      const file = path.join(cacheDir, key.slice(0, slash), key.slice(slash + 1));
+      if (!existsSync(file)) throw new Error(`manifest: ${key} is not cached`);
+      buf = readFileSync(file);
+    }
     const sha256 = createHash("sha256").update(buf).digest("hex");
     const e = entries.filter((x) => `${x.source}/${x.name}` === key && x.sha256 === sha256).pop();
     if (!e) throw new Error(`manifest: the cached ${key} (sha256 ${sha256.slice(0, 12)}) is not recorded in the manifest`);
@@ -614,8 +713,25 @@ export function manifestHashes(panels: readonly Pick<Panel, "sources">[], opts: 
  * one line per manifest key whose entry for the cached bytes (`used`, from
  * manifestHashes) carries a licence other than a panel's source line. Empty
  * when every record is current. A refetch (npm run v2:fetch) records the
- * code's terms as a new entry (scripts/v2/fetch-common.ts fetchToCache).
+ * code's terms as a new entry (scripts/v2/fetch-common.ts fetchToCache); for
+ * A24's files, the --cached A24 report does (staleTermsAdvice).
  */
+/**
+ * What records the code's terms for the stale lines staleTerms returned: npm
+ * run v2:fetch for the pre-A24 sources; for A24's files (aqr/, fred/), which
+ * are fetched once (A30), the --cached A24 report, which records them from the
+ * pinned archive copies with no request.
+ */
+export function staleTermsAdvice(stale: readonly string[]): string {
+  const a24 = stale.filter((l) => /^(aqr|fred)\//.test(l)).length;
+  const other = stale.length - a24;
+  const parts = [
+    ...(other ? [`npm run v2:fetch records the code's terms for the ${other} pre-A24 file${other === 1 ? "" : "s"}`] : []),
+    ...(a24 ? [`npm run v2:fetch:fred -- --cached records them for the ${a24} A24 file${a24 === 1 ? "" : "s"} from the pinned bytes, with no request (A30)`] : []),
+  ];
+  return parts.join("; ");
+}
+
 export function staleTerms(panels: readonly Pick<Panel, "id" | "sources">[], used: readonly SourceHash[]): string[] {
   const recorded = new Map(used.map((u) => [u.key, u.licence]));
   const stale = new Map<string, { stated: Set<string>; panels: Set<string> }>();

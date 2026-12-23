@@ -102,7 +102,7 @@ import { evaluateForecast, type ForecastMetrics } from "../../lib/v2/lab/metrics
 import { buyAndHoldInput, deflatedSharpe, prepareBook, tiltBook, tiltBookSharpe, trialSharpeVariance, type BookPrep, type BookStats, type Deflation, type Range } from "../../lib/v2/lab/portfolio.ts";
 import { forwardDraws, IDENTITY_DRAW, readableSpan, realityCheck, type RealityCheckResult, type RealityTrial, type TrialScore } from "../../lib/v2/lab/reality-check.ts";
 import { comboComponents, computeSignal, ELIGIBLE_INPUT, isCrossSectional, parseSignal, signalLookback } from "../../lib/v2/lab/signals.ts";
-import { assertExplorePanel, checkHoldoutRecord, loadExplorePanels, manifestHashes, PANEL_IDS, staleTerms, type ExplorePanel, type SourceHash } from "../../lib/v2/panels/index.ts";
+import { assertExplorePanel, checkHoldoutRecord, loadExplorePanels, manifestHashes, PANEL_IDS, staleTerms, staleTermsAdvice, type ExplorePanel, type SourceHash } from "../../lib/v2/panels/index.ts";
 import { ruleDigest, ruleDigestFor, TIME_HOLDOUT_BEFORE } from "../../lib/v2/quarantine.ts";
 import type { EventKind, Month, Panel, PanelId } from "../../lib/v2/types.ts";
 import { ROOT } from "../macro-common.ts";
@@ -127,6 +127,45 @@ export function explorationFileFor(gridRel: string): string {
 
 /** Rules a run must find committed and unchanged (the grid file is added per run). */
 export const RULE_FILES = ["research/v2/PROTOCOL.md", "lib/v2/quarantine.ts", "research/v2/holdout.json"];
+/** Amendment A25 R4: the pins of P12's and P13's bytes, committed before any run that builds P12 or P13. */
+export const A24_PINS_REL = "research/v2/a24-pins.json";
+
+/**
+ * The panels a run reads (review FET-3): the grid's, and those of every trial
+ * the ledger holds in the grid's families (a family's reality check covers
+ * them, amendment A20). Sorted by panel number. A run that needs neither P12
+ * nor P13 never reads A24's pins or cache.
+ */
+export function panelsNeeded(grid: readonly GridTrial[], ledger: readonly Pick<Trial, "metrics" | "spec">[]): PanelId[] {
+  const fams = new Set(grid.map((g) => g.family));
+  const ids = new Set<PanelId>(grid.map((g) => g.panel));
+  for (const t of ledger) if (t.metrics && fams.has(t.spec.family)) ids.add(t.spec.panel as PanelId);
+  return [...ids].sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)));
+}
+
+/**
+ * The dry run's seeds (amendment A20): each earlier grid that holds a ledger
+ * trial in this grid's families, cut to those families (review FET-3: a seed
+ * runs only on the panels the run loads, and a family the grid lacks is never
+ * re-scored by it).
+ */
+export function dryRunSeeds(
+  grid: readonly GridTrial[],
+  gridRel: string,
+  ledger: readonly Pick<Trial, "metrics" | "spec" | "gridFile">[],
+  readGrid: (rel: string) => GridTrial[],
+): { gridFile: string; trials: GridTrial[] }[] {
+  const fams = new Set(grid.map((g) => g.family));
+  const files = [...new Set(ledger.filter((t) => t.metrics && fams.has(t.spec.family) && t.gridFile && t.gridFile !== gridRel).map((t) => t.gridFile as string))];
+  return files.map((g) => ({ gridFile: g, trials: readGrid(g).filter((t) => fams.has(t.family)) }));
+}
+
+/** The panels a dry run reads: panelsNeeded's, and its seeds'. */
+export function dryRunPanels(grid: readonly GridTrial[], ledger: readonly Pick<Trial, "metrics" | "spec">[], seeds: readonly { trials: readonly GridTrial[] }[]): PanelId[] {
+  const ids = new Set<PanelId>([...panelsNeeded(grid, ledger), ...seeds.flatMap((s) => s.trials.map((t) => t.panel))]);
+  return [...ids].sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)));
+}
+
 /** Code a run must find committed and unchanged. */
 export const CODE_PATHS = ["lib/v2", "lib/regime", "scripts/v2", "scripts/macro-common.ts"];
 
@@ -145,24 +184,32 @@ export const Z_OWN_EXPANDING = `own-expanding-${EXPANDING_MIN}`;
 export const P_UNCALIBRATED = "uncalibrated (Stage 2 pending)";
 /** The label of the other families' p (amendment A3 draws). */
 export const P_AS_SPECIFIED = "as specified (A3 draws)";
-/** Families whose reality-check p is labelled uncalibrated by name (amendment A5); any family with a directional trial is too. */
-export const UNCALIBRATED_FAMILIES: readonly string[] = ["B", "D"];
+/** Families whose reality-check p is labelled uncalibrated by name (amendment A5; A28: E and F until their Stage 2 calibration, and G); any family with a directional trial is too. */
+export const UNCALIBRATED_FAMILIES: readonly string[] = ["B", "D", "E", "F", "G"];
 
-/** Families the protocol reports but does not confirm (section 5: "D. Secondary, reported, not confirmed"): their trials never take a short-list place. */
-export const NOT_CONFIRMED_FAMILIES: readonly string[] = ["D"];
+/** Amendment A24's families (A28): E and F, and G (E's publication-year variant, Stage 2). Their hypotheses were chosen after grids 1 and 2 were seen, so they are post hoc. */
+export const A24_FAMILIES: readonly string[] = ["E", "F", "G"];
+/** The label every report gives a family of A24's. */
+export const POST_HOC_A24_LABEL = "post hoc family (A24)";
+
+/** Families the protocol reports but does not confirm (section 5: "D. Secondary, reported, not confirmed"; A28: G, E's publication-year variant): their trials never take a short-list place. */
+export const NOT_CONFIRMED_FAMILIES: readonly string[] = ["D", "G"];
 /** The selection note of a trial in a family that is not confirmed. */
 export const NOT_CONFIRMED_NOTE = "reported, not confirmed (protocol section 5): never short-listed";
 
-/** Families whose short-list entries are provisional (amendment A12: family B, whose reality-check p is uncalibrated until Stage 2). */
-export const PROVISIONAL_FAMILIES: readonly string[] = ["B"];
+/** Families whose short-list entries are provisional (amendment A12: family B, whose reality-check p is uncalibrated until Stage 2; A28: E and F, until their Stage 2 calibration). */
+export const PROVISIONAL_FAMILIES: readonly string[] = ["B", "E", "F"];
 /** The note on a provisional short-list entry, quoting amendment A12 of research/v2/PROTOCOL.md. */
 export const PROVISIONAL_NOTE =
   "provisional (protocol amendment A12): \"Family B's reality-check p is uncalibrated until Stage 2 (A5). Its trials may meet the section 1 rule in exploration, but any short-list entry from family B is marked provisional. It becomes binding only if the Stage 2 null-size calibration supports its p.\"";
 
-/** Whether a short-list entry of this family is provisional, and its note (amendment A12). */
+/** The note on an E or F short-list entry, quoting amendment A28 of research/v2/PROTOCOL.md. */
+export const A24_PROVISIONAL_NOTE = `${POST_HOC_A24_LABEL}; provisional (protocol amendment A28): "An E or F entry is provisional, like family B's under A12, and its p is reported as uncalibrated."`;
+
+/** Whether a short-list entry of this family is provisional, and its note (amendments A12, A28). */
 export function shortlistStatus(family: string): { provisional: boolean; note: string | null } {
   const provisional = PROVISIONAL_FAMILIES.includes(family);
-  return { provisional, note: provisional ? PROVISIONAL_NOTE : null };
+  return { provisional, note: provisional ? (A24_FAMILIES.includes(family) ? A24_PROVISIONAL_NOTE : PROVISIONAL_NOTE) : null };
 }
 
 /** The p label of a family (amendment A5). */
@@ -180,19 +227,31 @@ export function familyPStatus(family: string, events: readonly EventKind[]): str
  *   zStandardise    Z_OWN_EXPANDING when crossSectional is false (amendment
  *                   A4: each member's own expanding mean and sd); absent
  *                   otherwise;
- *   gap             1 on a panel built from period-average prices
- *                   (Panel.averaged, P6; amendment A1); absent otherwise.
+ *   gap             panelGap(panel): 1 on a panel built from period-average
+ *                   prices (Panel.averaged; amendment A1) plus the panel's
+ *                   publication gap (amendment A27: P12 2, P13 2); absent when 0.
  * The panel is needed for the gap; without it (grid validation only) the gap
  * is left out.
  */
-export function trialSpec(g: GridTrial, panel?: Pick<Panel, "id" | "averaged">): TrialSpec {
+export function trialSpec(g: GridTrial, panel?: Pick<Panel, "id" | "averaged" | "publicationGap">): TrialSpec {
   if (panel && panel.id !== g.panel) throw new Error(`explore: trial on ${g.panel} given panel ${panel.id}`);
   const cs = g.crossSectional ?? isCrossSectional(g.signal);
   const extra: Record<string, boolean | number | string> = { crossSectional: cs };
   if (!cs) extra.zStandardise = Z_OWN_EXPANDING;
-  if (panel?.averaged) extra.gap = 1;
+  const gap = panel ? panelGap(panel) : 0;
+  if (gap > 0) extra.gap = gap;
   return specFromGrid(g, { extra });
 }
+
+/** A trial's gap on a panel: A1's 1 for a panel of period averages, plus the panel's publication gap (amendment A27). */
+export function panelGap(panel: Pick<Panel, "id" | "averaged" | "publicationGap">): number {
+  const pub = panel.publicationGap ?? 0;
+  if (!Number.isInteger(pub) || pub < 0) throw new Error(`explore: panel ${panel.id} has a bad publication gap ${JSON.stringify(panel.publicationGap)}`);
+  return (panel.averaged ? 1 : 0) + pub;
+}
+
+/** The largest gap a spec may carry (amendment A27: 1 for averages plus a publication gap of 2, as on P13). */
+export const MAX_GAP = 3;
 
 /** The trials of a grid file, validated: known panels, events and signals, combos with components, integer horizons, no duplicate. */
 export function parseGrid(raw: unknown): GridTrial[] {
@@ -234,7 +293,7 @@ export function forecastSpecOf(spec: TrialSpec): ForecastSpec {
   if (!cs && extra.zStandardise !== Z_OWN_EXPANDING) throw new Error(`explore: a score that is not cross-sectional is standardised by its own expanding mean and sd (amendment A4): spec.extra.zStandardise must be "${Z_OWN_EXPANDING}"`);
   if (cs && extra.zStandardise !== undefined) throw new Error("explore: spec.extra.zStandardise applies only to scores that are not cross-sectional");
   const gap = extra.gap ?? 0;
-  if (gap !== 0 && gap !== 1) throw new Error(`explore: spec.extra.gap must be 1 or absent (got ${JSON.stringify(extra.gap)})`);
+  if (!(typeof gap === "number" && Number.isInteger(gap) && gap >= 0 && gap <= MAX_GAP)) throw new Error(`explore: spec.extra.gap must be 1 to ${MAX_GAP} or absent (got ${JSON.stringify(extra.gap)})`);
   if (extra.gap === 0) throw new Error("explore: spec.extra.gap 0 is written by leaving it out");
   return { event: spec.event, h: spec.h, gap, crossSectional: cs };
 }
@@ -281,14 +340,15 @@ export type TrialEval = {
 export function evaluateTrial(st: PanelState, spec: TrialSpec): TrialEval {
   if (spec.panel !== st.panel.id) throw new Error(`explore: trial on ${spec.panel} given panel ${st.panel.id}`);
   const fspec = forecastSpecOf(spec);
-  const panelGap = st.panel.averaged ? 1 : 0;
-  if ((fspec.gap ?? 0) !== panelGap) throw new Error(`explore: trial ${spec.family}/${spec.panel}/${spec.signal}/h${spec.h} has gap ${fspec.gap ?? 0}, but panel ${st.panel.id} ${panelGap ? "is" : "is not"} built from period averages (amendment A1)`);
+  const want = panelGap(st.panel);
+  if ((fspec.gap ?? 0) !== want) throw new Error(`explore: trial ${spec.family}/${spec.panel}/${spec.signal}/h${spec.h} has gap ${fspec.gap ?? 0}, but panel ${st.panel.id} needs ${want} (${st.panel.averaged ? "1 for period averages, amendment A1" : "none for period averages"}; publication gap ${st.panel.publicationGap ?? 0}, amendment A27)`);
   const scores = computeSignal(st.panel, spec.signal, { cache: st.signals });
   const fc = forecast(scores, st.excess, fspec, st.panel.months);
   const fm = evaluateForecast(fc, { from: st.from });
   // Amendment A5: every book is centred on the forecast's climatology, directional ones included.
   const input = { p: fc.p, centre: fc.clim };
-  const opts = { event: spec.event, h: spec.h, gap: fspec.gap ?? 0, costBp: spec.costsBp, range: st.range, months: st.panel.months };
+  // Amendment A27: the book's volatility scale lags the trade by the panel's publication gap.
+  const opts = { event: spec.event, h: spec.h, gap: fspec.gap ?? 0, scaleLag: st.panel.publicationGap ?? 0, costBp: spec.costsBp, range: st.range, months: st.panel.months };
   const book = tiltBook(st.prep, input, opts).stats;
   const buyAndHold = spec.event === "directional" ? tiltBook(st.prep, buyAndHoldInput(fc.p), opts).stats : null;
   return { spec, specHash: specHash(spec), fspec, scores, forecast: fm, book, buyAndHold, deflatedBook: (d) => tiltBook(st.prep, input, { ...opts, deflate: d }).stats };
@@ -340,7 +400,7 @@ export function realityTrial(st: PanelState, ev: TrialEval): RealityTrial {
   const z = zScores(ev.scores, ev.fspec);
   const zSpec: ForecastSpec = { ...ev.fspec, zGiven: true };
   const scorer = placeboScorer(z, st.excess, zSpec, { from: st.from });
-  const opts = { event: ev.spec.event, h: ev.spec.h, gap: ev.fspec.gap ?? 0, costBp: ev.spec.costsBp, range: st.range };
+  const opts = { event: ev.spec.event, h: ev.spec.h, gap: ev.fspec.gap ?? 0, scaleLag: st.panel.publicationGap ?? 0, costBp: ev.spec.costsBp, range: st.range };
   return {
     id: ev.specHash,
     reach: trialReach(ev.spec),
@@ -504,7 +564,8 @@ export type TrialReport = {
   dsrAtRun: number | null;
   /**
    * meetsRule: the three conditions of protocol section 1 (BSS > 0, net Sharpe
-   * > 0, family reality-check p ≤ 0.10); confirmable: false for a family the
+   * > 0, family reality-check p ≤ 0.10, or ≤ 0.05 for E and F under
+   * amendment A28); confirmable: false for a family the
    * protocol does not confirm (section 5: D); eligible: both, so the trial
    * can take a short-list place; note: why a trial that meets the rule cannot.
    */
@@ -529,7 +590,8 @@ export type ExplorationReport = {
   };
   manifest: SourceHash[];
   trialCounts: { total: number; byFamily: Record<string, number> };
-  families: Record<string, { trials: number; realityCheck: FamilyLine["realityCheck"]; observedBest: FamilyLine["observedBest"]; deflation: FamilyLine["deflation"] }>;
+  /** label: POST_HOC_A24_LABEL for families E and F (amendment A28); absent for the others. */
+  families: Record<string, { trials: number; realityCheck: FamilyLine["realityCheck"]; observedBest: FamilyLine["observedBest"]; deflation: FamilyLine["deflation"]; label?: string }>;
   trials: TrialReport[];
   /**
    * The short list by rule (protocol section 1). provisional: true for a
@@ -545,6 +607,23 @@ export const finiteOrNull = (x: number) => (Number.isFinite(x) ? x : null);
 export const SELECTION_P = 0.1;
 export const MAX_PER_FAMILY = 2;
 export const MAX_SHORTLIST = 8;
+
+/** Amendment A28, in place of section 1's rule for E and F: family p bar 0.05 and at most one short-list entry each. */
+export const FAMILY_SELECTION_P: Readonly<Record<string, number>> = { E: 0.05, F: 0.05 };
+export const FAMILY_MAX: Readonly<Record<string, number>> = { E: 1, F: 1 };
+
+/** The exploration report's note on A24's families (amendments A24 to A29). */
+export const A24_ABOUT = ` Families E and F are a ${POST_HOC_A24_LABEL}: their hypotheses were chosen after the results of grids 1 and 2 were seen; amendment A24 was drafted before A21's step-down result was committed and revised after it, and every revision is listed in A24. Under amendment A28 each is tested at a family p of 0.05 in place of section 1's 0.10 and places at most one entry, the eligible trial with the higher BSS (ties by DSR); its p is uncalibrated and its entry provisional until A28's Stage 2 calibration. Under amendment A27 a trial's gap includes its panel's publication gap: P12's trials have gap 2 (AQR publishes a month about two months after it ends) and P13's gap 3 (1 for monthly averages, plus 2 because most members' averages for month t are on FRED by the end of t + 2; the lag is irregular, P13's values are pseudo-real-time throughout, and in the live log a member whose month is later has no forecast that month, A16). The book's volatility scale lags by the panel's publication gap: on P12 the scale at the trade at the end of t + 2 uses book returns through t; on P13 the scale at the trade at the end of t + 3 uses book returns through t + 1, which FRED has by the trade.`;
+
+/** A family's p bar (section 1, or A28 for E and F). */
+export function selectionP(family: string): number {
+  return FAMILY_SELECTION_P[family] ?? SELECTION_P;
+}
+
+/** A family's cap on short-list entries (section 1, or A28 for E and F). */
+export function maxPerFamily(family: string): number {
+  return FAMILY_MAX[family] ?? MAX_PER_FAMILY;
+}
 
 function familyOrder(grid: readonly GridTrial[]): string[] {
   const out: string[] = [];
@@ -733,7 +812,7 @@ export async function runExploration(o: ExploreOptions): Promise<ExploreResult> 
     if (prior) log(`family ${fam}: its line for ${o.gridFile} is already in ${path.basename(o.familiesFile)} with the same trials and files (resume); not appended again`);
     const line = prior ?? appendFamilyLine(o.familiesFile, fresh);
     famOut.push({ family: fam, result, line, seconds });
-    famReport[fam] = { trials: members.length, realityCheck: line.realityCheck, observedBest: line.observedBest, deflation };
+    famReport[fam] = { trials: members.length, realityCheck: line.realityCheck, observedBest: line.observedBest, deflation, ...(A24_FAMILIES.includes(fam) ? { label: POST_HOC_A24_LABEL } : {}) };
     log(`family ${fam}: ${members.length} trials, ${result.draws} draws (G ${result.G}, stride ${stride}), p ${pStatus}, summary appended to ${path.basename(o.familiesFile)} (${seconds.toFixed(1)} s)`);
   }
 
@@ -751,7 +830,7 @@ export async function runExploration(o: ExploreOptions): Promise<ExploreResult> 
       const { window: _w, first: _a, last: _b, event: _e, h: _h, ...forecastStats } = ev.forecast;
       const bssPositive = ev.forecast.bss > 0;
       const netSharpePositive = book.netSharpe > 0;
-      const meetsRule = bssPositive && netSharpePositive && p !== null && p <= SELECTION_P;
+      const meetsRule = bssPositive && netSharpePositive && p !== null && p <= selectionP(fam);
       const confirmable = !NOT_CONFIRMED_FAMILIES.includes(fam);
       trials.push({
         specHash: ev.specHash,
@@ -779,7 +858,7 @@ export async function runExploration(o: ExploreOptions): Promise<ExploreResult> 
   for (const t of ranked) {
     if (shortlist.length >= MAX_SHORTLIST) break;
     const n = perFamily.get(t.family) ?? 0;
-    if (n >= MAX_PER_FAMILY) continue;
+    if (n >= maxPerFamily(t.family)) continue;
     perFamily.set(t.family, n + 1);
     shortlist.push({ specHash: t.specHash, gridFile: t.gridFile, family: t.family, panel: t.panel, signal: t.signal, event: t.event, h: t.h, bss: t.forecast.bss, dsr: t.book.dsr, familyPStatus: t.selection.familyPStatus, ...shortlistStatus(t.family) });
   }
@@ -802,7 +881,7 @@ export async function runExploration(o: ExploreOptions): Promise<ExploreResult> 
   }
   const report: ExplorationReport = {
     about:
-      `EXPLORATORY results of the Signals v2 lab (research/v2/PROTOCOL.md Stage 1, with the amendments of sections 8 and 9: A1–A20), written by scripts/v2/explore.ts for ${o.gridFile}. A family's reality check covers every trial the ledger holds for it, from this grid and earlier ones (amendment A20); each trial's gridFile names the grid that ran it. Derived statistics only, computed on exploration data (explore-mode panels: member and time holdouts excluded, exploration windows applied). Every trial is in research/v2/trials.jsonl and every family's reality check in research/v2/families.jsonl. The reality-check p of families B and D is uncalibrated until the Stage 2 null-size calibration has run (amendment A5); read each directional trial's net Sharpe against its buy-and-hold book's. book.dsr is the final DSR over the whole family, dsrAtRun the ledger's DSR over the family's trials so far (amendment A10). Family B's short-list entries are provisional (amendment A12: its reality-check p is uncalibrated until Stage 2, and an entry becomes binding only if the Stage 2 null-size calibration supports its p): each carries provisional true and a note quoting A12. Family D is reported, not confirmed (protocol section 5): its trials are never short-listed (selection.confirmable false). Each panel's basis text, with its measured short-rate splices (amendment A8), is under quarantine.panels. Not confirmatory: the short list is confirmed, once, on the holdouts in Stage 3.`,
+      `EXPLORATORY results of the Signals v2 lab (research/v2/PROTOCOL.md Stage 1, with the amendments of ${familyOrder(o.grid).some((f) => A24_FAMILIES.includes(f)) ? "sections 8 to 11: A1–A31" : "sections 8 and 9: A1–A20"}), written by scripts/v2/explore.ts for ${o.gridFile}. A family's reality check covers every trial the ledger holds for it, from this grid and earlier ones (amendment A20); each trial's gridFile names the grid that ran it. Derived statistics only, computed on exploration data (explore-mode panels: member and time holdouts excluded, exploration windows applied). Every trial is in research/v2/trials.jsonl and every family's reality check in research/v2/families.jsonl. The reality-check p of families B and D is uncalibrated until the Stage 2 null-size calibration has run (amendment A5); read each directional trial's net Sharpe against its buy-and-hold book's. book.dsr is the final DSR over the whole family, dsrAtRun the ledger's DSR over the family's trials so far (amendment A10). Family B's short-list entries are provisional (amendment A12: its reality-check p is uncalibrated until Stage 2, and an entry becomes binding only if the Stage 2 null-size calibration supports its p): each carries provisional true and a note quoting A12. Family D is reported, not confirmed (protocol section 5): its trials are never short-listed (selection.confirmable false). Each panel's basis text, with its measured short-rate splices (amendment A8), is under quarantine.panels. Not confirmatory: the short list is confirmed, once, on the holdouts in Stage 3.${familyOrder(o.grid).some((f) => A24_FAMILIES.includes(f)) ? A24_ABOUT : ""}`,
     status: "exploratory",
     label: o.meta?.label ?? `Exploratory: ${trials.length} trials in ${Object.keys(byFamily).length} families`,
     runAt: now().toISOString(),
@@ -1007,8 +1086,15 @@ async function main(argv: string[]): Promise<void> {
   console.log(`  every grid trial runs as declared (amendment A9): ${familyHorizons(grid).join("; ")}`);
   console.log(`  short list by rule: a family ${PROVISIONAL_FAMILIES.join(", ")} entry is provisional (amendment A12: binding only if the Stage 2 null-size calibration supports its p); family ${NOT_CONFIRMED_FAMILIES.join(", ")} is never short-listed (protocol section 5)`);
 
+  // The panels this run reads; the A24 pins when it builds P12 or P13 (A25 R4; not in RULE_FILES, which A21's calibration binds).
+  const ledgerNow = readTrials(LEDGER);
+  const readGrid = (rel: string) => parseGrid(JSON.parse(readFileSync(path.join(ROOT, rel), "utf8")));
+  const seeds = args.dryRun ? dryRunSeeds(grid, gridRel, ledgerNow, readGrid) : [];
+  const needed = args.dryRun ? dryRunPanels(grid, ledgerNow, seeds) : panelsNeeded(grid, ledgerNow);
+  const a24Panels = needed.some((id) => id === "P12" || id === "P13");
+  console.log(`  panels read: ${needed.join(", ")}${a24Panels ? ` (P12 and P13 from the bytes pinned in ${A24_PINS_REL})` : ""}`);
   // Committed rules and code.
-  const cs = commitState([...RULE_FILES, gridRel], CODE_PATHS);
+  const cs = commitState([...RULE_FILES, gridRel, ...(a24Panels ? [A24_PINS_REL] : [])], CODE_PATHS);
   const problems = [
     ...cs.untracked.map((f) => `not committed: ${f}`),
     ...cs.dirtyRules.map((l) => `rule file differs from HEAD: ${l}`),
@@ -1028,11 +1114,12 @@ async function main(argv: string[]): Promise<void> {
   const fc = checkFamiliesAgainstHead(FAMILIES, famRel);
   console.log(`ledger ${ledgerRel}: ${lc.lines} lines (${lc.committed} committed), append-only check passed; ${famRel}: ${fc.lines} lines`);
 
-  // Panels: explore mode only.
-  const panels = await loadExplorePanels();
-  for (const id of PANEL_IDS) assertExplorePanel(panels[id]);
+  // Panels: explore mode only, the ones this run reads.
+  const panels = await loadExplorePanels({ panels: needed });
+  const loaded = needed.map((id) => panels[id]!);
+  for (const p of loaded) assertExplorePanel(p);
   for (const line of checkHoldoutRecord(panels)) console.log(`holdout ${line}`);
-  const manifest = manifestHashes(PANEL_IDS.map((id) => panels[id]));
+  const manifest = manifestHashes(loaded);
   console.log(`manifest: ${manifest.length} raw files used, each cached copy is a recorded version`);
   const manifestRel = path.relative(ROOT, MANIFEST_FILE).split(path.sep).join("/");
   const notCommitted = uncommittedSources(manifest, manifestRel);
@@ -1041,9 +1128,9 @@ async function main(argv: string[]): Promise<void> {
     if (!args.dryRun) throw new Error(`refusing to run: ${msg}`);
     console.log(`manifest: a real run would be REFUSED now: ${msg}`);
   } else console.log(`manifest: every raw file version used is in the committed ${manifestRel}`);
-  const stale = staleTerms(PANEL_IDS.map((id) => panels[id]), manifest);
+  const stale = staleTerms(loaded, manifest);
   if (stale.length) {
-    const msg = `${stale.length} raw files used have recorded licence terms that differ from the code's (amendment A11); run npm run v2:fetch to record them, then commit ${manifestRel}:\n  ${stale.join("\n  ")}`;
+    const msg = `${stale.length} raw files used have recorded licence terms that differ from the code's (amendment A11); ${staleTermsAdvice(stale)}; then commit ${manifestRel}:\n  ${stale.join("\n  ")}`;
     if (!args.dryRun) throw new Error(`refusing to run: ${msg}`);
     console.log(`manifest: a real run would be REFUSED now: ${msg}`);
   } else console.log("manifest: every raw file used records the licence terms the code states (amendment A11)");
@@ -1055,7 +1142,7 @@ async function main(argv: string[]): Promise<void> {
   };
 
   if (args.dryRun) {
-    await dryRun(grid, gridRel, panels, meta, args);
+    await dryRun(grid, gridRel, panels, meta, args, seeds);
     return;
   }
 
@@ -1076,10 +1163,18 @@ async function main(argv: string[]): Promise<void> {
   console.log(`done: ${result.appended} trials appended, ${result.skipped} resumed; EXPLORATORY results in ${path.relative(ROOT, explorationFileFor(gridRel))}`);
 }
 
-async function dryRun(grid: GridTrial[], gridRel: string, panels: Record<PanelId, ExplorePanel>, meta: ExploreOptions["meta"], args: Args): Promise<void> {
+async function dryRun(
+  grid: GridTrial[],
+  gridRel: string,
+  panels: Partial<Record<PanelId, ExplorePanel>>,
+  meta: ExploreOptions["meta"],
+  args: Args,
+  seeds: { gridFile: string; trials: GridTrial[] }[],
+): Promise<void> {
   console.log("\nDRY RUN: shapes only on real data (no statistic relating a predictor to an outcome)");
-  for (const id of PANEL_IDS) {
-    const p = panels[id];
+  const ids = PANEL_IDS.filter((id) => panels[id]);
+  for (const id of ids) {
+    const p = panels[id]!;
     const finiteExcess = p.members.reduce((n, m) => n + m.excess.reduce((c, v) => c + (Number.isFinite(v) ? 1 : 0), 0), 0);
     console.log(
       `  ${id} explore: ${p.members.length} members (${p.heldOut.length} held out), calendar ${p.months[0]}..${p.months[p.months.length - 1]}, readable from ${p.explorationFrom}, ${finiteExcess} finite member-months, digest ${p.quarantineDigest.slice(0, 12)}`,
@@ -1090,7 +1185,7 @@ async function dryRun(grid: GridTrial[], gridRel: string, panels: Record<PanelId
   let already = 0;
   console.log("  trials (scores only):");
   for (const g of grid) {
-    const p = panels[g.panel];
+    const p = panels[g.panel]!;
     if (!caches.has(g.panel)) caches.set(g.panel, new Map());
     const s = scoreShape(p, g.signal, g.event, caches.get(g.panel)!);
     const spec = trialSpec(g, p);
@@ -1109,17 +1204,15 @@ async function dryRun(grid: GridTrial[], gridRel: string, panels: Record<PanelId
   const base = args.scratch ? path.resolve(args.scratch) : tmpdir();
   mkdirSync(base, { recursive: true });
   const dir = mkdtempSync(path.join(base, "v2-explore-dry-"));
-  const synth = {} as Record<PanelId, ExplorePanel>;
-  for (const id of PANEL_IDS) synth[id] = syntheticPanel(panels[id], 20261222);
+  const synth: Partial<Record<PanelId, ExplorePanel>> = {};
+  for (const id of ids) synth[id] = syntheticPanel(panels[id]!, 20261222);
   console.log(`\nSYNTHETIC pipeline check (random returns and inputs on the real shapes; stride ${args.stride}) in ${dir}`);
   const files = { ledgerFile: path.join(dir, "trials.jsonl"), familiesFile: path.join(dir, "families.jsonl"), outFile: path.join(dir, "exploration.json") };
-  // Seed: every earlier grid whose trials the real ledger holds in this grid's families, run first on the same synthetic panels (amendment A20).
   const fams = familyOrder(grid);
-  const earlier = [...new Set(ledger.filter((t) => t.metrics && fams.includes(t.spec.family) && t.gridFile && t.gridFile !== gridRel).map((t) => t.gridFile as string))];
-  for (const g of earlier) {
-    const seedGrid = parseGrid(JSON.parse(readFileSync(path.join(ROOT, g), "utf8")));
+  // Seed: every earlier grid whose trials the real ledger holds in this grid's families, cut to those families, run first on the same synthetic panels (amendment A20; review FET-3).
+  for (const { gridFile: g, trials: seedGrid } of seeds) {
     await runExploration({ panels: synth, grid: seedGrid, gridFile: g, root: ROOT, ...files, outFile: path.join(dir, `seed-${path.basename(g)}`), stride: args.stride, meta: { ...meta, label: "SYNTHETIC dry-run seed: not results" } });
-    console.log(`  seeded the scratch ledger with ${g} (${seedGrid.length} trials) on the synthetic panels`);
+    console.log(`  seeded the scratch ledger with ${g}'s ${seedGrid.length} trials in this grid's families on the synthetic panels`);
   }
   const seededLines = existsSync(files.ledgerFile) ? parseLedger(readFileSync(files.ledgerFile, "utf8")).length : 0;
   const seededFams = existsSync(files.familiesFile) ? parseFamilyLines(readFileSync(files.familiesFile, "utf8")).length : 0;
@@ -1137,7 +1230,7 @@ async function dryRun(grid: GridTrial[], gridRel: string, panels: Record<PanelId
       if (/re-scored and matched/.test(l)) console.log(`  ${l}`);
     },
   });
-  if (earlier.length && !r.families.some((f) => f.line.trials.length > grid.filter((g) => g.family === f.family).length)) throw new Error("dry run: the seeded trials were not in the family checks");
+  if (seeds.some((x) => x.trials.length) && !r.families.some((f) => f.line.trials.length > grid.filter((g) => g.family === f.family).length)) throw new Error("dry run: the seeded trials were not in the family checks");
   const lines = parseLedger(readFileSync(files.ledgerFile, "utf8"));
   const famLines = parseFamilyLines(readFileSync(files.familiesFile, "utf8"));
   const out = JSON.parse(readFileSync(files.outFile, "utf8")) as ExplorationReport;
@@ -1145,7 +1238,7 @@ async function dryRun(grid: GridTrial[], gridRel: string, panels: Record<PanelId
   if (famLines.length !== seededFams + fams.length) throw new Error("dry run: family lines missing");
   const familySize = r.families.reduce((a, f) => a + f.line.trials.length, 0);
   if (out.trials.length !== familySize || out.status !== "exploratory") throw new Error("dry run: exploration.json incomplete");
-  for (const id of new Set(grid.map((g) => g.panel))) if (out.quarantine.panels[id]?.basis !== panels[id].basis) throw new Error(`dry run: exploration.json lacks ${id}'s basis text`);
+  for (const id of new Set(grid.map((g) => g.panel))) if (out.quarantine.panels[id]?.basis !== panels[id]!.basis) throw new Error(`dry run: exploration.json lacks ${id}'s basis text`);
   const withForecasts = lines.filter((t) => (t.metrics?.nForecasts ?? 0) > 0).length;
   const withBook = out.trials.filter((t) => t.book.n > 0).length;
   console.log(`  ledger: ${lines.length - seededLines} lines appended one per trial (after ${seededLines} seeded), chain valid; ${withForecasts} of ${lines.length} trials with scored forecasts, ${withBook} of ${out.trials.length} reported with book returns`);

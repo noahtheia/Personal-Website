@@ -17,8 +17,10 @@ export const TIME_HOLDOUT_BEFORE = "1964-01";
 export const STAGE0_HOLDOUT_PANELS: readonly PanelId[] = ["P1", "P2", "P3"];
 /** Panels added by amendment A17, each with a member holdout. */
 export const A17_HOLDOUT_PANELS: readonly PanelId[] = ["P8", "P9", "P10", "P11"];
+/** Panels added by amendment A24 (research/v2/PROTOCOL.md section 11, A26), each with a member holdout. */
+export const A24_HOLDOUT_PANELS: readonly PanelId[] = ["P12", "P13"];
 /** Panels with a member holdout. */
-export const MEMBER_HOLDOUT_PANELS: readonly PanelId[] = [...STAGE0_HOLDOUT_PANELS, ...A17_HOLDOUT_PANELS];
+export const MEMBER_HOLDOUT_PANELS: readonly PanelId[] = [...STAGE0_HOLDOUT_PANELS, ...A17_HOLDOUT_PANELS, ...A24_HOLDOUT_PANELS];
 /**
  * Amendment A17: a panel whose members are the same entities as another
  * panel's takes that panel's holdout, so an entity is held out in both or in
@@ -27,14 +29,78 @@ export const MEMBER_HOLDOUT_PANELS: readonly PanelId[] = [...STAGE0_HOLDOUT_PANE
 export const HOLDOUT_KEY: Readonly<Partial<Record<PanelId, PanelId>>> = { P11: "P1" };
 
 /**
+ * Amendment A24 (A25 R2, A26). P12's members are `<P1 country id>.<factor>`;
+ * each takes P1's status for its country, so a country is held out in P1,
+ * P11 and P12 or in none of them.
+ */
+export const A24_P12_KEY: PanelId = "P1";
+/**
+ * A24: a P13 economy whose currency is a P3 or P10 member takes that member's
+ * key and id (currency first), so its bond, short rate and currency share one
+ * status. The 23 economies of A26's table.
+ */
+export const A24_P13_CURRENCY: Readonly<Record<string, readonly [PanelId, string]>> = {
+  AT: ["P10", "ATS"],
+  BE: ["P10", "BEF"],
+  CL: ["P10", "CLP"],
+  CO: ["P10", "COP"],
+  CZ: ["P10", "CZK"],
+  DK: ["P3", "DKK"],
+  ES: ["P10", "ESP"],
+  FR: ["P10", "FRF"],
+  GR: ["P10", "GRD"],
+  HU: ["P10", "HUF"],
+  IL: ["P10", "ILS"],
+  IN: ["P10", "INR"],
+  IS: ["P10", "ISK"],
+  IT: ["P10", "ITL"],
+  KR: ["P10", "KRW"],
+  MX: ["P10", "MXN"],
+  NL: ["P10", "NLG"],
+  NO: ["P3", "NOK"],
+  NZ: ["P3", "NZD"],
+  PL: ["P10", "PLN"],
+  PT: ["P10", "PTE"],
+  SE: ["P3", "SEK"],
+  ZA: ["P10", "ZAR"],
+};
+/** A24 (R2): P4's six economies, whose bonds were read in exploration by a panel without a member holdout, are P13 exploration members by rule; this is applied before the currency key. */
+export const A24_P13_EXPLORE: readonly string[] = ["AU", "CH", "DE", "GB", "JP", "US"];
+/** A24: every other P13 economy takes P13's own key and its ISO code (A17's default). */
+export const A24_P13_KEY: PanelId = "P13";
+
+/** The unit an A24 panel's member is held out by: a [key, id] pair hashed as section 3 does, or "explore" by rule. */
+export function a24Unit(panel: PanelId, id: string): readonly [PanelId, string] | "explore" {
+  if (panel === "P12") {
+    const dot = id.lastIndexOf(".");
+    if (dot < 1) throw new Error(`quarantine: P12 member ${id} is not <P1 country id>.<factor>`);
+    return [A24_P12_KEY, id.slice(0, dot)];
+  }
+  if (panel === "P13") {
+    if (A24_P13_EXPLORE.includes(id)) return "explore";
+    return A24_P13_CURRENCY[id] ?? [A24_P13_KEY, id];
+  }
+  throw new Error(`quarantine: ${panel} is not an A24 panel`);
+}
+
+function hashOdd(key: PanelId, id: string): boolean {
+  return (createHash("sha256").update(`${HOLDOUT_SALT}|${key}|${id}`).digest()[0] & 1) === 1;
+}
+
+/**
  * Protocol section 3 (and A17): held out iff the first byte of
  * SHA-256("signals-v2-holdout|" + key + "|" + id) is odd, where key is the
- * panel's id, or for P11 the panel whose holdout it takes (HOLDOUT_KEY).
+ * panel's id, or for P11 the panel whose holdout it takes (HOLDOUT_KEY). For
+ * an A24 panel the key and id are its member's unit (a24Unit), and P4's six
+ * economies are explored in P13 by rule.
  */
 export function isHeldOut(panel: PanelId, id: string): boolean {
   if (!MEMBER_HOLDOUT_PANELS.includes(panel)) return false;
-  const key = HOLDOUT_KEY[panel] ?? panel;
-  return (createHash("sha256").update(`${HOLDOUT_SALT}|${key}|${id}`).digest()[0] & 1) === 1;
+  if (A24_HOLDOUT_PANELS.includes(panel)) {
+    const unit = a24Unit(panel, id);
+    return unit !== "explore" && hashOdd(unit[0], unit[1]);
+  }
+  return hashOdd(HOLDOUT_KEY[panel] ?? panel, id);
 }
 
 /**
@@ -47,8 +113,28 @@ export function ruleDigest(): string {
   return createHash("sha256").update(JSON.stringify({ salt: HOLDOUT_SALT, before: TIME_HOLDOUT_BEFORE, panels: STAGE0_HOLDOUT_PANELS })).digest("hex");
 }
 
-/** The rule digest a panel's quarantine digest is built on: ruleDigest() for P1–P7; for an A17 panel, the Stage 0 rule plus the A17 panels and holdout keys. */
+/**
+ * The rule digest a panel's quarantine digest is built on: ruleDigest() for
+ * P1–P7; for an A17 panel, the Stage 0 rule plus the A17 panels and holdout
+ * keys; for an A24 panel, the Stage 0 rule plus A24's panels and keys. The A17
+ * constants are not changed by A24, so P8–P11's recorded digests still hold.
+ */
 export function ruleDigestFor(panel: PanelId): string {
+  if (A24_HOLDOUT_PANELS.includes(panel)) {
+    return createHash("sha256")
+      .update(
+        JSON.stringify({
+          stage0: ruleDigest(),
+          amendment: "A24",
+          panels: A24_HOLDOUT_PANELS,
+          p12Key: A24_P12_KEY,
+          p13Explore: A24_P13_EXPLORE,
+          p13Currency: A24_P13_CURRENCY,
+          p13Key: A24_P13_KEY,
+        }),
+      )
+      .digest("hex");
+  }
   if (!A17_HOLDOUT_PANELS.includes(panel)) return ruleDigest();
   return createHash("sha256")
     .update(JSON.stringify({ stage0: ruleDigest(), amendment: "A17", panels: A17_HOLDOUT_PANELS, keys: HOLDOUT_KEY }))

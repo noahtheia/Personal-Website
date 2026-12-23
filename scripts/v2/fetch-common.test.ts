@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
-import { checkManifestAppendOnly, fetchNote, fetchToCache, readManifest } from "./fetch-common.ts";
+import { checkManifestAppendOnly, fetchNote, fetchToCache, loadArchived, readManifest, refusedUrl } from "./fetch-common.ts";
 
 function sandbox() {
   const dir = mkdtempSync(path.join(tmpdir(), "v2fetch-"));
@@ -76,11 +76,69 @@ test("the same bytes under new licence terms or from a new URL append a new entr
   assert.equal(m.entries[2].url, `${spec.url}?moved=1`);
 });
 
-test("FRED and AQR hosts are refused (protocol section 2)", async () => {
+test("FRED and AQR hosts are refused except for A24's declared requests under their own source names (protocol section 2, A24, A30)", async () => {
   const sb = sandbox();
-  for (const url of ["https://api.stlouisfed.org/fred/series/observations?series_id=DGS10", "https://fred.stlouisfed.org/graph/fredgraph.csv?id=X", "https://www.aqr.com/-/media/x.xlsx"]) {
-    await assert.rejects(fetchToCache({ ...spec, url }, { ...sb, fetcher: async () => Buffer.from("x") }), /not a v2 source/);
+  const ok = async () => Buffer.from("x");
+  const BAB = "https://www.aqr.com/-/media/AQR/Documents/Insights/Data-Sets/Betting-Against-Beta-Equity-Factors-Monthly.xlsx";
+  const OBS = "https://api.stlouisfed.org/fred/series/observations?series_id=IRLTLT01DEM156N&realtime_start=2026-12-23&realtime_end=2026-12-23&file_type=json";
+  const refused: [string, string][] = [
+    // Another source name may not use either host.
+    ["fed", OBS],
+    ["fed", BAB],
+    // Other FRED hosts and paths.
+    ["fred", "https://fred.stlouisfed.org/graph/fredgraph.csv?id=X"],
+    ["fred", "https://alfred.stlouisfed.org/series?seid=X"],
+    ["fred", "https://api.stlouisfed.org/fred/series/vintagedates?series_id=X"],
+    ["fred", "https://api.stlouisfed.org/fred/category/series?category_id=1"],
+    ["fred", "http://api.stlouisfed.org/fred/series/observations?series_id=X"],
+    ["fred", "https://api.stlouisfed.org:8443/fred/series/observations?series_id=X"],
+    // Another AQR path, or an AQR workbook under the FRED source.
+    ["aqr", "https://www.aqr.com/-/media/x.xlsx"],
+    ["aqr", "https://www.aqr.com/-/media/AQR/Documents/Insights/Data-Sets/Betting-Against-Beta-Equity-Factors-Daily.xlsx"],
+    ["aqr", "https://aqr.com/-/media/AQR/Documents/Insights/Data-Sets/Betting-Against-Beta-Equity-Factors-Monthly.xlsx"],
+    ["fred", BAB],
+    ["aqr", OBS],
+  ];
+  for (const [source, url] of refused) {
+    assert.ok(refusedUrl({ source, url }), `${source} ${url}`);
+    await assert.rejects(fetchToCache({ ...spec, source, url }, { ...sb, fetcher: ok }), /not a v2 source/, `${source} ${url}`);
   }
+  for (const [source, url] of [
+    ["aqr", BAB],
+    ["aqr", "https://www.aqr.com/-/media/AQR/Documents/Insights/Data-Sets/Quality-Minus-Junk-Factors-Monthly.xlsx"],
+    ["aqr", "https://www.aqr.com/-/media/AQR/Documents/Insights/Data-Sets/The-Devil-in-HMLs-Details-Factors-Monthly.xlsx"],
+    ["aqr", "https://www.aqr.com/-/media/AQR/Documents/Insights/Data-Sets/Century-of-Factor-Premia-Monthly.xlsx"],
+    ["fred", OBS],
+  ]) {
+    assert.equal(refusedUrl({ source, url }), null, url);
+    const r = await fetchToCache({ ...spec, source, name: "x.bin", url }, { ...sb, fetcher: ok });
+    assert.equal(r.entry.url, url);
+  }
+});
+
+test("a URL that carries an API key is refused for every source, because URLs are written to the committed manifest", async () => {
+  const sb = sandbox();
+  for (const url of [
+    "https://api.stlouisfed.org/fred/series/observations?series_id=X&api_key=abc",
+    "https://api.stlouisfed.org/fred/series/observations?API_KEY=abc&series_id=X",
+    "https://www.federalreserve.gov/x.zip?apikey=abc",
+    "https://example.org/x?api-key=abc",
+  ]) {
+    await assert.rejects(fetchToCache({ ...spec, source: "fred", url }, { ...sb, fetcher: async () => Buffer.from("x") }), /API key/, url);
+  }
+});
+
+test("loadArchived reads a pinned version by SHA-256 and refuses a missing or altered copy (A25, R4)", async () => {
+  const sb = sandbox();
+  const a = await fetchToCache(spec, { ...sb, fetcher: async () => Buffer.from("v1") });
+  await fetchToCache(spec, { ...sb, fetcher: async () => Buffer.from("v2") });
+  // The latest copy is v2, but the pin reads v1.
+  assert.equal(loadArchived("fed", "h10.zip", a.entry.sha256, sb.cacheDir).toString(), "v1");
+  assert.throws(() => loadArchived("fed", "h10.zip", "0".repeat(64), sb.cacheDir), /no archived copy/);
+  assert.throws(() => loadArchived("fed", "h10.zip", "abc", sb.cacheDir), /not a SHA-256/);
+  assert.throws(() => loadArchived("fed", "../h10.zip", a.entry.sha256, sb.cacheDir), /bad source or name/);
+  writeFileSync(path.join(sb.cacheDir, "fed", "archive", `${a.entry.sha256}.zip`), "tampered");
+  assert.throws(() => loadArchived("fed", "h10.zip", a.entry.sha256, sb.cacheDir), /hashes to/);
 });
 
 test("names that could escape the cache directory are refused", async () => {

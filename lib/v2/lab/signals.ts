@@ -9,7 +9,9 @@
 //   rev_a_b    minus the compounded excess return over months t−b+1 .. t−a
 //              (rev_12_60: t−59 .. t−12, the value proxy)
 //   carry      the member's "carry" input at t (P3 short-rate differential,
-//              P4 term spread; P10 policy-rate differential, amendment A17)
+//              P4 term spread; P10 policy-rate differential, amendment A17;
+//              P13 term spread of month t's averages, y̅10 − s̅3, amendment
+//              A27, on a panel whose forecasts are issued at t + 2)
 //   value      the member's "value" input at t (amendment A18: P3 and P10,
 //              minus the 5-year change in the BIS real effective exchange rate)
 //   combo      the equal-weight average of the panel's other family-A grid
@@ -25,7 +27,7 @@
 //
 // Eligibility (amendment A19): a member with an "eligible" input has no score
 // (NaN, for every signal) in a month where that input is not 1. Panels
-// without it (P1–P9, P11) are unaffected.
+// without it (P1–P9, P11, P12) are unaffected; P10 and P13 (A26) have it.
 //
 // Compounding: prod(1 + x) − 1 over the window's monthly excess returns. It has
 // the sign of the cumulative log excess return that v1's trend uses. A window
@@ -101,8 +103,9 @@ export function isCrossSectional(id: string): boolean {
 
 /**
  * Months before t the eligibility gate of a panel reads (amendment A19 (b): P10's
- * spot volatility over t − 35 .. t). Every score on the panel passes the gate,
- * so its lookback is at least this.
+ * spot volatility over t − 35 .. t). P13's gate (amendment A27) reads month
+ * t's rates only, so it has none. Every score on the panel passes the gate, so
+ * its lookback is at least this.
  */
 export const GATE_LOOKBACK: Readonly<Partial<Record<PanelId, number>>> = { P10: 35 };
 

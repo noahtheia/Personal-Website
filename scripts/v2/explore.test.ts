@@ -11,9 +11,11 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import { monthRange } from "../../lib/regime/months.ts";
-import { GENESIS, parseLedger, sha256, specHash } from "../../lib/v2/lab/ledger.ts";
-import { trialSharpeVariance } from "../../lib/v2/lab/portfolio.ts";
+import { GENESIS, parseLedger, sha256, specHash, type Trial } from "../../lib/v2/lab/ledger.ts";
+import { forecast } from "../../lib/v2/lab/forecast.ts";
+import { tiltBook, trialSharpeVariance } from "../../lib/v2/lab/portfolio.ts";
 import { explorePanel, type ExplorePanel } from "../../lib/v2/panels/index.ts";
+import { P13_BASIS } from "../../lib/v2/panels/oecdbonds.ts";
 import type { Panel, PanelId } from "../../lib/v2/types.ts";
 import {
   appendFamilyLine,
@@ -26,8 +28,17 @@ import {
   familyHorizons,
   forecastSpecOf,
   grossDsr,
+  A24_ABOUT,
+  A24_PROVISIONAL_NOTE,
+  maxPerFamily,
   NOT_CONFIRMED_FAMILIES,
   NOT_CONFIRMED_NOTE,
+  panelGap,
+  dryRunPanels,
+  dryRunSeeds,
+  panelsNeeded,
+  POST_HOC_A24_LABEL,
+  selectionP,
   P_AS_SPECIFIED,
   P_UNCALIBRATED,
   parseFamilyLines,
@@ -101,7 +112,7 @@ test("the grid check: valid grids pass; unknown fields, duplicates, bad signals 
   assert.throws(() => parseGrid({ trials: [GRID[0], { ...GRID[0] }] }), /duplicates grid trial 1/);
   assert.throws(() => parseGrid({ trials: [{ ...GRID[0], signal: "momentum" }] }), /unknown signal/);
   assert.throws(() => parseGrid({ trials: [{ ...GRID[0], panel: "P5", signal: "combo" }] }), /combo components/);
-  assert.throws(() => parseGrid({ trials: [{ ...GRID[0], panel: "P12" }] }), /bad panel/);
+  assert.throws(() => parseGrid({ trials: [{ ...GRID[0], panel: "P99" }] }), /bad panel/);
   assert.throws(() => parseGrid({ trials: [{ ...GRID[0], h: 0 }] }), /horizon/);
   // Standardisation follows signals.ts unless the grid says otherwise; it is part of the spec hash.
   assert.equal(trialSpec(GRID[3]).extra?.crossSectional, false);
@@ -131,14 +142,15 @@ test("A1: trials on a period-average panel carry gap 1 in the spec (a distinct s
   assert.deepEqual(spec.extra, { crossSectional: true, gap: 1 });
   assert.notEqual(specHash(spec), specHash(trialSpec(GRID[2])));
   assert.equal(forecastSpecOf(spec).gap, 1);
-  assert.throws(() => forecastSpecOf({ ...spec, extra: { crossSectional: true, gap: 2 } }), /gap must be 1 or absent/);
+  assert.throws(() => forecastSpecOf({ ...spec, extra: { crossSectional: true, gap: 4 } }), /gap must be 1 to 3 or absent/);
+  assert.throws(() => forecastSpecOf({ ...spec, extra: { crossSectional: true, gap: 1.5 } }), /gap must be 1 to 3 or absent/);
   assert.throws(() => forecastSpecOf({ ...spec, extra: { crossSectional: true, gap: 0 } }), /leaving it out/);
   // P7 is not averaged: no gap.
   assert.deepEqual(trialSpec(GRID[0], panels.P7!).extra, { crossSectional: true });
   assert.throws(() => trialSpec(GRID[0], p6), /given panel P6/);
   const st = panelState(p6);
-  assert.throws(() => evaluateTrial(st, trialSpec(GRID[2])), /gap 0, but panel P6 is built from period averages/);
-  assert.throws(() => evaluateTrial(panelState(panels.P7!), { ...trialSpec(GRID[0]), extra: { crossSectional: true, gap: 1 } }), /is not built from period averages/);
+  assert.throws(() => evaluateTrial(st, trialSpec(GRID[2])), /gap 0, but panel P6 needs 1 \(1 for period averages, amendment A1/);
+  assert.throws(() => evaluateTrial(panelState(panels.P7!), { ...trialSpec(GRID[0]), extra: { crossSectional: true, gap: 1 } }), /gap 1, but panel P7 needs 0/);
   const ev = evaluateTrial(st, spec);
   assert.ok(ev.forecast.n > 0 && ev.book.n > 0);
   // The reach counts the gap (A3): mom_0_3 reads t − 2 .. t, h = 1, gap 1.
@@ -308,6 +320,10 @@ test("a run appends each trial before the next, then one summary line per family
 
 /** Run the same skilled trial (mom_0_1 on six AR(1) members, coefficient 0.5: last month's return predicts which member beats the panel average next month) in each of the given families. */
 async function sameTrialInFamilies(families: string[]): Promise<ExplorationReport> {
+  return runSyntheticGrid(families.map((family) => ({ family, panel: "P7", signal: "mom_0_1", event: "relative", h: 1 })));
+}
+
+async function runSyntheticGrid(grid: GridTrial[]): Promise<ExplorationReport> {
   const root = mkdtempSync(path.join(tmpdir(), "v2-explore-"));
   mkdirSync(path.join(root, "research", "v2"), { recursive: true });
   const months = monthRange("1963-01", monthRange("1963-01", "2200-01")[479]);
@@ -319,7 +335,6 @@ async function sameTrialInFamilies(families: string[]): Promise<ExplorationRepor
     return { id, label: id, excess, inputs: {} };
   });
   const panel = explorePanel({ id: "P7", label: "synthetic P7", months, basis: "synthetic", sources: [], members });
-  const grid: GridTrial[] = families.map((family) => ({ family, panel: "P7", signal: "mom_0_1", event: "relative", h: 1 }));
   writeFileSync(path.join(root, "research", "v2", "grid-t.json"), JSON.stringify({ trials: grid }));
   const files = { ledgerFile: path.join(root, "research", "v2", "trials.jsonl"), familiesFile: path.join(root, "research", "v2", "families.jsonl"), outFile: path.join(root, "research", "v2", "exploration.json") };
   const { report } = await runExploration({ panels: { P7: panel }, grid, gridFile: "research/v2/grid-t.json", root, ...files, stride: 10, now });
@@ -327,7 +342,7 @@ async function sameTrialInFamilies(families: string[]): Promise<ExplorationRepor
 }
 
 test("family D is reported, not confirmed (protocol section 5): a D trial that meets the rule is never short-listed; the same trial in family A is", async () => {
-  assert.deepEqual(NOT_CONFIRMED_FAMILIES, ["D"]);
+  assert.deepEqual(NOT_CONFIRMED_FAMILIES, ["D", "G"]);
   const report = await sameTrialInFamilies(["A", "D"]);
   const [a, d] = ["A", "D"].map((f) => report.trials.find((t) => t.family === f)!);
   // Both trials meet the rule on the same data ...
@@ -347,7 +362,7 @@ test("family D is reported, not confirmed (protocol section 5): a D trial that m
 });
 
 test("A12: a family B trial that meets the rule is short-listed as provisional, with a note quoting the protocol; family A's entry is not; family D's is never listed", async () => {
-  assert.deepEqual(PROVISIONAL_FAMILIES, ["B"]);
+  assert.deepEqual(PROVISIONAL_FAMILIES, ["B", "E", "F"]);
   // The note quotes amendment A12 word for word.
   const protocol = readFileSync(path.join(HERE, "..", "..", "research", "v2", "PROTOCOL.md"), "utf8");
   const quoted = /"(.*)"$/.exec(PROVISIONAL_NOTE)?.[1] ?? "";
@@ -371,6 +386,125 @@ test("A12: a family B trial that meets the rule is short-listed as provisional, 
   // The report's about text says so.
   assert.match(report.about, /Family B's short-list entries are provisional \(amendment A12/);
   assert.match(report.about, /binding only if the Stage 2 null-size calibration supports its p/);
+});
+
+test("A28: families E and F select at a family p of 0.05, place at most one entry (the higher BSS), and carry the post hoc label and A28's provisional note", async () => {
+  assert.equal(selectionP("A"), 0.1);
+  assert.equal(selectionP("B"), 0.1);
+  for (const f of ["E", "F"]) {
+    assert.equal(selectionP(f), 0.05, f);
+    assert.equal(maxPerFamily(f), 1, f);
+    assert.deepEqual(shortlistStatus(f), { provisional: true, note: A24_PROVISIONAL_NOTE });
+  }
+  assert.equal(maxPerFamily("A"), 2);
+  assert.match(A24_PROVISIONAL_NOTE, new RegExp(`^${POST_HOC_A24_LABEL.replace(/[()]/g, "\\$&")}; provisional \\(protocol amendment A28\\): "`));
+  // The note quotes A28 word for word once section 11 is in the protocol.
+  const protocol = readFileSync(path.join(HERE, "..", "..", "research", "v2", "PROTOCOL.md"), "utf8");
+  const quoted = /"(.*)"$/.exec(A24_PROVISIONAL_NOTE)?.[1] ?? "";
+  assert.ok(quoted.length > 40);
+  if (protocol.includes("**A28.")) assert.ok(protocol.includes(quoted), "A24_PROVISIONAL_NOTE quotes A28");
+
+  // Two E trials that both meet the rule: one entry, the higher BSS. F likewise. A keeps up to two.
+  const grid: GridTrial[] = ["A", "E", "F"].flatMap((family) => [1, 2].map((h) => ({ family, panel: "P7" as const, signal: "mom_0_1", event: "relative" as const, h })));
+  const report = await runSyntheticGrid(grid);
+  for (const t of report.trials) {
+    assert.ok(t.selection.familyP !== null && t.selection.familyP <= 0.05, `${t.family} h${t.h}: p ${t.selection.familyP}`);
+    assert.equal(t.selection.meetsRule, true, `${t.family} h${t.h}`);
+  }
+  const best = (f: string) => report.trials.filter((t) => t.family === f).sort((a, b) => b.forecast.bss - a.forecast.bss)[0];
+  const byFam = (f: string) => report.shortlistByRule.filter((t) => t.family === f);
+  assert.equal(byFam("A").length, 2);
+  for (const f of ["E", "F"]) {
+    assert.equal(byFam(f).length, 1, f);
+    assert.equal(byFam(f)[0].specHash, best(f).specHash, f);
+    assert.equal(byFam(f)[0].provisional, true);
+    assert.equal(byFam(f)[0].note, A24_PROVISIONAL_NOTE);
+    assert.equal(report.families[f].label, POST_HOC_A24_LABEL);
+  }
+  assert.equal(report.families.A.label, undefined);
+  assert.ok(report.about.endsWith(A24_ABOUT));
+  assert.match(report.about, /sections 8 to 11: A1–A31/);
+  // A grid without E or F keeps the earlier about text.
+  const plain = await sameTrialInFamilies(["A"]);
+  assert.match(plain.about, /sections 8 and 9: A1–A20/);
+  assert.ok(!plain.about.includes(A24_ABOUT));
+});
+
+test("A27: a panel's publication gap adds to A1's gap, the reach counts it, and the book's scale is lagged by it", () => {
+  const { panels } = setup();
+  const p7 = panels.P7!;
+  const p12 = { ...p7, id: "P12" as const, publicationGap: 2 };
+  const p13 = { ...panels.P6!, id: "P13" as const, publicationGap: 2 };
+  assert.equal(panelGap(p7), 0);
+  assert.equal(panelGap(panels.P6!), 1);
+  assert.equal(panelGap(p12), 2);
+  assert.equal(panelGap(p13), 3);
+  assert.throws(() => panelGap({ id: "P12", averaged: false, publicationGap: -1 }), /bad publication gap/);
+  assert.throws(() => panelGap({ id: "P12", averaged: false, publicationGap: 1.5 }), /bad publication gap/);
+  const e12 = trialSpec({ family: "E", panel: "P12", signal: "mom_0_12", event: "relative", h: 3 }, p12);
+  assert.equal(e12.extra!.gap, 2);
+  assert.equal(trialReach(e12), 11 + 3 + 2, "mom_0_12 reads t − 11 .. t; h 3; gap 2");
+  assert.equal(trialReach({ ...e12, h: 1 }), 14);
+  const f13 = trialSpec({ family: "F", panel: "P13", signal: "carry", event: "relative", h: 1 }, p13);
+  assert.equal(f13.extra!.gap, 3);
+  assert.equal(trialReach(f13), 0 + 1 + 3, "carry reads month t only (no gate lookback on P13)");
+  assert.equal(trialReach({ ...f13, h: 3 }), 6);
+  // A trial on a panel with a publication gap of 2 runs with gap 2 and the book's scale lagged by 2.
+  const lagged = { ...p7, publicationGap: 2 };
+  const st = panelState(lagged);
+  const spec = trialSpec({ family: "E", panel: "P7", signal: "mom_0_12", event: "relative", h: 3 }, lagged);
+  assert.throws(() => evaluateTrial(st, { ...spec, extra: { crossSectional: true, gap: 1 } }), /gap 1, but panel P7 needs 2/);
+  const ev = evaluateTrial(st, spec);
+  assert.ok(ev.forecast.n > 0 && ev.book.n > 0);
+  // The trial's book is the tilt book with the scale lagged by 2 (portfolio.test.ts checks the lag itself), not the unlagged one.
+  const fc = forecast(ev.scores, st.excess, ev.fspec, st.panel.months);
+  const opts = { event: spec.event, h: spec.h, gap: 2, costBp: spec.costsBp, range: st.range, months: st.panel.months };
+  const withLag = (scaleLag: number) => tiltBook(st.prep, { p: fc.p, centre: fc.clim }, { ...opts, scaleLag }).stats.netSharpe;
+  assert.equal(ev.book.netSharpe, withLag(2));
+  assert.notEqual(ev.book.netSharpe, withLag(0));
+});
+
+test("TIM-2: on an averaged panel with a publication gap of 2 (P13's case) the trial gap is 3 and the book's scale is lagged by the publication gap, 2, not by the trial gap", () => {
+  const { panels } = setup();
+  const averaged = { ...panels.P6!, publicationGap: 2 };
+  assert.equal(averaged.averaged, true);
+  assert.equal(panelGap(averaged), 3);
+  const st = panelState(averaged);
+  const spec = trialSpec({ family: "F", panel: "P6", signal: "mom_0_12", event: "relative", h: 1 }, averaged);
+  assert.equal(spec.extra!.gap, 3);
+  const ev = evaluateTrial(st, spec);
+  assert.ok(ev.forecast.n > 0 && ev.book.n > 0);
+  const fc = forecast(ev.scores, st.excess, ev.fspec, st.panel.months);
+  const opts = { event: spec.event, h: spec.h, gap: 3, costBp: spec.costsBp, range: st.range, months: st.panel.months };
+  const withLag = (scaleLag: number) => tiltBook(st.prep, { p: fc.p, centre: fc.clim }, { ...opts, scaleLag }).stats.netSharpe;
+  // The scale at the trade at the end of f + 3 uses book returns through f + 1, which the source has published by the trade (f + 1 + 2).
+  assert.equal(ev.book.netSharpe, withLag(2));
+  assert.notEqual(ev.book.netSharpe, withLag(3));
+  assert.notEqual(ev.book.netSharpe, withLag(0));
+});
+
+test("FET-3: a run reads its grid's panels and those of the ledger's earlier trials in its families, and no other", () => {
+  const grid = [
+    { family: "E", panel: "P12" as const, signal: "mom_0_12", event: "relative" as const, h: 1 },
+    { family: "F", panel: "P13" as const, signal: "carry", event: "relative" as const, h: 1 },
+  ];
+  const t = (family: string, panel: string, metrics = true) => ({ spec: { family, panel } as Trial["spec"], metrics: metrics ? ({} as NonNullable<Trial["metrics"]>) : null });
+  assert.deepEqual(panelsNeeded(grid, [t("A", "P1"), t("B", "P3"), t("C", "P9")]), ["P12", "P13"], "grid 3's families are new: only P12 and P13");
+  assert.deepEqual(panelsNeeded(grid, [t("E", "P7"), t("E", "P2", false), t("F", "P10")]), ["P7", "P10", "P12", "P13"], "an earlier family E or F trial with metrics adds its panel");
+  assert.deepEqual(panelsNeeded([{ family: "A", panel: "P1", signal: "mom_0_12", event: "relative", h: 1 }], [t("A", "P1"), t("A", "P11")]), ["P1", "P11"]);
+});
+
+test("FET-3: a dry run seeds each earlier grid cut to its own families, and loads the seeds' panels; a family the grid lacks is never seeded", () => {
+  const g = (family: string, panel: PanelId) => ({ family, panel, signal: "mom_0_12", event: "relative" as const, h: 1 });
+  const grid1 = [g("A", "P7"), g("D", "P5"), g("B", "P2"), g("A", "P3")];
+  const current = [g("A", "P7")];
+  const t = (family: string, panel: string, gridFile: string, metrics = true) => ({ spec: { family, panel } as Trial["spec"], metrics: metrics ? ({} as NonNullable<Trial["metrics"]>) : null, gridFile });
+  const ledger = [t("A", "P7", "research/v2/grid-1.json"), t("D", "P5", "research/v2/grid-1.json"), t("B", "P2", "research/v2/grid-1.json")];
+  const seeds = dryRunSeeds(current, "research/v2/grid-2.json", ledger, (rel) => (rel === "research/v2/grid-1.json" ? grid1 : []));
+  assert.deepEqual(seeds, [{ gridFile: "research/v2/grid-1.json", trials: [g("A", "P7"), g("A", "P3")] }]);
+  assert.deepEqual(dryRunPanels(current, ledger, seeds), ["P3", "P7"], "P3 (a seed with no ledger result) is loaded; P5 and P2 are not");
+  assert.deepEqual(dryRunSeeds([g("E", "P12")], "research/v2/grid-3.json", ledger, () => grid1), [], "grid 3's families are new: no seed");
+  assert.deepEqual(dryRunSeeds(current, "research/v2/grid-1.json", ledger, () => grid1), [], "a grid never seeds itself");
 });
 
 test("a second run refuses before computing anything; --resume recomputes and matches; --rerun appends with its reason", async () => {
@@ -533,4 +667,15 @@ test("A20: grid-2.json declares the new panels' trials, all valid, none already 
   assert.ok(trialSpec(grid2.find((g) => g.panel === "P8")!, { id: "P8", averaged: true }).extra?.gap === 1, "P8 trials carry the A1 gap");
   assert.equal(explorationFileFor("research/v2/grid-1.json"), EXPLORATION);
   assert.equal(path.basename(explorationFileFor("research/v2/grid-2.json")), "exploration-2.json");
+});
+
+test("TIM-1: P13's basis and A24_ABOUT state the irregular lag, pseudo-real-time values and A16's live-log consequence; the book-scale sentence matches the code (TIM-2)", () => {
+  for (const [name, text] of [["P13_BASIS", P13_BASIS], ["A24_ABOUT", A24_ABOUT]] as const) {
+    assert.match(text, /irregular/, name);
+    assert.match(text, /pseudo-real-time throughout/, name);
+    assert.match(text, /no forecast that month[^.]*A16/, name);
+    assert.doesNotMatch(text, /up to two months late|at most two months|Pseudo-real-time before/, name);
+  }
+  assert.match(A24_ABOUT, /on P12 the scale at the trade at the end of t \+ 2 uses book returns through t;/);
+  assert.match(A24_ABOUT, /on P13 the scale at the trade at the end of t \+ 3 uses book returns through t \+ 1/);
 });

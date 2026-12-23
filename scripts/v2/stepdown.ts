@@ -47,7 +47,10 @@ import { fileURLToPath } from "node:url";
 import { familyResults, GENESIS, readTrials, sha256 } from "../../lib/v2/lab/ledger.ts";
 import { realityCheck } from "../../lib/v2/lab/reality-check.ts";
 import { MIN_FINITE_DRAWS, studentisedStepDown, type StepDownEntry, type StepDownResult } from "../../lib/v2/lab/stepdown.ts";
-import { assertExplorePanel, checkHoldoutRecord, loadExplorePanels, manifestHashes, PANEL_IDS, staleTerms, type ExplorePanel, type SourceHash } from "../../lib/v2/panels/index.ts";
+import { assertExplorePanel, checkHoldoutRecord, loadExplorePanels, manifestHashes, PRE_A24_PANEL_IDS, staleTerms, type ExplorePanel, type SourceHash } from "../../lib/v2/panels/index.ts";
+
+/** The panels amendment A21's step-down read when it ran: P1 to P11 (A24's P12 and P13 came later and are not read here). */
+const PANEL_IDS = PRE_A24_PANEL_IDS;
 import { MEMBER_HOLDOUT_PANELS } from "../../lib/v2/quarantine.ts";
 import type { EventKind, Month, PanelId } from "../../lib/v2/types.ts";
 import { ROOT } from "../macro-common.ts";
@@ -524,7 +527,7 @@ async function main(argv: string[]): Promise<void> {
     console.log(`a real computation would be REFUSED now: ${done.join("; ")}`);
   }
 
-  const panels = await loadExplorePanels();
+  const panels = (await loadExplorePanels({ panels: PANEL_IDS })) as Record<PanelId, ExplorePanel>;
   for (const id of PANEL_IDS) assertExplorePanel(panels[id]);
   for (const l of checkHoldoutRecord(panels)) console.log(`holdout ${l}`);
   const manifest: SourceHash[] = manifestHashes(PANEL_IDS.map((id) => panels[id]));

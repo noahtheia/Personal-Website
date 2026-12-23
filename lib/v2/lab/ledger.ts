@@ -43,7 +43,7 @@ export const RERUN_PREFIX = "rerun:";
 /** Shortest reason a rerun note may give. */
 export const RERUN_MIN_REASON = 8;
 
-const PANELS: readonly PanelId[] = ["P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8", "P9", "P10", "P11"];
+const PANELS: readonly PanelId[] = ["P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8", "P9", "P10", "P11", "P12", "P13"];
 const EVENTS: readonly EventKind[] = ["directional", "relative"];
 const HEX64 = /^[0-9a-f]{64}$/;
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;

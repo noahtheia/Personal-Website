@@ -66,7 +66,10 @@ import { familyResults, readTrials, type TrialSpec } from "../../lib/v2/lab/ledg
 import { realityCheck, type RealityTrial } from "../../lib/v2/lab/reality-check.ts";
 import { computeSignal } from "../../lib/v2/lab/signals.ts";
 import { studentisedStepDown } from "../../lib/v2/lab/stepdown.ts";
-import { assertExplorePanel, loadExplorePanels, manifestHashes, PANEL_IDS, type ExplorePanel } from "../../lib/v2/panels/index.ts";
+import { assertExplorePanel, loadExplorePanels, manifestHashes, PRE_A24_PANEL_IDS, type ExplorePanel } from "../../lib/v2/panels/index.ts";
+
+/** The panels amendment A21's calibration read when it ran: P1 to P11 (A24's P12 and P13 came later and are not read here). */
+const PANEL_IDS = PRE_A24_PANEL_IDS;
 import type { PanelId } from "../../lib/v2/types.ts";
 import { ROOT } from "../macro-common.ts";
 import { A21_GRID, CALIBRATION, CALIBRATION_FILE, calibratedLevel, conditionalSize, familyLineProblems, latestFamilyLine, STEPDOWN_LEDGER, stepDownDone, stepdownFileFor } from "./a21.ts";
@@ -347,7 +350,7 @@ function familySpecs(): { id: string; spec: TrialSpec }[] {
 }
 
 async function loadUsed(specs: readonly { spec: TrialSpec }[]): Promise<Partial<Record<PanelId, ExplorePanel>>> {
-  const all = await loadExplorePanels();
+  const all = (await loadExplorePanels({ panels: PANEL_IDS })) as Record<PanelId, ExplorePanel>;
   const out: Partial<Record<PanelId, ExplorePanel>> = {};
   for (const id of new Set(specs.map((s) => s.spec.panel))) {
     assertExplorePanel(all[id]);
@@ -418,7 +421,7 @@ async function main(argv: string[]): Promise<void> {
   refusals.push(...stepDownDone({ stepdownLines: sc.lines, outFile, outFileCommitted: committedText(rel(outFile)) !== null }).map((x) => `the step-down has run: ${x}`));
   const cs = commitState([...RULE_FILES, rel(LEDGER), rel(FAMILIES), A21_GRID], CODE_PATHS);
   if (!cs.ok || !cs.head) refusals.push(`the rules, the ledger, the family lines and the lab's code must be committed and unchanged from HEAD (${[...cs.untracked, ...cs.dirtyRules, ...cs.dirtyCode].slice(0, 8).join("; ")})`);
-  const all = await loadExplorePanels();
+  const all = (await loadExplorePanels({ panels: PANEL_IDS })) as Record<PanelId, ExplorePanel>;
   for (const id of PANEL_IDS) assertExplorePanel(all[id]);
   const hashes = manifestHashes(PANEL_IDS.map((id) => all[id]));
   const manifest = hashes.map((m) => ({ key: m.key, sha256: m.sha256 }));

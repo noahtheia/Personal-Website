@@ -36,7 +36,8 @@
 //                member counts 0 (and is counted in missingReturns).
 //   5. scale     k(t) = (10%/√12) / sd(u(t − 59 .. t)), at least 36 finite:
 //                the sample sd (n − 1) of the book's own unscaled returns
-//                earned by the end of t.
+//                earned by the end of t; with opts.scaleLag L (amendment A27:
+//                a panel's publication gap), u(t − L − 59 .. t − L).
 //   6. held      Ŵ_i(t) = k(t)·W_i(t) (0 while k is undefined: cash);
 //                gross g(t + 1) = k(t)·u(t + 1).
 //   7. turnover  τ(t) = Σ_i |Ŵ_i(t) − Ŵ_i(t − 1)|, the traded notional of the
@@ -67,7 +68,7 @@ export const BOOK = Object.freeze({
   nwExtraLag: 3,
 });
 
-/** Protocol section 1: cost in bp per unit of one-way turnover, by panel (equities and bonds 10, G10 FX 5, commodities 20; amendment A17: P8 20, P9 10, P10 20, P11 10). */
+/** Protocol section 1: cost in bp per unit of one-way turnover, by panel (equities and bonds 10, G10 FX 5, commodities 20; amendment A17: P8 20, P9 10, P10 20, P11 10; A27: P12 20, P13 20). */
 export const PROTOCOL_COST_BP: Readonly<Record<PanelId, number>> = Object.freeze({
   P1: 10, // developed country equities
   P2: 10, // US industries
@@ -80,6 +81,8 @@ export const PROTOCOL_COST_BP: Readonly<Record<PanelId, number>> = Object.freeze
   P9: 10, // US anomaly long-short portfolios (A17)
   P10: 20, // emerging and pre-euro currencies (A17)
   P11: 10, // country value factors (A17)
+  P12: 20, // international equity factors by country (A27)
+  P13: 20, // government bonds by country, with carry (A27)
 });
 
 /** Euler–Mascheroni constant γ (deflated Sharpe ratio). */
@@ -113,6 +116,13 @@ export type BookOptions = {
   h: number;
   /** Months between formation and the first month a formation earns (default 0; 1 on period-average panels, amendment A1). */
   gap?: number;
+  /**
+   * Amendment A27: months by which the book's volatility scale lags the
+   * trade (the panel's publication gap; default 0). At the trade at the end
+   * of t the scale uses the book's unscaled returns through t − scaleLag
+   * only, all published by then. 0 leaves every earlier book unchanged.
+   */
+  scaleLag?: number;
   /** Cost in basis points per unit of one-way turnover (PROTOCOL_COST_BP[panel]). */
   costBp: number;
   /**
@@ -297,6 +307,7 @@ function validate(prep: BookPrep, input: TiltInput, opts: BookOptions): void {
   const { T, M } = prep;
   if (!Number.isInteger(opts.h) || opts.h < 1) throw new Error(`tilt book: bad holding period h = ${opts.h}`);
   if (opts.gap !== undefined && !(Number.isInteger(opts.gap) && opts.gap >= 0)) throw new Error(`tilt book: bad gap ${opts.gap}`);
+  if (opts.scaleLag !== undefined && !(Number.isInteger(opts.scaleLag) && opts.scaleLag >= 0)) throw new Error(`tilt book: bad scale lag ${opts.scaleLag}`);
   if (!(Number.isFinite(opts.costBp) && opts.costBp >= 0)) throw new Error(`tilt book: bad cost ${opts.costBp} bp`);
   if (opts.event !== "relative" && opts.event !== "directional") throw new Error(`tilt book: bad event ${String(opts.event)}`);
   if (input.p.length !== M) throw new Error(`tilt book: ${input.p.length} forecast rows for ${M} members`);
@@ -315,6 +326,7 @@ function runBook(prep: BookPrep, input: TiltInput, opts: BookOptions, s: Scratch
   const { T, M, invVol } = prep;
   const h = opts.h;
   const gap = opts.gap ?? 0;
+  const scaleLag = opts.scaleLag ?? 0;
   const relative = opts.event === "relative";
   const cost = opts.costBp / 1e4;
   const target = BOOK.targetVol / Math.sqrt(BOOK.periodsPerYear);
@@ -355,8 +367,8 @@ function runBook(prep: BookPrep, input: TiltInput, opts: BookOptions, s: Scratch
     }
     if (cnt > 0 && first < 0) first = t;
 
-    // 5. Book scale from the unscaled returns earned by the end of t.
-    const sd = trailingSd(out.unscaled, t - BOOK.bookVolWindow + 1, t, BOOK.bookVolMin);
+    // 5. Book scale from the unscaled returns earned by the end of t − scaleLag (A27; 0: by the end of t).
+    const sd = trailingSd(out.unscaled, t - scaleLag - BOOK.bookVolWindow + 1, t - scaleLag, BOOK.bookVolMin);
     const k = sd > 0 ? target / sd : NaN;
     out.scale[t] = k;
 

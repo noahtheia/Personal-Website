@@ -370,8 +370,8 @@ test("turnover and costs on a random panel: τ(t) = Σ|Ŵ(t) − Ŵ(t − 1)|, n
   }
 });
 
-test("protocol costs: 10 bp equities and bonds, 5 bp G10 FX, 20 bp commodities; A17: 20 bp single commodities and other FX, 10 bp anomaly and value portfolios", () => {
-  assert.deepEqual({ ...PROTOCOL_COST_BP }, { P1: 10, P2: 10, P3: 5, P4: 10, P5: 10, P6: 20, P7: 10, P8: 20, P9: 10, P10: 20, P11: 10 });
+test("protocol costs: 10 bp equities and bonds, 5 bp G10 FX, 20 bp commodities; A17: 20 bp single commodities and other FX, 10 bp anomaly and value portfolios; A27: 20 bp P12 and P13", () => {
+  assert.deepEqual({ ...PROTOCOL_COST_BP }, { P1: 10, P2: 10, P3: 5, P4: 10, P5: 10, P6: 20, P7: 10, P8: 20, P9: 10, P10: 20, P11: 10, P12: 20, P13: 20 });
 });
 
 // ---------------------------------------------------------------- range and fast path
@@ -674,4 +674,31 @@ test("A5: a directional book centred on the climatology holds no constant long p
   assert.ok(shares.half >= 0.85 * reps, `centred on 0.5, a null directional book has net Sharpe > 0 in ${shares.half}/${reps}`);
   assert.ok(shares.bh >= 0.85 * reps, `the buy-and-hold book: ${shares.bh}/${reps}`);
   assert.ok(shares.clim <= 0.7 * reps && shares.clim >= 0.3 * reps, `centred on clim, gross Sharpe > 0 in ${shares.clim}/${reps}`);
+});
+
+// ---------------------------------------------------------------- A27: the book's scale lag
+
+test("A27 scaleLag: the book scale at t uses the unscaled returns through t − L only (k with lag L at t is k with lag 0 at t − L); 0 is the default and changes nothing", () => {
+  const { x, p } = randomPanel(6, 300, 41, 20);
+  const prep = prepareBook(x);
+  const opts = { event: "relative" as const, h: 3, gap: 2, costBp: 20 };
+  const base = tiltBook(prep, { p, centre: 0.5 }, opts);
+  const zero = tiltBook(prep, { p, centre: 0.5 }, { ...opts, scaleLag: 0 });
+  assert.deepEqual([...zero.scale], [...base.scale]);
+  assert.deepEqual([...zero.net], [...base.net]);
+  const L = 2;
+  const lagged = tiltBook(prep, { p, centre: 0.5 }, { ...opts, scaleLag: L });
+  assert.deepEqual([...lagged.unscaled], [...base.unscaled], "the unscaled book does not depend on the scale");
+  for (let t = 0; t < 300; t++) {
+    const want = t - L < 0 ? NaN : base.scale[t - L];
+    assert.ok(Object.is(lagged.scale[t], want) || lagged.scale[t] === want, `t ${t}`);
+  }
+  // Perturbing the book's last two months of returns leaves the scale at the trade unchanged (planted look-ahead check).
+  const t0 = 200;
+  const y = x.map((r) => Float64Array.from(r));
+  for (const r of y) for (const k of [t0 - 1, t0]) r[k] *= 5;
+  const pert = tiltBook(prepareBook(x), { p, centre: 0.5, outcomes: y }, { ...opts, scaleLag: L });
+  assert.equal(pert.scale[t0], lagged.scale[t0]);
+  assert.notEqual(tiltBook(prepareBook(x), { p, centre: 0.5, outcomes: y }, opts).scale[t0], base.scale[t0], "without the lag the same change moves k(t)");
+  assert.throws(() => tiltBook(prep, { p, centre: 0.5 }, { ...opts, scaleLag: -1 }), /bad scale lag/);
 });

@@ -11,9 +11,10 @@
 //   node --experimental-strip-types scripts/v2/panels-check.ts
 
 import path from "node:path";
+import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { checkHoldoutRecord, loadExplorePanels, manifestHashes, PANEL_IDS, staleTerms, type ExplorePanel } from "../../lib/v2/panels/index.ts";
-import type { Month } from "../../lib/v2/types.ts";
+import { A24_PANEL_IDS, A24_PINS_FILE, checkHoldoutRecord, loadExplorePanels, manifestHashes, PRE_A24_PANEL_IDS, staleTerms, staleTermsAdvice, type ExplorePanel } from "../../lib/v2/panels/index.ts";
+import type { Month, PanelId } from "../../lib/v2/types.ts";
 
 /** Plausible monthly excess returns: anything outside is counted (a parse check, not a statistic). */
 const PLAUSIBLE: readonly [number, number] = [-0.6, 1.5];
@@ -51,15 +52,32 @@ function printPanel(p: ExplorePanel): void {
   console.log(`  basis: ${p.basis}`);
 }
 
-async function main(): Promise<void> {
-  const panels = await loadExplorePanels();
-  for (const id of PANEL_IDS) printPanel(panels[id]);
+function checkPanels(panels: Partial<Record<PanelId, ExplorePanel>>, ids: readonly PanelId[]): void {
+  const loaded = ids.map((id) => panels[id]!);
+  for (const p of loaded) printPanel(p);
   for (const line of checkHoldoutRecord(panels)) console.log(`holdout ${line}`);
-  const used = manifestHashes(PANEL_IDS.map((id) => panels[id]));
+  const used = manifestHashes(loaded);
   console.log(`manifest: the ${used.length} cached files the panels read are recorded versions`);
-  const stale = staleTerms(PANEL_IDS.map((id) => panels[id]), used);
-  if (stale.length) console.log(`manifest: ${stale.length} recorded licence terms differ from the code's (amendment A11; run npm run v2:fetch to record them):\n  ${stale.join("\n  ")}`);
+  const stale = staleTerms(loaded, used);
+  if (stale.length) console.log(`manifest: ${stale.length} recorded licence terms differ from the code's (amendment A11; ${staleTermsAdvice(stale)}):\n  ${stale.join("\n  ")}`);
   else console.log("manifest: every file's recorded licence terms are the code's (amendment A11)");
+}
+
+async function main(): Promise<void> {
+  // P1 to P11 first, so that a failure of P12 or P13 (for example a withdrawn A24 archive, A24's HON-04) hides nothing about them (review).
+  checkPanels(await loadExplorePanels({ panels: PRE_A24_PANEL_IDS }), PRE_A24_PANEL_IDS);
+  // P12 and P13 only once the A24 fetch has pinned their bytes (A25 R4).
+  if (!existsSync(A24_PINS_FILE)) {
+    console.log("P12 and P13 are not built: research/v2/a24-pins.json does not exist yet (the A24 fetch writes it)");
+    return;
+  }
+  const a24 = A24_PANEL_IDS;
+  try {
+    checkPanels(await loadExplorePanels({ panels: a24 }), a24);
+  } catch (error) {
+    console.error(`P12 and P13: ${error instanceof Error ? error.message : error}`);
+    process.exitCode = 1;
+  }
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
