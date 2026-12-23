@@ -24,7 +24,11 @@
 // Terms: FRED's terms under the site owner's reported consent (A22, A24); the
 // OECD's terms for the OECD's data, used on the owner's direction of
 // 2026-12-22 ("yes, use all datasets from aqr and fred"; A24); derived
-// statistics only (A25 R5).
+// statistics only (A25 R5). The owner's decision of 2026-12-23 (A32) is
+// recorded with every file, with the holder it overrides where
+// research/v2/p13-source-notes.md finds the holder's terms restrictive or
+// unclear, or the providing central bank's website terms restrict reuse
+// (fredLicence, p13Holder).
 //
 // Run: npm run v2:fetch:fred (A24's one fetch of FRED and AQR together; prints spans and counts only).
 
@@ -48,8 +52,79 @@ export const FRED_V = "2026-12-22";
 
 export const FRED_NOTICE = "This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis.";
 export const OECD_CITATION = "OECD (2026), Main Economic Indicators (Interest rates: long-term government bond yields, 10-year; 3-month rates), accessed via FRED, Federal Reserve Bank of St. Louis";
-/** The licence string recorded with every P13 file in the manifest (A11, A24). */
+/** The OECD and FRED terms that begin every P13 file's licence string (fredLicence; A11, A24, A32). */
 export const FRED_OECD_LICENCE = `OECD data, redistributed by FRED. OECD Terms and Conditions (the OECD site refused automated reads on 2026-12-23; wording as archived on 2023-10-08: "You can extract from, download, copy, adapt, print, distribute, share and embed Data for any purpose, even for commercial use. You must give appropriate credit to the OECD", and "Data may be subject to restrictions beyond the scope of these Terms and Conditions, either because specific terms apply to those Data or because third parties may have ownership interests"); FRED terms under the site owner's reported consent (amendments A22, A24); used on the site owner's direction of 2026-12-22 ("yes, use all datasets from aqr and fred"; A24); derived statistics only. Cite: ${OECD_CITATION}. ${FRED_NOTICE}`;
+
+/**
+ * A32: the site owner's decision of 2026-12-23, in the owner's words, given in
+ * reply to the lead's chat summary of the holders' terms, which pointed to
+ * research/v2/p13-source-notes.md.
+ */
+export const A32_DECISION = "ignore licenses for now, go forward with using data. I will take care of the licenses separately from this";
+
+/** How a holder's terms read in research/v2/p13-source-notes.md. */
+export type P13HolderTerms = "restrict reuse" | "unclear" | "provider site";
+export type P13Holder = { rate: string; holder: string; terms: P13HolderTerms; aside?: string };
+
+const EURIBOR: P13Holder = { rate: "3-month EURIBOR, from the month the economy joined the euro", holder: "the European Money Markets Institute (EMMI)", terms: "restrict reuse" };
+const EURO_MEMBERS = ["AUT", "BEL", "DEU", "ESP", "FIN", "FRA", "GRC", "IRL", "ITA", "LTU", "LUX", "LVA", "NLD", "PRT", "SVK", "SVN"];
+/** The holders, as research/v2/p13-source-notes.md records them, of the 3-month rates (MEASURE IR3TIB) the OECD's notes attribute to a benchmark or market quotes, by ISO3. */
+const S3_HOLDERS: Readonly<Record<string, P13Holder>> = {
+  ...Object.fromEntries(EURO_MEMBERS.map((c) => [c, EURIBOR])),
+  GBR: { rate: "3-month LIBOR (delayed; the OECD's note gives no start month)", holder: "ICE Benchmark Administration (IBA)", terms: "restrict reuse" },
+  CHE: { rate: "3-month LIBOR from 1989 to March 2022 and the 3-month Swiss Average Rate (SAR3M) from March 2022 (the OECD's dates; IBA's CHF LIBOR ended after December 2021)", holder: "ICE Benchmark Administration (IBA) for LIBOR and SIX Index AG for SAR3M", terms: "restrict reuse" },
+  JPN: { rate: "Japanese Yen TIBOR, 3 months", holder: "JBA TIBOR Administration (JBATA)", terms: "restrict reuse" },
+  NOR: { rate: "3-month NIBOR", holder: "Norske Finansielle Referanser (NoRe)", terms: "restrict reuse" },
+  DNK: { rate: "the Danish interbank 3-month offered rate (CIBOR)", holder: "the Danish Financial Benchmark Facility (DFBF)", terms: "restrict reuse" },
+  CZE: { rate: "3-month PRIBOR", holder: "the Czech Financial Benchmark Facility (CFBF)", terms: "restrict reuse" },
+  POL: { rate: "3-month WIBOR", holder: "GPW Benchmark and the Warsaw Stock Exchange (GPW), with Refinitiv for 2000 to 2005", terms: "restrict reuse" },
+  AUS: { rate: "3-month bank accepted bills and certificates of deposit (BBSW since 2013)", holder: "ASX", terms: "restrict reuse" },
+  NZL: { rate: "bank bills with about 90 days to maturity, at 11 a.m. (BKBM in the record)", holder: "the New Zealand Financial Markets Association (NZFMA)", terms: "unclear" },
+  KOR: { rate: "91-day certificates of deposit", holder: "the Korea Financial Investment Association (KOFIA)", terms: "unclear" },
+};
+/** The one 10-year yield (MEASURE IRLT) whose terms the record finds unclear: the Bank of Finland, the OECD's provider, compiles it from dealers' quotes on Reuters (not a third party under A24's test; the record's "Terms not clear" table). */
+const Y10_HOLDERS: Readonly<Record<string, P13Holder>> = {
+  FIN: { rate: "bid rates that primary dealers quote on the Reuters system for Finnish 10-year benchmark government bonds", holder: "the Bank of Finland", terms: "unclear" },
+};
+/** Central banks the OECD names as provider of both series whose own website terms restrict reuse (not third parties under A24's test). */
+const PROVIDER_SITE: Readonly<Record<string, string>> = { ISR: "the Bank of Israel", ZAF: "the South African Reserve Bank", CRI: "the Banco Central de Costa Rica" };
+/** What the record adds to a provider's website terms. */
+const PROVIDER_ASIDE: Readonly<Record<string, string>> = { ZAF: " (its Quarterly Bulletin allows reproduction with acknowledgement)" };
+
+/**
+ * The holder note for a P13 series under A32: the holder whose terms the record
+ * finds restrictive or unclear (24 3-month rates; NZ's and KR's 3-month rates and
+ * FI's 10-year yield), or the central bank whose own website terms restrict reuse
+ * (both series of IL, ZA, CR). Null for every other series: the central bank and
+ * government 3-month rates (HU's included, although its pre-2016 organiser's terms
+ * were not found) and every 10-year yield but FI's, which the record attributes to
+ * no third party.
+ */
+export function p13Holder(id: string): P13Holder | null {
+  const { member, measure } = fredSeriesRole(id);
+  const third = (measure === "IR3TIB" ? S3_HOLDERS : Y10_HOLDERS)[member.iso3];
+  if (third) return third;
+  const bank = PROVIDER_SITE[member.iso3];
+  return bank ? { rate: measure === "IRLT" ? "the 10-year government bond yield" : "the 3-month rate", holder: bank, terms: "provider site", ...(PROVIDER_ASIDE[member.iso3] ? { aside: PROVIDER_ASIDE[member.iso3] } : {}) } : null;
+}
+
+/**
+ * The licence string recorded with a P13 file (A11, A24, A32): the OECD and
+ * FRED terms, then the owner's decision of 2026-12-23, then, where
+ * research/v2/p13-source-notes.md finds the holder's terms restrictive or
+ * unclear, or the providing central bank's website terms restrict reuse
+ * (p13Holder), that holder or bank.
+ */
+export function fredLicence(id: string): string {
+  const h = p13Holder(id);
+  const decision = `Also used on the site owner's decision of 2026-12-23, given in reply to the lead's chat summary of the holders' terms, which pointed to research/v2/p13-source-notes.md ("${A32_DECISION}"; A32).`;
+  const note = !h
+    ? ""
+    : h.terms === "provider site"
+      ? ` The OECD names ${h.holder} as provider of ${h.rate}; its website terms restrict reuse${h.aside ?? ""}. Used on that decision, without its consent.`
+      : ` The OECD attributes this series to ${h.rate}; its holder, ${h.holder}, has terms that ${h.terms === "unclear" ? "are unclear" : "restrict reuse"}. Used on that decision, without the holder's permission.`;
+  return `${FRED_OECD_LICENCE} ${decision}${note}`;
+}
 
 /** The observations URL for a series at vintage v: keyless, as recorded in the manifest. */
 export function fredObservationsUrl(id: string, v = FRED_V): string {
@@ -66,7 +141,7 @@ export const fredFileName = (id: string, v = FRED_V): string => `${id}.v${v.repl
 
 /** One FetchSpec per P13 series, sorted by id. */
 export function fredSpecs(v = FRED_V): FetchSpec[] {
-  return p13SeriesIds().map((id) => ({ source: FRED_SOURCE, name: fredFileName(id, v), url: fredObservationsUrl(id, v), licence: FRED_OECD_LICENCE }));
+  return p13SeriesIds().map((id) => ({ source: FRED_SOURCE, name: fredFileName(id, v), url: fredObservationsUrl(id, v), licence: fredLicence(id) }));
 }
 
 /** The P13 member and measure a FRED id belongs to; throws for any id P13 does not declare. */
@@ -309,7 +384,7 @@ export function loadFredSeries(pins: Readonly<Record<string, string>> | null, op
     const entry = entries.filter((e) => e.name === spec.name && e.sha256 === sha256).pop();
     series.set(id, parseCanonical(buf, id));
     // The terms the code states (A11: a difference from the recorded terms is reported by staleTerms); the pinned SHA-256 when pinned.
-    sources.push({ name: `${FRED_SOURCE}/${spec.name}`, url: entry?.url ?? spec.url, licence: FRED_OECD_LICENCE, ...(pins ? { sha256 } : {}) });
+    sources.push({ name: `${FRED_SOURCE}/${spec.name}`, url: entry?.url ?? spec.url, licence: spec.licence, ...(pins ? { sha256 } : {}) });
   }
   return { series, sources };
 }

@@ -26,7 +26,8 @@
 //       CHF LIBOR (3M0, ICE/BBA data the SNB carries from an outside source,
 //       whose reuse rights the SNB terms leave to the user) is neither fetched
 //       nor read, so CH's short rate, CHF in P3 and CH's returns in P4 start in
-//       1992.
+//       1992. The OECD CHE rate that follows from 1999-07 is itself 3-month
+//       CHF LIBOR to March 2022 and SAR3M after, in the OECD's notes (A32).
 // `{ oecdOnly: true }` returns the OECD series alone. Every switch of source
 // is measured (`splices`, amendment A8): the two sources' levels compared over
 // every month both publish from 1964-01, as mean, mean absolute and maximum
@@ -97,7 +98,7 @@ export const RBA_DAILY_FROM: Month = "1995-01";
 export const MONTH_END_TOLERANCE_DAYS = 7;
 /** GB long yield: "zero" (IUMMNZC, from 1982-01) or "par" (IUMMNPY, from 1993-12). */
 export const GB_LONG: "zero" | "par" = "zero";
-/** CH's short rate starts here, with the SNB's EG3M (amendment A14: CHF LIBOR is not used). */
+/** CH's short rate starts here, with the SNB's EG3M (amendment A14: the SNB's CHF LIBOR column is not used; the OECD rate that follows from 1999-07 is CHF LIBOR to March 2022, A32). */
 export const CH_SHORT_FROM: Month = "1992-01";
 /** The one zimoma series read (amendment A14); the table's CHF LIBOR series (3M0) is neither requested nor read. */
 export const SNB_EG3M = "EG3M";
@@ -563,7 +564,7 @@ export type ShortInputs = {
   boeTbill: Map<Month, number>;
   boeSonia: Map<Month, number>;
   boj: Map<string, Map<Month, number>>;
-  /** The SNB's EG3M only (amendment A14: no CHF LIBOR). */
+  /** The SNB's EG3M only (amendment A14: not the table's CHF LIBOR column). */
   snbEg3m: Map<Month, number>;
 };
 

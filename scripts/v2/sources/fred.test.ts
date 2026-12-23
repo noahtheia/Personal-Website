@@ -1,16 +1,19 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, readdirSync } from "node:fs";
+import { mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
-import { p13SeriesIds } from "../../../lib/v2/panels/a24-members.ts";
+import { P13_MEMBERS, p13SeriesIds } from "../../../lib/v2/panels/a24-members.ts";
+import { manifestHashes, staleTerms } from "../../../lib/v2/panels/index.ts";
 import { fetchToCache, readManifest } from "../fetch-common.ts";
 import {
   canonicalBytes,
   checkSeriesMeta,
+  A32_DECISION,
   FRED_OECD_LICENCE,
   FRED_V,
+  fredLicence,
   fredFileName,
   fredKeyedFetcher,
   fredObservationsUrl,
@@ -19,6 +22,7 @@ import {
   loadFredSeries,
   parseCanonical,
   parseObservations,
+  p13Holder,
   type FredFetchImpl,
 } from "./fred.ts";
 
@@ -80,7 +84,7 @@ const errorOf = async (p: Promise<unknown>): Promise<Error> => {
   throw new Error("expected a rejection");
 };
 
-test("the specs: 74 keyless observation URLs pinned to one vintage, under the OECD licence string, with stable cache names", () => {
+test("the specs: 74 keyless observation URLs pinned to one vintage, each under its own A32 licence string, with stable cache names", () => {
   const specs = fredSpecs();
   assert.equal(specs.length, 74);
   assert.deepEqual(specs.map((s) => s.name.slice(0, s.name.indexOf(".v"))), p13SeriesIds());
@@ -94,11 +98,56 @@ test("the specs: 74 keyless observation URLs pinned to one vintage, under the OE
     assert.equal(u.searchParams.get("realtime_start"), FRED_V);
     assert.equal(u.searchParams.get("realtime_end"), FRED_V);
     assert.ok(![...u.searchParams.keys()].some((k) => /key/i.test(k)), s.url);
-    assert.equal(s.licence, FRED_OECD_LICENCE);
+    const id = s.name.slice(0, s.name.indexOf(".v"));
+    assert.equal(s.licence, fredLicence(id));
+    assert.ok(s.licence.startsWith(`${FRED_OECD_LICENCE} `), id);
+    assert.ok(s.licence.includes(`("${A32_DECISION}"; A32)`), id);
   }
   assert.match(FRED_OECD_LICENCE, /OECD/);
   assert.match(FRED_OECD_LICENCE, /This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St\. Louis\./);
   assert.match(FRED_OECD_LICENCE, /derived statistics only/);
+});
+
+/** A P13 series id from "<ISO3><IR3TIB|IRLTLT>01STM" shorthand, via the member table. */
+const fredStyle = (key: string): string => {
+  const m = P13_MEMBERS.find((x) => x.iso3 === key.slice(0, 3));
+  if (!m) throw new Error(`no P13 member ${key}`);
+  return key.includes("IR3TIB") ? m.s3 : m.y10;
+};
+
+test("A32: each P13 file's licence names the holder the owner's decision overrides, as research/v2/p13-source-notes.md records it", () => {
+  const ids = fredSpecs().map((s) => s.name.slice(0, s.name.indexOf(".v")));
+  const by = (terms: string) => ids.filter((id) => p13Holder(id)?.terms === terms).sort();
+  // 24 restricted 3-month rates: 16 EURIBOR members, GB, CH, JP, NO, DK, CZ, PL, AU.
+  assert.deepEqual(by("restrict reuse"), ["AUTIR3TIB01STM", "BELIR3TIB01STM", "CHEIR3TIB01STM", "CZEIR3TIB01STM", "DEUIR3TIB01STM", "DNKIR3TIB01STM", "ESPIR3TIB01STM", "FINIR3TIB01STM", "FRAIR3TIB01STM", "GBRIR3TIB01STM", "GRCIR3TIB01STM", "IRLIR3TIB01STM", "ITAIR3TIB01STM", "JPNIR3TIB01STM", "LTUIR3TIB01STM", "LUXIR3TIB01STM", "LVAIR3TIB01STM", "NLDIR3TIB01STM", "NORIR3TIB01STM", "POLIR3TIB01STM", "PRTIR3TIB01STM", "SVKIR3TIB01STM", "SVNIR3TIB01STM", "AUSIR3TIB01STM"].map(fredStyle).sort());
+  assert.deepEqual(by("unclear"), ["NZLIR3TIB01STM", "KORIR3TIB01STM", "FINIRLTLT01STM"].map(fredStyle).sort());
+  assert.deepEqual(by("provider site"), ["ISRIRLTLT01STM", "ISRIR3TIB01STM", "ZAFIRLTLT01STM", "ZAFIR3TIB01STM", "CRIIRLTLT01STM", "CRIIR3TIB01STM"].map(fredStyle).sort());
+  assert.equal(ids.filter((id) => p13Holder(id)).length, 33);
+  const de = fredLicence(fredStyle("DEUIR3TIB01STM"));
+  assert.match(de, /EURIBOR/);
+  assert.match(de, /European Money Markets Institute \(EMMI\)/);
+  assert.match(de, /restrict reuse\. Used on that decision, without the holder's permission\.$/);
+  assert.match(fredLicence(fredStyle("KORIR3TIB01STM")), /are unclear\. Used on that decision, without the holder's permission\.$/);
+  assert.match(fredLicence(fredStyle("ISRIRLTLT01STM")), /Bank of Israel as provider of the 10-year government bond yield; its website terms restrict reuse\. Used on that decision, without its consent\.$/);
+  const us = fredLicence(fredStyle("USAIR3TIB01STM"));
+  assert.equal(p13Holder(fredStyle("USAIR3TIB01STM")), null);
+  assert.ok(us.endsWith('; A32).'), us);
+  assert.ok(!/Used on that decision|attributes this series/.test(us), us);
+  assert.match(fredLicence(fredStyle("ZAFIR3TIB01STM")), /South African Reserve Bank as provider of the 3-month rate; its website terms restrict reuse \(its Quarterly Bulletin allows reproduction with acknowledgement\)\. Used on that decision, without its consent\.$/);
+  assert.match(fredLicence(fredStyle("CHEIR3TIB01STM")), /3-month LIBOR from 1989 to March 2022 and the 3-month Swiss Average Rate \(SAR3M\) from March 2022/);
+  const holder = (iso3: string) => p13Holder(fredStyle(`${iso3}IR3TIB01STM`))?.holder;
+  assert.equal(holder("GBR"), "ICE Benchmark Administration (IBA)");
+  assert.equal(holder("JPN"), "JBA TIBOR Administration (JBATA)");
+  assert.equal(holder("NOR"), "Norske Finansielle Referanser (NoRe)");
+  assert.match(holder("DNK")!, /DFBF/);
+  assert.match(holder("CZE")!, /CFBF/);
+  assert.match(holder("POL")!, /GPW.*Refinitiv/);
+  assert.equal(holder("AUS"), "ASX");
+  assert.match(holder("NZL")!, /NZFMA/);
+  assert.match(holder("KOR")!, /KOFIA/);
+  assert.match(holder("FRA")!, /EMMI/);
+  assert.equal(holder("HUN"), undefined);
+  assert.throws(() => p13Holder("CANIR3TIB01STM"));
 });
 
 test("the key reaches only the two FRED requests, with redirects refused, and never the bytes, the URL recorded or the manifest", async () => {
@@ -257,7 +306,13 @@ test("loadFredSeries reads pinned versions by SHA-256, and refuses a missing pin
   const { series, sources } = loadFredSeries(pins, { ...sb, v: V });
   assert.equal(series.size, 74);
   assert.equal(sources.length, 74);
-  assert.ok(sources.every((s) => s.licence === FRED_OECD_LICENCE && !s.url.includes("key")));
+  assert.ok(sources.every((s) => s.licence === fredLicence(s.name.slice(s.name.indexOf("/") + 1, s.name.indexOf(".v"))) && !s.url.includes("key")));
+  // A11 with A32: the terms check compares each file with its own manifest string; the old single string is stale for every file.
+  const panel = { id: "P13" as const, sources };
+  assert.deepEqual(staleTerms([panel], manifestHashes([panel], sb)), []);
+  const m = JSON.parse(readFileSync(sb.manifestFile, "utf8"));
+  writeFileSync(sb.manifestFile, JSON.stringify({ ...m, entries: m.entries.map((e: { licence: string }) => ({ ...e, licence: FRED_OECD_LICENCE })) }));
+  assert.equal(staleTerms([panel], manifestHashes([panel], sb)).length, 74);
   const { [fredFileName(ID, V)]: _gone, ...fewer } = pins;
   assert.throws(() => loadFredSeries(fewer, { ...sb, v: V }), /no pin/);
 });

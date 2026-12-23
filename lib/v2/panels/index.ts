@@ -232,9 +232,9 @@ export function fxExcessReturn(spotPrev: number, spotNow: number, foreignRatePre
   return ((spotNow / spotPrev) * (1 + foreignRatePrev / 12)) / (1 + usRatePrev / 12) - 1;
 }
 
-/** The CH short-rate clause of the P3 and P4 basis (amendment A14). */
+/** The CH short-rate clause of the P3 and P4 basis (amendments A14, A32). */
 export const CH_SHORT_NOTE =
-  "CH's 3-month rate starts in 1992-01 with the SNB's 3-month Swiss government money-market rate (EG3M), then the OECD rate; CHF LIBOR is not used (amendment A14)";
+  "CH's 3-month rate starts in 1992-01 with the SNB's 3-month Swiss government money-market rate (EG3M), then the OECD rate, which is 3-month CHF LIBOR to March 2022 and SAR3M from March 2022; the SNB's own CHF LIBOR column is not read (amendments A14, A32)";
 
 /** P3's basis before its splice clause (buildPanels appends splicesText of the rates it used). */
 export const P3_BASIS = `Excess return to a USD investor holding a 3-month deposit in the currency, funded at the US 3-month rate: (S_t/S_{t−1})·(1 + i*_{t−1}/12)/(1 + i_{t−1}/12) − 1, S the Fed H.10 month-end spot in USD per unit (EUR before 1999-01 from the German mark at 1.95583), i* and i the 3-month rates (OECD, monthly averages; central-bank series where the OECD has none, the GB Treasury bill discount rate as a money-market yield d/(1 − 91d/365); US gaps filled by the GSW 3-month zero; ${CH_SHORT_NOTE}, so CHF starts in 1992); inputs.carry = i*_t − i_t; monthly, decimal.`;

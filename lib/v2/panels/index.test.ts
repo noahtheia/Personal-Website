@@ -162,8 +162,8 @@ test("A13: the P4 basis lists every member's yield convention; only GB's continu
   for (const c of ["annual", "semiannual", "unknown", undefined] as const) assert.equal(p4Yield(0.05, c), 0.05, String(c));
 });
 
-test("A14: the P3 and P4 basis say CH's 3-month rate starts in 1992-01 with the SNB's EG3M and that CHF LIBOR is not used", () => {
-  assert.match(CH_SHORT_NOTE, /starts in 1992-01 with the SNB's 3-month Swiss government money-market rate \(EG3M\), then the OECD rate; CHF LIBOR is not used \(amendment A14\)/);
+test("A14, A32: the P3 and P4 basis say CH's 3-month rate starts in 1992-01 with the SNB's EG3M, then the OECD rate, which is CHF LIBOR to March 2022, and that the SNB's CHF LIBOR column is not read", () => {
+  assert.match(CH_SHORT_NOTE, /starts in 1992-01 with the SNB's 3-month Swiss government money-market rate \(EG3M\), then the OECD rate, which is 3-month CHF LIBOR to March 2022 and SAR3M from March 2022; the SNB's own CHF LIBOR column is not read \(amendments A14, A32\)/);
   assert.ok(P3_BASIS.includes(`${CH_SHORT_NOTE}, so CHF starts in 1992`));
   assert.ok(P4_BASIS.includes(`${CH_SHORT_NOTE}, so CH's returns and carry start in 1992`));
   for (const b of [P3_BASIS, P4_BASIS]) assert.doesNotMatch(b.replace(CH_SHORT_NOTE, ""), /LIBOR|3M0/);

@@ -1134,7 +1134,9 @@ export default function MethodPage() {
           Reserve Bank of St. Louis (FRED) have consented to this use (December 2026), and has directed the use of every AQR dataset, including
           publishing derived statistics, and of FRED&apos;s datasets. FRED&apos;s consent is read as covering FRED&apos;s own content: it cannot license
           series FRED redistributes for other owners, such as Moody&apos;s yields, which are used on the owner&apos;s decision
-          rather than under their owners&apos; licence. The OECD series v2 reads through FRED are used under the OECD&apos;s terms.
+          rather than under their owners&apos; licence. The OECD series v2 reads through FRED are used under the OECD&apos;s terms. Where the
+          OECD attributes an interest rate to a benchmark whose administrator restricts reuse (such as EURIBOR or LIBOR), the rate is used on
+          the owner&apos;s decision, not under its administrator&apos;s licence, and only derived statistics are published.
         </p>
         <p className="mt-2 text-[13px] leading-relaxed text-fg-soft">
           This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis.
