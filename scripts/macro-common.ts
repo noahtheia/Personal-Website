@@ -20,6 +20,23 @@ export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "
 export const UA =
   "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
 
+// Since Dec 21, 2026 Yahoo Finance has answered UA with HTTP 429 (Too Many
+// Requests) on every call, from GitHub's runners and elsewhere, while it still
+// serves a plain "compatible" string like the miner fetchers'. Yahoo's hosts
+// get that string; every other source keeps UA.
+export const YAHOO_UA = "Mozilla/5.0 (compatible; Personal-Website/1.0)";
+
+/** The user-agent string to send to a URL: YAHOO_UA for Yahoo's hosts, UA for the rest. */
+export function userAgentFor(url: string): string {
+  let host: string;
+  try {
+    host = new URL(url).hostname;
+  } catch {
+    return UA;
+  }
+  return host === "yahoo.com" || host.endsWith(".yahoo.com") ? YAHOO_UA : UA;
+}
+
 export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 type GetOpts = { timeout?: number; tries?: number; init?: RequestInit; accept?: string };
@@ -33,7 +50,7 @@ async function request(url: string, { timeout = 90000, tries = 3, init, accept =
         redirect: "follow",
         signal: AbortSignal.timeout(timeout),
         // Node's fetch otherwise sends "accept-language: *", which the OECD's SDMX API answers with HTTP 500.
-        headers: { "user-agent": UA, accept, "accept-language": "en", ...(init?.headers ?? {}) },
+        headers: { "user-agent": userAgentFor(url), accept, "accept-language": "en", ...(init?.headers ?? {}) },
       });
       if (res.ok) return res;
       const body = await res.text();
