@@ -593,7 +593,7 @@ export default function TechnicalMethodPage() {
         caption={
           <p>
             Every backtest p value used in a gate is multiplied by K_spec (capped at 1) before any family-wise control. The counter of statistics
-            examined only grows: it includes the old Signals page and every design pilot whose results were compared with a null, not just the
+            examined only grows: it includes the Signals pages before v1 and every design pilot whose results were compared with a null, not just the
             tests this version runs.
           </p>
         }
@@ -615,9 +615,9 @@ export default function TechnicalMethodPage() {
             <ul className="space-y-1.5 text-[13px] text-fg-soft">
               <li className="flex justify-between gap-3 border-b border-rule pb-1.5">
                 <span>
-                  Old Signals page
+                  Signals pages before v1
                   <span className="block text-[11px] text-muted">
-                    {fmtCount(cfg.statisticsExamined.oldPage.regime)} regime and {fmtCount(cfg.statisticsExamined.oldPage.singleReading)} single-reading tests
+                    {fmtCount(cfg.statisticsExamined.oldPage.regime)} regime-flag and {fmtCount(cfg.statisticsExamined.oldPage.singleReading)} single-reading tests
                   </span>
                 </span>
                 <span className="font-medium tabular-nums text-fg">{fmtCount(se?.oldPage ?? cfg.statisticsExamined.oldPage.total)}</span>
