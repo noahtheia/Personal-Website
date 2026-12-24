@@ -592,7 +592,7 @@ export default function RegimePage() {
                   <p className="mt-2 text-[11px] leading-snug text-muted">
                     Note: the history file&apos;s point for {fmtMonth(D)} is {fmtProb(last)}, while this month&apos;s output gives {fmtProb(o.p)}. The
                     figures above use this month&apos;s output; the disagreement is listed under{" "}
-                    <a href={`${SIGNALS_ROUTES.method}#checks`} className="underline decoration-dotted underline-offset-2">
+                    <a href={`${SIGNALS_ROUTES.methodTechnical}#checks`} className="underline decoration-dotted underline-offset-2">
                       cross-file checks
                     </a>
                     .

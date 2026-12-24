@@ -6,7 +6,7 @@
 import { StatusIcon } from "@/components/macro/SignalBoard";
 import type { AsOfItem } from "@/lib/regime/view";
 
-/** Items left out on phones to keep the top layer short (they stay on wider screens and on the Method page). */
+/** Items left out on phones to keep the top layer short (they stay on wider screens; the version and its configuration hash are also on the technical method page). */
 const PHONE_HIDDEN = new Set(["method", "update"]);
 
 export function AsOfStrip({ items, className = "" }: { items: AsOfItem[]; className?: string }) {

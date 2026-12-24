@@ -28,6 +28,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${base}${SIGNALS_ROUTES.assets}`, lastModified: new Date() },
     ...TARGET_IDS.map((id) => ({ url: `${base}${assetHref(id)}`, lastModified: new Date() })),
     { url: `${base}${SIGNALS_ROUTES.method}`, lastModified: new Date() },
+    { url: `${base}${SIGNALS_ROUTES.methodTechnical}`, lastModified: new Date() },
     { url: `${base}/analytics/macro/data`, lastModified: new Date() },
     { url: `${base}/analytics/gold`, lastModified: new Date() },
     { url: `${base}/analytics/gold/miners`, lastModified: new Date() },
