@@ -55,6 +55,10 @@ function SourceLink({ source }: { source: Source | null | undefined }) {
 const range = (r: [number, number] | null | undefined, prefix = "") =>
   r ? `${prefix}${num(r[0])}–${prefix}${num(r[1])}` : "—";
 
+/** The reserves text, labelled as attributable unless it says so itself, with a single full stop. */
+const reservesNote = (basis: string) =>
+  `${/^attributable/i.test(basis) ? "" : "Attributable gold; "}${basis.trim().replace(/\.+$/, "")}.`;
+
 export default async function MinerOverview({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const company = getMiner(slug);
@@ -247,7 +251,7 @@ export default async function MinerOverview({ params }: { params: Promise<{ slug
               ["Inferred", company.reserves.inferredMoz != null ? `${num(company.reserves.inferredMoz, 2)} Moz` : "—"],
             ]}
           />
-          {company.reserves.basis ? <p className="mt-1 text-[11px] leading-snug text-muted">Attributable gold; {company.reserves.basis}.</p> : null}
+          {company.reserves.basis ? <p className="mt-1 text-[11px] leading-snug text-muted">{reservesNote(company.reserves.basis)}</p> : null}
           <p className="mt-1 text-[10px]">
             <SourceLink source={company.reserves.source} />
           </p>
