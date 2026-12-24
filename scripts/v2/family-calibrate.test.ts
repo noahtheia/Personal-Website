@@ -1167,7 +1167,7 @@ test("a real run binds the code it loaded through its launch: started without sc
   assert.equal(await refusedBefore(t, found(t, { head: other })), `refusing to run the calibration:\n  ${moved}`);
   assert.equal(
     await refusedBefore(t, found(t, { status: [" M scripts/v2/family-calibrate.ts", "?? research/v2/notes.md"] })),
-    "refusing to run the calibration:\n  lib/v2, lib/regime, scripts/v2, scripts/macro-common.ts or research/v2 had a change or an untracked file when the run was launched ( M scripts/v2/family-calibrate.ts; ?? research/v2/notes.md)",
+    "refusing to run the calibration:\n  lib, scripts or research/v2 had a change or an untracked file when the run was launched ( M scripts/v2/family-calibrate.ts; ?? research/v2/notes.md)",
   );
   assert.equal(await refusedBefore(t, { head: null, status: [], error: "fatal: not a git repository" }), "refusing to run the calibration:\n  the launcher could not read HEAD and the status (fatal: not a git repository)");
   // After the setup's own refusals.

@@ -91,8 +91,9 @@
 // coordinator.json as head, and the protocol's SHA-256 are taken before any
 // panel is read, once node has loaded this file's code. So that the start is
 // the code it loaded, it also refuses unless scripts/v2/launch.ts started it
-// and found that same commit, with nothing under the paths a run binds changed
-// or untracked, before node loaded the code (launchProblems in a33-order.ts).
+// and found that same commit, with nothing under lib, scripts or research/v2
+// changed or untracked, before node loaded the code (launchProblems in
+// a33-order.ts).
 // Once the panels are loaded and the line reproduced, before it makes its
 // working directory, it refuses if a rule, the code or the protocol is no
 // longer the start's ("the tree changed while the panels loaded"); after the

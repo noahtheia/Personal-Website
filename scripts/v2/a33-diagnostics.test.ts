@@ -887,7 +887,7 @@ test("runA33Main binds the code it loaded through its launch: started without sc
   const cases: [Launch | null, string][] = [
     [null, "it was not started through scripts/v2/launch.ts, which reads HEAD before node loads the lab's code (start it with npm run v2:a33-diagnostics)"],
     [{ head: "def456", status: [], error: null }, "HEAD moved while the lab's code loaded (the launcher found def456, the run started from abc123)"],
-    [{ head: "abc123", status: ["?? scripts/v2/extra.ts", " M research/v2/holdout.json"], error: null }, "lib/v2, lib/regime, scripts/v2, scripts/macro-common.ts or research/v2 had a change or an untracked file when the run was launched (?? scripts/v2/extra.ts;  M research/v2/holdout.json)"],
+    [{ head: "abc123", status: ["?? scripts/v2/extra.ts", " M research/v2/holdout.json"], error: null }, "lib, scripts or research/v2 had a change or an untracked file when the run was launched (?? scripts/v2/extra.ts;  M research/v2/holdout.json)"],
     [{ head: null, status: [], error: "spawnSync git ENOENT" }, "the launcher could not read HEAD and the status (spawnSync git ENOENT)"],
   ];
   for (const [launch, why] of cases) {

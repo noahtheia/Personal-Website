@@ -124,15 +124,16 @@ export function stepEvidence(s: A33Step, o: StepState): string[] {
  * scripts/v2/launch.ts (launch null; `command` is the one that starts it), the
  * launcher could not read git, HEAD at the run's start (startHead) is not the
  * commit the launcher found before node loaded the run's code, or something
- * under the paths a run binds (launch.ts's LAUNCH_PATHS) was changed or
- * untracked when it was launched.
+ * under lib, scripts or research/v2 (launch.ts's LAUNCH_PATHS: every module a
+ * run loads and every rule file it binds) was changed or untracked when it was
+ * launched.
  */
 export function launchProblems(launch: Launch | null, startHead: string | null, command: string): string[] {
   if (launch === null) return [`it was not started through scripts/v2/launch.ts, which reads HEAD before node loads the lab's code (start it with ${command})`];
   if (launch.error !== null) return [`the launcher could not read HEAD and the status (${launch.error})`];
   return [
     ...(launch.head !== startHead ? [`HEAD moved while the lab's code loaded (the launcher found ${launch.head}, the run started from ${startHead})`] : []),
-    ...(launch.status.length ? [`lib/v2, lib/regime, scripts/v2, scripts/macro-common.ts or research/v2 had a change or an untracked file when the run was launched (${launch.status.slice(0, 8).join("; ")})`] : []),
+    ...(launch.status.length ? [`lib, scripts or research/v2 had a change or an untracked file when the run was launched (${launch.status.slice(0, 8).join("; ")})`] : []),
   ];
 }
 

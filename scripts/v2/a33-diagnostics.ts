@@ -40,7 +40,7 @@
 //      before any panel is read, once node has loaded this file's code, are
 //      the run's start, which the record names. So that the start is the code
 //      it loaded, it also refuses unless scripts/v2/launch.ts started it and
-//      found that same commit, with nothing under the paths a run binds
+//      found that same commit, with nothing under lib, scripts or research/v2
 //      changed or untracked, before node loaded the code (launchProblems in
 //      a33-order.ts; not seen: a change made and undone while node loads it,
 //      a fraction of a second);

@@ -7,8 +7,10 @@
 // A run:
 //   1. refuses unless research/v2/PROTOCOL.md, the grid file, lib/v2/quarantine.ts
 //      and research/v2/holdout.json are committed and unchanged from git HEAD,
-//      and the lab's code (lib/v2, lib/regime, scripts/v2, scripts/macro-common.ts)
-//      is committed too, so every run is against committed rules and code;
+//      and the lab's code (CODE_PATHS: lib/v2, lib/regime, scripts/v2,
+//      scripts/macro-common.ts and the two modules it imports,
+//      scripts/nav-common.ts and lib/data-status.ts) is committed too, so every
+//      run is against committed rules and code;
 //   2. refuses unless the working research/v2/trials.jsonl is the committed one
 //      with whole lines appended, and none of the grid's trials is already in it
 //      (unless --resume after this grid's crash, which refuses a grid trial the
@@ -193,8 +195,13 @@ export function dryRunPanels(grid: readonly GridTrial[], ledger: readonly Pick<T
   return [...ids].sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)));
 }
 
-/** Code a run must find committed and unchanged. */
-export const CODE_PATHS = ["lib/v2", "lib/regime", "scripts/v2", "scripts/macro-common.ts"];
+/**
+ * Code a run must find committed and unchanged: every repository module the
+ * lab's scripts load. scripts/macro-common.ts imports scripts/nav-common.ts and
+ * lib/data-status.ts at run time, so they are the lab's code too
+ * (launch.test.ts follows the scripts' imports and checks that this covers them).
+ */
+export const CODE_PATHS = ["lib/v2", "lib/regime", "scripts/v2", "scripts/macro-common.ts", "scripts/nav-common.ts", "lib/data-status.ts"];
 
 // ---------------------------------------------------------------------------
 // The grid

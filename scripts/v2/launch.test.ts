@@ -1,10 +1,11 @@
 // scripts/v2/launch.ts: the entry of A33's step 1 and step 2 runs, which reads
-// HEAD and the status of the paths they bind before node loads any of the
-// lab's code, and the check a run makes of what it found (launchProblems).
+// HEAD and the status of the paths holding the code they load and the rules
+// they bind before node loads any of the lab's code, and the check a run makes
+// of what it found (launchProblems).
 
 import assert from "node:assert/strict";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -17,10 +18,44 @@ import { LAUNCH_PATHS, LAUNCH_ROOT, LAUNCHED, launchMain, readLaunch, type Launc
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const rel = (abs: string) => path.relative(ROOT, abs).split(path.sep).join("/");
+const under = (paths: readonly string[], p: string) => paths.some((l) => p === l || p.startsWith(`${l}/`));
+/** The launch-status refusal's list of paths, as launchProblems words it: LAUNCH_PATHS. */
+const PATHS_TEXT = `${LAUNCH_PATHS.slice(0, -1).join(", ")} or ${LAUNCH_PATHS[LAUNCH_PATHS.length - 1]}`;
+
+/** A clean environment for git in a temporary repository: none of the caller's GIT_* variables. */
+const gitEnv = () => Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith("GIT_"))) as NodeJS.ProcessEnv;
+const gitIn = (root: string) => (args: string[]) =>
+  execFileSync("git", ["-c", "user.name=test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null", ...args], { cwd: root, encoding: "utf8", env: gitEnv(), stdio: ["ignore", "pipe", "pipe"] });
+
+/**
+ * The repository modules a script loads when it runs: its imports, re-exports,
+ * side-effect imports and dynamic imports of a literal path, followed from file
+ * to file. A type-only import or re-export is erased and loads nothing; node:
+ * and package specifiers are not the repository's.
+ */
+function runtimeImports(entry: string): string[] {
+  const seen = new Set<string>();
+  const todo = [path.join(ROOT, entry)];
+  while (todo.length) {
+    const file = todo.pop()!;
+    if (seen.has(file)) continue;
+    assert.ok(existsSync(file), `${rel(file)} is imported but does not exist`);
+    seen.add(file);
+    if (!file.endsWith(".ts")) continue;
+    const src = readFileSync(file, "utf8");
+    const specs = [
+      ...[...src.matchAll(/^[ \t]*(?:import|export)\b(?![ \t]+type\b)[^;]*?\bfrom[ \t]*["']([^"']+)["']/gm)].map((m) => m[1]),
+      ...[...src.matchAll(/^[ \t]*import[ \t]*["']([^"']+)["']/gm)].map((m) => m[1]),
+      ...[...src.matchAll(/\bimport[ \t]*\([ \t]*["']([^"']+)["'][ \t]*\)/g)].map((m) => m[1]),
+    ];
+    for (const s of specs) if (s.startsWith(".")) todo.push(path.resolve(path.dirname(file), s));
+  }
+  return [...seen].map(rel).sort();
+}
 
 test("the launcher's root is the lab's, and the paths whose status it reads cover every rule file and code path step 1 and step 2 bind", () => {
   assert.equal(LAUNCH_ROOT, ROOT);
-  const covered = (p: string) => LAUNCH_PATHS.some((l) => p === l || p.startsWith(`${l}/`));
+  assert.deepEqual([...LAUNCH_PATHS], ["lib", "scripts", "research/v2"]);
   const bound = [
     ...CODE_PATHS,
     // Step 1 (a33-diagnostics.ts's rules): RULE_FILES, the A24 pins, the ledger and the family lines.
@@ -33,9 +68,27 @@ test("the launcher's root is the lab's, and the paths whose status it reads cove
     ...calibrationRules(F_CALIBRATION),
     "research/v2/PROTOCOL.md",
   ];
-  for (const p of bound) assert.ok(covered(p), `${p} is under ${LAUNCH_PATHS.join(", ")}`);
+  for (const p of bound) assert.ok(under(LAUNCH_PATHS, p), `${p} is under ${LAUNCH_PATHS.join(", ")}`);
   // And nothing outside the lab: no path names the repository root, the cache or the untracked .claude/ directory.
   for (const l of LAUNCH_PATHS as readonly string[]) assert.ok(l.length > 0 && !l.startsWith(".") && !l.includes(".."), l);
+});
+
+test("every repository module the launched steps and grid 4 load is under CODE_PATHS, which every commit check, the workers' start check and a record's clean cover, and under the launcher's paths", () => {
+  const loaded = new Map<string, string[]>();
+  for (const entry of ["scripts/v2/launch.ts", ...LAUNCHED, "scripts/v2/explore.ts"]) {
+    for (const p of runtimeImports(entry)) loaded.set(p, [...(loaded.get(p) ?? []), entry]);
+  }
+  // Not vacuous: the scripts load the lab's modules, and scripts/macro-common.ts loads two modules outside lib/v2,
+  // lib/regime and scripts/v2.
+  for (const p of ["scripts/v2/a33-diagnostics.ts", "scripts/v2/family-calibrate.ts", "scripts/v2/a33-order.ts", "lib/v2/lab/ledger.ts", "scripts/macro-common.ts", "scripts/nav-common.ts", "lib/data-status.ts"]) {
+    assert.ok(loaded.has(p), `${p} is loaded`);
+  }
+  for (const [p, by] of loaded) {
+    assert.ok(under(CODE_PATHS, p), `${p} (loaded by ${by.join(", ")}) is not under CODE_PATHS`);
+    assert.ok(under(LAUNCH_PATHS, p), `${p} (loaded by ${by.join(", ")}) is not under LAUNCH_PATHS`);
+  }
+  // A type-only import loads nothing: no lab module loads launch.ts.
+  for (const entry of LAUNCHED) assert.ok(!runtimeImports(entry).includes("scripts/v2/launch.ts"), entry);
 });
 
 test("npm runs step 1 and step 2 through the launcher, which starts only them; each exports the cli it calls", async () => {
@@ -54,7 +107,7 @@ test("npm runs step 1 and step 2 through the launcher, which starts only them; e
   }
 });
 
-test("readLaunch reads HEAD, then the status of the paths a run binds (path-limited, untracked files included); a git that cannot tell is an error, not a launch", () => {
+test("readLaunch reads HEAD, then the status of lib, scripts and research/v2 (path-limited, untracked files included); a git that cannot tell is an error, not a launch, and the error carries Node's line and git's", () => {
   const calls: string[][] = [];
   const fake = (args: string[]) => {
     calls.push(args);
@@ -63,22 +116,28 @@ test("readLaunch reads HEAD, then the status of the paths a run binds (path-limi
   assert.deepEqual(readLaunch(fake), { head: "abc123", status: [" M scripts/v2/x.ts", "?? research/v2/y.json"], error: null });
   assert.deepEqual(calls, [
     ["rev-parse", "--verify", "HEAD"],
-    ["status", "--porcelain", "--untracked-files=all", "--", ...LAUNCH_PATHS],
+    ["status", "--porcelain", "--untracked-files=all", "--", "lib", "scripts", "research/v2"],
   ]);
+  // As execFileSync throws: Node's line, then git's stderr.
   assert.deepEqual(
     readLaunch(() => {
-      throw new Error("fatal: not a git repository (or any of the parent directories): .git\nmore");
+      throw new Error("Command failed: git rev-parse --verify HEAD\nfatal: not a git repository (or any of the parent directories): .git\n");
     }),
-    { head: null, status: [], error: "fatal: not a git repository (or any of the parent directories): .git" },
+    { head: null, status: [], error: "Command failed: git rev-parse --verify HEAD: fatal: not a git repository (or any of the parent directories): .git" },
+  );
+  assert.deepEqual(
+    readLaunch(() => {
+      throw new Error("spawnSync git ENOENT");
+    }),
+    { head: null, status: [], error: "spawnSync git ENOENT" },
   );
   assert.deepEqual(readLaunch((args) => (args[0] === "rev-parse" ? "\n" : "")), { head: null, status: [], error: "git rev-parse printed no commit" });
 });
 
-test("readLaunch in a real repository: HEAD's commit; a change or an untracked file under the bound paths shows, one elsewhere (an untracked .claude/, a note at the root) does not", () => {
+test("readLaunch in a real repository: HEAD's commit; a change or an untracked file under lib, scripts or research/v2 shows, one elsewhere (an untracked .claude/, a note at the root) does not; an empty repository is an error with git's message", () => {
   const root = mkdtempSync(path.join(tmpdir(), "v2-launch-"));
-  const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith("GIT_"))) as NodeJS.ProcessEnv;
-  const git = (args: string[]) => execFileSync("git", ["-c", "user.name=test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null", ...args], { cwd: root, encoding: "utf8", env, stdio: ["ignore", "pipe", "pipe"] });
-  for (const f of ["scripts/v2/x.ts", "research/v2/PROTOCOL.md", "lib/v2/q.ts", "README.md"]) {
+  const git = gitIn(root);
+  for (const f of ["scripts/v2/x.ts", "scripts/nav-common.ts", "research/v2/PROTOCOL.md", "lib/v2/q.ts", "lib/data-status.ts", "README.md"]) {
     mkdirSync(path.dirname(path.join(root, f)), { recursive: true });
     writeFileSync(path.join(root, f), `${f}\n`);
   }
@@ -92,18 +151,21 @@ test("readLaunch in a real repository: HEAD's commit; a change or an untracked f
   writeFileSync(path.join(root, "README.md"), "changed\n");
   assert.deepEqual(readLaunch(git), { head, status: [], error: null });
   writeFileSync(path.join(root, "scripts", "v2", "x.ts"), "changed\n");
+  writeFileSync(path.join(root, "scripts", "nav-common.ts"), "changed\n");
+  writeFileSync(path.join(root, "lib", "data-status.ts"), "changed\n");
   writeFileSync(path.join(root, "research", "v2", "new.json"), "{}\n");
-  assert.deepEqual(readLaunch(git), { head, status: [" M scripts/v2/x.ts", "?? research/v2/new.json"], error: null });
-  // No commit yet: an error.
+  assert.deepEqual(readLaunch(git), { head, status: [" M lib/data-status.ts", " M scripts/nav-common.ts", " M scripts/v2/x.ts", "?? research/v2/new.json"], error: null });
+  // No commit yet: an error, with git's own line.
   const empty = mkdtempSync(path.join(tmpdir(), "v2-launch-empty-"));
-  execFileSync("git", ["init", "-q"], { cwd: empty, env });
-  const none = readLaunch((args) => execFileSync("git", args, { cwd: empty, encoding: "utf8", env, stdio: ["ignore", "pipe", "pipe"] }));
+  execFileSync("git", ["init", "-q"], { cwd: empty, env: gitEnv() });
+  const none = readLaunch((args) => execFileSync("git", args, { cwd: empty, encoding: "utf8", env: gitEnv(), stdio: ["ignore", "pipe", "pipe"] }));
   assert.equal(none.head, null);
-  assert.ok(none.error !== null && none.error.length > 0);
+  assert.match(none.error ?? "", /^Command failed: git rev-parse --verify HEAD: fatal: /);
 });
 
 test("launchProblems: no launch; git unreadable; HEAD moved while the code loaded; a change at launch; none when the launcher found the start's commit with nothing changed", () => {
   const found: Launch = { head: "abc123", status: [], error: null };
+  assert.equal(PATHS_TEXT, "lib, scripts or research/v2");
   assert.deepEqual(launchProblems(found, "abc123", "npm run x"), []);
   assert.deepEqual(launchProblems(null, "abc123", "npm run x"), ["it was not started through scripts/v2/launch.ts, which reads HEAD before node loads the lab's code (start it with npm run x)"]);
   assert.deepEqual(launchProblems({ head: null, status: [], error: "boom" }, "abc123", "npm run x"), ["the launcher could not read HEAD and the status (boom)"]);
@@ -112,20 +174,23 @@ test("launchProblems: no launch; git unreadable; HEAD moved while the code loade
   const many = Array.from({ length: 10 }, (_, i) => `?? scripts/v2/f${i}.ts`);
   assert.deepEqual(launchProblems({ ...found, head: "def456", status: many }, "abc123", "npm run x"), [
     "HEAD moved while the lab's code loaded (the launcher found def456, the run started from abc123)",
-    `lib/v2, lib/regime, scripts/v2, scripts/macro-common.ts or research/v2 had a change or an untracked file when the run was launched (${many.slice(0, 8).join("; ")})`,
+    `${PATHS_TEXT} had a change or an untracked file when the run was launched (${many.slice(0, 8).join("; ")})`,
   ]);
 });
 
-test("static guard: the launcher imports only node's modules and reads the launch before it imports the script; no module of the lab imports it but for its type", () => {
+test("static guard: the launcher imports only node's modules, in any import form, and reads the launch once, before its one dynamic import, which loads the script; no module of the lab imports it but for its type", () => {
   const src = readFileSync(path.join(HERE, "launch.ts"), "utf8");
-  const imports = [...src.matchAll(/^import [^;]* from "([^"]+)";$/gm)].map((m) => m[1]);
-  assert.deepEqual(imports, ["node:child_process", "node:path", "node:url"]);
-  assert.doesNotMatch(src, /^import\s*\(|^export [^;]* from /m);
+  // Every static import (named, default, side-effect; either quote) and every dynamic import.
+  const specs = [...src.matchAll(/^\s*import\b(?!\s*\()[^;]*?["']([^"']+)["']/gm)].map((m) => m[1]);
+  assert.deepEqual(specs, ["node:child_process", "node:path", "node:url"]);
+  assert.equal(src.match(/\bimport\s*\(/g)?.length, 1);
+  assert.doesNotMatch(src, /^export [^;]* from /m);
   const main = src.slice(src.indexOf("export async function launchMain("));
   const readAt = main.indexOf("const launch = readLaunch();");
   const importAt = main.indexOf("await import(");
   assert.ok(readAt > 0 && importAt > readAt, "readLaunch() before the script's import");
-  assert.equal(main.match(/await import\(/g)?.length, 1);
+  assert.equal(src.match(/\breadLaunch\(\)/g)?.length, 1, "the launch is read once");
+  assert.match(main, /^ {2}return mod\.cli\(\[\.\.\.rest\], launch\);$/m);
   // A lab module that imported launch.ts at run time would load it, and with it the step's script, inside the run:
   // only `import type`, which is erased, may name it.
   const files = (dir: string): string[] =>
@@ -133,14 +198,43 @@ test("static guard: the launcher imports only node's modules and reads the launc
   for (const f of [...files(path.join(ROOT, "scripts", "v2")), ...files(path.join(ROOT, "lib", "v2")), ...files(path.join(ROOT, "lib", "regime"))]) {
     if (f === path.join(HERE, "launch.ts")) continue;
     const text = readFileSync(f, "utf8");
-    for (const m of text.matchAll(/^(import|export)\b[^;]*?["']([^"']*launch(?:\.ts)?)["'];?$/gm)) {
-      assert.match(m[0], /^import type \{[^}]*\} from "\.\/launch\.ts";$/, `${rel(f)}: ${m[0]}`);
+    for (const m of text.matchAll(/^\s*(import|export)\b[^;]*?["']([^"']*launch(?:\.ts)?)["'];?$/gm)) {
+      assert.match(m[0].trim(), /^import type \{[^}]*\} from "\.\/launch\.ts";$/, `${rel(f)}: ${m[0]}`);
     }
-    assert.doesNotMatch(text, /import\(\s*["'][^"']*launch(?:\.ts)?["']\s*\)/, rel(f));
+    assert.doesNotMatch(text, /import\s*\(\s*["'][^"']*launch(?:\.ts)?["']\s*\)/, rel(f));
   }
 });
 
-test("in a real process: the launcher imports the step's script and runs its cli with the arguments after the script, exiting with its status (an error: 1); it reads nothing from the panels to do so", () => {
+test("in a real process: the launcher runs the step's cli with the arguments after the script and the launch it read before loading it (HEAD, and the status of lib, scripts and research/v2), and exits with the cli's status", () => {
+  // A repository with the launcher and a stand-in step that prints what its cli got.
+  const root = mkdtempSync(path.join(tmpdir(), "v2-launch-run-"));
+  const git = gitIn(root);
+  mkdirSync(path.join(root, "scripts", "v2"), { recursive: true });
+  mkdirSync(path.join(root, "research", "v2"), { recursive: true });
+  copyFileSync(path.join(HERE, "launch.ts"), path.join(root, "scripts", "v2", "launch.ts"));
+  writeFileSync(
+    path.join(root, "scripts", "v2", "a33-diagnostics.ts"),
+    'export async function cli(argv: string[], launch: unknown): Promise<number> {\n  console.log(JSON.stringify({ argv, launch }));\n  return argv.includes("--three") ? 3 : 0;\n}\n',
+  );
+  writeFileSync(path.join(root, "research", "v2", "PROTOCOL.md"), "p\n");
+  git(["init", "-q"]);
+  git(["add", "-A"]);
+  git(["commit", "-q", "-m", "c"]);
+  const head = git(["rev-parse", "HEAD"]).trim();
+  const run = (args: string[]) => spawnSync(process.execPath, ["--experimental-strip-types", "--no-warnings", path.join(root, "scripts", "v2", "launch.ts"), ...args], { cwd: root, encoding: "utf8", env: gitEnv(), timeout: 60000 });
+  const clean = run(["scripts/v2/a33-diagnostics.ts", "--check"]);
+  assert.equal(clean.status, 0, clean.stderr);
+  assert.deepEqual(JSON.parse(clean.stdout), { argv: ["--check"], launch: { head, status: [], error: null } });
+  // An untracked file under lib and a change under research/v2: the launch carries both; the cli's status is the exit status.
+  mkdirSync(path.join(root, "lib"), { recursive: true });
+  writeFileSync(path.join(root, "lib", "x.ts"), "export {};\n");
+  writeFileSync(path.join(root, "research", "v2", "PROTOCOL.md"), "changed\n");
+  const dirty = run(["scripts/v2/a33-diagnostics.ts", "--three"]);
+  assert.equal(dirty.status, 3, dirty.stderr);
+  assert.deepEqual(JSON.parse(dirty.stdout), { argv: ["--three"], launch: { head, status: [" M research/v2/PROTOCOL.md", "?? lib/x.ts"], error: null } });
+});
+
+test("in a real process: the launcher imports the lab's step and runs its cli with the arguments after the script, exiting with its status (an error: 1); it reads nothing from the panels to do so", () => {
   const run = (args: string[]) => spawnSync(process.execPath, ["--experimental-strip-types", "--no-warnings", path.join(HERE, "launch.ts"), ...args], { cwd: ROOT, encoding: "utf8", timeout: 60000 });
   // The calibration's own argument errors, raised by its cli (so the launcher loaded it and passed the arguments).
   const noFamily = run(["scripts/v2/family-calibrate.ts", "--family", "X"]);
@@ -151,7 +245,7 @@ test("in a real process: the launcher imports the step's script and runs its cli
   assert.equal(step1.status, 1);
   assert.match(step1.stdout, /^$/);
   assert.equal(step1.stderr, "unknown argument --bogus\n");
-  // Not a launched script.
+  // Not a launched script: refused before anything is read.
   const other = run(["scripts/v2/explore.ts", "--dry-run"]);
   assert.deepEqual([other.status, other.stderr], [1, "launch: the script must be one of scripts/v2/a33-diagnostics.ts, scripts/v2/family-calibrate.ts (got scripts/v2/explore.ts)\n"]);
 });

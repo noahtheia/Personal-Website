@@ -12,8 +12,9 @@
 // loaded, so a commit landing in between (the run's first quarter second or
 // so) would be the commit its record names although the code loaded before it
 // computed the record. This file imports only node's modules. It reads HEAD
-// and the status of the paths those runs bind (LAUNCH_PATHS) first, and only
-// then imports the step's script and runs its cli with what it found. The
+// and the status of lib, scripts and research/v2 (LAUNCH_PATHS: every module
+// those runs load and every rule file they bind) first, and only then imports
+// the step's script and runs its cli with what it found. The
 // script refuses a real run unless HEAD, when the run takes its start, is still
 // the commit found here and nothing under those paths was changed or untracked
 // here (launchProblems in a33-order.ts): the code node loaded is then the
@@ -35,8 +36,12 @@ export type Launch = { head: string | null; status: string[]; error: string | nu
 /** The scripts it starts, from the repository root. */
 export const LAUNCHED = ["scripts/v2/a33-diagnostics.ts", "scripts/v2/family-calibrate.ts"] as const;
 
-/** The paths whose status it reads: every rule file and code path the runs it starts bind (explore.ts's CODE_PATHS and research/v2; a test checks that they cover them). */
-export const LAUNCH_PATHS = ["lib/v2", "lib/regime", "scripts/v2", "scripts/macro-common.ts", "research/v2"] as const;
+/**
+ * The paths whose status it reads: lib and scripts, which hold every module the
+ * runs it starts load (explore.ts's CODE_PATHS), and research/v2, which holds
+ * the rule files and records they bind. A test checks that they cover both.
+ */
+export const LAUNCH_PATHS = ["lib", "scripts", "research/v2"] as const;
 
 /** The repository root, two levels above this file (scripts/macro-common.ts's ROOT, which this file must not import). */
 export const LAUNCH_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -58,7 +63,9 @@ export function readLaunch(git: GitRun = gitAt(LAUNCH_ROOT)): Launch {
       .filter(Boolean);
     return head ? { head, status, error: null } : { head: null, status, error: "git rev-parse printed no commit" };
   } catch (e) {
-    return { head: null, status: [], error: e instanceof Error ? e.message.split("\n")[0] : String(e) };
+    // Node's first line ("Command failed: git ..." or "spawnSync git ENOENT"), then git's own first line, if any.
+    const lines = (e instanceof Error ? e.message : String(e)).split("\n").map((l) => l.trim()).filter(Boolean);
+    return { head: null, status: [], error: lines.slice(0, 2).join(": ") || "git failed" };
   }
 }
 
