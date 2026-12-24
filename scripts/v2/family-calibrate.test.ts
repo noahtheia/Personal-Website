@@ -72,6 +72,7 @@ import {
 // them fails only the tests that use them, not this file's load.
 import * as calibrate from "./family-calibrate.ts";
 import { V2_CACHE } from "./fetch-common.ts";
+import type { Launch } from "./launch.ts";
 import { garchPath, normals, nullPanel, panelLoading, stream } from "./stepdown-calibrate.ts";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -1135,6 +1136,98 @@ test("--time reports the code changed by a commit while its panels loaded as a r
   assert.equal(dirty.status, 2);
 });
 
+test("a real run binds the code it loaded through its launch: started without scripts/v2/launch.ts, with HEAD moved since the launcher read it, a change under the paths a run binds then, or git unreadable, it refuses before any panel is read, after the setup's refusals; --time reports each (status 2); a launch that found the start's commit runs", async () => {
+  type Repo = Awaited<ReturnType<typeof calRepo>>;
+  const headOf = (t: Repo) => t.git(["rev-parse", "HEAD"]).trim();
+  const found = (t: Repo, o: Partial<Launch> = {}): Launch => ({ head: headOf(t), status: [], error: null, ...o });
+  /** A real run with this launch: refused before any panel is read, with no working directory and no record. */
+  const refusedBefore = async (t: Repo, launch: Launch | null): Promise<string> => {
+    let read = 0;
+    const msg = await refusal(
+      runFamilyCalibration(t.cal, {
+        ...t.deps,
+        launch,
+        loadPanels: async (trials) => {
+          read++;
+          return t.deps.loadPanels(trials);
+        },
+      }),
+    );
+    assert.equal(read, 0, "no panel was read");
+    assert.ok(!existsSync(calibrationDir(t.cal, t.deps.cacheRoot)), "no working directory");
+    assert.ok(!existsSync(path.join(t.root, t.cal.outFile)), "no record");
+    return msg;
+  };
+  const NOT_LAUNCHED = "it was not started through scripts/v2/launch.ts, which reads HEAD before node loads the lab's code (start it with npm run v2:family-calibrate -- --family B|F)";
+  const other = "f".repeat(40);
+  const t = await calRepo();
+  const head = headOf(t);
+  const moved = `HEAD moved while the lab's code loaded (the launcher found ${other}, the run started from ${head})`;
+  assert.equal(await refusedBefore(t, null), `refusing to run the calibration:\n  ${NOT_LAUNCHED}`);
+  assert.equal(await refusedBefore(t, found(t, { head: other })), `refusing to run the calibration:\n  ${moved}`);
+  assert.equal(
+    await refusedBefore(t, found(t, { status: [" M scripts/v2/family-calibrate.ts", "?? research/v2/notes.md"] })),
+    "refusing to run the calibration:\n  lib/v2, lib/regime, scripts/v2, scripts/macro-common.ts or research/v2 had a change or an untracked file when the run was launched ( M scripts/v2/family-calibrate.ts; ?? research/v2/notes.md)",
+  );
+  assert.equal(await refusedBefore(t, { head: null, status: [], error: "fatal: not a git repository" }), "refusing to run the calibration:\n  the launcher could not read HEAD and the status (fatal: not a git repository)");
+  // After the setup's own refusals.
+  writeFileSync(path.join(t.root, "research", "v2", "holdout.json"), '{"x":1}\n');
+  assert.equal(
+    await refusedBefore(t, found(t, { head: other })),
+    `refusing to run the calibration:\n  the rules, (e)'s diagnostics, the ledger, the family lines, the grid and the lab's code must be committed and unchanged from HEAD ( M research/v2/holdout.json)\n  ${moved}`,
+  );
+  // --time reports each as a real run's refusal, with status 2, and a launch that found the start's commit as none.
+  const u = await calRepo();
+  const notLaunched = await timeFamilyCalibration(u.cal, { ...u.deps, launch: null });
+  assert.deepEqual([notLaunched.refusals, notLaunched.status], [[NOT_LAUNCHED], 2]);
+  const movedTime = await timeFamilyCalibration(u.cal, { ...u.deps, launch: found(u, { head: other }) });
+  assert.deepEqual([movedTime.refusals, movedTime.status], [[`HEAD moved while the lab's code loaded (the launcher found ${other}, the run started from ${headOf(u)})`], 2]);
+  assert.ok(u.logs.includes(`a real run would be REFUSED now:\n  HEAD moved while the lab's code loaded (the launcher found ${other}, the run started from ${headOf(u)})`), u.logs.join("\n"));
+  const quiet = await timeFamilyCalibration(u.cal, { ...u.deps, launch: found(u) });
+  assert.deepEqual([quiet.refusals, quiet.status], [[], 0]);
+  assert.ok(!existsSync(u.deps.cacheRoot), "--time makes no directory");
+  // A launch that found the start's commit, with nothing changed: the run goes on, and the record names that commit.
+  const d = await calRepo();
+  const { record } = await runFamilyCalibration(d.cal, { ...d.deps, launch: found(d) });
+  assert.deepEqual(record.git, { head: headOf(d), clean: true, headAtEnd: headOf(d) });
+});
+
+test("a worker binds the code it loaded to its coordinator's start: the start passed (a commit and the protocol's SHA-256) must name the rules, the code and the protocol as the worker finds them; an unrelated commit is no change; without a start the worker does not run", async () => {
+  assert.equal(calibrate.START_ENV, "V2_FAMILY_CALIBRATION_START");
+  const t = await calRepo();
+  const head = t.git(["rev-parse", "HEAD"]).trim();
+  const sha = createHash("sha256").update(readFileSync(path.join(t.root, "research", "v2", "PROTOCOL.md"))).digest("hex");
+  assert.equal(calibrate.startText({ head, protocolSha256: sha }), `${head} ${sha}`);
+  const env = { V2_FAMILY_CALIBRATION_START: `${head} ${sha}` };
+  const check = (o: { env?: Record<string, string | undefined> } = {}) => () => calibrate.workerStartCheck(t.cal, 2801, 2802, { env, git: t.git, root: t.root, ...o });
+  check()();
+  // No start passed, or not a start.
+  for (const e of [{}, { V2_FAMILY_CALIBRATION_START: "" }, { V2_FAMILY_CALIBRATION_START: head }, { V2_FAMILY_CALIBRATION_START: `${head}  ${sha}` }, { V2_FAMILY_CALIBRATION_START: `${head.slice(1)} ${sha}` }, { V2_FAMILY_CALIBRATION_START: `${head} ${sha.toUpperCase()}` }]) {
+    assert.throws(check({ env: e }), /^Error: calibrate: worker 2801-2802: V2_FAMILY_CALIBRATION_START does not name its coordinator's start; a worker runs only under its coordinator$/, JSON.stringify(e));
+  }
+  // An unrelated commit (a write-up): no change, as for the coordinator.
+  writeFileSync(path.join(t.root, "notes.md"), "a write-up\n");
+  t.git(["add", "notes.md"]);
+  t.git(["commit", "-q", "-m", "notes"]);
+  check()();
+  // The code changed and not committed: the worker may have loaded it.
+  mkdirSync(path.join(t.root, "scripts", "v2"), { recursive: true });
+  writeFileSync(path.join(t.root, "scripts", "v2", "extra.ts"), "export const x = 1;\n");
+  assert.throws(check(), /^Error: calibrate: worker 2801-2802: the rules, the code or the protocol are not its coordinator's start \(\?\? scripts\/v2\/extra\.ts\); stopping$/);
+  // Committed: it differs from the start's commit.
+  t.git(["add", "scripts/v2/extra.ts"]);
+  t.git(["commit", "-q", "-m", "edit the code"]);
+  const later = t.git(["rev-parse", "HEAD"]).trim();
+  assert.throws(check(), new RegExp(`^Error: calibrate: worker 2801-2802: the rules, the code or the protocol are not its coordinator's start \\(scripts/v2/extra\\.ts differs between ${head.slice(0, 12)} and ${later.slice(0, 12)}\\); stopping$`));
+  // The protocol's SHA-256 is not the start's.
+  const p = await calRepo();
+  const pHead = p.git(["rev-parse", "HEAD"]).trim();
+  assert.throws(
+    () => calibrate.workerStartCheck(p.cal, 1, 2, { env: { V2_FAMILY_CALIBRATION_START: `${pHead} ${"0".repeat(64)}` }, git: p.git, root: p.root }),
+    /^Error: calibrate: worker 1-2: the rules, the code or the protocol are not its coordinator's start \(research\/v2\/PROTOCOL\.md's SHA-256 is not the one the run started with\); stopping$/,
+  );
+});
+
 test("git history shows a record committed and then removed on a side branch that was later merged (git log's default simplification would not)", () => {
   const root = mkdtempSync(path.join(tmpdir(), "v2-family-cal-history-"));
   const git = tempGit(root);
@@ -1247,12 +1340,14 @@ test("the jobs split the seeds; a job's replicates stop at the check before each
   const src = readFileSync(path.join(HERE, "family-calibrate.ts"), "utf8");
   const worker = src.slice(src.indexOf("async function worker("), src.indexOf("function runWorker("));
   // The coordinator's check: made at once, before the worker reads anything, and before each replicate, beside the token's.
-  assert.match(worker, /checkWorker\(cal, from, to, outFile, token\);\n(?:\s*\/\/[^\n]*\n)*\s+const coordinatorThere = coordinatorCheck\(from, to\);\n\s+coordinatorThere\(\);\n\s+const ft = familyTrials\(cal\);/);
+  assert.match(worker, /checkWorker\(cal, from, to, outFile, token\);\n(?:\s*\/\/[^\n]*\n)*\s+const coordinatorThere = coordinatorCheck\(from, to\);\n\s+coordinatorThere\(\);\n(?:\s*\/\/[^\n]*\n)*\s+workerStartCheck\(cal, from, to\);\n\s+const ft = familyTrials\(cal\);/);
   assert.match(worker, /beforeEach: \(\) => \{\n\s+coordinatorThere\(\);\n\s+checkWorker\(cal, from, to, outFile, token\);/);
   assert.doesNotMatch(worker, /process\.ppid/);
   // The coordinator passes its pid to each worker, beside the token.
   const runWorker = src.slice(src.indexOf("function runWorker("), src.indexOf("const STOP_SIGNALS"));
-  assert.match(runWorker, /env: \{ \.\.\.process\.env, \[TOKEN_ENV\]: token, \[COORDINATOR_ENV\]: String\(process\.pid\) \}/);
+  assert.match(runWorker, /env: \{ \.\.\.process\.env, \[TOKEN_ENV\]: token, \[COORDINATOR_ENV\]: String\(process\.pid\), \[START_ENV\]: start \}/);
+  // The coordinator passes its start to the workers it spawns (never another).
+  assert.match(src, /spawnWorkers\(js, \{ cal, token, dir: repoRel\(dir\), start: \{ head: start\.head!, protocolSha256 \} \}\)/);
   assert.match(src, /const STOP_SIGNALS = \["SIGINT", "SIGTERM", "SIGHUP"\] as const;/);
   const spawnWorkers = src.slice(src.indexOf("async function spawnWorkers("), src.indexOf("function printInputs("));
   assert.match(spawnWorkers, /for \(const s of STOP_SIGNALS\) process\.on\(s, onSignal\);/);
@@ -1261,10 +1356,12 @@ test("the jobs split the seeds; a job's replicates stop at the check before each
   // The CLI runs through runFamilyCalibration and timeFamilyCalibration only, with no option for the replicates' count; npm runs it.
   // Its exit status: --time's (0, or 2 when it reports a refusal or a replicate whose shape is not the line's), 0 after a
   // real run or a worker's seeds, and 1 on an error, a real run's refusal included.
-  const main = src.slice(src.indexOf("async function main("));
+  const main = src.slice(src.indexOf("export async function cli("));
+  assert.doesNotMatch(src, /async function main\(/);
   assert.match(main, /await worker\(cal, Number\(rest\[1\]\), Number\(rest\[2\]\), rest\[3\]\);\n\s+return 0;/);
-  assert.match(main, /if \(time\) return \(await timeFamilyCalibration\(cal, \{ workers \}\)\)\.status;\n\s+await runFamilyCalibration\(cal, \{ workers \}\);\n\s+return 0;\n\}/);
-  assert.match(main, /\n {2}main\(process\.argv\.slice\(2\)\)\n {4}\.then\(\(status\) => \{\n {6}process\.exitCode = status;\n {4}\}\)\n {4}\.catch\(\(error\) => \{\n {6}console\.error\(error instanceof Error \? error\.message : error\);\n {6}process\.exit\(1\);\n {4}\}\);\n\}\n$/);
+  assert.match(main, /if \(time\) return \(await timeFamilyCalibration\(cal, \{ workers, launch \}\)\)\.status;\n\s+await runFamilyCalibration\(cal, \{ workers, launch \}\);\n\s+return 0;\n\}/);
+  // Started with node directly (a worker, or a run that then refuses), its launch is null.
+  assert.match(main, /\n {2}cli\(process\.argv\.slice\(2\), null\)\n {4}\.then\(\(status\) => \{\n {6}process\.exitCode = status;\n {4}\}\)\n {4}\.catch\(\(error\) => \{\n {6}console\.error\(error instanceof Error \? error\.message : error\);\n {6}process\.exit\(1\);\n {4}\}\);\n\}\n$/);
   const timeSrc = src.slice(src.indexOf("export async function timeFamilyCalibration("), src.indexOf("// CLI"));
   assert.match(timeSrc, /return \{ seconds: r\.seconds, refusals, shapeProblem, status: timeStatus\(\{ refusals, shapeProblem \}\) \};\n\}/);
   // The rule itself: here alone for a shape that is not the line's, since on these fixtures every replicate keeps the
@@ -1273,9 +1370,9 @@ test("the jobs split the seeds; a job's replicates stop at the check before each
   assert.equal(calibrate.timeStatus({ refusals: ["research/v2/b-calibration.json exists (A33 (b): it is written once)"], shapeProblem: null }), 2);
   assert.equal(calibrate.timeStatus({ refusals: [], shapeProblem: "calibrate: replicate 0 has 700 draws, G 14 and calendars [], not the family line's (739 draws, G 14, [])" }), 2);
   assert.doesNotMatch(main, /replicates:|--replicates/);
-  assert.match(src, /^\/\/ \(default 4\)\. npm run v2:family-calibrate -- --family B\|F \[--time\] \[--workers N\]\n\/\/ runs this file \(the -- passes the arguments\)\.$/m);
+  assert.match(src, /^\/\/ \(default 4\)\. npm runs this file through scripts\/v2\/launch\.ts \(the -- passes\n\/\/ the arguments\), which reads HEAD before node loads this file's code; a real\n\/\/ run started without it refuses, and --time reports that as a refusal\.$/m);
   assert.doesNotMatch(src, /No npm script runs this file/);
-  assert.equal(JSON.parse(readFileSync(path.join(REPO, "package.json"), "utf8")).scripts["v2:family-calibrate"], "node --experimental-strip-types scripts/v2/family-calibrate.ts");
+  assert.equal(JSON.parse(readFileSync(path.join(REPO, "package.json"), "utf8")).scripts["v2:family-calibrate"], "node --experimental-strip-types scripts/v2/launch.ts scripts/v2/family-calibrate.ts");
 });
 
 test("a worker's check of its coordinator: the pid the coordinator passes must be the worker's parent, at once (a coordinator gone before the worker started) and at each later check; a worker without that pid does not run", () => {
@@ -1313,8 +1410,11 @@ async function until(what: string, ok: () => boolean, ms = 20000): Promise<void>
   }
 }
 
-test("in real processes: each worker's parent is its coordinator, which passes its own pid (never an inherited one); SIGTERM to the coordinator stops its workers and it exits with 143; a coordinator killed alone (SIGKILL) leaves workers that stop at their next check; a worker whose coordinator was gone before it started stops at once", async () => {
+test("in real processes: each worker's parent is its coordinator, which passes its own pid and its start (never inherited ones); SIGTERM to the coordinator stops its workers and it exits with 143; a coordinator killed alone (SIGKILL) leaves workers that stop at their next check; a worker whose coordinator was gone before it started stops at once", async () => {
   const ENV = "V2_FAMILY_CALIBRATION_COORDINATOR";
+  const START = "V2_FAMILY_CALIBRATION_START";
+  // The start the coordinator passes (a commit and the protocol's SHA-256; the stand-in worker only reports it).
+  const start = { head: "a".repeat(40), protocolSha256: "b".repeat(64) };
   const dir = mkdtempSync(path.join(tmpdir(), "v2-family-cal-signals-"));
   const lib = JSON.stringify(pathToFileURL(path.join(HERE, "family-calibrate.ts")).href);
   // A stand-in for the worker: the real one's check of its coordinator, every 20 ms instead of before each replicate.
@@ -1322,7 +1422,7 @@ test("in real processes: each worker's parent is its coordinator, which passes i
   writeFileSync(
     workerScript,
     `import { writeFileSync } from "node:fs";
-import { COORDINATOR_ENV, coordinatorCheck } from ${lib};
+import { COORDINATOR_ENV, START_ENV, coordinatorCheck } from ${lib};
 const [from, to, out] = process.argv.slice(-3);
 const there = coordinatorCheck(Number(from), Number(to));
 const check = () => {
@@ -1334,7 +1434,7 @@ const check = () => {
   }
 };
 check();
-writeFileSync(out, JSON.stringify({ pid: process.pid, ppid: process.ppid, coordinator: process.env[COORDINATOR_ENV] ?? null }));
+writeFileSync(out, JSON.stringify({ pid: process.pid, ppid: process.ppid, coordinator: process.env[COORDINATOR_ENV] ?? null, start: process.env[START_ENV] ?? null }));
 setInterval(check, 20);
 `,
   );
@@ -1344,7 +1444,7 @@ setInterval(check, 20);
     coordinatorScript,
     `import { B_CALIBRATION, spawnWorkers } from ${lib};
 const [wd, script] = process.argv.slice(2);
-await spawnWorkers([2801, 2802].map((s, i) => ({ from: s, to: s, file: wd + "/w" + i })), { cal: B_CALIBRATION, token: "t", dir: "cache-v2/b-calibration", script });
+await spawnWorkers([2801, 2802].map((s, i) => ({ from: s, to: s, file: wd + "/w" + i })), { cal: B_CALIBRATION, token: "t", dir: "cache-v2/b-calibration", start: ${JSON.stringify(start)}, script });
 `,
   );
   const started: ChildProcess[] = [];
@@ -1361,12 +1461,12 @@ await spawnWorkers([2801, 2802].map((s, i) => ({ from: s, to: s, file: wd + "/w"
     const closed = new Promise<void>((resolve) => child.on("close", () => resolve()));
     return { child, exited, closed, stderr: () => err };
   };
-  type Ready = { pid: number; ppid: number; coordinator: string | null };
+  type Ready = { pid: number; ppid: number; coordinator: string | null; start: string | null };
   const coordinator = async (name: string) => {
     const wd = path.join(dir, name);
     mkdirSync(wd);
-    // The coordinator's own environment names another pid: the one it passes its workers is its own.
-    const c = node([coordinatorScript, wd, workerScript], { ...process.env, [ENV]: "1" });
+    // The coordinator's own environment names another pid and another start: the ones it passes its workers are its own.
+    const c = node([coordinatorScript, wd, workerScript], { ...process.env, [ENV]: "1", [START]: `${"c".repeat(40)} ${"d".repeat(64)}` });
     const ready = () =>
       [0, 1].map((i) => {
         try {
@@ -1379,8 +1479,8 @@ await spawnWorkers([2801, 2802].map((s, i) => ({ from: s, to: s, file: wd + "/w"
     assert.equal(c.child.exitCode, null, c.stderr());
     const workers = ready() as Ready[];
     for (const w of workers) live.add(w.pid);
-    // Each worker's parent is the coordinator, which passed it its pid.
-    for (const w of workers) assert.deepEqual([w.ppid, w.coordinator], [c.child.pid, String(c.child.pid)]);
+    // Each worker's parent is the coordinator, which passed it its pid and its start.
+    for (const w of workers) assert.deepEqual([w.ppid, w.coordinator, w.start], [c.child.pid, String(c.child.pid), `${start.head} ${start.protocolSha256}`]);
     return { ...c, workers };
   };
   try {

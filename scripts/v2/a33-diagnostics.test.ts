@@ -17,6 +17,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
+import type { Launch } from "./launch.ts";
 import { monthRange } from "../../lib/regime/months.ts";
 import { forecast } from "../../lib/v2/lab/forecast.ts";
 import { appendTrial, parseLedger, readTrials, specHash, type Trial } from "../../lib/v2/lab/ledger.ts";
@@ -787,7 +788,9 @@ test("runA33Main runs the diagnostics once on injected panels: the record and th
   // The CLI is runA33Main with the real dependencies, and exits with its status (0, or 2 when --check reports a refusal),
   // or with 1 on an error, a real run's refusal included.
   const src = readFileSync(path.join(HERE, "a33-diagnostics.ts"), "utf8");
-  assert.match(src, /^ {2}runA33Main\(process\.argv\.slice\(2\)\)\n {4}\.then\(\(r\) => \{\n {6}process\.exitCode = r\.status;\n {4}\}\)\n {4}\.catch\(\(error\) => \{\n {6}console\.error\(error instanceof Error \? error\.message : error\);\n {6}process\.exit\(1\);\n {4}\}\);\n\}\n$/m);
+  // scripts/v2/launch.ts runs cli with what it found; started with node directly, its launch is null.
+  assert.match(src, /^export async function cli\(argv: string\[\], launch: Launch \| null\): Promise<number> \{\n {2}return \(await runA33Main\(argv, \{ launch \}\)\)\.status;\n\}$/m);
+  assert.match(src, /^ {2}cli\(process\.argv\.slice\(2\), null\)\n {4}\.then\(\(status\) => \{\n {6}process\.exitCode = status;\n {4}\}\)\n {4}\.catch\(\(error\) => \{\n {6}console\.error\(error instanceof Error \? error\.message : error\);\n {6}process\.exit\(1\);\n {4}\}\);\n\}\n$/m);
   assert.doesNotMatch(src, /^async function main\(/m);
   // --check after the run: every refusal is reported, with status 2.
   const after = await runA33Main(["--check"], mainDeps(env));
@@ -876,6 +879,47 @@ test("--check reports a change of the tree while its panels loaded as a real run
   const dirty = mainDeps(env, { git: fakeGit({ dirty: ["research/v2/holdout.json"] }) });
   assert.deepEqual((await runA33Main(["--check"], dirty)).refusals, ["differs from HEAD:  M research/v2/holdout.json"]);
   assertNothingWritten(env, before);
+});
+
+test("runA33Main binds the code it loaded through its launch: started without scripts/v2/launch.ts, with HEAD moved since the launcher read it, a change under the paths a run binds then, or git unreadable, a real run refuses before any panel is read and --check reports it (status 2); a launch that found the start's commit runs", async () => {
+  const env = await fresh();
+  const before = listing(env.dir);
+  const cases: [Launch | null, string][] = [
+    [null, "it was not started through scripts/v2/launch.ts, which reads HEAD before node loads the lab's code (start it with npm run v2:a33-diagnostics)"],
+    [{ head: "def456", status: [], error: null }, "HEAD moved while the lab's code loaded (the launcher found def456, the run started from abc123)"],
+    [{ head: "abc123", status: ["?? scripts/v2/extra.ts", " M research/v2/holdout.json"], error: null }, "lib/v2, lib/regime, scripts/v2, scripts/macro-common.ts or research/v2 had a change or an untracked file when the run was launched (?? scripts/v2/extra.ts;  M research/v2/holdout.json)"],
+    [{ head: null, status: [], error: "spawnSync git ENOENT" }, "the launcher could not read HEAD and the status (spawnSync git ENOENT)"],
+  ];
+  for (const [launch, why] of cases) {
+    let read = 0;
+    const run = mainDeps(env, {
+      launch,
+      loadPanels: async () => {
+        read++;
+        return PANELS;
+      },
+    });
+    const msg = await runA33Main([], run).then(
+      () => "ran",
+      (e: Error) => e.message,
+    );
+    assert.equal(msg, `refusing to run the A33 (e) diagnostics:\n  ${why}`);
+    assert.equal(read, 0, "no panel was read");
+    assertNothingWritten(env, before);
+    const check = mainDeps(env, { launch });
+    assert.deepEqual(await runA33Main(["--check"], check), { check: true, refusals: [why], status: 2 });
+    assert.equal(check.out.filter((l) => l.startsWith("PASS ")).length, 14);
+    assertNothingWritten(env, before);
+  }
+  // After the preflight's own refusals.
+  const dirty = mainDeps(env, { git: fakeGit({ dirty: ["research/v2/holdout.json"] }), launch: { head: "def456", status: [], error: null } });
+  await assert.rejects(runA33Main([], dirty), (e: Error) => e.message === "refusing to run the A33 (e) diagnostics:\n  differs from HEAD:  M research/v2/holdout.json\n  HEAD moved while the lab's code loaded (the launcher found def456, the run started from abc123)");
+  assertNothingWritten(env, before);
+  // A launch that found the start's commit with nothing changed: no refusal, and the run writes its record, naming it.
+  const found: Launch = { head: "abc123", status: [], error: null };
+  assert.deepEqual(await runA33Main(["--check"], mainDeps(env, { launch: found })), { check: true, refusals: [], status: 0 });
+  assert.deepEqual(await runA33Main([], mainDeps(env, { launch: found })), { check: false, refusals: [], status: 0 });
+  assert.deepEqual((JSON.parse(readFileSync(env.outFile, "utf8")) as A33Record).git, { head: "abc123", clean: true });
 });
 
 test("writeOnce writes a new file whole through a staged copy and never replaces a file", () => {

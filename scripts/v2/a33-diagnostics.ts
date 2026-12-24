@@ -4,8 +4,12 @@
 // once, from a committed tree, after A33's commit and before the owner's
 // section 6 review:
 //
-//   node --experimental-strip-types scripts/v2/a33-diagnostics.ts --check   re-score only (writes nothing)
-//   node --experimental-strip-types scripts/v2/a33-diagnostics.ts           the diagnostics (writes research/v2/a33-diagnostics.json once)
+//   npm run v2:a33-diagnostics:check   re-score only (writes nothing)
+//   npm run v2:a33-diagnostics         the diagnostics (writes research/v2/a33-diagnostics.json once)
+//
+// npm runs this file through scripts/v2/launch.ts, which reads HEAD before node
+// loads this file's code (--check passes through); a real run started without
+// it refuses, and --check reports that as a refusal.
 //
 // --check is the preflight on real data: it re-scores every trial below
 // against its ledger line and prints, per trial, pass or fail and the largest
@@ -13,8 +17,8 @@
 // It computes none of the diagnostics and writes nothing. Its re-score is the
 // diagnostics' own, so a failure is A33 (e)'s mismatch: Stage 2 stops until
 // an amendment records it, and it exits with status 1. It then prints every
-// refusal a real run would meet now (step 1 below, the tree's change while
-// its panels loaded, and the manifest's), without enforcing them; when it
+// refusal a real run would meet now (step 1 below, the launch's, the tree's
+// change while its panels loaded, and the manifest's), without enforcing them; when it
 // prints one it exits with status 2 (a no-go, though nothing failed), and
 // otherwise 0.
 //
@@ -33,8 +37,13 @@
 //      (CODE_PATHS) is committed, the protocol has section 13 (A33), and the
 //      cache directory it writes to is git-ignored (owner's answer 4). The
 //      commit state it checks here and the protocol's SHA-256, both taken
-//      before any panel is read, are the run's start, which the record names
-//      (the code this process loaded is that commit's);
+//      before any panel is read, once node has loaded this file's code, are
+//      the run's start, which the record names. So that the start is the code
+//      it loaded, it also refuses unless scripts/v2/launch.ts started it and
+//      found that same commit, with nothing under the paths a run binds
+//      changed or untracked, before node loaded the code (launchProblems in
+//      a33-order.ts; not seen: a change made and undone while node loads it,
+//      a fraction of a second);
 //   2. loads P8, P9 and P13 from the cache in explore mode only
 //      (loadExplorePanels; P13 from the bytes pinned in research/v2/a24-pins.json);
 //      then, writing nothing, refuses unless HEAD, the rules, the code and the
@@ -117,8 +126,10 @@ import {
   type PanelState,
   type TrialEval,
 } from "./explore.ts";
-import { cacheIgnored, historyProblem, laterStepProblems } from "./a33-order.ts";
+import { cacheIgnored, historyProblem, launchProblems, laterStepProblems } from "./a33-order.ts";
 import { MANIFEST_FILE, V2_CACHE } from "./fetch-common.ts";
+// A type only, erased when this file is loaded: launch.ts imports this file, never the reverse.
+import type { Launch } from "./launch.ts";
 
 // A33's label is the constant in explore.ts, beside POST_HOC_A24_LABEL (section 13).
 export { POST_HOC_A33_LABEL };
@@ -937,6 +948,14 @@ export type A33MainDeps = {
   checkHoldout?: (panels: Partial<Record<PanelId, ExplorePanel>>) => string[];
   /** The manifest entries of the raw files the panels read (manifestHashes). */
   manifestHashes?: (panels: readonly ExplorePanel[]) => SourceHash[];
+  /**
+   * What scripts/v2/launch.ts found before node loaded this file's code, as the
+   * CLI passes it: null when this file was started without it. A real run
+   * refuses (and --check reports) unless it launched the run and found the
+   * start's commit with nothing changed (launchProblems). Left out by a call
+   * that is not the CLI's (the tests, in their own repositories): not checked then.
+   */
+  launch?: Launch | null;
   now?: () => Date;
   log?: (line: string) => void;
 };
@@ -944,12 +963,13 @@ export type A33MainDeps = {
 /**
  * The CLI. Before any panel is read, step 1's preflight (preflightRefusals):
  * its commit state, with the protocol's SHA-256 read then, is the run's start.
- * A real run refuses there on the preflight's refusals, and once the panels are
- * loaded computes and writes once (runA33Diagnostics, which first refuses if
- * the tree is no longer the start's). --check re-scores only and then reports
- * every refusal a real run would meet now (the preflight's, the manifest's, and
- * a change of the tree while its own panels loaded, as a real run's check would
- * find it), without enforcing them; it writes nothing. status is the CLI's exit
+ * A real run refuses there on the preflight's refusals and the launch's (when
+ * the CLI passes one), and once the panels are loaded computes and writes once
+ * (runA33Diagnostics, which first refuses if the tree is no longer the
+ * start's). --check re-scores only and then reports every refusal a real run
+ * would meet now (the preflight's, the launch's, the manifest's, and a change
+ * of the tree while its own panels loaded, as a real run's check would find
+ * it), without enforcing them; it writes nothing. status is the CLI's exit
  * status: 2 when --check reports a refusal (a no-go, though nothing failed),
  * else 0. An error, a refusal of the real run included, exits with status 1.
  */
@@ -960,10 +980,12 @@ export async function runA33Main(argv: string[], deps: A33MainDeps = {}): Promis
   const log = deps.log ?? ((l: string) => console.log(l));
   const rel = (abs: string) => repoRel(root, abs);
   log(`amendment A33 (e): two diagnostics on exploration data (${POST_HOC_A33_LABEL}; exploratory)${check ? ", --check: re-score only, nothing is written" : ""}`);
-  // The run's start, before any panel is read: the commit state the preflight found (the code this process loaded is
-  // that commit's), and the protocol's SHA-256. A real run refuses here; --check only reports.
+  // The run's start, before any panel is read: the commit state the preflight found and the protocol's SHA-256. It is the
+  // code this process loaded when scripts/v2/launch.ts found the same commit, with nothing changed, before node loaded
+  // this file (launchProblems). A real run refuses here; --check only reports.
   const pre = preflightRefusals(where);
-  if (!check && pre.refusals.length) throw refusing(pre.refusals);
+  const launched = deps.launch === undefined ? [] : launchProblems(deps.launch, pre.cs.head, "npm run v2:a33-diagnostics");
+  if (!check && (pre.refusals.length || launched.length)) throw refusing([...pre.refusals, ...launched]);
   const start: A33Start = { cs: pre.cs, protocolSha256: protocolSha(root) };
   // Explore mode only (A33 (e)); P13 is built from the bytes pinned in research/v2/a24-pins.json.
   const panels = await (deps.loadPanels ?? (() => loadExplorePanels({ panels: A33_PANELS })))();
@@ -979,7 +1001,7 @@ export async function runA33Main(argv: string[], deps: A33MainDeps = {}): Promis
     // The same refusal as the run's when a raw file is not the version the trials were run on (restore it; not a mismatch).
     const r = checkA33({ panels, ledgerFile: where.ledgerFile, familiesFile: where.familiesFile, manifest, log });
     // What a real run would refuse now: reported, not enforced.
-    const refusals = [...preflightRefusals(where).refusals, ...manifestRefusals(manifest, stale, where.git), ...(moved.length ? [loadedRefusal(moved)] : [])];
+    const refusals = [...preflightRefusals(where).refusals, ...launched, ...manifestRefusals(manifest, stale, where.git), ...(moved.length ? [loadedRefusal(moved)] : [])];
     log(refusals.length ? `a real run would be REFUSED now:\n  ${refusals.join("\n  ")}` : "a real run would not be refused now");
     if (!r.ok) throw new Error(`check failed: ${r.rows.filter((x) => !x.ok).length} of ${r.rows.length} trials do not reproduce their ledger lines (${CHECK_FAILED})`);
     return { check, refusals, status: refusals.length ? 2 : 0 };
@@ -990,10 +1012,21 @@ export async function runA33Main(argv: string[], deps: A33MainDeps = {}): Promis
   return { check, refusals: [], status: 0 };
 }
 
+/**
+ * The CLI, as scripts/v2/launch.ts runs it (npm run v2:a33-diagnostics[:check]):
+ * launch is what the launcher found before node loaded this file, null when
+ * this file was started without it (a real run then refuses, and --check
+ * reports it). Its exit status is runA33Main's; an error exits with status 1.
+ */
+export async function cli(argv: string[], launch: Launch | null): Promise<number> {
+  return (await runA33Main(argv, { launch })).status;
+}
+
+// Started with node directly, not through scripts/v2/launch.ts: a real run then refuses, and --check reports it.
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  runA33Main(process.argv.slice(2))
-    .then((r) => {
-      process.exitCode = r.status;
+  cli(process.argv.slice(2), null)
+    .then((status) => {
+      process.exitCode = status;
     })
     .catch((error) => {
       console.error(error instanceof Error ? error.message : error);

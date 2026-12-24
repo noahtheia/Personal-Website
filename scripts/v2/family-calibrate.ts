@@ -4,13 +4,14 @@
 // before family I's grid and the owner's section 6 review. Its result decides
 // whether the family's short-list entries stay.
 //
-//   node --experimental-strip-types scripts/v2/family-calibrate.ts --family B --time   time one replicate (seed 0, not a calibration replicate; shows no p, writes nothing)
-//   node --experimental-strip-types scripts/v2/family-calibrate.ts --family B          B's calibration (writes research/v2/b-calibration.json)
-//   node --experimental-strip-types scripts/v2/family-calibrate.ts --family F [--time] F's (writes research/v2/f-calibration.json)
+//   npm run v2:family-calibrate -- --family B --time   time one replicate (seed 0, not a calibration replicate; shows no p, writes nothing)
+//   npm run v2:family-calibrate -- --family B          B's calibration (writes research/v2/b-calibration.json)
+//   npm run v2:family-calibrate -- --family F [--time] F's (writes research/v2/f-calibration.json)
 //
 // --workers N sets the coordinator's worker processes, an integer from 1 to 16
-// (default 4). npm run v2:family-calibrate -- --family B|F [--time] [--workers N]
-// runs this file (the -- passes the arguments).
+// (default 4). npm runs this file through scripts/v2/launch.ts (the -- passes
+// the arguments), which reads HEAD before node loads this file's code; a real
+// run started without it refuses, and --time reports that as a refusal.
 // --time also reports whether a real run would be refused now; when one would
 // be, or seed 0's replicate does not have the line's shape, it exits with
 // status 2 (a no-go, though nothing failed), and otherwise 0. An error, a
@@ -86,17 +87,26 @@
 // trial re-scores on the real panels to its ledger line (A20), and the family's
 // reality check on the real panels reproduces its line, as stepdown.ts
 // reproduces A21's (so the replicates compute the statistic behind the line's
-// p). The commit it starts from (the code this process loaded and its workers
-// load), which the record names as git.head and coordinator.json as head, and
-// the protocol's SHA-256 are taken before any panel is read. Once the panels are
-// loaded and the line reproduced, before it makes its working directory, it
-// refuses if a rule, the code or the protocol is no longer the start's ("the
-// tree changed while the panels loaded"); after the replicates it writes the
-// record, once, only if they are still the start's. HEAD may move meanwhile by
-// a commit that changes none of them: the record names both commits (git.head,
-// git.headAtEnd). Its workers run only under it (a token bound to the family, in
-// the lock in its working directory, and its pid, their parent's) and only on
-// the family's seeds.
+// p). The commit it starts from, which the record names as git.head and
+// coordinator.json as head, and the protocol's SHA-256 are taken before any
+// panel is read, once node has loaded this file's code. So that the start is
+// the code it loaded, it also refuses unless scripts/v2/launch.ts started it
+// and found that same commit, with nothing under the paths a run binds changed
+// or untracked, before node loaded the code (launchProblems in a33-order.ts).
+// Once the panels are loaded and the line reproduced, before it makes its
+// working directory, it refuses if a rule, the code or the protocol is no
+// longer the start's ("the tree changed while the panels loaded"); after the
+// replicates it writes the record, once, only if they are still the start's.
+// HEAD may move meanwhile by a commit that changes none of them: the record
+// names both commits (git.head, git.headAtEnd). Its workers run only under it
+// (a token bound to the family, in the lock in its working directory, and its
+// pid, their parent's) and only on the family's seeds. Each worker loads this
+// file from disk when it is spawned, after the coordinator's last check before
+// the replicates, so before it reads anything it checks that the rules, the
+// code and the protocol are still its coordinator's start, which the
+// coordinator passes it: the code it loaded is then the commit the record
+// names. Not seen: a change made and undone while a process loads its code (a
+// fraction of a second).
 
 import { spawn, type ChildProcess } from "node:child_process";
 import { randomBytes } from "node:crypto";
@@ -135,8 +145,10 @@ import {
   type Git,
   type PanelState,
 } from "./explore.ts";
-import { A33_STEPS, cacheIgnored, cacheRootOf, historyProblem, laterStepProblems as laterA33Steps } from "./a33-order.ts";
+import { A33_STEPS, cacheIgnored, cacheRootOf, historyProblem, launchProblems, laterStepProblems as laterA33Steps } from "./a33-order.ts";
 import { MANIFEST_FILE, V2_CACHE } from "./fetch-common.ts";
+// A type only, erased when this file is loaded: launch.ts imports this file, never the reverse.
+import type { Launch } from "./launch.ts";
 import { garchPath, normals, nullPanel, panelLoading, stream } from "./stepdown-calibrate.ts";
 
 /** The label of every report of what A33 adds or governs: the one constant in explore.ts (A33), re-exported for the tests. */
@@ -835,6 +847,31 @@ export function coordinatorCheck(from: number, to: number, env: Readonly<Record<
   };
 }
 
+/** The coordinator's start, which it passes to its workers beside its pid: "<commit> <the protocol's SHA-256>". */
+export const START_ENV = "V2_FAMILY_CALIBRATION_START";
+
+/** START_ENV's value: the run's start commit and the protocol's SHA-256 it read. */
+export function startText(start: { head: string; protocolSha256: string }): string {
+  return `${start.head} ${start.protocolSha256}`;
+}
+
+/**
+ * A worker's check, once node has loaded its code and before it reads
+ * anything, that the rules, the code and the protocol are its coordinator's
+ * start (START_ENV): treeChanges against the start commit, so they are clean
+ * and unchanged from it, whether or not HEAD moved by a commit that changes
+ * none of them. The worker loads this file from disk when its coordinator
+ * spawns it, after the coordinator's last check before the replicates: this
+ * binds the code it loaded to the commit the record names. Throws otherwise,
+ * and when no start was passed (a worker runs only under its coordinator).
+ */
+export function workerStartCheck(cal: Pick<FamilyCalibration, "gridFile" | "extraRules">, from: number, to: number, o: { env?: Readonly<Record<string, string | undefined>>; git?: Git; root?: string } = {}): void {
+  const m = /^([0-9a-f]{40}|[0-9a-f]{64}) ([0-9a-f]{64})$/.exec((o.env ?? process.env)[START_ENV] ?? "");
+  if (!m) throw new Error(`calibrate: worker ${from}-${to}: ${START_ENV} does not name its coordinator's start; a worker runs only under its coordinator`);
+  const t = treeChanges({ head: m[1] }, calibrationRules(cal), o.git ?? realGit, path.join(o.root ?? ROOT, PROTOCOL_REL), m[2]);
+  if (t.problems.length) throw new Error(`calibrate: worker ${from}-${to}: the rules, the code or the protocol are not its coordinator's start (${t.problems.slice(0, 8).join("; ")}); stopping`);
+}
+
 /** The lock's content: the token, bound to the family. */
 export function lockText(cal: Pick<FamilyCalibration, "family">, token: string): string {
   return `${cal.family}|${token}`;
@@ -904,6 +941,9 @@ async function worker(cal: FamilyCalibration, from: number, to: number, outFile:
   // before this worker started), the worker stops, now or before its next replicate, rather than compute for nobody.
   const coordinatorThere = coordinatorCheck(from, to);
   coordinatorThere();
+  // Its code is loaded: the rules, the code and the protocol must still be the coordinator's start, so the code it runs
+  // is the commit the record names.
+  workerStartCheck(cal, from, to);
   const ft = familyTrials(cal);
   if (!ft.line || ft.problems.length) throw new Error(`calibrate: ${ft.problems.join("; ")}`);
   const ids = usedPanels(ft.trials);
@@ -924,9 +964,9 @@ async function worker(cal: FamilyCalibration, from: number, to: number, outFile:
   );
 }
 
-function runWorker(cal: FamilyCalibration, script: string, from: number, to: number, outFile: string, token: string, children: ChildProcess[]): Promise<void> {
+function runWorker(cal: FamilyCalibration, script: string, from: number, to: number, outFile: string, token: string, start: string, children: ChildProcess[]): Promise<void> {
   return new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, ["--experimental-strip-types", "--no-warnings", script, "--family", cal.family, "--worker", String(from), String(to), outFile], { stdio: ["ignore", "inherit", "inherit"], env: { ...process.env, [TOKEN_ENV]: token, [COORDINATOR_ENV]: String(process.pid) } });
+    const child = spawn(process.execPath, ["--experimental-strip-types", "--no-warnings", script, "--family", cal.family, "--worker", String(from), String(to), outFile], { stdio: ["ignore", "inherit", "inherit"], env: { ...process.env, [TOKEN_ENV]: token, [COORDINATOR_ENV]: String(process.pid), [START_ENV]: start } });
     children.push(child);
     child.on("exit", (code, signal) => (code === 0 ? resolve() : reject(new Error(`worker ${from}-${to} exited with ${code ?? signal}`))));
   });
@@ -938,10 +978,12 @@ const STOP_SIGNALS = ["SIGINT", "SIGTERM", "SIGHUP"] as const;
  * The real run's replicates: one worker process per job, under this
  * coordinator. A worker's failure stops the others; so does SIGINT, SIGTERM or
  * SIGHUP to the coordinator, which then exits. The working directory keeps what
- * they wrote. The workers run this file (the tests give another script).
+ * they wrote. The workers run this file (the tests give another script), with
+ * the run's start, which each checks once its code is loaded (workerStartCheck).
  */
-export async function spawnWorkers(jobs: readonly Job[], o: { cal: FamilyCalibration; token: string; dir: string; script?: string }): Promise<void> {
+export async function spawnWorkers(jobs: readonly Job[], o: { cal: FamilyCalibration; token: string; dir: string; start: { head: string; protocolSha256: string }; script?: string }): Promise<void> {
   const script = o.script ?? fileURLToPath(import.meta.url);
+  const start = startText(o.start);
   const children: ChildProcess[] = [];
   const stopAll = () => {
     for (const c of children) if (c.exitCode === null && c.signalCode === null) c.kill("SIGTERM");
@@ -953,7 +995,7 @@ export async function spawnWorkers(jobs: readonly Job[], o: { cal: FamilyCalibra
   };
   for (const s of STOP_SIGNALS) process.on(s, onSignal);
   try {
-    await Promise.all(jobs.map((j) => runWorker(o.cal, script, j.from, j.to, j.file, o.token, children)));
+    await Promise.all(jobs.map((j) => runWorker(o.cal, script, j.from, j.to, j.file, o.token, start, children)));
   } catch (e) {
     stopAll();
     throw e;
@@ -1027,14 +1069,26 @@ export type CalibrationDeps = {
   workers?: number;
   /** Computes the jobs' replicates into their files: by default one worker process per job under this coordinator, which reads the repository at ROOT (the tests compute them in this process, with writeReplicates). */
   runReplicates?: (jobs: readonly Job[], ctx: ReplicateContext & { dir: string; token: string }) => Promise<void>;
+  /**
+   * What scripts/v2/launch.ts found before node loaded this file's code, as the
+   * CLI passes it: null when this file was started without it. The run refuses
+   * (and --time reports) unless it launched the run and found the start's commit
+   * with nothing changed (launchProblems). Left out by a call that is not the
+   * CLI's (the tests, in their own repositories): not checked then.
+   */
+  launch?: Launch | null;
   now?: () => Date;
   log?: (line: string) => void;
 };
 
+/** The command that starts a calibration through scripts/v2/launch.ts. */
+const LAUNCH_COMMAND = "npm run v2:family-calibrate -- --family B|F";
+
 /**
  * The calibration, once (a real run): the refusals before any panel is read
- * (setupRefusals), whose commit state, with the protocol's SHA-256 read then,
- * is the run's start, which the record names; the panels, their raw files and
+ * (setupRefusals, and the launch's when the CLI passes one), whose commit
+ * state, with the protocol's SHA-256 read then, is the run's start, which the
+ * record names; the panels, their raw files and
  * the line's reproduction on them; the rules, the code and the protocol
  * compared with the start; the working directory, made by one coordinator only
  * and never removed; the replicates; and the record, written once, only if the
@@ -1052,11 +1106,13 @@ export async function runFamilyCalibration(cal: FamilyCalibration, deps: Calibra
   const repoRel = (abs: string) => path.relative(root, abs).split(path.sep).join("/");
 
   // Once, in A33's order, from a committed tree, on the family line's trials and raw files. The run's start is taken here,
-  // before any panel is read: the commit (the code this process loaded, and its workers will load) and the protocol. The
-  // record and coordinator.json name it, and the rules, the code and the protocol are compared with it once the panels
-  // are loaded and again once the replicates are done.
+  // before any panel is read: the commit and the protocol. The record and coordinator.json name it, and the rules, the
+  // code and the protocol are compared with it once the panels are loaded and again once the replicates are done. It is
+  // the code this process loaded when scripts/v2/launch.ts found the same commit, with nothing changed, before node
+  // loaded this file (launchProblems); each worker checks it once its own code is loaded (workerStartCheck).
   const pre = setupCheck(cal, { root, git, cacheRoot });
-  if (pre.refusals.length) throw refusing(pre.refusals);
+  const launched = deps.launch === undefined ? [] : launchProblems(deps.launch, pre.cs.head, LAUNCH_COMMAND);
+  if (pre.refusals.length || launched.length) throw refusing([...pre.refusals, ...launched]);
   const start = pre.cs;
   const rules = calibrationRules(cal);
   const protocolFile = path.join(root, PROTOCOL_REL);
@@ -1075,7 +1131,7 @@ export async function runFamilyCalibration(cal: FamilyCalibration, deps: Calibra
   printInputs(inputs, log);
   // The panels are loaded and the line reproduced: before the working directory is made, the rules, the code and the
   // protocol must still be the start's. A commit meanwhile may move HEAD, but not change them: the workers, spawned
-  // next, load the code as it is now, and the record names the start.
+  // next, load the code as it is then, check it against the start (workerStartCheck), and the record names the start.
   const loaded = treeChanges(start, rules, git, protocolFile, protocolSha256);
   if (loaded.problems.length) throw refusing([`${loadedRefusal(loaded.problems)}; nothing was written, and no working directory was made`]);
 
@@ -1097,7 +1153,7 @@ export async function runFamilyCalibration(cal: FamilyCalibration, deps: Calibra
   log(`${jobs.length} workers write to ${repoRel(dir)}`);
   const t0 = Date.now();
   const ctx: ReplicateContext = { cal, panels, trials: ft.trials, inputs, line };
-  await (deps.runReplicates ?? ((js) => spawnWorkers(js, { cal, token, dir: repoRel(dir) })))(jobs, { ...ctx, dir, token });
+  await (deps.runReplicates ?? ((js) => spawnWorkers(js, { cal, token, dir: repoRel(dir), start: { head: start.head!, protocolSha256 } })))(jobs, { ...ctx, dir, token });
   const seconds = (Date.now() - t0) / 1000;
   const first = cal.firstSeed;
   const reps: Replicate[] = jobs.flatMap((j) => readFileSync(j.file, "utf8").trim().split("\n").map((l) => JSON.parse(l) as Replicate)).sort((a, b) => a.seed - b.seed);
@@ -1139,9 +1195,10 @@ export function timeStatus(r: { refusals: readonly string[]; shapeProblem: strin
 
 /**
  * --time: the refusals a real run would meet now (reported, not enforced: the
- * ones before any panel is read, the ones once the panels are loaded, and, as
- * a real run checks before it makes its working directory, a change of the
- * rules, the code or the protocol since this run's own start), the line's
+ * ones before any panel is read, the launch's when the CLI passes one, the
+ * ones once the panels are loaded, and, as a real run checks before it makes
+ * its working directory, a change of the rules, the code or the protocol since
+ * this run's own start), the line's
  * reproduction on the real panels, and one replicate at seed 0, which is not a
  * calibration seed and whose p is never shown. Writes nothing and makes no
  * directory. status is the CLI's exit status (timeStatus).
@@ -1152,8 +1209,10 @@ export async function timeFamilyCalibration(cal: FamilyCalibration, deps: Omit<C
   const git = deps.git ?? realGit;
   const log = deps.log ?? ((l: string) => console.log(l));
   const workers = deps.workers ?? 4;
-  // As a real run: the refusals before any panel is read, and the start (the commit state and the protocol's SHA-256).
+  // As a real run: the refusals before any panel is read, the launch's, and the start (the commit state and the
+  // protocol's SHA-256).
   const pre = setupCheck(cal, { root, git, cacheRoot });
+  const launched = deps.launch === undefined ? [] : launchProblems(deps.launch, pre.cs.head, LAUNCH_COMMAND);
   const rules = calibrationRules(cal);
   const protocolFile = path.join(root, PROTOCOL_REL);
   const protocolSha256 = existsSync(protocolFile) ? fileSha(protocolFile) : "";
@@ -1177,7 +1236,7 @@ export async function timeFamilyCalibration(cal: FamilyCalibration, deps: Omit<C
   // Where a real run checks the tree before its working directory: against a clean start only (a start that is not
   // clean is a refusal above already).
   const loaded = pre.cs.ok ? treeChanges(pre.cs, rules, git, protocolFile, protocolSha256).problems : [];
-  const refusals = [...pre.refusals, ...post, ...(loaded.length ? [loadedRefusal(loaded)] : [])];
+  const refusals = [...pre.refusals, ...launched, ...post, ...(loaded.length ? [loadedRefusal(loaded)] : [])];
   log(refusals.length ? `a real run would be REFUSED now:\n  ${refusals.join("\n  ")}` : "a real run would not be refused now");
   const r = replicate(cal, panels, ft.trials, 0, inputs);
   // A shape other than the line's stops a real run's workers at their first replicate (writeReplicates): a no-go too.
@@ -1196,8 +1255,15 @@ export async function timeFamilyCalibration(cal: FamilyCalibration, deps: Omit<C
 // CLI
 // ---------------------------------------------------------------------------
 
-/** The CLI: its exit status, 0 or (--time reporting a no-go) 2; an error exits with status 1. */
-async function main(argv: string[]): Promise<number> {
+/**
+ * The CLI, as scripts/v2/launch.ts runs it (npm run v2:family-calibrate):
+ * launch is what the launcher found before node loaded this file, null when
+ * this file was started without it (a real run then refuses, and --time
+ * reports it; a worker, which its coordinator starts with node directly,
+ * checks its coordinator's start instead). Its exit status: 0, or (--time
+ * reporting a no-go) 2; an error exits with status 1.
+ */
+export async function cli(argv: string[], launch: Launch | null): Promise<number> {
   const fi = argv.indexOf("--family");
   const name = fi >= 0 ? argv[fi + 1] : undefined;
   if (name !== "B" && name !== "F") throw new Error("--family B or --family F is required");
@@ -1215,13 +1281,14 @@ async function main(argv: string[]): Promise<number> {
   if (!Number.isInteger(workers) || workers < 1 || workers > MAX_WORKERS) throw new Error(`--workers must be an integer from 1 to ${MAX_WORKERS}`);
   const k = Math.floor(cal.alpha * (cal.replicates + 1) + 1e-9);
   console.log(`family ${cal.family} calibration (${cal.amendment}; ${cal.label}): the ${cal.line.trials} trials of its ${cal.gridFile} line; ${cal.replicates} null replicates, seeds ${cal.firstSeed}..${cal.firstSeed + cal.replicates - 1}, stride ${cal.stride}; α* at ${cal.alpha} with k = ${k}`);
-  if (time) return (await timeFamilyCalibration(cal, { workers })).status;
-  await runFamilyCalibration(cal, { workers });
+  if (time) return (await timeFamilyCalibration(cal, { workers, launch })).status;
+  await runFamilyCalibration(cal, { workers, launch });
   return 0;
 }
 
+// Started with node directly, not through scripts/v2/launch.ts: a worker, or a run or --time that then refuses.
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  main(process.argv.slice(2))
+  cli(process.argv.slice(2), null)
     .then((status) => {
       process.exitCode = status;
     })

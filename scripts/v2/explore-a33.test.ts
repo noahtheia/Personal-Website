@@ -271,9 +271,13 @@ test("every ledger line hashes as before: grids 1 to 3's 122 lines re-derive fro
 });
 
 test("the ledger checks hold after grid 4's run too: on a copy of the ledger with grid 4's three lines appended, grids 1 to 3's lines are untouched and the new lines are the variants", async () => {
-  // The committed ledger, copied, then a run of grid 4 on a synthetic P9 under P9's own digest: the shape of the real
-  // run's lines (the metrics are synthetic).
-  const real = read("research/v2/trials.jsonl");
+  // The committed ledger before grid 4's lines (all of it until grid 4's one run; its first 122 lines after it), copied,
+  // then a run of grid 4 on a synthetic P9 under P9's own digest: the shape of the real run's lines (the metrics are
+  // synthetic). Its lines are appended in order, so those before the first grid 4 line keep their prev chain.
+  const committed = read("research/v2/trials.jsonl");
+  const firstGrid4 = parseLedger(committed).findIndex((t) => t.gridFile === GRID4_FILE);
+  const real = firstGrid4 < 0 ? committed : `${committed.split("\n").slice(0, firstGrid4).join("\n")}\n`;
+  assert.equal(parseLedger(real).length, 122);
   const p = { ...p9(), quarantineDigest: parseLedger(real).find((t) => t.specHash === ENTRIES[0])!.quarantineDigest };
   const root = mkdtempSync(path.join(tmpdir(), "v2-a33-after-"));
   mkdirSync(path.join(root, "research", "v2"), { recursive: true });

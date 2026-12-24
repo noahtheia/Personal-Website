@@ -11,12 +11,16 @@
 // A step refuses once a later step shows (laterStepProblems), and its own script
 // refuses once the step itself shows: a33-diagnostics.ts (step 1),
 // family-calibrate.ts (step 2), explore.ts for family I's grid (step 3).
+// Steps 1 and 2 also refuse unless scripts/v2/launch.ts started them and found,
+// before node loaded their code, the commit they start from (launchProblems).
 
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { ROOT } from "../macro-common.ts";
 import type { Git } from "./explore.ts";
 import { V2_CACHE } from "./fetch-common.ts";
+// A type only, erased when the file is loaded: no module of the lab may load launch.ts, which imports the step's script.
+import type { Launch } from "./launch.ts";
 
 export type A33Step = {
   step: number;
@@ -112,6 +116,24 @@ export function stepEvidence(s: A33Step, o: StepState): string[] {
     if (o.lines.some((l) => l.family === f)) out.push("families.jsonl holds its line");
   }
   return out;
+}
+
+/**
+ * Why a run's launch does not bind the code node loaded to the commit the run
+ * starts from (empty when it does): the run was not started through
+ * scripts/v2/launch.ts (launch null; `command` is the one that starts it), the
+ * launcher could not read git, HEAD at the run's start (startHead) is not the
+ * commit the launcher found before node loaded the run's code, or something
+ * under the paths a run binds (launch.ts's LAUNCH_PATHS) was changed or
+ * untracked when it was launched.
+ */
+export function launchProblems(launch: Launch | null, startHead: string | null, command: string): string[] {
+  if (launch === null) return [`it was not started through scripts/v2/launch.ts, which reads HEAD before node loads the lab's code (start it with ${command})`];
+  if (launch.error !== null) return [`the launcher could not read HEAD and the status (${launch.error})`];
+  return [
+    ...(launch.head !== startHead ? [`HEAD moved while the lab's code loaded (the launcher found ${launch.head}, the run started from ${startHead})`] : []),
+    ...(launch.status.length ? [`lib/v2, lib/regime, scripts/v2, scripts/macro-common.ts or research/v2 had a change or an untracked file when the run was launched (${launch.status.slice(0, 8).join("; ")})`] : []),
+  ];
 }
 
 /** A33's order: each step after `after` that has run or started, as a refusal of the step that is about to run (`self`, as the message names it). */
