@@ -31,7 +31,10 @@ const gitIn = (root: string) => (args: string[]) =>
  * The repository modules a script loads when it runs: its imports, re-exports,
  * side-effect imports and dynamic imports of a literal path, followed from file
  * to file. A type-only import or re-export is erased and loads nothing; node:
- * and package specifiers are not the repository's.
+ * and package specifiers are not the repository's. So that nothing loads
+ * unseen, every loaded file must be one it reads (JSON aside), its every
+ * dynamic import must name a literal path (but the launcher's, which loads a
+ * launched step, an entry here), and none may load through require.
  */
 function runtimeImports(entry: string): string[] {
   const seen = new Set<string>();
@@ -41,14 +44,17 @@ function runtimeImports(entry: string): string[] {
     if (seen.has(file)) continue;
     assert.ok(existsSync(file), `${rel(file)} is imported but does not exist`);
     seen.add(file);
-    if (!file.endsWith(".ts")) continue;
+    if (file.endsWith(".json")) continue;
+    assert.match(file, /\.(?:ts|mts|cts|js|mjs|cjs)$/, `${rel(file)} is loaded, and the scan cannot read it`);
     const src = readFileSync(file, "utf8");
-    const specs = [
-      ...[...src.matchAll(/^[ \t]*(?:import|export)\b(?![ \t]+type\b)[^;]*?\bfrom[ \t]*["']([^"']+)["']/gm)].map((m) => m[1]),
-      ...[...src.matchAll(/^[ \t]*import[ \t]*["']([^"']+)["']/gm)].map((m) => m[1]),
-      ...[...src.matchAll(/\bimport[ \t]*\([ \t]*["']([^"']+)["'][ \t]*\)/g)].map((m) => m[1]),
-    ];
-    for (const s of specs) if (s.startsWith(".")) todo.push(path.resolve(path.dirname(file), s));
+    // A statement starts a line or follows a semicolon.
+    const statics = [...src.matchAll(/(?:^|;)[ \t]*(?:import|export)\b(?![ \t]+type\b)[^;]*?\bfrom\s*["']([^"']+)["']/gm)].map((m) => m[1]);
+    const sideEffects = [...src.matchAll(/(?:^|;)[ \t]*import\s*["']([^"']+)["']/gm)].map((m) => m[1]);
+    const dynamics = [...src.matchAll(/\bimport\s*\(\s*["']([^"']+)["']\s*\)/g)].map((m) => m[1]);
+    const computed = file === path.join(HERE, "launch.ts") ? 1 : 0;
+    assert.equal(src.match(/\bimport\s*\(/g)?.length ?? 0, dynamics.length + computed, `${rel(file)} imports a computed path`);
+    assert.doesNotMatch(src, /\b(?:require\s*\(|createRequire\b|getBuiltinModule\b)/, `${rel(file)} loads through require`);
+    for (const s of [...statics, ...sideEffects, ...dynamics]) if (s.startsWith(".")) todo.push(path.resolve(path.dirname(file), s));
   }
   return [...seen].map(rel).sort();
 }
@@ -183,13 +189,15 @@ test("static guard: the launcher imports only node's modules, in any import form
   // Every static import (named, default, side-effect; either quote) and every dynamic import.
   const specs = [...src.matchAll(/^\s*import\b(?!\s*\()[^;]*?["']([^"']+)["']/gm)].map((m) => m[1]);
   assert.deepEqual(specs, ["node:child_process", "node:path", "node:url"]);
+  // Every `from` in the file, re-exports included, however spaced; no require; one dynamic import.
+  assert.deepEqual([...src.matchAll(/\bfrom\s*["']([^"']+)["']/g)].map((m) => m[1]), ["node:child_process", "node:path", "node:url"]);
+  assert.doesNotMatch(src, /\b(?:require|createRequire|getBuiltinModule)\b/);
   assert.equal(src.match(/\bimport\s*\(/g)?.length, 1);
-  assert.doesNotMatch(src, /^export [^;]* from /m);
   const main = src.slice(src.indexOf("export async function launchMain("));
   const readAt = main.indexOf("const launch = readLaunch();");
   const importAt = main.indexOf("await import(");
   assert.ok(readAt > 0 && importAt > readAt, "readLaunch() before the script's import");
-  assert.equal(src.match(/\breadLaunch\(\)/g)?.length, 1, "the launch is read once");
+  assert.equal(src.match(/\breadLaunch\b/g)?.length, 2, "readLaunch is defined once and called once");
   assert.match(main, /^ {2}return mod\.cli\(\[\.\.\.rest\], launch\);$/m);
   // A lab module that imported launch.ts at run time would load it, and with it the step's script, inside the run:
   // only `import type`, which is erased, may name it.
