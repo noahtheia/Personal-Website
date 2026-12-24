@@ -18,6 +18,7 @@ import {
   num,
   pct,
   usdM,
+  usdOz,
   STAGE_PROBABILITY,
   type MineOverrides,
   type MineResult,
@@ -509,7 +510,7 @@ export function MinerModel({
                     <td className="px-1.5 py-1.5 text-right">{num(m.mine.ownershipPct, m.mine.ownershipPct % 1 ? 1 : 0)}%</td>
                     <td className="px-1.5 py-1.5 text-right text-fg-soft">{m.firstYear ? `${m.firstYear}–${String(m.lastYear).slice(2)}` : "—"}</td>
                     <td className="px-1.5 py-1.5 text-right">{num(m.peakKoz)}</td>
-                    <td className="px-1.5 py-1.5 text-right">{m.avgAisc ? num(m.avgAisc) : "—"}</td>
+                    <td className="px-1.5 py-1.5 text-right">{num(m.avgAisc)}</td>
                     <td className="px-1.5 py-1.5 text-right">{pct(m.probability, 0)}</td>
                     <td className="px-1.5 py-1.5 text-right">{pct(m.haircut, 0)}</td>
                     <td className="px-1.5 py-1.5 text-right font-semibold">{usdM(m.value)}</td>
@@ -687,7 +688,7 @@ function MineSection({
             ["Stated life", mine.statedLifeYears != null ? `${num(mine.statedLifeYears, 0)} years` : "—"],
             ["Modelled", m.firstYear ? `${Math.max(m.firstYear, VALUE_FROM)}–${m.lastYear}` : "—"],
             ["Peak, attributable", `${num(m.peakKoz)} koz a year`],
-            [royalty ? "Cash cost, life average" : "AISC, life average", m.avgAisc ? `US$${num(m.avgAisc)}/oz` : "—"],
+            [royalty ? "Cash cost, life average" : "AISC, life average", m.avgAisc != null ? `${usdOz(m.avgAisc)}/oz` : "—"],
             ...(mine.costPctSpot ? ([["Cost, share of spot", `${num(mine.costPctSpot, mine.costPctSpot % 1 ? 1 : 0)}% of the gold price`]] as [string, string][]) : []),
             [royalty ? "Deposit left to pay" : "Build capital left", build > 0 ? usdM(build) : "None"],
             ...(m.payback && mine.stage !== "Producing" ? ([["Payback", String(m.payback)]] as [string, string][]) : []),

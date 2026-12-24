@@ -580,7 +580,8 @@ export function modelMine(mine: Mine, inputs: ModelInputs, balanceDate: string):
   const years: MineYear[] = YEARS.map((year, i) => {
     const koz = prod[i] * ownership;
     const growth = year >= VALUE_FROM ? (1 + inputs.costGrowth) ** (year - VALUE_FROM + 1) : 1;
-    const unit = aisc[i] * growth + ((mine.costPctSpot ?? 0) / 100) * gold;
+    // Below zero the figure is a net by-product credit, which does not grow with costs.
+    const unit = (aisc[i] > 0 ? aisc[i] * growth : aisc[i]) + ((mine.costPctSpot ?? 0) / 100) * gold;
     const revenue = (koz * gold) / 1000;
     const aiscCost = (koz * unit) / 1000;
     let streamCost = 0;
@@ -609,7 +610,8 @@ export function modelMine(mine: Mine, inputs: ModelInputs, balanceDate: string):
 
   const producing = years.filter((y) => y.koz > 0);
   const lifeKoz = producing.filter((y) => y.year >= VALUE_FROM).reduce((a, y) => a + y.koz, 0);
-  const costed = producing.filter((y) => y.year >= VALUE_FROM && y.aisc > 0);
+  // Zero means no unit cost (a royalty); by-product credits can take a mine's cost below zero.
+  const costed = producing.filter((y) => y.year >= VALUE_FROM && y.aisc !== 0);
   const costedKoz = costed.reduce((a, y) => a + y.koz, 0);
   return {
     key,
@@ -949,6 +951,12 @@ export function num(v: number | null | undefined, digits = 0): string {
   if (v == null || !Number.isFinite(v)) return "—";
   const s = Math.abs(v).toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
   return v < 0 ? `−${s}` : s;
+}
+
+/** A cost in US$ an ounce, below zero when by-product credits exceed it. */
+export function usdOz(v: number | null | undefined): string {
+  if (v == null || !Number.isFinite(v)) return "—";
+  return `${v < 0 ? "−" : ""}US$${num(Math.abs(v))}`;
 }
 
 const CURRENCY_PREFIX: Record<string, string> = { USD: "US$", CAD: "C$", AUD: "A$", GBP: "£", GBp: "", ZAR: "R", EUR: "€" };
