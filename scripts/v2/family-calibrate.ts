@@ -9,7 +9,18 @@
 //   node --experimental-strip-types scripts/v2/family-calibrate.ts --family F [--time] F's (writes research/v2/f-calibration.json)
 //
 // --workers N sets the coordinator's worker processes, an integer from 1 to 16
-// (default 4). No npm script runs this file: package.json is not changed.
+// (default 4). npm run v2:family-calibrate -- --family B|F [--time] [--workers N]
+// runs this file (the -- passes the arguments).
+//
+// A real run is long: --time prints the estimate (on 4 workers, about 1.6 to
+// 1.8 h for B and 13 to 15 min for F). Start it detached from the terminal and
+// from any shell with a time limit, its output in a git-ignored log, e.g.
+//   setsid nohup sh -c 'npm run v2:family-calibrate -- --family B; echo "exit $?"' > b-calibration.log 2>&1 < /dev/null &
+// and stop it, if it must stop, with SIGTERM to its process group
+// (kill -TERM -- -<pgid>). On SIGINT, SIGTERM or SIGHUP the coordinator stops its
+// workers, and a worker whose coordinator is gone stops before its next
+// replicate. A stopped run keeps its working directory, so a second run refuses
+// (below).
 //
 // A replicate keeps every panel of the family's latest line in its explore-mode
 // shape (calendar, exploration members, missing months, inputs, averaging flag,
@@ -53,23 +64,31 @@
 // grid-3 line's p, 0.0514, is above 0.05), so its α* could remove nothing, and
 // A33's order names F's only.
 //
-// Once: the coordinator refuses if the output exists, is committed or was
-// staged; unless the rules, the ledger, the family lines and the family's grid
+// Once: the coordinator refuses if the output exists, is committed, is in git
+// history or was staged, or if the family's working directory exists
+// (.cache/v2/b-calibration or .cache/v2/f-calibration, which must be
+// git-ignored): a real run makes it, with one coordinator only, before any
+// replicate, and never removes it, so an output removed before or after its
+// commit does not reopen the step (if a run stopped before writing its record,
+// remove the directory by hand and say so in the write-up). It refuses unless the
+// rules, (e)'s diagnostics, the ledger, the family lines and the family's grid
 // (for F also the A24 pins) are committed and unchanged and the lab's code is
-// clean; unless (e)'s diagnostics are committed and neither family I's grid nor
-// family H's has run (A33's order); and unless the ledger's family trials are
-// the line's, each trial's quarantine digest is its panel's, every raw file the
+// clean; unless no later step of A33's order (family I's grid, family H's) has
+// run or started (a33-order.ts); and unless the ledger's family trials are the
+// line's, each trial's quarantine digest is its panel's, every raw file the
 // panels read is a committed version that the line's manifest records, every
 // trial re-scores on the real panels to its ledger line (A20), and the family's
 // reality check on the real panels reproduces its line, as stepdown.ts
 // reproduces A21's (so the replicates compute the statistic behind the line's
-// p). Its workers run only under it (a token bound to the family, in its own
-// temporary directory) and only on the family's seeds.
+// p). It writes the record, once, only if the rules and code are then as they
+// were when it started (the record names both commits). Its workers run only
+// under it (a token bound to the family, in the lock in its working directory)
+// and only on the family's seeds.
 
 import { spawn, type ChildProcess } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { existsSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, linkSync, mkdirSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
+import { constants } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { familyResults, readTrials, type Trial } from "../../lib/v2/lab/ledger.ts";
@@ -98,11 +117,13 @@ import {
   RULE_FILES,
   sameNumber,
   uncommittedSources,
+  type CommitState,
   type FamilyLine,
   type Git,
   type PanelState,
 } from "./explore.ts";
-import { MANIFEST_FILE } from "./fetch-common.ts";
+import { A33_STEPS, cacheIgnored, cacheRootOf, historyProblem, laterStepProblems as laterA33Steps } from "./a33-order.ts";
+import { MANIFEST_FILE, V2_CACHE } from "./fetch-common.ts";
 import { garchPath, normals, nullPanel, panelLoading, stream } from "./stepdown-calibrate.ts";
 
 /** The label of every report of what A33 adds or governs: the one constant in explore.ts (A33), re-exported for the tests. */
@@ -111,13 +132,10 @@ export { POST_HOC_A33_LABEL };
 export const B_STREAM = "A33-B";
 /** A23's prefix, which nullPanel uses and A28's calibration keeps. */
 export const A23_STREAM = "a21-null";
-/** A33's order: (e)'s diagnostics are committed before either calibration runs. */
+/** A33's order: (e)'s diagnostics are committed, and unchanged, before either calibration runs. */
 export const A33_DIAGNOSTICS = "research/v2/a33-diagnostics.json";
-/** A33's order: the later Stage 2 steps whose family's trials or line mean the step has run, so a calibration (step 2) may no longer run. */
-export const LATER_STEPS: readonly { family: string; step: string }[] = [
-  { family: "I", step: "family I's grid (A33 (g), step 3)" },
-  { family: "H", step: "family H's grid (A33 (f), step 5)" },
-];
+/** A33's order: the Stage 2 steps after the calibrations (step 2), whose record, working directory, trials or line mean the step has run or started, so a calibration may no longer run (a33-order.ts). */
+export const LATER_STEPS = A33_STEPS.filter((s) => s.step > 2);
 /** Family E's latest line (A28) [measured]: its p is above A28's 0.05, so E placed no entry and its A28 calibration is not run; F's record says so. */
 export const E_LINE = { family: "E", gridFile: "research/v2/grid-3.json", p: 0.051440329218107, level: 0.05 } as const;
 
@@ -125,6 +143,7 @@ const rel = (abs: string) => path.relative(ROOT, abs).split(path.sep).join("/");
 const LEDGER_REL = rel(LEDGER);
 const FAMILIES_REL = rel(FAMILIES);
 const MANIFEST_REL = rel(MANIFEST_FILE);
+const PROTOCOL_REL = "research/v2/PROTOCOL.md";
 
 export type FamilyId = "B" | "F";
 
@@ -293,16 +312,18 @@ export function familyNullPanel(cal: Pick<FamilyCalibration, "nullModel">, p: Ex
   return cal.nullModel === "drift" ? bNullPanel(p, seed, o.loading, o.drifts) : nullPanel(p, seed, o.loading);
 }
 
-export type DriftSummary = { members: number; readable: number; floored: number; positive: number; meanMu: number | null; medianMu: number | null; maxMu: number | null; meanRaw: number | null; minRaw: number | null };
+/**
+ * Counts only (R5: v2 publishes derived statistics, p values and counts; owner's
+ * answer 4: only statistics of its books). The drifts themselves are means of
+ * the members' real log returns, which A33 (b) does not declare for the record,
+ * so neither they nor any summary of them is written or printed.
+ */
+export type DriftSummary = { members: number; readable: number; floored: number; positive: number };
 
-/** The panel's members' drifts (μ, in member order) and their summary: how many were floored at 0 (raw mean below 0), how many are positive. */
+/** The panel's members' drifts (μ, in member order) and their counts: how many were floored at 0 (raw mean below 0), how many are positive. */
 export function panelDrifts(p: Pick<ExplorePanel, "members">): { drifts: number[]; summary: DriftSummary } {
   const ds = p.members.map((m) => memberDrift(m.excess));
   const readable = ds.filter((d) => d.n > 0);
-  const mus = readable.map((d) => d.mu).sort((a, b) => a - b);
-  const raws = readable.map((d) => d.raw);
-  const mean = (v: number[]) => (v.length ? v.reduce((s, x) => s + x, 0) / v.length : null);
-  const median = mus.length ? (mus.length % 2 ? mus[(mus.length - 1) / 2] : (mus[mus.length / 2 - 1] + mus[mus.length / 2]) / 2) : null;
   return {
     drifts: ds.map((d) => d.mu),
     summary: {
@@ -310,11 +331,6 @@ export function panelDrifts(p: Pick<ExplorePanel, "members">): { drifts: number[
       readable: readable.length,
       floored: readable.filter((d) => d.raw < 0).length,
       positive: readable.filter((d) => d.mu > 0).length,
-      meanMu: mean(mus),
-      medianMu: median,
-      maxMu: mus.length ? mus[mus.length - 1] : null,
-      meanRaw: mean(raws),
-      minRaw: raws.length ? Math.min(...raws) : null,
     },
   };
 }
@@ -521,7 +537,9 @@ export function calibrationRecord(
     reproduced: { p: number | null; pNetSharpe: number | null };
     manifest: { key: string; sha256: string }[];
     quarantineDigests: Record<string, string>;
-    git: { head: string | null; clean: boolean };
+    /** HEAD and the commit state when the run started; headAtEnd, HEAD when the replicates were done (the rules and code unchanged between them). */
+    git: { head: string | null; clean: boolean; headAtEnd?: string | null };
+    /** The protocol's SHA-256 when the run started (it is the same when the replicates are done). */
     protocolSha256: string;
     panels: NullInputs["panels"];
     runAt: string;
@@ -636,31 +654,76 @@ export function familyTrials(cal: FamilyCalibration, root: string = ROOT): { lin
   return { line, hash, trials, problems };
 }
 
-/** Before any panel is read: why a real run must not start (empty when it may). */
-export function setupRefusals(cal: FamilyCalibration, o: { root?: string; git?: Git } = {}): string[] {
+/** The files a run binds (commitState's rule files): RULE_FILES, (e)'s diagnostics (A33's order), the ledger, the family lines, the family's grid and its extra records (F: the A24 pins). */
+export function calibrationRules(cal: Pick<FamilyCalibration, "gridFile" | "extraRules">): string[] {
+  return [...RULE_FILES, A33_DIAGNOSTICS, LEDGER_REL, FAMILIES_REL, cal.gridFile, ...cal.extraRules];
+}
+
+/** The family's working directory in the git-ignored cache (.cache/v2/<family>-calibration): a real run's coordinator makes it before any replicate, by one coordinator only, and never removes it. */
+export function calibrationDir(cal: Pick<FamilyCalibration, "family">, cacheRoot: string = V2_CACHE): string {
+  return path.join(cacheRoot, `${cal.family.toLowerCase()}-calibration`);
+}
+
+/** The file in the working directory that names the run that made it: a second run's refusal quotes it. */
+export const RUN_FILE = "coordinator.json";
+
+type RunInfo = { family: string; pid: number; startedAt: string; head: string | null; argv: string[] };
+
+/** The run that made the working directory, as its run file names it, and whether a process with that pid runs now. */
+function runInfoText(dir: string): string {
+  const file = path.join(dir, RUN_FILE);
+  if (!existsSync(file)) return `no ${RUN_FILE} names the run`;
+  try {
+    const r = JSON.parse(readFileSync(file, "utf8")) as RunInfo;
+    let running = "no process has that pid now";
+    try {
+      process.kill(r.pid, 0);
+      running = "a process with that pid is running";
+    } catch (e) {
+      if ((e as { code?: string }).code === "EPERM") running = "a process with that pid is running";
+    }
+    return `pid ${r.pid}, started ${r.startedAt} at commit ${r.head ?? "none"}: ${(r.argv ?? []).join(" ")}; ${running}`;
+  } catch {
+    return `${RUN_FILE} does not parse`;
+  }
+}
+
+/** Before any panel is read: why a real run must not start (empty when it may). cacheRoot is the git-ignored cache root (V2_CACHE for ROOT). */
+export function setupRefusals(cal: FamilyCalibration, o: { root?: string; git?: Git; cacheRoot?: string } = {}): string[] {
   const root = o.root ?? ROOT;
   const git = o.git ?? realGit;
+  const cacheRoot = o.cacheRoot ?? cacheRootOf(root);
   const out: string[] = [];
   const outAbs = path.join(root, cal.outFile);
   if (existsSync(outAbs)) out.push(`${cal.outFile} exists`);
   if (committedText(cal.outFile, git) !== null) out.push(`${cal.outFile} is committed`);
+  else {
+    const h = historyProblem(cal.outFile, git, `it was committed and then removed: ${cal.amendment}'s calibration runs once`);
+    if (h) out.push(h);
+  }
   const dir = path.dirname(outAbs);
   const staged = existsSync(dir) ? readdirSync(dir).filter((f) => f.startsWith(`${path.basename(outAbs)}${STAGED}`)) : [];
   for (const f of staged) out.push(`a staged ${f} exists (a calibration was started)`);
-  const cs = commitState([...RULE_FILES, LEDGER_REL, FAMILIES_REL, cal.gridFile, ...cal.extraRules], CODE_PATHS, git);
+  // The working directory a run makes before its first replicate: it outlives an uncommitted record removed by hand,
+  // git stash -u, git clean -f or git checkout, so the step does not reopen.
+  const work = calibrationDir(cal, cacheRoot);
+  const workRel = path.relative(root, work).split(path.sep).join("/");
+  if (existsSync(work)) out.push(`${workRel} exists: a family ${cal.family} calibration started there (${runInfoText(work)}) (${cal.amendment}: it runs once; if that run stopped before writing its record, remove the directory by hand and say so in the write-up)`);
+  if (!cacheIgnored(work, root, git, RUN_FILE)) out.push(`${workRel} is not git-ignored (the working directory must outlive git stash -u and git clean -f)`);
+  const cs = commitState(calibrationRules(cal), CODE_PATHS, git);
   if (!cs.ok) {
     const why = [...cs.untracked.map((f) => `not committed: ${f}`), ...cs.dirtyRules, ...cs.dirtyCode, ...(cs.head ? [] : ["no git HEAD"])];
-    out.push(`the rules, the ledger, the family lines, the grid and the lab's code must be committed and unchanged from HEAD (${why.slice(0, 8).join("; ")})`);
+    out.push(`the rules, (e)'s diagnostics, the ledger, the family lines, the grid and the lab's code must be committed and unchanged from HEAD (${why.slice(0, 8).join("; ")})`);
   }
   if (committedText(A33_DIAGNOSTICS, git) === null) out.push(`${A33_DIAGNOSTICS} is not committed: A33's Stage 2 order runs (e)'s diagnostics first`);
-  out.push(...laterStepProblems(root));
+  out.push(...laterStepProblems(root, git, cacheRoot));
   if (cal.family === "F") out.push(...eLineProblems(root));
   out.push(...familyTrials(cal, root).problems);
   return out;
 }
 
-/** A33's order: a later Stage 2 step has run when the ledger holds a trial of its family or families.jsonl a line of it; the calibrations (step 2) come first. */
-export function laterStepProblems(root: string = ROOT): string[] {
+/** A33's order: a later Stage 2 step (LATER_STEPS) has run or started: its record exists or is in git history, its working directory exists, or the ledger holds a trial of its family or families.jsonl a line of it. The calibrations (step 2) come first. */
+export function laterStepProblems(root: string = ROOT, git: Git = realGit, cacheRoot: string = cacheRootOf(root)): string[] {
   let trials: Trial[];
   let lines: FamilyLine[];
   try {
@@ -670,10 +733,7 @@ export function laterStepProblems(root: string = ROOT): string[] {
   } catch (e) {
     return [`A33's order cannot be checked: ${e instanceof Error ? e.message : String(e)}`];
   }
-  return LATER_STEPS.flatMap(({ family, step }) => {
-    const where = [trials.some((t) => t.spec.family === family) && "the ledger holds its trials", lines.some((l) => l.family === family) && "families.jsonl holds its line"].filter(Boolean);
-    return where.length ? [`${step} has run (${where.join("; ")}): A33's order runs B's and F's calibrations (step 2) before it`] : [];
-  });
+  return laterA33Steps(2, "B's and F's calibrations (step 2)", { root, cacheRoot, git, trials, lines });
 }
 
 /** F's record says E placed no entry, so E's A28 calibration is not run: that holds while E's latest line is grid 3's, its p above A28's 0.05 (E_LINE). */
@@ -730,7 +790,7 @@ export function rescoreProblems(panels: Partial<Record<PanelId, ExplorePanel>>, 
 }
 
 // ---------------------------------------------------------------------------
-// CLI: the coordinator and its workers
+// The coordinator and its workers
 // ---------------------------------------------------------------------------
 
 const TOKEN_ENV = "V2_FAMILY_CALIBRATION_TOKEN";
@@ -742,13 +802,50 @@ export function lockText(cal: Pick<FamilyCalibration, "family">, token: string):
   return `${cal.family}|${token}`;
 }
 
-/** Throws unless this is a worker of the family's coordinator (its token, bound to the family, in the lock beside the output) on seeds within the family's. */
+/** Throws unless this is a worker of the family's coordinator (its token, bound to the family, in the lock beside its output) on seeds within the family's. */
 export function checkWorker(cal: Pick<FamilyCalibration, "family" | "firstSeed" | "replicates">, from: number, to: number, outFile: string, token: string | undefined): void {
   const lock = path.join(path.dirname(path.resolve(outFile)), LOCK);
   if (!token || !existsSync(lock) || readFileSync(lock, "utf8") !== lockText(cal, token)) throw new Error(`calibrate: a worker runs only under family ${cal.family}'s coordinator`);
   const first = cal.firstSeed;
   const last = first + cal.replicates - 1;
   if (!(Number.isInteger(from) && Number.isInteger(to) && first <= from && from <= to && to <= last)) throw new Error(`calibrate: worker seeds ${from}..${to} are outside family ${cal.family}'s ${first}..${last}`);
+}
+
+/** One worker's share of the replicates: seeds from..to, written to file. */
+export type Job = { from: number; to: number; file: string };
+
+/** The family's seeds split into at most `workers` consecutive runs, each written to its file in dir. */
+export function calibrationJobs(cal: Pick<FamilyCalibration, "firstSeed" | "replicates">, workers: number, dir: string): Job[] {
+  const first = cal.firstSeed;
+  const last = first + cal.replicates - 1;
+  const per = Math.ceil(cal.replicates / workers);
+  const jobs: Job[] = [];
+  for (let w = 0; w < workers; w++) {
+    const from = first + w * per;
+    const to = Math.min(last, from + per - 1);
+    if (from <= to) jobs.push({ from, to, file: path.join(dir, `worker-${w}.jsonl`) });
+  }
+  return jobs;
+}
+
+/** What every replicate of a run reads: the family's real panels, its ledgered trials, the null inputs taken from the panels, and its line. */
+export type ReplicateContext = { cal: FamilyCalibration; panels: Partial<Record<PanelId, ExplorePanel>>; trials: readonly FamilyTrial[]; inputs: NullInputs; line: FamilyLine };
+
+/**
+ * A job's replicates, in seed order: before each, the caller's check (a
+ * worker's: its coordinator is still there); then the replicate, checked against
+ * the line's shape, and every line so far written to the job's file.
+ */
+export function writeReplicates(ctx: ReplicateContext, job: Job, o: { beforeEach?: (seed: number) => void; log?: (line: string) => void } = {}): void {
+  const lines: string[] = [];
+  for (let seed = job.from; seed <= job.to; seed++) {
+    o.beforeEach?.(seed);
+    const r = replicate(ctx.cal, ctx.panels, ctx.trials, seed, ctx.inputs);
+    checkShape(r, ctx.line);
+    lines.push(JSON.stringify(r));
+    writeFileSync(job.file, `${lines.join("\n")}\n`);
+    o.log?.(`worker ${job.from}-${job.to}: seed ${seed} done in ${r.seconds.toFixed(0)} s`);
+  }
 }
 
 async function loadFamilyPanels(trials: readonly Pick<Trial, "spec">[]): Promise<Partial<Record<PanelId, ExplorePanel>>> {
@@ -763,7 +860,11 @@ async function loadFamilyPanels(trials: readonly Pick<Trial, "spec">[]): Promise
 }
 
 async function worker(cal: FamilyCalibration, from: number, to: number, outFile: string): Promise<void> {
-  checkWorker(cal, from, to, outFile, process.env[TOKEN_ENV]);
+  const token = process.env[TOKEN_ENV];
+  checkWorker(cal, from, to, outFile, token);
+  // The coordinator is this process's parent. Once it is gone (stopped by a signal, or killed), the worker stops before
+  // its next replicate rather than compute for nobody.
+  const parent = process.ppid;
   const ft = familyTrials(cal);
   if (!ft.line || ft.problems.length) throw new Error(`calibrate: ${ft.problems.join("; ")}`);
   const ids = usedPanels(ft.trials);
@@ -771,32 +872,261 @@ async function worker(cal: FamilyCalibration, from: number, to: number, outFile:
   const problems = panelRefusals({ line: ft.line, trials: ft.trials, panels, used: manifestHashes(ids.map((id) => panels[id]!)) });
   if (problems.length) throw new Error(`calibrate: worker ${from}-${to}: ${problems.join("; ")}`);
   const inputs = nullInputs(cal, panels, ids);
-  const lines: string[] = [];
-  for (let seed = from; seed <= to; seed++) {
-    const r = replicate(cal, panels, ft.trials, seed, inputs);
-    checkShape(r, ft.line);
-    lines.push(JSON.stringify(r));
-    writeFileSync(outFile, `${lines.join("\n")}\n`);
-    console.log(`worker ${from}-${to}: seed ${seed} done in ${r.seconds.toFixed(0)} s`);
-  }
+  writeReplicates(
+    { cal, panels, trials: ft.trials, inputs, line: ft.line },
+    { from, to, file: outFile },
+    {
+      beforeEach: () => {
+        if (process.ppid !== parent) throw new Error(`calibrate: worker ${from}-${to}: its coordinator (pid ${parent}) is gone; stopping`);
+        checkWorker(cal, from, to, outFile, token);
+      },
+      log: (l) => console.log(l),
+    },
+  );
 }
 
 function runWorker(cal: FamilyCalibration, script: string, from: number, to: number, outFile: string, token: string, children: ChildProcess[]): Promise<void> {
   return new Promise((resolve, reject) => {
     const child = spawn(process.execPath, ["--experimental-strip-types", "--no-warnings", script, "--family", cal.family, "--worker", String(from), String(to), outFile], { stdio: ["ignore", "inherit", "inherit"], env: { ...process.env, [TOKEN_ENV]: token } });
     children.push(child);
-    child.on("exit", (code) => (code === 0 ? resolve() : reject(new Error(`worker ${from}-${to} exited with ${code}`))));
+    child.on("exit", (code, signal) => (code === 0 ? resolve() : reject(new Error(`worker ${from}-${to} exited with ${code ?? signal}`))));
   });
 }
 
-function printInputs(inputs: NullInputs): void {
-  for (const [id, p] of Object.entries(inputs.panels)) {
-    const l = p.loading;
-    console.log(`  ${id}: ${p.members} members; loading b ${l.b.toFixed(3)} (mean pairwise correlation ${l.meanCorrelation.toFixed(3)} over ${l.pairs} pairs)`);
-    const d = p.drift;
-    if (d) console.log(`  ${id}: drift μ (A33 (b)): ${d.floored} of ${d.readable} members floored at 0, ${d.positive} positive; μ mean ${d.meanMu?.toExponential(3)}, median ${d.medianMu?.toExponential(3)}, max ${d.maxMu?.toExponential(3)}; raw mean ${d.meanRaw?.toExponential(3)}, min ${d.minRaw?.toExponential(3)}`);
+const STOP_SIGNALS = ["SIGINT", "SIGTERM", "SIGHUP"] as const;
+
+/**
+ * The real run's replicates: one worker process per job, under this
+ * coordinator. A worker's failure stops the others; so does SIGINT, SIGTERM or
+ * SIGHUP to the coordinator, which then exits. The working directory keeps what
+ * they wrote.
+ */
+async function spawnWorkers(jobs: readonly Job[], o: { cal: FamilyCalibration; token: string; dir: string }): Promise<void> {
+  const script = fileURLToPath(import.meta.url);
+  const children: ChildProcess[] = [];
+  const stopAll = () => {
+    for (const c of children) if (c.exitCode === null && c.signalCode === null) c.kill("SIGTERM");
+  };
+  const onSignal = (signal: NodeJS.Signals) => {
+    stopAll();
+    console.error(`calibrate: ${signal}: the workers were stopped; ${o.dir} keeps what they wrote, and a second run refuses while it exists`);
+    process.exit(128 + (constants.signals[signal] ?? 0));
+  };
+  for (const s of STOP_SIGNALS) process.on(s, onSignal);
+  try {
+    await Promise.all(jobs.map((j) => runWorker(o.cal, script, j.from, j.to, j.file, o.token, children)));
+  } catch (e) {
+    stopAll();
+    throw e;
+  } finally {
+    for (const s of STOP_SIGNALS) process.off(s, onSignal);
   }
 }
+
+function printInputs(inputs: NullInputs, log: (line: string) => void): void {
+  for (const [id, p] of Object.entries(inputs.panels)) {
+    const l = p.loading;
+    log(`  ${id}: ${p.members} members; loading b ${l.b.toFixed(3)} (mean pairwise correlation ${l.meanCorrelation.toFixed(3)} over ${l.pairs} pairs)`);
+    const d = p.drift;
+    if (d) log(`  ${id}: drift μ (A33 (b)): ${d.floored} of ${d.readable} members floored at 0, ${d.positive} positive`);
+  }
+}
+
+/** The rules and code now against the run's start (empty when nothing changed): commitState again; every rule file and code path unchanged between the two HEADs (git diff); the protocol's SHA-256. */
+export function treeChanges(start: Pick<CommitState, "head">, rules: readonly string[], git: Git, protocolFile: string, protocolSha256: string): { head: string | null; problems: string[] } {
+  const end = commitState(rules, CODE_PATHS, git);
+  const problems = [...end.untracked.map((f) => `not committed: ${f}`), ...end.dirtyRules, ...end.dirtyCode, ...(end.head ? [] : ["no git HEAD"])];
+  if (end.head && start.head && end.head !== start.head) {
+    try {
+      const files = git(["diff", "--name-only", start.head, end.head, "--", ...rules, ...CODE_PATHS])
+        .split("\n")
+        .map((l) => l.trim())
+        .filter(Boolean);
+      problems.push(...files.map((f) => `${f} differs between ${start.head!.slice(0, 12)} and ${end.head!.slice(0, 12)}`));
+    } catch (e) {
+      problems.push(`git cannot compare ${start.head} with ${end.head} (${e instanceof Error ? e.message.split("\n")[0] : String(e)})`);
+    }
+  }
+  if (!existsSync(protocolFile) || fileSha(protocolFile) !== protocolSha256) problems.push(`${PROTOCOL_REL}'s SHA-256 is not the one the run started with`);
+  return { head: end.head, problems };
+}
+
+/** Writes a file that must not exist, whole or not at all: a temporary file and a hard link, which, unlike a rename, fails when the file exists. */
+function writeOnce(file: string, text: string, shown: string): void {
+  const tmp = `${file}${STAGED}${process.pid}`;
+  writeFileSync(tmp, text, { flag: "wx" });
+  try {
+    linkSync(tmp, file);
+  } catch (e) {
+    unlinkSync(tmp);
+    if ((e as { code?: string }).code === "EEXIST") throw new Error(`${shown} appeared while the calibration ran; nothing written`);
+    throw e;
+  }
+  unlinkSync(tmp);
+}
+
+const refusing = (refusals: readonly string[]) => new Error(`refusing to run the calibration:\n  ${refusals.join("\n  ")}`);
+
+export type CalibrationRecord = ReturnType<typeof calibrationRecord>;
+
+export type CalibrationDeps = {
+  /** The repository root (ROOT). */
+  root?: string;
+  /** The git-ignored cache root that holds the family's working directory (V2_CACHE for ROOT). */
+  cacheRoot?: string;
+  git?: Git;
+  /** The panels the family's trials use, in explore mode (loadExplorePanels). */
+  loadPanels?: (trials: readonly Pick<Trial, "spec">[]) => Promise<Partial<Record<PanelId, ExplorePanel>>>;
+  /** The manifest entries of the raw files the panels read (manifestHashes). */
+  manifestHashes?: (panels: readonly ExplorePanel[]) => SourceHash[];
+  /** Worker processes, 1 to 16 (default 4). */
+  workers?: number;
+  /** Computes the jobs' replicates into their files: by default one worker process per job under this coordinator, which reads the repository at ROOT (the tests compute them in this process, with writeReplicates). */
+  runReplicates?: (jobs: readonly Job[], ctx: ReplicateContext & { dir: string; token: string }) => Promise<void>;
+  now?: () => Date;
+  log?: (line: string) => void;
+};
+
+/**
+ * The calibration, once (a real run): the refusals before any panel is read
+ * (setupRefusals); the panels, their raw files and the line's reproduction on
+ * them; the working directory, made by one coordinator only and never removed;
+ * the replicates; and the record, written once, only if the rules and code are
+ * then as they were when the run started.
+ */
+export async function runFamilyCalibration(cal: FamilyCalibration, deps: CalibrationDeps = {}): Promise<{ record: CalibrationRecord; outFile: string; dir: string }> {
+  const root = deps.root ?? ROOT;
+  const cacheRoot = deps.cacheRoot ?? cacheRootOf(root);
+  const git = deps.git ?? realGit;
+  const log = deps.log ?? ((l: string) => console.log(l));
+  const now = deps.now ?? (() => new Date());
+  const workers = deps.workers ?? 4;
+  if (!Number.isInteger(workers) || workers < 1 || workers > MAX_WORKERS) throw new Error(`--workers must be an integer from 1 to ${MAX_WORKERS}`);
+  if (!deps.runReplicates && root !== ROOT) throw new Error("calibrate: worker processes read the repository at ROOT; another root needs runReplicates");
+  const repoRel = (abs: string) => path.relative(root, abs).split(path.sep).join("/");
+
+  // Once, in A33's order, from a committed tree, on the family line's trials and raw files.
+  const pre = setupRefusals(cal, { root, git, cacheRoot });
+  if (pre.length) throw refusing(pre);
+  const ft = familyTrials(cal, root);
+  const line = ft.line!;
+  const ids = usedPanels(ft.trials);
+  const panels = await (deps.loadPanels ?? loadFamilyPanels)(ft.trials);
+  const used = (deps.manifestHashes ?? manifestHashes)(ids.map((id) => panels[id]!));
+  // The line must reproduce on these panels before any replicate runs (stepdown.ts's precedent for A21's line).
+  const rep = lineReproduction(panels, ft.trials, line);
+  const post = [...panelRefusals({ line, trials: ft.trials, panels, used, git }), ...rescoreProblems(panels, ft.trials), ...rep.problems];
+  if (post.length || !rep.check) throw refusing(post);
+  log(`family ${cal.family}: the reality check on the real panels reproduced its line (${rep.check.draws} draws, G ${rep.check.G})`);
+  // The commit and the protocol the run starts from, compared again once the replicates are done.
+  const rules = calibrationRules(cal);
+  const cs = commitState(rules, CODE_PATHS, git);
+  if (!cs.ok || !cs.head) throw refusing(["the tree changed while the panels loaded"]);
+  const protocolFile = path.join(root, PROTOCOL_REL);
+  const protocolSha256 = fileSha(protocolFile);
+  const inputs = nullInputs(cal, panels, ids);
+  printInputs(inputs, log);
+
+  // The working directory: made here, before any replicate, by one coordinator only (mkdir fails when it exists), and
+  // never removed, so a second run refuses while it exists (setupRefusals), whether or not this one writes its record.
+  const dir = calibrationDir(cal, cacheRoot);
+  mkdirSync(path.dirname(dir), { recursive: true });
+  try {
+    mkdirSync(dir);
+  } catch (e) {
+    if ((e as { code?: string }).code === "EEXIST") throw refusing([`${repoRel(dir)} appeared after the checks: another family ${cal.family} calibration started (${runInfoText(dir)})`]);
+    throw e;
+  }
+  const info: RunInfo = { family: cal.family, pid: process.pid, startedAt: now().toISOString(), head: cs.head, argv: process.argv.slice(1) };
+  writeFileSync(path.join(dir, RUN_FILE), `${JSON.stringify(info)}\n`, { flag: "wx" });
+  const token = randomBytes(24).toString("hex");
+  writeFileSync(path.join(dir, LOCK), lockText(cal, token), { flag: "wx" });
+  const jobs = calibrationJobs(cal, workers, dir);
+  log(`${jobs.length} workers write to ${repoRel(dir)}`);
+  const t0 = Date.now();
+  const ctx: ReplicateContext = { cal, panels, trials: ft.trials, inputs, line };
+  await (deps.runReplicates ?? ((js) => spawnWorkers(js, { cal, token, dir: repoRel(dir) })))(jobs, { ...ctx, dir, token });
+  const seconds = (Date.now() - t0) / 1000;
+  const first = cal.firstSeed;
+  const reps: Replicate[] = jobs.flatMap((j) => readFileSync(j.file, "utf8").trim().split("\n").map((l) => JSON.parse(l) as Replicate)).sort((a, b) => a.seed - b.seed);
+  if (reps.length !== cal.replicates || reps.some((r, i) => r.seed !== first + i)) throw new Error("calibration: replicates missing");
+  for (const r of reps) checkShape(r, line);
+
+  // The record binds the commit the run started from: the rules and code must be the same now.
+  const end = treeChanges(cs, rules, git, protocolFile, protocolSha256);
+  if (end.problems.length) throw refusing([`the rules or the code changed while the replicates ran (${end.problems.slice(0, 8).join("; ")}); nothing was written, and the replicates stay in ${repoRel(dir)}`]);
+  const digests: Record<string, string> = {};
+  for (const id of ids) digests[id] = panels[id]!.quarantineDigest;
+  const out = calibrationRecord(cal, {
+    reps,
+    line,
+    lineSha256: ft.hash!,
+    reproduced: { p: finiteOrNull(rep.check.p), pNetSharpe: finiteOrNull(rep.check.pNetSharpe) },
+    manifest: used.map((m) => ({ key: m.key, sha256: m.sha256 })),
+    quarantineDigests: digests,
+    git: { head: cs.head, clean: cs.ok, headAtEnd: end.head },
+    protocolSha256,
+    panels: inputs.panels,
+    runAt: now().toISOString(),
+    seconds,
+  });
+  const outAbs = path.join(root, cal.outFile);
+  writeOnce(outAbs, `${JSON.stringify(out, null, 1)}\n`, cal.outFile);
+  const res = out.result;
+  log(`done: α*_${cal.family} = ${res.level} (k = ${res.k} of ${res.replicates}; family rejection at the nominal ${cal.alpha}: ${res.familyRejectionAtNominal.toFixed(3)}; at α*: ${res.familyRejectionAtLevel.toFixed(3)}; not finite: ${res.notFinite}); wrote ${cal.outFile}`);
+  log(`rule: the line's p ${res.rule.familyP} is ${res.rule.holds ? "at most" : "above"} α*_${cal.family}: ${res.rule.decision}`);
+  if (res.tieStepBelowNominal) log(`note: α*_${cal.family} is below ${cal.alpha} because calibratedLevel stepped down past a tie at the ${res.k}th smallest p (${res.kthSmallest}), which is above ${cal.alpha}; α* as computed decides (A23's form, fixed before the run), and result.tieStepBelowNominal records the case`);
+  log(`commit ${cal.outFile} now, before family I's grid and the owner's section 6 review (A33's order); ${repoRel(dir)} stays, so the step does not run again`);
+  return { record: out, outFile: outAbs, dir };
+}
+
+/**
+ * --time: the refusals a real run would meet now (reported, not enforced), the
+ * line's reproduction on the real panels, and one replicate at seed 0, which is
+ * not a calibration seed and whose p is never shown. Writes nothing and makes no
+ * directory.
+ */
+export async function timeFamilyCalibration(cal: FamilyCalibration, deps: Omit<CalibrationDeps, "runReplicates" | "now"> = {}): Promise<{ seconds: number; refusals: string[] }> {
+  const root = deps.root ?? ROOT;
+  const cacheRoot = deps.cacheRoot ?? cacheRootOf(root);
+  const git = deps.git ?? realGit;
+  const log = deps.log ?? ((l: string) => console.log(l));
+  const workers = deps.workers ?? 4;
+  const pre = setupRefusals(cal, { root, git, cacheRoot });
+  const ft = familyTrials(cal, root);
+  if (!ft.line) throw new Error(ft.problems.join("; "));
+  const ids = usedPanels(ft.trials);
+  const panels = await (deps.loadPanels ?? loadFamilyPanels)(ft.trials);
+  // The real-data statistic behind the line, not a replicate's: its p is the line's, committed, and printed only beside
+  // the line's in a mismatch.
+  const t1 = Date.now();
+  const rep = lineReproduction(panels, ft.trials, ft.line);
+  log(`  the family's reality check on the real panels ${rep.problems.length ? "does NOT reproduce" : "reproduces"} its line (${((Date.now() - t1) / 1000).toFixed(1)} s)`);
+  const used = (deps.manifestHashes ?? manifestHashes)(ids.map((id) => panels[id]!));
+  const post = [...panelRefusals({ line: ft.line, trials: ft.trials, panels, used, git }), ...rescoreProblems(panels, ft.trials), ...rep.problems];
+  for (const id of ids) {
+    const p = panels[id]!;
+    log(`  ${id}: ${p.members.length} members, calendar ${p.months[0]}..${p.months[p.months.length - 1]}, explored from ${p.explorationFrom}, averaged ${p.averaged === true}, publication gap ${p.publicationGap ?? 0}`);
+  }
+  const inputs = nullInputs(cal, panels, ids);
+  printInputs(inputs, log);
+  const refusals = [...pre, ...post];
+  log(refusals.length ? `a real run would be REFUSED now:\n  ${refusals.join("\n  ")}` : "a real run would not be refused now");
+  const r = replicate(cal, panels, ft.trials, 0, inputs);
+  let shape = "matches the family line's";
+  try {
+    checkShape(r, ft.line);
+  } catch (e) {
+    shape = `does NOT match the family line's: ${e instanceof Error ? e.message : String(e)}`;
+  }
+  log(`TIMING ONLY (seed 0, not a calibration replicate; its p is not shown): ${r.draws} draws, G ${r.G}; the replicate's shape ${shape}`);
+  log(`  ${r.seconds.toFixed(1)} s; ${cal.replicates} replicates on ${workers} workers take about ${((r.seconds * cal.replicates) / workers / 3600).toFixed(2)} h`);
+  return { seconds: r.seconds, refusals };
+}
+
+// ---------------------------------------------------------------------------
+// CLI
+// ---------------------------------------------------------------------------
 
 async function main(argv: string[]): Promise<void> {
   const fi = argv.indexOf("--family");
@@ -813,110 +1143,10 @@ async function main(argv: string[]): Promise<void> {
   const workers = wi >= 0 ? Number(rest[wi + 1]) : 4;
   if (rest.some((a, i) => a !== "--time" && a !== "--workers" && rest[i - 1] !== "--workers")) throw new Error(`unknown arguments ${argv.join(" ")}`);
   if (!Number.isInteger(workers) || workers < 1 || workers > MAX_WORKERS) throw new Error(`--workers must be an integer from 1 to ${MAX_WORKERS}`);
-  const first = cal.firstSeed;
-  const last = first + cal.replicates - 1;
   const k = Math.floor(cal.alpha * (cal.replicates + 1) + 1e-9);
-  console.log(`family ${cal.family} calibration (${cal.amendment}; ${cal.label}): the ${cal.line.trials} trials of its ${cal.gridFile} line; ${cal.replicates} null replicates, seeds ${first}..${last}, stride ${cal.stride}; α* at ${cal.alpha} with k = ${k}`);
-
-  if (time) {
-    // Timing only: seed 0 is not a calibration seed, and its p is never shown. Refusals are reported, not enforced.
-    const pre = setupRefusals(cal);
-    const ft = familyTrials(cal);
-    if (!ft.line) throw new Error(ft.problems.join("; "));
-    const ids = usedPanels(ft.trials);
-    const panels = await loadFamilyPanels(ft.trials);
-    // The real-data statistic behind the line, not a replicate's: its p is the line's, committed, and printed only beside
-    // the line's in a mismatch.
-    const t1 = Date.now();
-    const rep = lineReproduction(panels, ft.trials, ft.line);
-    console.log(`  the family's reality check on the real panels ${rep.problems.length ? "does NOT reproduce" : "reproduces"} its line (${((Date.now() - t1) / 1000).toFixed(1)} s)`);
-    const post = [...panelRefusals({ line: ft.line, trials: ft.trials, panels, used: manifestHashes(ids.map((id) => panels[id]!)) }), ...rescoreProblems(panels, ft.trials), ...rep.problems];
-    for (const id of ids) {
-      const p = panels[id]!;
-      console.log(`  ${id}: ${p.members.length} members, calendar ${p.months[0]}..${p.months[p.months.length - 1]}, explored from ${p.explorationFrom}, averaged ${p.averaged === true}, publication gap ${p.publicationGap ?? 0}`);
-    }
-    const inputs = nullInputs(cal, panels, ids);
-    printInputs(inputs);
-    console.log(pre.length || post.length ? `a real run would be REFUSED now:\n  ${[...pre, ...post].join("\n  ")}` : "a real run would not be refused now");
-    const r = replicate(cal, panels, ft.trials, 0, inputs);
-    let shape = "matches the family line's";
-    try {
-      checkShape(r, ft.line);
-    } catch (e) {
-      shape = `does NOT match the family line's: ${e instanceof Error ? e.message : String(e)}`;
-    }
-    console.log(`TIMING ONLY (seed 0, not a calibration replicate; its p is not shown): ${r.draws} draws, G ${r.G}; the replicate's shape ${shape}`);
-    console.log(`  ${r.seconds.toFixed(1)} s; ${cal.replicates} replicates on ${workers} workers take about ${((r.seconds * cal.replicates) / workers / 3600).toFixed(2)} h`);
-    return;
-  }
-
-  // Once, in A33's order, from a committed tree, on the family line's trials and raw files.
-  const pre = setupRefusals(cal);
-  if (pre.length) throw new Error(`refusing to run the calibration:\n  ${pre.join("\n  ")}`);
-  const ft = familyTrials(cal);
-  const line = ft.line!;
-  const ids = usedPanels(ft.trials);
-  const panels = await loadFamilyPanels(ft.trials);
-  const used = manifestHashes(ids.map((id) => panels[id]!));
-  // The line must reproduce on these panels before any replicate runs (stepdown.ts's precedent for A21's line).
-  const rep = lineReproduction(panels, ft.trials, line);
-  const post = [...panelRefusals({ line, trials: ft.trials, panels, used }), ...rescoreProblems(panels, ft.trials), ...rep.problems];
-  if (post.length || !rep.check) throw new Error(`refusing to run the calibration:\n  ${post.join("\n  ")}`);
-  console.log(`family ${cal.family}: the reality check on the real panels reproduced its line (${rep.check.draws} draws, G ${rep.check.G})`);
-  const cs = commitState([...RULE_FILES, LEDGER_REL, FAMILIES_REL, cal.gridFile, ...cal.extraRules], CODE_PATHS);
-  if (!cs.ok || !cs.head) throw new Error("refusing to run the calibration: the tree changed while the panels loaded");
-  const inputs = nullInputs(cal, panels, ids);
-  printInputs(inputs);
-
-  const dir = mkdtempSync(path.join(tmpdir(), `v2-${cal.family.toLowerCase()}-calibration-`));
-  const token = randomBytes(24).toString("hex");
-  writeFileSync(path.join(dir, LOCK), lockText(cal, token));
-  const script = fileURLToPath(import.meta.url);
-  const per = Math.ceil(cal.replicates / workers);
-  const t0 = Date.now();
-  const jobs: { from: number; to: number; file: string }[] = [];
-  for (let w = 0; w < workers; w++) {
-    const from = first + w * per;
-    const to = Math.min(last, from + per - 1);
-    if (from <= to) jobs.push({ from, to, file: path.join(dir, `worker-${w}.jsonl`) });
-  }
-  console.log(`${jobs.length} workers write to ${dir}`);
-  const children: ChildProcess[] = [];
-  try {
-    await Promise.all(jobs.map((j) => runWorker(cal, script, j.from, j.to, j.file, token, children)));
-  } catch (e) {
-    for (const c of children) if (c.exitCode === null) c.kill("SIGTERM");
-    throw e;
-  }
-  const reps: Replicate[] = jobs.flatMap((j) => readFileSync(j.file, "utf8").trim().split("\n").map((l) => JSON.parse(l) as Replicate)).sort((a, b) => a.seed - b.seed);
-  if (reps.length !== cal.replicates || reps.some((r, i) => r.seed !== first + i)) throw new Error("calibration: replicates missing");
-  for (const r of reps) checkShape(r, line);
-  const digests: Record<string, string> = {};
-  for (const id of ids) digests[id] = panels[id]!.quarantineDigest;
-  const out = calibrationRecord(cal, {
-    reps,
-    line,
-    lineSha256: ft.hash!,
-    reproduced: { p: finiteOrNull(rep.check.p), pNetSharpe: finiteOrNull(rep.check.pNetSharpe) },
-    manifest: used.map((m) => ({ key: m.key, sha256: m.sha256 })),
-    quarantineDigests: digests,
-    git: { head: cs.head, clean: cs.ok },
-    protocolSha256: fileSha(path.join(ROOT, "research", "v2", "PROTOCOL.md")),
-    panels: inputs.panels,
-    runAt: new Date().toISOString(),
-    seconds: (Date.now() - t0) / 1000,
-  });
-  const outAbs = path.join(ROOT, cal.outFile);
-  if (existsSync(outAbs)) throw new Error(`${cal.outFile} appeared while the calibration ran; nothing written`);
-  const tmp = `${outAbs}${STAGED}${process.pid}`;
-  writeFileSync(tmp, `${JSON.stringify(out, null, 1)}\n`);
-  renameSync(tmp, outAbs);
-  rmSync(dir, { recursive: true, force: true });
-  const res = out.result;
-  console.log(`done: α*_${cal.family} = ${res.level} (k = ${res.k} of ${res.replicates}; family rejection at the nominal ${cal.alpha}: ${res.familyRejectionAtNominal.toFixed(3)}; at α*: ${res.familyRejectionAtLevel.toFixed(3)}; not finite: ${res.notFinite}); wrote ${cal.outFile}`);
-  console.log(`rule: the line's p ${res.rule.familyP} is ${res.rule.holds ? "at most" : "above"} α*_${cal.family}: ${res.rule.decision}`);
-  if (res.tieStepBelowNominal) console.log(`note: α*_${cal.family} is below ${cal.alpha} because calibratedLevel stepped down past a tie at the ${res.k}th smallest p (${res.kthSmallest}), which is above ${cal.alpha}; α* as computed decides (A23's form, fixed before the run), and result.tieStepBelowNominal records the case`);
-  console.log(`commit ${cal.outFile} now, before family I's grid and the owner's section 6 review (A33's order)`);
+  console.log(`family ${cal.family} calibration (${cal.amendment}; ${cal.label}): the ${cal.line.trials} trials of its ${cal.gridFile} line; ${cal.replicates} null replicates, seeds ${cal.firstSeed}..${cal.firstSeed + cal.replicates - 1}, stride ${cal.stride}; α* at ${cal.alpha} with k = ${k}`);
+  if (time) await timeFamilyCalibration(cal, { workers });
+  else await runFamilyCalibration(cal, { workers });
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

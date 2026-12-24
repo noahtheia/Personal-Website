@@ -8,7 +8,9 @@
 // the committed records are read, and nothing here reads the cache.
 
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -21,6 +23,7 @@ import { explorePanel, type ExplorePanel, type SourceHash } from "../../lib/v2/p
 import { isHeldOut } from "../../lib/v2/quarantine.ts";
 import type { Panel, PanelId } from "../../lib/v2/types.ts";
 import { calibratedLevel, latestFamilyLine } from "./a21.ts";
+import { A33_STEPS } from "./a33-order.ts";
 import { appendFamilyLine, evaluateTrial, finiteOrNull, panelState, parseFamilyLines, POST_HOC_A24_LABEL, rng, runExploration, trialSpec, type FamilyLine, type Git, type GridTrial } from "./explore.ts";
 import {
   A23_STREAM,
@@ -28,7 +31,10 @@ import {
   B_CALIBRATION,
   B_STREAM,
   bNullPanel,
+  calibrationDir,
+  calibrationJobs,
   calibrationRecord,
+  calibrationRules,
   checkShape,
   checkWorker,
   driftNullPanel,
@@ -52,11 +58,17 @@ import {
   POST_HOC_A33_LABEL,
   replicate,
   rescoreProblems,
+  RUN_FILE,
+  runFamilyCalibration,
   setupRefusals,
+  timeFamilyCalibration,
   usedPanels,
+  writeReplicates,
+  type CalibrationDeps,
   type FamilyCalibration,
   type Replicate,
 } from "./family-calibrate.ts";
+import { V2_CACHE } from "./fetch-common.ts";
 import { garchPath, normals, nullPanel, panelLoading, stream } from "./stepdown-calibrate.ts";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -259,6 +271,12 @@ test("nullInputs: each panel's loading once from the real panel, and B's drifts 
     assert.equal(ins.panels[id].members, 4);
     assert.ok(ins.panels[id].drift!.floored >= 1);
   }
+  // Counts only (R5, owner's answer 4): no mean, median or extreme of the members' real log returns is recorded or printed.
+  for (const id of ["P2", "P7", "P9"] as const) assert.deepEqual(Object.keys(ins.panels[id].drift!).sort(), ["floored", "members", "positive", "readable"]);
+  assert.doesNotMatch(JSON.stringify(ins.panels), /meanMu|medianMu|maxMu|meanRaw|minRaw/);
+  const printed = readFileSync(path.join(HERE, "family-calibrate.ts"), "utf8");
+  const driftLine = printed.split("\n").filter((l) => l.includes("drift μ (A33 (b))"));
+  assert.deepEqual(driftLine, ["    if (d) log(`  ${id}: drift μ (A33 (b)): ${d.floored} of ${d.readable} members floored at 0, ${d.positive} positive`);"]);
   const f = nullInputs(F_CALIBRATION, { P13: explorePanel(rawP13(400, 8)) }, ["P13"]);
   assert.equal(f.panels.P13.drift, null);
   assert.deepEqual(f.drifts, {});
@@ -580,7 +598,7 @@ function refusalRoot(): string {
   mkdirSync(path.join(root, "research", "v2"), { recursive: true });
   // As the files stand at step 2 of A33's order: the lines before the first of a later step's family (a prefix keeps
   // each hash chain), so these tests still hold once family I's grid has run.
-  const later = LATER_STEPS.map((s) => s.family);
+  const later = LATER_STEPS.flatMap((s) => s.families);
   const prefix = (f: string, family: (o: { family?: string; spec?: { family?: string } }) => string | undefined) => {
     const lines = readFileSync(path.join(REPO, "research", "v2", f), "utf8").slice(0, -1).split("\n");
     const cut = lines.findIndex((l) => later.includes(family(JSON.parse(l)) ?? ""));
@@ -592,8 +610,11 @@ function refusalRoot(): string {
   return root;
 }
 
-/** A fake git: HEAD abc1234; every path tracked unless listed untracked; status lines by path; HEAD's files as given (by default the diagnostics only). */
-function fakeGit(o: { untracked?: string[]; status?: Record<string, string>; committed?: Record<string, string>; noHead?: boolean } = {}): Git {
+/** The refusals' roots: a temporary root and its cache root, which is not named .cache (no .cache directory is touched). */
+const at = (root: string) => ({ root, cacheRoot: path.join(root, "cache-v2") });
+
+/** A fake git: HEAD abc1234; every path tracked unless listed untracked; status lines by path; HEAD's files as given (by default the diagnostics only); the files HEAD's history touched (none by default); the cache git-ignored unless told otherwise. */
+function fakeGit(o: { untracked?: string[]; status?: Record<string, string>; committed?: Record<string, string>; history?: string[]; noHead?: boolean; ignored?: boolean } = {}): Git {
   return (args) => {
     if (args[0] === "rev-parse") {
       if (o.noHead) throw new Error("no HEAD");
@@ -606,24 +627,46 @@ function fakeGit(o: { untracked?: string[]; status?: Record<string, string>; com
       if (text === undefined) throw new Error("not in HEAD");
       return text;
     }
+    if (args[0] === "log") return (o.history ?? []).includes(args[args.length - 1]) ? "abc1234\n" : "";
+    if (args[0] === "check-ignore") {
+      if (o.ignored === false) throw new Error("not ignored");
+      return "";
+    }
     throw new Error(`unexpected git ${args.join(" ")}`);
   };
 }
 
-test("refusals before any panel is read: the output exists, is committed or was staged; rules, ledger, family lines, grid (and F's pins) not committed and unchanged; code not clean; the diagnostics not committed", () => {
+test("refusals before any panel is read: the output exists, is committed, is in git history or was staged; the working directory exists or is not git-ignored; rules, (e)'s diagnostics, ledger, family lines, grid (and F's pins) not committed and unchanged; code not clean; the diagnostics not committed", () => {
   const root = refusalRoot();
-  for (const cal of [B_CALIBRATION, F_CALIBRATION]) assert.deepEqual(setupRefusals(cal, { root, git: fakeGit() }), [], cal.family);
+  for (const cal of [B_CALIBRATION, F_CALIBRATION]) assert.deepEqual(setupRefusals(cal, { ...at(root), git: fakeGit() }), [], cal.family);
   const out = path.join(root, B_CALIBRATION.outFile);
   writeFileSync(out, "{}");
-  assert.match(setupRefusals(B_CALIBRATION, { root, git: fakeGit() }).join("\n"), /b-calibration.json exists/);
-  assert.deepEqual(setupRefusals(F_CALIBRATION, { root, git: fakeGit() }), [], "B's output does not stop F");
+  assert.match(setupRefusals(B_CALIBRATION, { ...at(root), git: fakeGit() }).join("\n"), /b-calibration.json exists/);
+  assert.deepEqual(setupRefusals(F_CALIBRATION, { ...at(root), git: fakeGit() }), [], "B's output does not stop F");
   const clean = refusalRoot();
-  assert.match(setupRefusals(B_CALIBRATION, { root: clean, git: fakeGit({ committed: { [A33_DIAGNOSTICS]: "{}", [B_CALIBRATION.outFile]: "{}" } }) }).join("\n"), /b-calibration.json is committed/);
+  assert.match(setupRefusals(B_CALIBRATION, { ...at(clean), git: fakeGit({ committed: { [A33_DIAGNOSTICS]: "{}", [B_CALIBRATION.outFile]: "{}" } }) }).join("\n"), /b-calibration.json is committed/);
+  // Committed once and removed by a later commit: still refused (A33's order: each step runs once).
+  assert.deepEqual(setupRefusals(B_CALIBRATION, { ...at(clean), git: fakeGit({ history: [B_CALIBRATION.outFile] }) }), ["research/v2/b-calibration.json is in git history (it was committed and then removed: A33 (b)'s calibration runs once)"]);
+  assert.deepEqual(setupRefusals(F_CALIBRATION, { ...at(clean), git: fakeGit({ history: [B_CALIBRATION.outFile] }) }), [], "B's history does not stop F");
   writeFileSync(path.join(clean, "research", "v2", "f-calibration.json.tmp-123"), "");
-  assert.match(setupRefusals(F_CALIBRATION, { root: clean, git: fakeGit() }).join("\n"), /a staged f-calibration.json.tmp-123 exists/);
-  assert.deepEqual(setupRefusals(B_CALIBRATION, { root: clean, git: fakeGit() }), []);
+  assert.match(setupRefusals(F_CALIBRATION, { ...at(clean), git: fakeGit() }).join("\n"), /a staged f-calibration.json.tmp-123 exists/);
+  assert.deepEqual(setupRefusals(B_CALIBRATION, { ...at(clean), git: fakeGit() }), []);
+  // The family's working directory, which a run makes before its first replicate and never removes: a leftover worker file
+  // (a run stopped before its record) refuses; so does a cache git would not ignore.
+  const work = refusalRoot();
+  const fDir = calibrationDir(F_CALIBRATION, at(work).cacheRoot);
+  mkdirSync(fDir, { recursive: true });
+  writeFileSync(path.join(fDir, "worker-0.jsonl"), "{}\n");
+  assert.deepEqual(setupRefusals(F_CALIBRATION, { ...at(work), git: fakeGit() }), ["cache-v2/f-calibration exists: a family F calibration started there (no coordinator.json names the run) (A28: it runs once; if that run stopped before writing its record, remove the directory by hand and say so in the write-up)"]);
+  assert.deepEqual(setupRefusals(B_CALIBRATION, { ...at(work), git: fakeGit() }), [], "F's directory does not stop B");
+  assert.deepEqual(setupRefusals(B_CALIBRATION, { ...at(work), git: fakeGit({ ignored: false }) }), ["cache-v2/b-calibration is not git-ignored (the working directory must outlive git stash -u and git clean -f)"]);
+  // The real runs' directories are the step-2 directories A33's order names, under the git-ignored cache.
+  for (const cal of [B_CALIBRATION, F_CALIBRATION]) {
+    assert.equal(calibrationDir(cal), path.join(V2_CACHE, `${cal.family.toLowerCase()}-calibration`));
+    assert.ok(A33_STEPS.some((s) => s.step === 2 && s.records.includes(cal.outFile) && s.dirs.includes(path.basename(calibrationDir(cal)))), cal.family);
+  }
   const fresh = refusalRoot();
-  const refused = (cal: FamilyCalibration, git: Git) => setupRefusals(cal, { root: fresh, git }).join("\n");
+  const refused = (cal: FamilyCalibration, git: Git) => setupRefusals(cal, { ...at(fresh), git }).join("\n");
   for (const f of ["research/v2/PROTOCOL.md", "lib/v2/quarantine.ts", "research/v2/holdout.json", "research/v2/trials.jsonl", "research/v2/families.jsonl"]) {
     assert.match(refused(B_CALIBRATION, fakeGit({ untracked: [f] })), new RegExp(`not committed: ${f}`), f);
     assert.match(refused(F_CALIBRATION, fakeGit({ status: { [f]: ` M ${f}` } })), new RegExp(` M ${f}`), f);
@@ -637,46 +680,75 @@ test("refusals before any panel is read: the output exists, is committed or was 
   assert.match(refused(B_CALIBRATION, fakeGit({ noHead: true })), /no git HEAD/);
   assert.match(refused(B_CALIBRATION, fakeGit({ committed: {} })), /a33-diagnostics.json is not committed: A33's Stage 2 order runs \(e\)'s diagnostics first/);
   assert.match(refused(F_CALIBRATION, fakeGit({ committed: {} })), /a33-diagnostics.json is not committed/);
+  // (e)'s diagnostics are bound as the rules are: changed, deleted or untracked since their commit is refused, though HEAD has them.
+  assert.ok(calibrationRules(B_CALIBRATION).includes(A33_DIAGNOSTICS) && calibrationRules(F_CALIBRATION).includes(A33_DIAGNOSTICS));
+  for (const line of [` M ${A33_DIAGNOSTICS}`, ` D ${A33_DIAGNOSTICS}`, `D  ${A33_DIAGNOSTICS}`]) {
+    for (const cal of [B_CALIBRATION, F_CALIBRATION]) assert.ok(refused(cal, fakeGit({ status: { [A33_DIAGNOSTICS]: line } })).includes(`(${line})`), `${cal.family}: ${line}`);
+  }
+  assert.match(refused(B_CALIBRATION, fakeGit({ untracked: [A33_DIAGNOSTICS] })), /not committed: research\/v2\/a33-diagnostics.json/);
   assert.ok(!existsSync(path.join(fresh, B_CALIBRATION.outFile)));
 });
 
-test("refusals: A33's order (family I's or family H's grid has run: a trial of it in the ledger, or its line in families.jsonl), and E's line, which F's record describes", () => {
+test("refusals: A33's order (a later step has run or started: family I's or family H's trials or line, family I's report in the working tree or in git history, or its working directory), and E's line, which F's record describes", () => {
   // A later step's grid ledgers its trials before its one run (A33 (f), (g)): one declaration refuses both calibrations.
   const spec = (family: string) => trialSpec({ family, panel: "P9", signal: "trend_12", event: "directional", h: 3, crossSectional: false });
-  assert.deepEqual(LATER_STEPS.map((s) => s.family), ["I", "H"]);
-  for (const { family, step } of LATER_STEPS) {
+  assert.deepEqual(
+    LATER_STEPS.map((s) => [s.step, s.families]),
+    [
+      [3, ["I"]],
+      [5, ["H"]],
+    ],
+  );
+  for (const s of LATER_STEPS) {
     const root = refusalRoot();
-    assert.deepEqual(laterStepProblems(root), []);
-    appendTrial({ spec: spec(family), quarantineDigest: "0".repeat(64), metrics: null }, { file: path.join(root, "research", "v2", "trials.jsonl"), root });
-    assert.deepEqual(laterStepProblems(root), [`${step} has run (the ledger holds its trials): A33's order runs B's and F's calibrations (step 2) before it`]);
-    for (const cal of [B_CALIBRATION, F_CALIBRATION]) assert.deepEqual(setupRefusals(cal, { root, git: fakeGit() }), laterStepProblems(root), `${cal.family} after family ${family}'s grid`);
+    const later = () => laterStepProblems(root, fakeGit(), at(root).cacheRoot);
+    assert.deepEqual(later(), []);
+    appendTrial({ spec: spec(s.families[0]), quarantineDigest: "0".repeat(64), metrics: null }, { file: path.join(root, "research", "v2", "trials.jsonl"), root });
+    assert.deepEqual(later(), [`${s.name} has run or started (the ledger holds its trials): A33's order runs B's and F's calibrations (step 2) before it`]);
+    for (const cal of [B_CALIBRATION, F_CALIBRATION]) assert.deepEqual(setupRefusals(cal, { ...at(root), git: fakeGit() }), later(), `${cal.family} after family ${s.families[0]}'s grid`);
   }
   // Family I's line in families.jsonl (its grid's reality check) refuses too; B's and F's own lines are unchanged.
   const root = refusalRoot();
   const fam = path.join(root, "research", "v2", "families.jsonl");
   const { prev: _p, ...b } = parseFamilyLines(readFileSync(fam, "utf8")).filter((l) => l.family === "B").pop()!;
   appendFamilyLine(fam, { ...b, family: "I", gridFile: "research/v2/grid-4.json" });
-  for (const cal of [B_CALIBRATION, F_CALIBRATION]) assert.deepEqual(setupRefusals(cal, { root, git: fakeGit() }), ["family I's grid (A33 (g), step 3) has run (families.jsonl holds its line): A33's order runs B's and F's calibrations (step 2) before it"], cal.family);
+  for (const cal of [B_CALIBRATION, F_CALIBRATION]) assert.deepEqual(setupRefusals(cal, { ...at(root), git: fakeGit() }), ["family I's grid (A33 (g), step 3) has run or started (families.jsonl holds its line): A33's order runs B's and F's calibrations (step 2) before it"], cal.family);
   appendTrial({ spec: spec("I"), quarantineDigest: "0".repeat(64), metrics: null }, { file: path.join(root, "research", "v2", "trials.jsonl"), root });
-  assert.match(laterStepProblems(root).join(), /the ledger holds its trials; families\.jsonl holds its line/);
+  assert.match(laterStepProblems(root, fakeGit(), at(root).cacheRoot).join(), /the ledger holds its trials; families\.jsonl holds its line/);
+  // With no trial or line of it in the files (a reset, git checkout or git stash -u removes those), family I's report in the
+  // working tree or in git history, or its working directory, still shows that its grid ran or started.
+  const report = refusalRoot();
+  writeFileSync(path.join(report, "research", "v2", "exploration-4.json"), "{}\n");
+  assert.deepEqual(laterStepProblems(report, fakeGit(), at(report).cacheRoot), ["family I's grid (A33 (g), step 3) has run or started (research/v2/exploration-4.json exists): A33's order runs B's and F's calibrations (step 2) before it"]);
+  const gone = refusalRoot();
+  assert.deepEqual(laterStepProblems(gone, fakeGit({ history: ["research/v2/exploration-4.json"] }), at(gone).cacheRoot), ["family I's grid (A33 (g), step 3) has run or started (research/v2/exploration-4.json is in git history (it was committed)): A33's order runs B's and F's calibrations (step 2) before it"]);
+  mkdirSync(path.join(at(gone).cacheRoot, "grid-4"), { recursive: true });
+  assert.deepEqual(setupRefusals(B_CALIBRATION, { ...at(gone), git: fakeGit() }), ["family I's grid (A33 (g), step 3) has run or started (its working directory cache-v2/grid-4 exists): A33's order runs B's and F's calibrations (step 2) before it"]);
+  // A git that cannot read its history cannot show the order: refused.
+  const noLog: Git = (args) => {
+    if (args[0] === "log") throw new Error("fatal: bad revision");
+    return fakeGit()(args);
+  };
+  const blind = refusalRoot();
+  assert.deepEqual(laterStepProblems(blind, noLog, at(blind).cacheRoot), ["family I's grid (A33 (g), step 3) has run or started (git cannot tell whether research/v2/exploration-4.json was ever committed (fatal: bad revision)): A33's order runs B's and F's calibrations (step 2) before it"]);
   // A ledger that does not parse cannot show the order: refused.
   const broken = refusalRoot();
   writeFileSync(path.join(broken, "research", "v2", "trials.jsonl"), "{}\n");
-  assert.match(laterStepProblems(broken).join(), /A33's order cannot be checked/);
+  assert.match(laterStepProblems(broken, fakeGit(), at(broken).cacheRoot).join(), /A33's order cannot be checked/);
   // E's line: F's record says E placed no entry, which holds while E's latest line is grid 3's with p 0.0514. B is not concerned.
   const later = refusalRoot();
   const famLater = path.join(later, "research", "v2", "families.jsonl");
   const { prev: _q, ...e } = parseFamilyLines(readFileSync(famLater, "utf8")).filter((l) => l.family === "E").pop()!;
   appendFamilyLine(famLater, { ...e, gridFile: "research/v2/grid-9.json" });
-  assert.match(setupRefusals(F_CALIBRATION, { root: later, git: fakeGit() }).join("\n"), /family E's line: .*grid-9\.json, not research\/v2\/grid-3\.json \(F's record says E placed no entry, so E's A28 calibration is not run\)/);
-  assert.deepEqual(setupRefusals(B_CALIBRATION, { root: later, git: fakeGit() }), []);
+  assert.match(setupRefusals(F_CALIBRATION, { ...at(later), git: fakeGit() }).join("\n"), /family E's line: .*grid-9\.json, not research\/v2\/grid-3\.json \(F's record says E placed no entry, so E's A28 calibration is not run\)/);
+  assert.deepEqual(setupRefusals(B_CALIBRATION, { ...at(later), git: fakeGit() }), []);
   const other = refusalRoot();
   const famOther = path.join(other, "research", "v2", "families.jsonl");
   const all = parseFamilyLines(readFileSync(famOther, "utf8"));
   writeFileSync(famOther, "");
   for (const { prev: _r, ...l } of all) appendFamilyLine(famOther, l.family === "E" ? { ...l, realityCheck: { ...l.realityCheck, p: 0.04 } } : l);
   assert.deepEqual(eLineProblems(other), ["family E's grid-3 line has p 0.04, not 0.051440329218107: F's record says E placed no entry, so E's A28 calibration is not run"]);
-  assert.match(setupRefusals(F_CALIBRATION, { root: other, git: fakeGit() }).join("\n"), /family E's grid-3 line has p 0\.04/);
+  assert.match(setupRefusals(F_CALIBRATION, { ...at(other), git: fakeGit() }).join("\n"), /family E's grid-3 line has p 0\.04/);
   const none = refusalRoot();
   writeFileSync(path.join(none, "research", "v2", "families.jsonl"), "");
   assert.match(eLineProblems(none).join(), /has no line for family E/);
@@ -689,22 +761,22 @@ test("refusals: the family's latest line is not the one named, or the ledger's f
   // Families file cut before B's grid-2 line: B's latest line is grid 1's. Cut before F's line: F has none.
   const root = refusalRoot();
   writeFileSync(path.join(root, "research", "v2", "families.jsonl"), `${famLines.slice(0, idx("B", "research/v2/grid-2.json")).join("\n")}\n`);
-  assert.match(setupRefusals(B_CALIBRATION, { root, git: fakeGit() }).join("\n"), /family B's line: .*grid-1.json, not research\/v2\/grid-2.json/);
-  assert.match(setupRefusals(F_CALIBRATION, { root, git: fakeGit() }).join("\n"), /has no line for family F/);
+  assert.match(setupRefusals(B_CALIBRATION, { ...at(root), git: fakeGit() }).join("\n"), /family B's line: .*grid-1.json, not research\/v2\/grid-2.json/);
+  assert.match(setupRefusals(F_CALIBRATION, { ...at(root), git: fakeGit() }).join("\n"), /has no line for family F/);
   // A later B line from another grid supersedes the named one.
   const root2 = refusalRoot();
   const { prev: _p, ...rest } = JSON.parse(famLines[idx("B", "research/v2/grid-2.json")]) as FamilyLine;
   appendFamilyLine(path.join(root2, "research", "v2", "families.jsonl"), { ...rest, gridFile: "research/v2/grid-4.json" });
-  assert.match(setupRefusals(B_CALIBRATION, { root: root2, git: fakeGit() }).join("\n"), /family B's latest line is from research\/v2\/grid-4.json, not research\/v2\/grid-2.json/);
-  assert.deepEqual(setupRefusals(F_CALIBRATION, { root: root2, git: fakeGit() }), [], "B's later line does not stop F");
+  assert.match(setupRefusals(B_CALIBRATION, { ...at(root2), git: fakeGit() }).join("\n"), /family B's latest line is from research\/v2\/grid-4.json, not research\/v2\/grid-2.json/);
+  assert.deepEqual(setupRefusals(F_CALIBRATION, { ...at(root2), git: fakeGit() }), [], "B's later line does not stop F");
   // The ledger cut before B's grid-2 trials: four B trials, not the line's six.
   const root3 = refusalRoot();
   const ledgerLines = readFileSync(path.join(REPO, "research", "v2", "trials.jsonl"), "utf8").slice(0, -1).split("\n");
   const cut = ledgerLines.findIndex((l) => JSON.parse(l).specHash === B_CALIBRATION.entries[1].specHash);
   assert.ok(cut > 0);
   writeFileSync(path.join(root3, "research", "v2", "trials.jsonl"), `${ledgerLines.slice(0, cut).join("\n")}\n`);
-  assert.match(setupRefusals(B_CALIBRATION, { root: root3, git: fakeGit() }).join("\n"), /the ledger's family B trials are not its latest line's/);
-  assert.match(setupRefusals(F_CALIBRATION, { root: root3, git: fakeGit() }).join("\n"), /the ledger's family F trials are not its latest line's/);
+  assert.match(setupRefusals(B_CALIBRATION, { ...at(root3), git: fakeGit() }).join("\n"), /the ledger's family B trials are not its latest line's/);
+  assert.match(setupRefusals(F_CALIBRATION, { ...at(root3), git: fakeGit() }).join("\n"), /the ledger's family F trials are not its latest line's/);
 });
 
 test("refusals once the panels are read: a trial's digest is not its panel's; the line's digest is not the panel's; a raw file is not a committed version, not one the line recorded, or another version", () => {
@@ -764,4 +836,286 @@ test("a worker runs only under its family's coordinator (the token in the lock b
   checkWorker(F_CALIBRATION, 2001, 2400, path.join(other, "w.jsonl"), "tok2");
   assert.throws(() => checkWorker(F_CALIBRATION, 2401, 2401, path.join(other, "w.jsonl"), "tok2"), /outside family F's 2001..2400/, "A28's E diagnostic seeds are not F's");
   assert.equal(readFileSync(path.join(dir, "coordinator.lock"), "utf8"), "B|tok");
+});
+
+// ---------------------------------------------------------------------------
+// A real run, end to end: a synthetic line in a temporary git repository
+// ---------------------------------------------------------------------------
+
+/** git in a temporary repository (never the lab's): no hooks, no signing, no GIT_* variable from the environment. */
+function tempGit(root: string): Git {
+  const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith("GIT_"))) as NodeJS.ProcessEnv;
+  return (args) => execFileSync("git", ["-c", "user.name=test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null", ...args], { cwd: root, encoding: "utf8", env, stdio: ["ignore", "pipe", "pipe"] });
+}
+
+/** B's line in miniature (bPanels, B_GRID), computed once by runExploration, and a calibration that names it, with 2 replicates. */
+const MINI = (async () => {
+  const { root, line } = await explore(bPanels(), B_GRID, "B");
+  const { hash } = latestFamilyLine(path.join(root, "research", "v2", "families.jsonl"), "B", "research/v2/grid-t.json");
+  const rc = line.realityCheck;
+  const cal: FamilyCalibration = {
+    ...B_CALIBRATION,
+    gridFile: "research/v2/grid-t.json",
+    replicates: 2,
+    line: { sha256: hash, trials: line.trials.length, p: rc.p!, draws: rc.draws, G: rc.G, stride: rc.stride, calendars: rc.calendars },
+    entries: [{ position: 4, specHash: line.trials[1], what: "a synthetic entry" }],
+  };
+  return { base: root, cal };
+})();
+
+/**
+ * A temporary git repository holding the miniature line's ledger, family lines
+ * and grid, the rule files and (e)'s diagnostics, all committed. Its cache
+ * root, cache-v2, is git-ignored (no .cache directory is touched); its
+ * replicates are computed in this process, each job as a worker computes it,
+ * under the coordinator's lock and token.
+ */
+async function calRepo(): Promise<{ root: string; git: Git; cal: FamilyCalibration; deps: CalibrationDeps & Required<Pick<CalibrationDeps, "cacheRoot" | "loadPanels" | "runReplicates">>; logs: string[] }> {
+  const { base, cal } = await MINI;
+  const root = mkdtempSync(path.join(tmpdir(), "v2-family-cal-run-"));
+  const v2 = path.join(root, "research", "v2");
+  mkdirSync(v2, { recursive: true });
+  for (const f of ["trials.jsonl", "families.jsonl", "grid-t.json"]) cpSync(path.join(base, "research", "v2", f), path.join(v2, f));
+  writeFileSync(path.join(v2, "PROTOCOL.md"), "# synthetic protocol\n");
+  writeFileSync(path.join(v2, "holdout.json"), "{}\n");
+  writeFileSync(path.join(v2, "a33-diagnostics.json"), "{}\n");
+  mkdirSync(path.join(root, "lib", "v2"), { recursive: true });
+  writeFileSync(path.join(root, "lib", "v2", "quarantine.ts"), "// synthetic\n");
+  writeFileSync(path.join(root, ".gitignore"), "cache-v2/\n");
+  const git = tempGit(root);
+  git(["init", "-q"]);
+  git(["add", "-A"]);
+  git(["commit", "-q", "-m", "synthetic"]);
+  const logs: string[] = [];
+  const deps = {
+    root,
+    cacheRoot: path.join(root, "cache-v2"),
+    git,
+    workers: 2,
+    loadPanels: async () => bPanels(),
+    manifestHashes: () => [],
+    runReplicates: async (jobs: readonly { from: number; to: number; file: string }[], ctx: Parameters<NonNullable<CalibrationDeps["runReplicates"]>>[1]) => {
+      for (const j of jobs) {
+        checkWorker(ctx.cal, j.from, j.to, j.file, ctx.token);
+        writeReplicates(ctx, j);
+      }
+    },
+    now,
+    log: (l: string) => logs.push(l),
+  };
+  return { root, git, cal, deps, logs };
+}
+
+const refusal = (p: Promise<unknown>) => p.then(
+  () => "ran",
+  (e: Error) => e.message,
+);
+
+test("runFamilyCalibration end to end in a temporary git repository: the working directory, the replicates as workers compute them, the record written once; a second run refuses, and so does one after the record is removed, committed or not", async () => {
+  const { root, git, cal, deps, logs } = await calRepo();
+  const work = calibrationDir(cal, deps.cacheRoot);
+  const { record, outFile, dir } = await runFamilyCalibration(cal, deps);
+  assert.equal(dir, work);
+  assert.equal(outFile, path.join(root, "research", "v2", "b-calibration.json"));
+  // The record: seeds 2801 and 2802, each the replicate a worker computes, and the commit and protocol the run started from.
+  const { trials } = familyTrials(cal, root);
+  assert.deepEqual(
+    record.replicates.map((r) => r.seed),
+    [2801, 2802],
+  );
+  for (const r of record.replicates) assert.equal(r.familyP, replicate(cal, bPanels(), trials, r.seed).familyP);
+  const head = git(["rev-parse", "HEAD"]).trim();
+  assert.deepEqual(record.git, { head, clean: true, headAtEnd: head });
+  assert.equal(record.protocolSha256, createHash("sha256").update(readFileSync(path.join(root, "research", "v2", "PROTOCOL.md"))).digest("hex"));
+  assert.deepEqual(JSON.parse(readFileSync(outFile, "utf8")), JSON.parse(JSON.stringify(record)));
+  assert.deepEqual(Object.keys(record.panels.P2.drift!).sort(), ["floored", "members", "positive", "readable"]);
+  // The working directory stays, with the run's name, the lock and the workers' files; nothing staged is left.
+  assert.deepEqual(readdirSync(work).sort(), [RUN_FILE, "coordinator.lock", "worker-0.jsonl", "worker-1.jsonl"]);
+  assert.equal(JSON.parse(readFileSync(path.join(work, RUN_FILE), "utf8")).pid, process.pid);
+  assert.deepEqual(
+    readdirSync(path.join(root, "research", "v2")).filter((f) => f.includes(".tmp-")),
+    [],
+  );
+  assert.match(logs.join("\n"), /2 workers write to cache-v2\/b-calibration/);
+  assert.match(logs.join("\n"), /cache-v2\/b-calibration stays, so the step does not run again/);
+  // A second run refuses: the record exists, and the working directory names the first run.
+  let msg = await refusal(runFamilyCalibration(cal, deps));
+  assert.match(msg, /^refusing to run the calibration:/);
+  assert.match(msg, /research\/v2\/b-calibration\.json exists/);
+  assert.ok(msg.includes(`cache-v2/b-calibration exists: a family B calibration started there (pid ${process.pid}, started `), msg);
+  assert.ok(msg.includes(` at commit ${head}: `) && msg.includes("; a process with that pid is running)"), msg);
+  // The uncommitted record removed (by hand, git stash -u or git clean -f): the working directory still refuses.
+  rmSync(outFile);
+  msg = await refusal(runFamilyCalibration(cal, deps));
+  assert.doesNotMatch(msg, /b-calibration\.json exists/);
+  assert.match(msg, /cache-v2\/b-calibration exists/);
+  // Committed, then removed by a later commit, and the working directory removed too: git history still refuses.
+  writeFileSync(outFile, `${JSON.stringify(record, null, 1)}\n`);
+  git(["add", "research/v2/b-calibration.json"]);
+  git(["commit", "-q", "-m", "the record"]);
+  assert.match(await refusal(runFamilyCalibration(cal, deps)), /research\/v2\/b-calibration\.json is committed/);
+  git(["rm", "-q", "research/v2/b-calibration.json"]);
+  git(["commit", "-q", "-m", "remove the record"]);
+  rmSync(work, { recursive: true });
+  assert.deepEqual(setupRefusals(cal, { root, cacheRoot: deps.cacheRoot, git }), ["research/v2/b-calibration.json is in git history (it was committed and then removed: A33 (b)'s calibration runs once)"]);
+  assert.match(await refusal(runFamilyCalibration(cal, deps)), /is in git history/);
+  assert.ok(!existsSync(work), "a refused run makes no directory");
+});
+
+test("a real run refuses unless (e)'s diagnostics are committed and unchanged: changed, deleted, deleted from the index, or removed by a commit", async () => {
+  const { root, git, cal, deps } = await calRepo();
+  const diag = path.join(root, A33_DIAGNOSTICS);
+  const refusals = () => setupRefusals(cal, { root, cacheRoot: deps.cacheRoot, git }).join("\n");
+  assert.equal(refusals(), "");
+  writeFileSync(diag, '{"edited":true}\n');
+  assert.match(refusals(), /\( M research\/v2\/a33-diagnostics\.json\)/);
+  rmSync(diag);
+  assert.match(refusals(), /\( D research\/v2\/a33-diagnostics\.json\)/);
+  git(["rm", "-q", "--cached", A33_DIAGNOSTICS]);
+  assert.match(refusals(), /not committed: research\/v2\/a33-diagnostics\.json; D {2}research\/v2\/a33-diagnostics\.json/);
+  git(["commit", "-q", "-m", "remove the diagnostics"]);
+  assert.match(refusals(), /research\/v2\/a33-diagnostics\.json is not committed: A33's Stage 2 order runs \(e\)'s diagnostics first/);
+  assert.match(await refusal(runFamilyCalibration(cal, deps)), /a33-diagnostics\.json is not committed/);
+  assert.ok(!existsSync(calibrationDir(cal, deps.cacheRoot)));
+});
+
+test("a real run writes nothing if the rules or code changed while the replicates ran; HEAD may move if they did not, and the record names both commits", async () => {
+  // A rule changed in the working tree.
+  const a = await calRepo();
+  const edited = runFamilyCalibration(a.cal, {
+    ...a.deps,
+    runReplicates: async (jobs, ctx) => {
+      await a.deps.runReplicates(jobs, ctx);
+      writeFileSync(path.join(a.root, "research", "v2", "PROTOCOL.md"), "# edited\n");
+    },
+  });
+  assert.equal(await refusal(edited), "refusing to run the calibration:\n  the rules or the code changed while the replicates ran ( M research/v2/PROTOCOL.md; research/v2/PROTOCOL.md's SHA-256 is not the one the run started with); nothing was written, and the replicates stay in cache-v2/b-calibration");
+  assert.ok(!existsSync(path.join(a.root, a.cal.outFile)));
+  assert.ok(existsSync(path.join(calibrationDir(a.cal, a.deps.cacheRoot), "worker-1.jsonl")));
+  // A rule changed by a commit: HEAD moved, and the diff names the file.
+  const b = await calRepo();
+  const committed = runFamilyCalibration(b.cal, {
+    ...b.deps,
+    runReplicates: async (jobs, ctx) => {
+      await b.deps.runReplicates(jobs, ctx);
+      writeFileSync(path.join(b.root, "research", "v2", "holdout.json"), '{"x":1}\n');
+      b.git(["commit", "-q", "-am", "edit a rule"]);
+    },
+  });
+  assert.match(await refusal(committed), /research\/v2\/holdout\.json differs between [0-9a-f]{12} and [0-9a-f]{12}\); nothing was written/);
+  assert.ok(!existsSync(path.join(b.root, b.cal.outFile)));
+  // An unrelated commit (a write-up) while the replicates ran: the record is written and names both commits.
+  const c = await calRepo();
+  const start = c.git(["rev-parse", "HEAD"]).trim();
+  const { record } = await runFamilyCalibration(c.cal, {
+    ...c.deps,
+    runReplicates: async (jobs, ctx) => {
+      await c.deps.runReplicates(jobs, ctx);
+      writeFileSync(path.join(c.root, "notes.md"), "a write-up\n");
+      c.git(["add", "notes.md"]);
+      c.git(["commit", "-q", "-m", "notes"]);
+    },
+  });
+  const end = c.git(["rev-parse", "HEAD"]).trim();
+  assert.notEqual(start, end);
+  assert.deepEqual(record.git, { head: start, clean: true, headAtEnd: end });
+});
+
+test("one coordinator per family: a working directory that appears after the checks (another coordinator) stops the run before any replicate; --time makes none, writes nothing and reports the refusals", async () => {
+  const { root, cal, deps } = await calRepo();
+  const work = calibrationDir(cal, deps.cacheRoot);
+  let computed = 0;
+  const raced = runFamilyCalibration(cal, {
+    ...deps,
+    // Another coordinator makes the directory while this one loads its panels.
+    loadPanels: async (t) => {
+      mkdirSync(work, { recursive: true });
+      writeFileSync(path.join(work, RUN_FILE), JSON.stringify({ family: "B", pid: 999999999, startedAt: "2026-12-23T00:00:00.000Z", head: "abc1234", argv: ["family-calibrate.ts", "--family", "B"] }));
+      return deps.loadPanels(t);
+    },
+    runReplicates: async () => {
+      computed++;
+    },
+  });
+  assert.equal(await refusal(raced), "refusing to run the calibration:\n  cache-v2/b-calibration appeared after the checks: another family B calibration started (pid 999999999, started 2026-12-23T00:00:00.000Z at commit abc1234: family-calibrate.ts --family B; no process has that pid now)");
+  assert.equal(computed, 0);
+  assert.deepEqual(readdirSync(work), [RUN_FILE], "the other coordinator's directory is left as it was");
+  assert.ok(!existsSync(path.join(root, cal.outFile)));
+  // --time on a fresh repository: it reports, computes seed 0 and leaves nothing behind.
+  const t = await calRepo();
+  const timed = await timeFamilyCalibration(t.cal, t.deps);
+  assert.deepEqual(timed.refusals, []);
+  assert.ok(!existsSync(t.deps.cacheRoot), "no working directory, no cache root");
+  assert.ok(!existsSync(path.join(t.root, t.cal.outFile)));
+  const out = t.logs.join("\n");
+  assert.match(out, /a real run would not be refused now/);
+  assert.match(out, /TIMING ONLY \(seed 0, not a calibration replicate; its p is not shown\)/);
+  assert.doesNotMatch(out, /familyP|family p|\bp \d/);
+  // ... and reports what a real run would refuse, without enforcing it.
+  mkdirSync(calibrationDir(t.cal, t.deps.cacheRoot), { recursive: true });
+  assert.match((await timeFamilyCalibration(t.cal, t.deps)).refusals.join("\n"), /^cache-v2\/b-calibration exists/m);
+  assert.deepEqual(readdirSync(calibrationDir(t.cal, t.deps.cacheRoot)), []);
+});
+
+test("the jobs split the seeds; a job's replicates stop at the check before each (a worker's: its coordinator is gone), keeping the lines written; the worker checks its parent and the coordinator stops its workers on SIGINT, SIGTERM and SIGHUP", async () => {
+  assert.deepEqual(
+    calibrationJobs(B_CALIBRATION, 4, "d").map((j) => [j.from, j.to, j.file]),
+    [
+      [2801, 2900, path.join("d", "worker-0.jsonl")],
+      [2901, 3000, path.join("d", "worker-1.jsonl")],
+      [3001, 3100, path.join("d", "worker-2.jsonl")],
+      [3101, 3200, path.join("d", "worker-3.jsonl")],
+    ],
+  );
+  assert.deepEqual(
+    calibrationJobs({ firstSeed: 2001, replicates: 2 }, 3, "d").map((j) => [j.from, j.to]),
+    [
+      [2001, 2001],
+      [2002, 2002],
+    ],
+  );
+  assert.equal(calibrationJobs(F_CALIBRATION, 16, "d").length, 16);
+  const { root, cal, deps } = await calRepo();
+  const ft = familyTrials(cal, root);
+  const panels = bPanels();
+  const ctx = { cal, panels, trials: ft.trials, inputs: nullInputs(cal, panels, usedPanels(ft.trials)), line: ft.line! };
+  const file = path.join(mkdtempSync(path.join(tmpdir(), "v2-family-cal-job-")), "worker-0.jsonl");
+  assert.throws(
+    () =>
+      writeReplicates(
+        ctx,
+        { from: 2801, to: 2802 + 0, file },
+        {
+          beforeEach: (seed) => {
+            if (seed === 2802) throw new Error("its coordinator is gone");
+          },
+        },
+      ),
+    /its coordinator is gone/,
+  );
+  assert.deepEqual(
+    readFileSync(file, "utf8")
+      .trim()
+      .split("\n")
+      .map((l) => (JSON.parse(l) as Replicate).seed),
+    [2801],
+  );
+  assert.ok(deps.workers === 2);
+  const src = readFileSync(path.join(HERE, "family-calibrate.ts"), "utf8");
+  const worker = src.slice(src.indexOf("async function worker("), src.indexOf("function runWorker("));
+  assert.match(worker, /const parent = process\.ppid;/);
+  assert.match(worker, /if \(process\.ppid !== parent\) throw new Error/);
+  assert.match(worker, /beforeEach: \(\) => \{\n\s+if \(process\.ppid !== parent\)[^\n]*\n\s+checkWorker\(cal, from, to, outFile, token\);/);
+  assert.match(src, /const STOP_SIGNALS = \["SIGINT", "SIGTERM", "SIGHUP"\] as const;/);
+  const spawnWorkers = src.slice(src.indexOf("async function spawnWorkers("), src.indexOf("function printInputs("));
+  assert.match(spawnWorkers, /for \(const s of STOP_SIGNALS\) process\.on\(s, onSignal\);/);
+  assert.match(spawnWorkers, /for \(const s of STOP_SIGNALS\) process\.off\(s, onSignal\);/);
+  assert.match(spawnWorkers, /c\.kill\("SIGTERM"\)/);
+  // The CLI runs through runFamilyCalibration and timeFamilyCalibration only, with no option for the replicates' count; npm runs it.
+  const main = src.slice(src.indexOf("async function main("));
+  assert.match(main, /if \(time\) await timeFamilyCalibration\(cal, \{ workers \}\);\n\s+else await runFamilyCalibration\(cal, \{ workers \}\);/);
+  assert.doesNotMatch(main, /replicates:|--replicates/);
+  assert.match(src, /^\/\/ \(default 4\)\. npm run v2:family-calibrate -- --family B\|F \[--time\] \[--workers N\]\n\/\/ runs this file \(the -- passes the arguments\)\.$/m);
+  assert.doesNotMatch(src, /No npm script runs this file/);
+  assert.equal(JSON.parse(readFileSync(path.join(REPO, "package.json"), "utf8")).scripts["v2:family-calibrate"], "node --experimental-strip-types scripts/v2/family-calibrate.ts");
 });

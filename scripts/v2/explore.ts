@@ -11,7 +11,8 @@
 //      is committed too, so every run is against committed rules and code;
 //   2. refuses unless the working research/v2/trials.jsonl is the committed one
 //      with whole lines appended, and none of the grid's trials is already in it
-//      (unless --resume after a crash, or --rerun "<reason>");
+//      (unless --resume after this grid's crash, which refuses a grid trial the
+//      ledger holds from another grid, or --rerun "<reason>");
 //   3. loads every panel from the cache in EXPLORE mode only
 //      (lib/v2/panels/index.ts loadExplorePanels: lib/v2/quarantine.ts plus the
 //      protocol's exploration windows); it has no way to ask for confirm mode;
@@ -85,12 +86,21 @@
 //       its p labelled "uncalibrated (reported only, A33)", and every report of
 //       it "post hoc (A33)". A real run of a grid with a family I trial refuses
 //       until (e)'s diagnostics and B's and F's calibrations are committed
-//       (A33's order of Stage 2); it also refuses unless the grid is exactly
-//       the variants of entries 1, 4 and 5 (A33_G_ENTRIES), read from the raw
-//       files those entries ran on, and refuses --rerun and any run once its
-//       report exists (each step runs once). A dry run reports each, prints the
-//       blanked copy's shapes and checks the variants' calendars on synthetic
-//       panels.
+//       (A33's order of Stage 2), or once family H's grid (step 5) has run or
+//       started; it also refuses unless the grid is research/v2/grid-4.json
+//       and exactly the variants of entries 1, 4 and 5 (A33_G_ENTRIES), read
+//       from the raw files those entries ran on, and refuses --rerun and any
+//       run once its report exists, is committed or is in git history, once
+//       families.jsonl holds a family I line from another grid (or from this
+//       one, without --resume), and once the run's git-ignored working
+//       directory (.cache/v2/grid-4) holds finished.json; a run without
+//       --resume refuses once that directory exists, and makes it, with
+//       started.json, before it appends anything; --resume needs started.json
+//       (each step runs once). A real run holds running.json there while it
+//       runs, so a second one (with --resume or without) refuses; a run stopped
+//       by a signal leaves it, to be removed by hand. A dry run reports each,
+//       touches no mark, prints the blanked copy's shapes and checks the
+//       variants' calendars on synthetic panels.
 //
 // --dry-run validates the grid, the commit state (reported, not enforced), the
 // ledger, the explore-mode panels, the holdout record and the manifest, and
@@ -106,7 +116,7 @@
 
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -122,7 +132,8 @@ import { assertExplorePanel, checkHoldoutRecord, loadExplorePanels, manifestHash
 import { ruleDigest, ruleDigestFor, TIME_HOLDOUT_BEFORE } from "../../lib/v2/quarantine.ts";
 import type { EventKind, Month, Panel, PanelId } from "../../lib/v2/types.ts";
 import { ROOT } from "../macro-common.ts";
-import { MANIFEST_FILE } from "./fetch-common.ts";
+import { cacheIgnored, GRID4_DIR, GRID4_FINISHED, GRID4_REL, GRID4_RUNNING, GRID4_STARTED, historyProblem, laterStepProblems } from "./a33-order.ts";
+import { MANIFEST_FILE, V2_CACHE } from "./fetch-common.ts";
 
 export const DEFAULT_GRID = "research/v2/grid-1.json";
 export const LEDGER = path.join(ROOT, "research", "v2", "trials.jsonl");
@@ -802,6 +813,8 @@ export async function runExploration(o: ExploreOptions): Promise<ExploreResult> 
     const hash = specHash(spec);
     const prior = before.filter((t) => t.specHash === hash && t.metrics && t.quarantineDigest === digest).pop();
     if (!prior) return;
+    // A trial another grid ran is not this grid's crashed run: --resume would skip it and write this grid's family lines and report from it.
+    if (o.resume && prior.gridFile !== o.gridFile) throw new Error(`explore: grid trial ${i + 1} (${spec.family}/${spec.panel}/${spec.signal}/${spec.event}/h${spec.h}) is in the ledger from ${prior.gridFile ?? "no grid file"}; --resume continues only this grid's crashed run; nothing was run`);
     if (o.resume) done.set(hash, prior);
     else if (!o.rerunReason) throw new Error(`explore: grid trial ${i + 1} (${spec.family}/${spec.panel}/${spec.signal}/${spec.event}/h${spec.h}) is already in the ledger; nothing was run (use --resume after a crash, or --rerun "<reason>")`);
   });
@@ -945,7 +958,7 @@ export async function runExploration(o: ExploreOptions): Promise<ExploreResult> 
     const line = prior ?? appendFamilyLine(o.familiesFile, fresh);
     famOut.push({ family: fam, result, line, seconds });
     famReport[fam] = { trials: members.length, realityCheck: line.realityCheck, observedBest: line.observedBest, deflation, ...(A24_FAMILIES.includes(fam) ? { label: POST_HOC_A24_LABEL } : A33_FAMILIES.includes(fam) ? { label: POST_HOC_A33_LABEL } : {}) };
-    log(`family ${fam}: ${members.length} trials, ${result.draws} draws (G ${result.G}, stride ${stride}), p ${pStatus}, summary appended to ${path.basename(o.familiesFile)} (${seconds.toFixed(1)} s)`);
+    log(`family ${fam}: ${members.length} trials, ${result.draws} draws (G ${result.G}, stride ${stride}), p ${pStatus}, summary ${prior ? "already in" : "appended to"} ${path.basename(o.familiesFile)} (${seconds.toFixed(1)} s)`);
   }
 
   // exploration.json: derived statistics only.
@@ -1124,18 +1137,138 @@ export function a33GridProblems(grid: readonly GridTrial[], ledger: readonly Pic
   return problems;
 }
 
+export type RunOnceOptions = {
+  /** The grid file, repo-relative: family I's grid is GRID4_REL. */
+  gridRel: string;
+  /** Its report (explorationFileFor). */
+  outFile: string;
+  rerun: boolean;
+  resume: boolean;
+  /** families.jsonl's lines. */
+  familyLines: readonly Pick<FamilyLine, "family" | "gridFile">[];
+  /** The run's git-ignored working directory (GRID4_DIR), which holds its marks: started.json and finished.json. */
+  workDir?: string;
+  root?: string;
+  git?: Git;
+};
+
 /**
  * Why a real run of this grid would compute step 3 of A33's order a second
- * time ("each step runs once"; "Each grid runs once"): for a grid with a family
- * I trial, --rerun, which appends its trials again, and its report
- * (explorationFileFor), which runExploration writes last, existing or
- * committed: the run has finished, and --resume continues a crashed run only
- * while the report is absent. Nothing for any other grid.
+ * time ("each step runs once"; "Each grid runs once"), for a grid with a family
+ * I trial: a grid other than research/v2/grid-4.json (a copy of it would run the
+ * step again); --rerun, which appends its trials again; its report
+ * (explorationFileFor), which runExploration writes last, existing, committed
+ * or in git history; a family I line in families.jsonl from another grid, or
+ * from this one without --resume; and the run's working directory: finished.json
+ * in it (the run finished, even if its report was removed), started.json absent
+ * on --resume, or the directory present without --resume (a run started there:
+ * only --resume continues it), running.json in it (a run holds it), or not
+ * git-ignored. --resume continues a crashed run only. Nothing for any other grid.
  */
-export function a33RunOnceProblems(grid: readonly GridTrial[], o: { outFile: string; outFileCommitted: boolean; rerun: boolean }): string[] {
+export function a33RunOnceProblems(grid: readonly GridTrial[], o: RunOnceOptions): string[] {
   if (!grid.some((g) => PUBLICATION_YEAR_FAMILIES.includes(g.family))) return [];
+  const root = o.root ?? ROOT;
+  const git = o.git ?? realGit;
+  const workDir = o.workDir ?? GRID4_DIR;
+  const rel = (abs: string) => path.relative(root, abs).split(path.sep).join("/");
   const name = path.basename(o.outFile);
-  return [o.rerun && "--rerun would append family I's trials again", existsSync(o.outFile) && `${name} exists (the grid's run has finished)`, o.outFileCommitted && `${name} is committed`].filter(Boolean) as string[];
+  const problems: string[] = [];
+  if (o.gridRel !== GRID4_REL) problems.push(`family I's grid is ${GRID4_REL}, not ${o.gridRel} (a copy of it would run step 3 again)`);
+  if (o.rerun) problems.push("--rerun would append family I's trials again");
+  if (existsSync(o.outFile)) problems.push(`${name} exists (the grid's run has finished)`);
+  if (committedText(rel(o.outFile), git) !== null) problems.push(`${name} is committed`);
+  else {
+    const h = historyProblem(rel(o.outFile), git, "it was committed and then removed: the grid's run has finished");
+    if (h) problems.push(h);
+  }
+  const lines = o.familyLines.filter((l) => PUBLICATION_YEAR_FAMILIES.includes(l.family));
+  const others = [...new Set(lines.filter((l) => l.gridFile !== o.gridRel).map((l) => l.gridFile))];
+  if (others.length) problems.push(`families.jsonl holds family I's line from ${others.join(", ")} (family I's grid runs once)`);
+  if (!o.resume && lines.some((l) => l.gridFile === o.gridRel)) problems.push(`families.jsonl holds family I's line from ${o.gridRel}: the grid's run got that far, and only --resume continues it`);
+  const started = path.join(workDir, GRID4_STARTED);
+  const finished = path.join(workDir, GRID4_FINISHED);
+  if (existsSync(finished)) problems.push(`${rel(finished)} exists (the grid's run has finished)`);
+  else if (o.resume && !existsSync(started)) problems.push(`--resume continues a run that started, and ${rel(started)} does not exist`);
+  else if (!o.resume && existsSync(workDir)) problems.push(`${rel(workDir)} exists: a run of the grid started there (${startedText(started)}); only --resume continues it`);
+  const running = path.join(workDir, GRID4_RUNNING);
+  if (existsSync(running)) problems.push(`${rel(running)} exists: a run of the grid holds it (${startedText(running)}; ${pidText(running)}); if that run stopped, remove the file by hand`);
+  if (!cacheIgnored(workDir, root, git, GRID4_STARTED)) problems.push(`${rel(workDir)} is not git-ignored (the run's marks must outlive git stash -u and git clean -f)`);
+  return problems;
+}
+
+type Grid4Mark = { pid?: unknown; startedAt?: unknown; head?: unknown };
+
+const readMark = (file: string): Grid4Mark | null => {
+  try {
+    return JSON.parse(readFileSync(file, "utf8")) as Grid4Mark;
+  } catch {
+    return null;
+  }
+};
+
+/** What started.json (or running.json) says of the run that wrote it. */
+function startedText(file: string): string {
+  if (!existsSync(file)) return `no ${path.basename(file)} names the run`;
+  const s = readMark(file);
+  return s ? `pid ${String(s.pid)}, started ${String(s.startedAt)} at commit ${String(s.head)}` : `${path.basename(file)} cannot be read`;
+}
+
+/** Whether the process a mark names runs now. */
+function pidText(file: string): string {
+  const pid = readMark(file)?.pid;
+  if (typeof pid !== "number") return "no pid";
+  try {
+    process.kill(pid, 0);
+    return "a process with that pid is running";
+  } catch (e) {
+    return (e as NodeJS.ErrnoException).code === "EPERM" ? "a process with that pid is running" : "no process has that pid now";
+  }
+}
+
+/**
+ * Step 3's mark that its run started, made before anything is appended: the
+ * run's working directory, made by this run alone (an exclusive mkdir), and
+ * started.json in it. Never removed by the lab, so it outlives git checkout,
+ * git stash -u, git clean -f and a reset (the directory is git-ignored), and a
+ * second run without --resume refuses. --resume makes no mark: it needs
+ * started.json (a33RunOnceProblems). Either way the run then takes
+ * running.json, which only one run can make, and the returned function
+ * removes it (main calls it when the run ends, in a finally block; a run
+ * stopped by a signal leaves it, and a later run refuses until it is removed by
+ * hand).
+ */
+export function startGrid4Run(o: { resume: boolean; head: string | null; argv: readonly string[]; workDir?: string; now?: () => Date }): () => void {
+  const workDir = o.workDir ?? GRID4_DIR;
+  const at = (o.now ?? (() => new Date()))().toISOString();
+  const mark = `${JSON.stringify({ pid: process.pid, startedAt: at, head: o.head, argv: o.argv })}\n`;
+  if (o.resume) {
+    if (!existsSync(path.join(workDir, GRID4_STARTED))) throw new Error(`refusing to run: --resume continues a run that started, and ${GRID4_STARTED} is not in ${workDir}`);
+  } else {
+    mkdirSync(path.dirname(workDir), { recursive: true });
+    try {
+      mkdirSync(workDir);
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code === "EEXIST") throw new Error(`refusing to run: ${workDir} appeared after the checks (${startedText(path.join(workDir, GRID4_STARTED))}): another run of the grid started`);
+      throw e;
+    }
+    writeFileSync(path.join(workDir, GRID4_STARTED), mark, { flag: "wx" });
+  }
+  const running = path.join(workDir, GRID4_RUNNING);
+  try {
+    writeFileSync(running, mark, { flag: "wx" });
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === "EEXIST") throw new Error(`refusing to run: ${running} exists: another run of the grid holds it (${startedText(running)}; ${pidText(running)}); if that run stopped, remove the file by hand`);
+    throw e;
+  }
+  return () => {
+    if (readMark(running)?.pid === process.pid) unlinkSync(running);
+  };
+}
+
+/** Step 3's mark that its run finished, written once after its report (a33RunOnceProblems refuses any run once it exists). */
+export function finishGrid4Run(o: { head: string | null; appended: number; skipped: number; workDir?: string; now?: () => Date }): void {
+  const at = (o.now ?? (() => new Date()))().toISOString();
+  writeFileSync(path.join(o.workDir ?? GRID4_DIR, GRID4_FINISHED), `${JSON.stringify({ pid: process.pid, finishedAt: at, head: o.head, appended: o.appended, skipped: o.skipped })}\n`, { flag: "wx" });
 }
 
 /**
@@ -1370,11 +1503,16 @@ async function main(argv: string[]): Promise<void> {
     const vmsg = `family ${PUBLICATION_YEAR_FAMILIES.join(", ")}'s grid holds the publication-year variants of entries 1, 4 and 5, each once, and no other trial (amendment A33 (g)): ${variants.join("; ")}`;
     if (variants.length && !args.dryRun) throw new Error(`refusing to run: ${vmsg}`);
     console.log(variants.length ? `trials: a real run would be REFUSED now: ${vmsg}` : `trials (amendment A33 (g)): the publication-year variants of entries ${A33_G_ENTRIES.map((h) => h.slice(0, 12)).join(", ")}, each once`);
+    const familyLines = parseFamilyLines(readFileSync(FAMILIES, "utf8"));
+    const later = laterStepProblems(3, "family I's grid (step 3)", { root: ROOT, cacheRoot: V2_CACHE, git: realGit, trials: ledgerNow, lines: familyLines });
+    const lmsg = `step 3 of amendment A33's order of Stage 2 runs before family H's grid: ${later.join("; ")}`;
+    if (later.length && !args.dryRun) throw new Error(`refusing to run: ${lmsg}`);
+    console.log(later.length ? `order: a real run would be REFUSED now: ${lmsg}` : "order (amendment A33): no later step has run or started");
     const outFile = explorationFileFor(gridRel);
-    const once = a33RunOnceProblems(grid, { outFile, outFileCommitted: committedText(path.relative(ROOT, outFile).split(path.sep).join("/")) !== null, rerun: args.rerun !== null });
+    const once = a33RunOnceProblems(grid, { gridRel, outFile, rerun: args.rerun !== null, resume: args.resume, familyLines });
     const omsg = `step 3 of amendment A33's order of Stage 2 runs once: ${once.join("; ")}`;
     if (once.length && !args.dryRun) throw new Error(`refusing to run: ${omsg}`);
-    console.log(once.length ? `run once: a real run would be REFUSED now: ${omsg}` : `run once (amendment A33): ${path.basename(outFile)} is absent and --rerun is not given`);
+    console.log(once.length ? `run once: a real run would be REFUSED now: ${omsg}` : `run once (amendment A33): ${GRID4_REL}, ${path.basename(outFile)} absent and never committed, --rerun not given, ${args.resume ? "--resume continues the run that started" : "no run started"}`);
   }
 
   // Ledger and family file: committed lines intact.
@@ -1423,20 +1561,29 @@ async function main(argv: string[]): Promise<void> {
     return;
   }
 
-  const result = await runExploration({
-    panels,
-    grid,
-    gridFile: gridRel,
-    root: ROOT,
-    ledgerFile: LEDGER,
-    familiesFile: FAMILIES,
-    outFile: explorationFileFor(gridRel),
-    stride: 1,
-    resume: args.resume,
-    rerunReason: args.rerun ?? undefined,
-    meta,
-    log: (l) => console.log(l),
-  });
+  // Step 3 of A33's order: its start marked (git-ignored, never removed) and the run's lock taken before anything is
+  // appended; its end marked after its report; the lock released when the run ends.
+  const release = familyI ? startGrid4Run({ resume: args.resume, head: cs.head, argv }) : () => {};
+  let result: ExploreResult;
+  try {
+    result = await runExploration({
+      panels,
+      grid,
+      gridFile: gridRel,
+      root: ROOT,
+      ledgerFile: LEDGER,
+      familiesFile: FAMILIES,
+      outFile: explorationFileFor(gridRel),
+      stride: 1,
+      resume: args.resume,
+      rerunReason: args.rerun ?? undefined,
+      meta,
+      log: (l) => console.log(l),
+    });
+    if (familyI) finishGrid4Run({ head: cs.head, appended: result.appended, skipped: result.skipped });
+  } finally {
+    release();
+  }
   console.log(`done: ${result.appended} trials appended, ${result.skipped} resumed; EXPLORATORY results in ${path.relative(ROOT, explorationFileFor(gridRel))}`);
 }
 

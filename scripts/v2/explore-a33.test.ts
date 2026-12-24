@@ -6,7 +6,7 @@
 // files only; the committed records are only read.
 
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
@@ -38,6 +38,7 @@ import {
   explorationAbout,
   explorationFileFor,
   familyPStatus,
+  finishGrid4Run,
   forecastSpecOf,
   NOT_CONFIRMED_FAMILIES,
   NOT_CONFIRMED_NOTE,
@@ -57,11 +58,14 @@ import {
   rng,
   runExploration,
   shortlistStatus,
+  startGrid4Run,
   syntheticPanel,
   trialSpec,
   type Git,
   type GridTrial,
+  type RunOnceOptions,
 } from "./explore.ts";
+import { laterStepProblems } from "./a33-order.ts";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(HERE, "..", "..");
@@ -291,7 +295,10 @@ test("the ledger checks hold after grid 4's run too: on a copy of the ledger wit
   assert.deepEqual(dryRunSeeds(GRID4_TRIALS(), GRID4_FILE, lines, (rel) => parseGrid(JSON.parse(read(rel)))), []);
   assert.deepEqual(panelsNeeded(GRID4_TRIALS(), lines), ["P9"]);
   // And the run's report is the one the run-once guard sees.
-  assert.deepEqual(a33RunOnceProblems(GRID4_TRIALS(), { outFile: files.outFile, outFileCommitted: false, rerun: false }), ["exploration-4.json exists (the grid's run has finished)"]);
+  assert.deepEqual(
+    a33RunOnceProblems(GRID4_TRIALS(), { gridRel: GRID4_FILE, outFile: files.outFile, rerun: false, resume: true, familyLines: parseFamilyLines(readFileSync(files.familiesFile, "utf8")), workDir: path.join(root, "cache-v2", "grid-4"), root, git: onceGit() }),
+    ["exploration-4.json exists (the grid's run has finished)", "--resume continues a run that started, and cache-v2/grid-4/started.json does not exist"],
+  );
 });
 
 test("grid 4 (proposed): three family I variants of entries 1, 4 and 5, each its entry's ledger spec with family I and the blank field only", () => {
@@ -745,21 +752,106 @@ test("A33's order of Stage 2: a grid with a family I trial needs (e)'s diagnosti
   assert.ok(main.indexOf("a33DataProblems(grid") > main.indexOf("const manifest = manifestHashes(loaded);") && main.indexOf("a33DataProblems(grid") < main.indexOf("await dryRun(") && main.indexOf("await dryRun(") < main.indexOf("await runExploration("));
 });
 
-test("step 3 runs once (A33's order of Stage 2): a real run of family I's grid refuses --rerun, and refuses once its report exists or is committed, so --resume continues only a run that has not finished; other grids are not checked", async () => {
-  const dir = mkdtempSync(path.join(tmpdir(), "v2-a33-once-"));
-  const outFile = path.join(dir, "exploration-4.json");
-  const grid = GRID4_TRIALS();
-  assert.deepEqual(a33RunOnceProblems(grid, { outFile, outFileCommitted: false, rerun: false }), []);
-  assert.deepEqual(a33RunOnceProblems(grid, { outFile, outFileCommitted: false, rerun: true }), ["--rerun would append family I's trials again"]);
-  assert.deepEqual(a33RunOnceProblems(grid, { outFile, outFileCommitted: true, rerun: false }), ["exploration-4.json is committed"]);
-  writeFileSync(outFile, "{}\n");
-  assert.deepEqual(a33RunOnceProblems(grid, { outFile, outFileCommitted: true, rerun: true }), ["--rerun would append family I's trials again", "exploration-4.json exists (the grid's run has finished)", "exploration-4.json is committed"]);
-  // Any other grid keeps --rerun and --resume as before.
-  assert.deepEqual(a33RunOnceProblems([entryOf(grid[0])], { outFile, outFileCommitted: true, rerun: true }), []);
+/** A git for a33RunOnceProblems: HEAD holds the files in committed, history the ones in history; the working directory is git-ignored unless told otherwise. */
+const onceGit =
+  (s: { committed?: string[]; history?: string[]; ignored?: boolean } = {}): Git =>
+  (args) => {
+    if (args[0] === "show") {
+      if ((s.committed ?? []).includes(args[1].replace(/^HEAD:/, ""))) return "{}\n";
+      throw new Error("fatal: path not in HEAD");
+    }
+    if (args[0] === "log") return (s.history ?? []).includes(args[args.length - 1]) ? "abc1234\n" : "";
+    if (args[0] === "check-ignore") {
+      if (s.ignored === false) throw new Error("not ignored");
+      return "";
+    }
+    throw new Error(`unexpected git ${args.join(" ")}`);
+  };
 
-  // Why the report: runExploration writes it last, so it exists only once every ledger and family line is in; a crash
-  // before it leaves it absent, and --resume completes the run.
-  const sb = sandbox(grid);
+/** A temporary repository root with family I's grid as research/v2/grid-4.json, its report exploration-4.json, and its working directory cache-v2/grid-4 (never .cache). */
+function sandbox4(grid: GridTrial[]) {
+  const root = mkdtempSync(path.join(tmpdir(), "v2-a33-grid4-"));
+  mkdirSync(path.join(root, "research", "v2"), { recursive: true });
+  writeFileSync(path.join(root, GRID4_FILE), JSON.stringify({ trials: grid }));
+  return {
+    root,
+    gridFile: GRID4_FILE,
+    ledgerFile: path.join(root, "research", "v2", "trials.jsonl"),
+    familiesFile: path.join(root, "research", "v2", "families.jsonl"),
+    outFile: path.join(root, "research", "v2", "exploration-4.json"),
+    workDir: path.join(root, "cache-v2", "grid-4"),
+  };
+}
+
+/** a33RunOnceProblems on a sandbox: grid-4, nothing run, nothing committed, no --rerun or --resume, unless told otherwise. */
+const onceOf = (sb: ReturnType<typeof sandbox4>, o: Partial<RunOnceOptions> = {}): RunOnceOptions => ({
+  gridRel: sb.gridFile,
+  outFile: sb.outFile,
+  rerun: false,
+  resume: false,
+  familyLines: existsSync(sb.familiesFile) ? parseFamilyLines(readFileSync(sb.familiesFile, "utf8")) : [],
+  workDir: sb.workDir,
+  root: sb.root,
+  git: onceGit(),
+  ...o,
+});
+
+test("step 3 runs once (A33's order of Stage 2): a real run of family I's grid refuses another grid file, --rerun, its report existing, committed or in history, a family I line, and its working directory's marks; --resume continues only a run that started and has not finished; other grids are not checked", async () => {
+  const grid = GRID4_TRIALS();
+  const sb = sandbox4(grid);
+  const once = (o: Partial<RunOnceOptions> = {}) => a33RunOnceProblems(grid, onceOf(sb, o));
+  assert.deepEqual(once(), []);
+  assert.deepEqual(once({ rerun: true }), ["--rerun would append family I's trials again"]);
+  assert.deepEqual(once({ git: onceGit({ committed: ["research/v2/exploration-4.json"], history: ["research/v2/exploration-4.json"] }) }), ["exploration-4.json is committed"]);
+  // Committed and then removed by a later commit: the run has finished.
+  assert.deepEqual(once({ git: onceGit({ history: ["research/v2/exploration-4.json"] }) }), ["research/v2/exploration-4.json is in git history (it was committed and then removed: the grid's run has finished)"]);
+  // A copy of the grid (F2): the step would run again from it.
+  assert.deepEqual(once({ gridRel: "research/v2/grid-5.json" }), ["family I's grid is research/v2/grid-4.json, not research/v2/grid-5.json (a copy of it would run step 3 again)"]);
+  // A family I line: from another grid, or from this one without --resume.
+  const line = (gridFile: string) => ({ family: "I", gridFile });
+  assert.deepEqual(once({ familyLines: [line("research/v2/grid-5.json")] }), ["families.jsonl holds family I's line from research/v2/grid-5.json (family I's grid runs once)"]);
+  assert.deepEqual(once({ familyLines: [{ family: "A", gridFile: "research/v2/grid-5.json" }] }), []);
+  assert.deepEqual(once({ familyLines: [line(GRID4_FILE)] }), [`families.jsonl holds family I's line from ${GRID4_FILE}: the grid's run got that far, and only --resume continues it`]);
+  // --resume needs the mark of a run that started; the working directory must be git-ignored.
+  assert.deepEqual(once({ resume: true }), ["--resume continues a run that started, and cache-v2/grid-4/started.json does not exist"]);
+  assert.deepEqual(once({ git: onceGit({ ignored: false }) }), ["cache-v2/grid-4 is not git-ignored (the run's marks must outlive git stash -u and git clean -f)"]);
+  // Any other grid keeps --rerun and --resume as before, and git is not asked.
+  const noGit: Git = () => {
+    throw new Error("git asked");
+  };
+  assert.deepEqual(a33RunOnceProblems([entryOf(grid[0])], onceOf(sb, { gridRel: "research/v2/grid-5.json", rerun: true, resume: true, familyLines: [line("x")], git: noGit })), []);
+
+  // The marks: started.json, in a directory only this run made, before anything is appended; finished.json after the report.
+  // The lock: running.json, which only one run holds, with --resume or without, until the run ends.
+  const release = startGrid4Run({ resume: false, head: "abc1234", argv: ["--grid", GRID4_FILE], workDir: sb.workDir, now });
+  const started = JSON.parse(readFileSync(path.join(sb.workDir, "started.json"), "utf8")) as { pid: number; startedAt: string; head: string; argv: string[] };
+  assert.deepEqual([started.pid, started.head, started.argv], [process.pid, "abc1234", ["--grid", GRID4_FILE]]);
+  assert.equal(readFileSync(path.join(sb.workDir, "running.json"), "utf8"), readFileSync(path.join(sb.workDir, "started.json"), "utf8"));
+  const named = `pid ${process.pid}, started ${started.startedAt} at commit abc1234`;
+  const held = `cache-v2/grid-4/running.json exists: a run of the grid holds it (${named}; a process with that pid is running); if that run stopped, remove the file by hand`;
+  assert.throws(() => startGrid4Run({ resume: false, head: "abc1234", argv: [], workDir: sb.workDir }), new RegExp(`^Error: refusing to run: .*grid-4 appeared after the checks \\(${named}\\): another run of the grid started$`));
+  assert.throws(() => startGrid4Run({ resume: true, head: "abc1234", argv: [], workDir: sb.workDir }), (e: Error) => e.message.endsWith(`running.json exists: another run of the grid holds it (${named}; a process with that pid is running); if that run stopped, remove the file by hand`));
+  assert.deepEqual(once(), [`cache-v2/grid-4 exists: a run of the grid started there (${named}); only --resume continues it`, held]);
+  assert.deepEqual(once({ resume: true }), [held]);
+  release();
+  assert.equal(existsSync(path.join(sb.workDir, "running.json")), false);
+  assert.ok(existsSync(path.join(sb.workDir, "started.json")), "the start mark stays");
+  assert.deepEqual(once({ resume: true }), []);
+  // --resume takes the lock and makes no mark; it needs the start mark.
+  const resumedLock = startGrid4Run({ resume: true, head: "def5678", argv: ["--resume"], workDir: sb.workDir, now });
+  assert.equal((JSON.parse(readFileSync(path.join(sb.workDir, "running.json"), "utf8")) as { head: string }).head, "def5678");
+  assert.equal(JSON.parse(readFileSync(path.join(sb.workDir, "started.json"), "utf8")).head, "abc1234");
+  resumedLock();
+  assert.throws(() => startGrid4Run({ resume: true, head: "abc1234", argv: [], workDir: path.join(sb.root, "cache-v2", "other") }), /--resume continues a run that started, and started\.json is not in/);
+  // A lock another process left (a run stopped by a signal) refuses until it is removed by hand; release never removes another run's lock.
+  writeFileSync(path.join(sb.workDir, "running.json"), JSON.stringify({ pid: 999999999, startedAt: "2026-12-23T00:00:00.000Z", head: "abc1234" }));
+  assert.deepEqual(once({ resume: true }), ["cache-v2/grid-4/running.json exists: a run of the grid holds it (pid 999999999, started 2026-12-23T00:00:00.000Z at commit abc1234; no process has that pid now); if that run stopped, remove the file by hand"]);
+  release();
+  assert.ok(existsSync(path.join(sb.workDir, "running.json")));
+  rmSync(path.join(sb.workDir, "running.json"));
+  assert.deepEqual(once({ resume: true }), []);
+
+  // A crash after the second trial: the report is absent, and --resume completes the run.
   let crashed = false;
   await assert.rejects(
     runExploration({
@@ -779,21 +871,90 @@ test("step 3 runs once (A33's order of Stage 2): a real run of family I's grid r
   );
   assert.equal(parseLedger(readFileSync(sb.ledgerFile, "utf8")).length, 2);
   assert.equal(existsSync(sb.outFile), false);
-  assert.deepEqual(a33RunOnceProblems(grid, { outFile: sb.outFile, outFileCommitted: false, rerun: false }), []);
-  const resumed = await runExploration({ panels: { P9: p9() }, grid, ...sb, stride: 10, now, resume: true });
-  assert.deepEqual([resumed.appended, resumed.skipped], [1, 2]);
-  assert.ok(existsSync(sb.outFile));
-  assert.deepEqual(a33RunOnceProblems(grid, { outFile: sb.outFile, outFileCommitted: false, rerun: false }), ["exploration-i.json exists (the grid's run has finished)"]);
+  assert.deepEqual(once({ resume: true }), []);
+  // A crash after family I's line and before the report: --resume does not append the line again, and says so.
+  const first: string[] = [];
+  await assert.rejects(
+    runExploration({
+      panels: { P9: p9() },
+      grid,
+      ...sb,
+      stride: 10,
+      now,
+      resume: true,
+      log: (l) => {
+        first.push(l);
+        if (/^family I: .*summary appended to families\.jsonl/.test(l)) throw new Error("crash after the family line");
+      },
+    }),
+    /crash after the family line/,
+  );
+  assert.equal(existsSync(sb.outFile), false);
+  assert.deepEqual(once(), [`families.jsonl holds family I's line from ${GRID4_FILE}: the grid's run got that far, and only --resume continues it`, `cache-v2/grid-4 exists: a run of the grid started there (${named}); only --resume continues it`]);
+  assert.deepEqual(once({ resume: true }), []);
+  const logs: string[] = [];
+  const resumed = await runExploration({ panels: { P9: p9() }, grid, ...sb, stride: 10, now, resume: true, log: (l) => logs.push(l) });
+  assert.deepEqual([resumed.appended, resumed.skipped], [0, 3]);
+  assert.ok(logs.some((l) => /^family I: 3 trials, .*, summary already in families\.jsonl \(/.test(l)), logs.join("\n"));
+  assert.ok(!logs.some((l) => l.includes("summary appended to")));
+  assert.equal(parseFamilyLines(readFileSync(sb.familiesFile, "utf8")).filter((l) => l.family === "I").length, 1);
+  finishGrid4Run({ head: "abc1234", appended: resumed.appended, skipped: resumed.skipped, workDir: sb.workDir, now });
+  assert.throws(() => finishGrid4Run({ head: "abc1234", appended: 0, skipped: 0, workDir: sb.workDir }), /EEXIST/);
+  assert.deepEqual(once({ resume: true }), ["exploration-4.json exists (the grid's run has finished)", "cache-v2/grid-4/finished.json exists (the grid's run has finished)"]);
+  // The report removed (uncommitted): finished.json still refuses, with --resume or without.
+  rmSync(sb.outFile);
+  assert.deepEqual(once({ resume: true }), ["cache-v2/grid-4/finished.json exists (the grid's run has finished)"]);
 
-  // main() refuses a real run before it loads a panel; a dry run reports it.
+  // A copy of the grid, with --resume (F2): runExploration refuses a trial another grid ran, before anything is run.
+  const copy = "research/v2/grid-5.json";
+  writeFileSync(path.join(sb.root, copy), JSON.stringify({ trials: grid }));
+  const ledgerBefore = readFileSync(sb.ledgerFile, "utf8");
+  const familiesBefore = readFileSync(sb.familiesFile, "utf8");
+  const copied = { ...sb, gridFile: copy, outFile: path.join(sb.root, "research", "v2", "exploration-5.json") };
+  await assert.rejects(runExploration({ panels: { P9: p9() }, grid, ...copied, stride: 10, now, resume: true }), new RegExp(`^Error: explore: grid trial 1 \\(I/P9/[^)]*\\) is in the ledger from ${GRID4_FILE.replace(/[./]/g, "\\$&")}; --resume continues only this grid's crashed run; nothing was run$`));
+  await assert.rejects(runExploration({ panels: { P9: p9() }, grid, ...copied, stride: 10, now }), /grid trial 1 .* is already in the ledger; nothing was run/);
+  assert.equal(readFileSync(sb.ledgerFile, "utf8"), ledgerBefore);
+  assert.equal(readFileSync(sb.familiesFile, "utf8"), familiesBefore);
+  assert.equal(existsSync(copied.outFile), false);
+  assert.deepEqual(a33RunOnceProblems(grid, onceOf(sb, { gridRel: copy, outFile: copied.outFile, resume: true })), [
+    `family I's grid is ${GRID4_FILE}, not ${copy} (a copy of it would run step 3 again)`,
+    `families.jsonl holds family I's line from ${GRID4_FILE} (family I's grid runs once)`,
+    "cache-v2/grid-4/finished.json exists (the grid's run has finished)",
+  ]);
+
+  // main() refuses a real run before it loads a panel and a dry run reports it; the marks frame the real run only.
   const src = read("scripts/v2/explore.ts");
   const main = src.slice(src.indexOf("async function main("), src.indexOf("async function dryRun("));
-  assert.match(main, /const once = a33RunOnceProblems\(grid, \{ outFile, outFileCommitted: committedText\(path\.relative\(ROOT, outFile\)\.split\(path\.sep\)\.join\("\/"\)\) !== null, rerun: args\.rerun !== null \}\);/);
+  assert.match(main, /const once = a33RunOnceProblems\(grid, \{ gridRel, outFile, rerun: args\.rerun !== null, resume: args\.resume, familyLines \}\);/);
+  assert.match(main, /const familyLines = parseFamilyLines\(readFileSync\(FAMILIES, "utf8"\)\);/);
   assert.match(main, /const outFile = explorationFileFor\(gridRel\);/);
   assert.match(main, /if \(once\.length && !args\.dryRun\) throw new Error\(`refusing to run: \$\{omsg\}`\);/);
   assert.match(main, /console\.log\(once\.length \? `run once: a real run would be REFUSED now: \$\{omsg\}`/);
   assert.ok(main.indexOf("a33RunOnceProblems(grid") > 0 && main.indexOf("a33RunOnceProblems(grid") < main.indexOf("loadExplorePanels("));
   assert.ok(main.indexOf("a33RunOnceProblems(grid") < main.indexOf("await runExploration("));
+  assert.match(main, /\n  const release = familyI \? startGrid4Run\(\{ resume: args\.resume, head: cs\.head, argv \}\) : \(\) => \{\};\n  let result: ExploreResult;\n  try \{\n    result = await runExploration\(\{/);
+  assert.match(main, /\n    \}\);\n    if \(familyI\) finishGrid4Run\(\{ head: cs\.head, appended: result\.appended, skipped: result\.skipped \}\);\n  \} finally \{\n    release\(\);\n  \}\n/);
+  assert.ok(main.indexOf("await dryRun(") < main.indexOf("startGrid4Run("), "a dry run returns before the marks");
+  assert.equal(main.split("startGrid4Run(").length, 2);
+  assert.equal(main.split("finishGrid4Run(").length, 2);
+});
+
+test("A33's order for step 3: family H's grid (step 5) having run or started refuses family I's grid; main() refuses a real run and a dry run reports it", () => {
+  const root = mkdtempSync(path.join(tmpdir(), "v2-a33-order-"));
+  const st = { root, cacheRoot: path.join(root, "cache-v2"), git: onceGit(), trials: [] as { spec: { family: string } }[], lines: [] as { family: string }[] };
+  const self = "family I's grid (step 3)";
+  assert.deepEqual(laterStepProblems(3, self, st), []);
+  assert.deepEqual(laterStepProblems(3, self, { ...st, trials: [{ spec: { family: "H" } }] }), [`family H's grid (A33 (f), step 5) has run or started (the ledger holds its trials): A33's order runs ${self} before it`]);
+  assert.deepEqual(laterStepProblems(3, self, { ...st, lines: [{ family: "H" }] }), [`family H's grid (A33 (f), step 5) has run or started (families.jsonl holds its line): A33's order runs ${self} before it`]);
+  // Earlier steps' evidence is not a later step's.
+  mkdirSync(path.join(st.cacheRoot, "b-calibration"), { recursive: true });
+  assert.deepEqual(laterStepProblems(3, self, { ...st, trials: [{ spec: { family: "I" } }, { spec: { family: "A" } }] }), []);
+  const src = read("scripts/v2/explore.ts");
+  const main = src.slice(src.indexOf("async function main("), src.indexOf("async function dryRun("));
+  assert.match(main, /const later = laterStepProblems\(3, "family I's grid \(step 3\)", \{ root: ROOT, cacheRoot: V2_CACHE, git: realGit, trials: ledgerNow, lines: familyLines \}\);/);
+  assert.match(main, /if \(later\.length && !args\.dryRun\) throw new Error\(`refusing to run: \$\{lmsg\}`\);/);
+  assert.match(main, /console\.log\(later\.length \? `order: a real run would be REFUSED now: \$\{lmsg\}`/);
+  assert.ok(main.indexOf("laterStepProblems(3") > main.indexOf("if (familyI) {") && main.indexOf("laterStepProblems(3") < main.indexOf("loadExplorePanels("));
 });
 
 test("A33's label list and (g)'s rules are separate: a family listed in A33_FAMILIES for its label (as H will be at step 5) gets the label and none of (g)'s rules", async () => {
@@ -812,7 +973,7 @@ test("A33's label list and (g)'s rules are separate: a family listed in A33_FAMI
     };
     assert.deepEqual(a33OrderProblems([h], noGit), []);
     assert.deepEqual(a33GridProblems([h], []), []);
-    assert.deepEqual(a33RunOnceProblems([h], { outFile: path.join(tmpdir(), "none.json"), outFileCommitted: true, rerun: true }), []);
+    assert.deepEqual(a33RunOnceProblems([h], { gridRel: "research/v2/grid-5.json", outFile: path.join(tmpdir(), "none.json"), rerun: true, resume: true, familyLines: [{ family: "I", gridFile: "x" }], git: noGit }), []);
     assert.deepEqual(a33DataProblems([h], [], []), []);
     // A run labels it post hoc (A33), without (g)'s note, p label or text.
     const sb = sandbox([h]);

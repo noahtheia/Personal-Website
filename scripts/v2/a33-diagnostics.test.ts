@@ -37,16 +37,19 @@ import {
   entryForecastLines,
   familyLineRefusals,
   largestMonthOf,
+  laterStepRefusals,
   manifestRefusals,
   POST_HOC_A33_LABEL,
   preflightRefusals,
   rebuild,
   reproduce,
   runA33Diagnostics,
+  runA33Main,
   seriesOf,
   trialCounts,
   writeOnce,
   writtenOnceRefusals,
+  type A33MainDeps,
   type A33Options,
   type A33Record,
 } from "./a33-diagnostics.ts";
@@ -193,9 +196,9 @@ async function fresh(): Promise<Env> {
   };
 }
 
-type GitState = { head?: string | null; untracked?: string[]; dirty?: string[]; committed?: Record<string, string>; ignored?: boolean; calls?: string[][] };
+type GitState = { head?: string | null; untracked?: string[]; dirty?: string[]; committed?: Record<string, string>; history?: string[]; ignored?: boolean; calls?: string[][] };
 
-/** A repository whose HEAD has the rule files, the ledger, the code and a manifest recording MANIFEST, clean unless told otherwise. */
+/** A repository whose HEAD has the rule files, the ledger, the code and a manifest recording MANIFEST, clean unless told otherwise; its history touched only the files listed in history. */
 function fakeGit(state: GitState = {}): Git {
   const s: GitState = { ...state, committed: { "research/v2/manifest.json": manifestJson(MANIFEST), ...state.committed } };
   return (args) => {
@@ -224,6 +227,8 @@ function fakeGit(state: GitState = {}): Git {
       case "check-ignore":
         if (s.ignored === false) throw new Error("not ignored");
         return "";
+      case "log":
+        return (s.history ?? []).includes(args[args.length - 1]) ? `${s.head ?? "abc123"}\n` : "";
     }
     throw new Error(`unexpected git ${args.join(" ")}`);
   };
@@ -622,6 +627,163 @@ test("write once without a record: a file an earlier computation left in the cac
   mkdirSync(path.dirname(env3.cacheDir), { recursive: true });
   writeFileSync(env3.cacheDir, "x");
   assert.match(preflightRefusals({ ...env3, git: fakeGit() }).refusals.join("\n"), /cache-v2\/a33 is a file, not the cache directory/);
+});
+
+test("write once across history: a record committed and then removed by a later commit is refused, and git that cannot tell refuses too", async () => {
+  const env = await fresh();
+  const refused = (git: Git) => preflightRefusals({ ...env, git }).refusals;
+  assert.deepEqual(refused(fakeGit({ history: ["research/v2/a33-diagnostics.json"] })), ["research/v2/a33-diagnostics.json is in git history (it was committed and then removed; A33 (e): it is written once)"]);
+  // Committed at HEAD: one refusal, not two.
+  assert.deepEqual(refused(fakeGit({ history: ["research/v2/a33-diagnostics.json"], committed: { "research/v2/a33-diagnostics.json": "{}\n" } })), ["research/v2/a33-diagnostics.json is committed (A33 (e): it is written once)"]);
+  const blind = fakeGit();
+  const noLog: Git = (args) => {
+    if (args[0] === "log") throw new Error("fatal: bad revision\nmore");
+    return blind(args);
+  };
+  assert.match(refused(noLog).join("\n"), /^git cannot tell whether research\/v2\/a33-diagnostics\.json was ever committed \(fatal: bad revision\)$/m);
+  const before = listing(env.dir);
+  const lines: string[] = [];
+  assert.throws(() => runA33Diagnostics(env.opts({ git: fakeGit({ history: ["research/v2/a33-diagnostics.json"] }), log: (l) => lines.push(l) })), /a33-diagnostics\.json is in git history/);
+  assert.deepEqual(lines, [], "nothing was re-scored");
+  assertNothingWritten(env, before);
+});
+
+test("A33's order: a later step that has run or started (its record, in the tree or in history, its working directory, its family's trials or line) refuses the diagnostics, and nothing is written", async () => {
+  const order = (s: string) => `${s}: A33's order runs (e)'s diagnostics (step 1) before it`;
+  // B's record in the working tree.
+  const a = await fresh();
+  writeFileSync(path.join(a.dir, "b-calibration.json"), "{}\n");
+  assert.deepEqual(preflightRefusals({ ...a, git: fakeGit() }).refusals, [order("B's calibration (A33 (b), step 2) has run or started (research/v2/b-calibration.json exists)")]);
+  // F's working directory, empty: a calibration that started.
+  const b = await fresh();
+  mkdirSync(path.join(b.root, "cache-v2", "f-calibration"), { recursive: true });
+  assert.deepEqual(preflightRefusals({ ...b, git: fakeGit() }).refusals, [order("F's calibration (A28, step 2) has run or started (its working directory cache-v2/f-calibration exists)")]);
+  // Family I's record in history, and its working directory.
+  const c = await fresh();
+  mkdirSync(path.join(c.root, "cache-v2", "grid-4"), { recursive: true });
+  assert.deepEqual(preflightRefusals({ ...c, git: fakeGit({ history: ["research/v2/exploration-4.json"] }) }).refusals, [order("family I's grid (A33 (g), step 3) has run or started (research/v2/exploration-4.json is in git history (it was committed); its working directory cache-v2/grid-4 exists)")]);
+  // A family H line in families.jsonl.
+  const d = await fresh();
+  const lastB = parseFamilyLines(readFileSync(d.familiesFile, "utf8"))
+    .filter((l) => l.family === "B")
+    .pop()!;
+  const { prev: _prev, ...line } = lastB;
+  appendFamilyLine(d.familiesFile, { ...line, family: "H", trials: [] });
+  assert.deepEqual(preflightRefusals({ ...d, git: fakeGit() }).refusals, [order("family H's grid (A33 (f), step 5) has run or started (families.jsonl holds its line)")]);
+  // A ledger that cannot be read: the order cannot be checked.
+  const e = await fresh();
+  writeFileSync(e.ledgerFile, "not json\n");
+  assert.match(laterStepRefusals(e, fakeGit()).join("\n"), /^A33's order cannot be checked: /);
+  // Under any of them a run writes nothing.
+  for (const env of [a, b, c, d]) {
+    const before = listing(env.dir);
+    const git = env === c ? fakeGit({ history: ["research/v2/exploration-4.json"] }) : fakeGit();
+    assert.throws(() => runA33Diagnostics(env.opts({ git })), /has run or started/);
+    assert.deepEqual(listing(env.dir), before);
+    assert.equal(existsSync(env.outFile), false);
+    assert.equal(existsSync(env.cacheDir), false);
+  }
+});
+
+test("the record is written only if HEAD, the rules, the code and the protocol are still as step 1 found them", async () => {
+  // HEAD moved while the diagnostics ran.
+  const env = await fresh();
+  const before = listing(env.dir);
+  const base = fakeGit();
+  let heads = 0;
+  const moving: Git = (args) => (args[0] === "rev-parse" ? `${++heads === 1 ? "abc123" : "def456"}\n` : base(args));
+  assert.throws(() => runA33Diagnostics(env.opts({ git: moving })), /refusing to run the A33 \(e\) diagnostics:\n {2}the tree changed while the diagnostics ran \(HEAD moved from abc123 to def456\); nothing was written/);
+  assert.equal(heads, 2);
+  assertNothingWritten(env, before);
+  // The protocol edited while the diagnostics ran (its section 13 kept): the SHA-256 the record would bind is not the file's.
+  const env2 = await fresh();
+  const before2 = listing(env2.dir);
+  const protocol = path.join(env2.dir, "PROTOCOL.md");
+  const edit = (l: string) => {
+    if (l.startsWith("re-scored ")) writeFileSync(protocol, `${readFileSync(protocol, "utf8")}an edit\n`);
+  };
+  assert.throws(() => runA33Diagnostics(env2.opts({ log: edit })), /the tree changed while the diagnostics ran \(research\/v2\/PROTOCOL\.md's SHA-256 is not the one step 1 read\); nothing was written/);
+  assertNothingWritten(env2, [...before2]);
+  // A rule file changed: commitState sees it.
+  const env3 = await fresh();
+  const before3 = listing(env3.dir);
+  let dirty: string[] = [];
+  const later: Git = (args) => fakeGit({ dirty })(args);
+  const mark = (l: string) => {
+    if (l.startsWith("re-scored ")) dirty = ["research/v2/holdout.json"];
+  };
+  assert.throws(() => runA33Diagnostics(env3.opts({ git: later, log: mark })), /the tree changed while the diagnostics ran \(differs from HEAD: {2}M research\/v2\/holdout\.json\); nothing was written/);
+  assertNothingWritten(env3, before3);
+});
+
+/** runA33Main's dependencies on a fresh copy: the synthetic panels, no holdout lines, the synthetic manifest, a fake git. */
+function mainDeps(env: Env, o: Partial<A33MainDeps> = {}): A33MainDeps & { out: string[] } {
+  const out: string[] = [];
+  return {
+    root: env.root,
+    outFile: env.outFile,
+    cacheDir: env.cacheDir,
+    ledgerFile: env.ledgerFile,
+    familiesFile: env.familiesFile,
+    git: fakeGit(),
+    loadPanels: async () => PANELS,
+    checkHoldout: () => [],
+    manifestHashes: () => MANIFEST,
+    now,
+    log: (l) => out.push(l),
+    ...o,
+    out,
+  };
+}
+
+test("runA33Main --check re-scores, then reports the refusals a real run would meet now without enforcing them, and writes nothing; the real run refuses on them before any panel is read", async () => {
+  const env = await fresh();
+  const before = listing(env.dir);
+  const ok = mainDeps(env);
+  assert.deepEqual(await runA33Main(["--check"], ok), { check: true, refusals: [] });
+  assert.match(ok.out[0], /^amendment A33 \(e\): .*, --check: re-score only, nothing is written$/);
+  assert.equal(ok.out.filter((l) => l.startsWith("PASS ")).length, 14);
+  assert.equal(ok.out[ok.out.length - 1], "a real run would not be refused now");
+  assertNothingWritten(env, before);
+  // B's calibration started, and the record was committed once: reported, not enforced (the re-score still runs).
+  mkdirSync(path.join(env.root, "cache-v2", "b-calibration"), { recursive: true });
+  const refused = mainDeps(env, { git: fakeGit({ history: ["research/v2/a33-diagnostics.json"] }) });
+  const r = await runA33Main(["--check"], refused);
+  assert.deepEqual(r.refusals, ["research/v2/a33-diagnostics.json is in git history (it was committed and then removed; A33 (e): it is written once)", "B's calibration (A33 (b), step 2) has run or started (its working directory cache-v2/b-calibration exists): A33's order runs (e)'s diagnostics (step 1) before it"]);
+  assert.equal(refused.out.filter((l) => l.startsWith("PASS ")).length, 14);
+  assert.equal(refused.out[refused.out.length - 1], `a real run would be REFUSED now:\n  ${r.refusals.join("\n  ")}`);
+  assertNothingWritten(env, before);
+  // The manifest's refusals are reported too.
+  const unrecorded = mainDeps(env, { git: fakeGit({ committed: { "research/v2/manifest.json": JSON.stringify({ entries: [] }) } }) });
+  assert.match((await runA33Main(["--check"], unrecorded)).refusals.join("\n"), /raw file versions the panels read are not in the committed research\/v2\/manifest\.json/);
+  // The real run: refused before the panels are read.
+  let read = 0;
+  const run = mainDeps(env, {
+    loadPanels: async () => {
+      read++;
+      return PANELS;
+    },
+  });
+  await assert.rejects(runA33Main([], run), /refusing to run the A33 \(e\) diagnostics:\n {2}B's calibration \(A33 \(b\), step 2\) has run or started/);
+  assert.equal(read, 0);
+  assertNothingWritten(env, before);
+  await assert.rejects(runA33Main(["--force"], ok), /unknown argument --force/);
+});
+
+test("runA33Main runs the diagnostics once on injected panels: the record and the cache written, then a second run refused", async () => {
+  const env = await fresh();
+  const deps = mainDeps(env);
+  assert.deepEqual(await runA33Main([], deps), { check: false, refusals: [] });
+  const written = JSON.parse(readFileSync(env.outFile, "utf8")) as A33Record;
+  assert.equal(written.label, POST_HOC_A33_LABEL);
+  assert.equal(written.protocolSha256, createHash("sha256").update(readFileSync(path.join(env.dir, "PROTOCOL.md"))).digest("hex"));
+  assert.match(deps.out[deps.out.length - 1], /^done: EXPLORATORY, .*; commit research\/v2\/a33-diagnostics\.json before the owner's section 6 review/);
+  assert.ok(listing(env.cacheDir).length > 0);
+  await assert.rejects(runA33Main([], mainDeps(env)), /a33-diagnostics\.json exists \(A33 \(e\): it is written once\)/);
+  // The CLI is runA33Main with the real dependencies.
+  const src = readFileSync(path.join(HERE, "a33-diagnostics.ts"), "utf8");
+  assert.match(src, /^ {2}runA33Main\(process\.argv\.slice\(2\)\)\.catch\(/m);
+  assert.doesNotMatch(src, /^async function main\(/m);
 });
 
 test("writeOnce writes a new file whole through a staged copy and never replaces a file", () => {
