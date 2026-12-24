@@ -2,7 +2,7 @@
 // commit, each step runs once, from a committed tree, in this order". What shows
 // that a step the lab's scripts run has run or started:
 // - its record, in the working tree or in HEAD's history (a record that was
-//   committed and later removed still shows);
+//   committed and later removed still shows, on a merged side branch too);
 // - its working directory in the git-ignored cache (.cache/v2), which the step
 //   makes before it computes anything and never removes, so it outlives
 //   git checkout, git stash -u, git clean -f and a reset, none of which removes
@@ -47,9 +47,14 @@ export const GRID4_RUNNING = "running.json";
 
 const repoRel = (root: string, abs: string) => path.relative(root, abs).split(path.sep).join("/");
 
-/** Whether a commit in HEAD's history touched the file (it was committed, even if later removed). Throws when git cannot tell. */
+/**
+ * Whether a commit in HEAD's history touched the file (it was committed, even if
+ * later removed). --full-history: git log's default simplification follows only
+ * the parent a merge is TREESAME to, so a file added and removed on a side
+ * branch that was later merged would not show. Throws when git cannot tell.
+ */
 export function inHistory(rel: string, git: Git): boolean {
-  return git(["log", "-1", "--format=%H", "--", rel]).trim() !== "";
+  return git(["log", "-1", "--full-history", "--format=%H", "--", rel]).trim() !== "";
 }
 
 /** inHistory as a refusal (null when the file was never committed); a git that cannot tell is a refusal too. */

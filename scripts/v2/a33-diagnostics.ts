@@ -12,8 +12,11 @@
 // relative difference, and on a failure the recorded and recomputed values.
 // It computes none of the diagnostics and writes nothing. Its re-score is the
 // diagnostics' own, so a failure is A33 (e)'s mismatch: Stage 2 stops until
-// an amendment records it. It then prints every refusal a real run would meet
-// now (step 1 below and the manifest's), without enforcing them.
+// an amendment records it, and it exits with status 1. It then prints every
+// refusal a real run would meet now (step 1 below, the tree's change while
+// its panels loaded, and the manifest's), without enforcing them; when it
+// prints one it exits with status 2 (a no-go, though nothing failed), and
+// otherwise 0.
 //
 // The run:
 //   1. refuses unless research/v2/a33-diagnostics.json neither exists nor is
@@ -28,14 +31,21 @@
 //      (RULE_FILES, and the A24 pins P13 is built from, A25 R4), trials.jsonl
 //      and families.jsonl are committed and unchanged, the lab's code
 //      (CODE_PATHS) is committed, the protocol has section 13 (A33), and the
-//      cache directory it writes to is git-ignored (owner's answer 4);
+//      cache directory it writes to is git-ignored (owner's answer 4). The
+//      commit state it checks here and the protocol's SHA-256, both taken
+//      before any panel is read, are the run's start, which the record names
+//      (the code this process loaded is that commit's);
 //   2. loads P8, P9 and P13 from the cache in explore mode only
-//      (loadExplorePanels; P13 from the bytes pinned in research/v2/a24-pins.json)
-//      and refuses unless every raw file version they read is in the committed
-//      manifest with the terms the code states (A11, as explore.ts and
-//      stepdown.ts refuse), and is the version each trial's family line
-//      recorded (A33 (e) re-scores the trials on the data they were run on, as
-//      stepdown.ts refused before re-scoring; --check refuses too);
+//      (loadExplorePanels; P13 from the bytes pinned in research/v2/a24-pins.json);
+//      then, writing nothing, refuses unless HEAD, the rules, the code and the
+//      protocol are still the start's ("the tree changed while the panels
+//      loaded": HEAD must not move at all, even by an unrelated commit), unless
+//      step 1's refusals still pass, and unless every raw file version the
+//      panels read is in the committed manifest with the terms the code states
+//      (A11, as explore.ts and stepdown.ts refuse), and is the version each
+//      trial's family line recorded (A33 (e) re-scores the trials on the data
+//      they were run on, as stepdown.ts refused before re-scoring; --check
+//      refuses too);
 //   3. re-scores the trials: the five entries, by full specHash, and every P8
 //      trial in the ledger (entry 3 and nine others, A20). Each must carry its
 //      panel's quarantine digest and reproduce every metric its ledger line
@@ -594,6 +604,14 @@ export type A33Options = {
   stale?: readonly string[];
   entries?: readonly A33Entry[];
   auditTrials?: number;
+  /**
+   * The run's start: the commit state and the protocol's SHA-256 taken before
+   * any panel was read (runA33Main). The tree must still be the start's when
+   * this is called (the panels are loaded) and again before anything is
+   * written, and the record names the start. Without it, the start is this
+   * call's own preflight, with the protocol read then.
+   */
+  start?: A33Start;
   now?: () => Date;
   log?: (line: string) => void;
 };
@@ -673,6 +691,20 @@ export function laterStepRefusals(o: Pick<A33Options, "cacheDir" | "ledgerFile" 
   return laterStepProblems(1, "(e)'s diagnostics (step 1)", { root: o.root, cacheRoot: path.dirname(o.cacheDir), git, trials, lines });
 }
 
+/** The run's start: the commit state step 1 found and the protocol's SHA-256 it read, before any panel was read. */
+export type A33Start = { cs: CommitState; protocolSha256: string };
+
+/** The protocol's SHA-256 now ("" when the file is missing, which no SHA-256 equals). */
+function protocolSha(root: string): string {
+  const protocol = path.join(root, "research", "v2", "PROTOCOL.md");
+  return existsSync(protocol) ? fileSha(protocol) : "";
+}
+
+/** The refusal when the tree is no longer the run's start once the panels are loaded (the changes as treeChanges lists them). */
+function loadedRefusal(changes: readonly string[]): string {
+  return `the tree changed while the panels loaded (${changes.slice(0, 8).join("; ")})`;
+}
+
 /** Why the tree is not as step 1 found it (empty when it is): HEAD, the rules and code (commitState) and the protocol's SHA-256. */
 export function treeChanges(start: CommitState, o: Pick<A33Options, "ledgerFile" | "familiesFile" | "root">, git: Git, protocolSha256: string): string[] {
   const end = commitState(a33Rules(o), CODE_PATHS, git);
@@ -726,11 +758,19 @@ export function runA33Diagnostics(o: A33Options): { record: A33Record; cacheFile
   const log = o.log ?? (() => {});
   const git = o.git ?? realGit;
   const rel = (abs: string) => repoRel(o.root, abs);
+  // The run's start (runA33Main's, taken before any panel was read): the panels are loaded now, and HEAD, the rules, the
+  // code and the protocol must still be the start's, or nothing is computed. A commit meanwhile, even an unrelated one,
+  // refuses: this process loaded the start's code, and step 1 binds that commit.
+  if (o.start) {
+    const moved = treeChanges(o.start.cs, o, git, o.start.protocolSha256);
+    if (moved.length) throw refusing([`${loadedRefusal(moved)}; nothing was written`]);
+  }
   const pre = preflightRefusals({ ...o, git });
   const refusals = [...pre.refusals, ...manifestRefusals(o.manifest, o.stale ?? [], git)];
   if (refusals.length) throw refusing(refusals);
-  // The protocol the record binds: read now, beside the commit state, and compared again before anything is written.
-  const protocolSha256 = fileSha(path.join(o.root, "research", "v2", "PROTOCOL.md"));
+  // The commit and the protocol the record binds, compared again before anything is written: the start, or without one
+  // this preflight's, with the protocol read now.
+  const start: A33Start = o.start ?? { cs: pre.cs, protocolSha256: protocolSha(o.root) };
 
   // Re-score first: on any mismatch nothing is written (A33 (e)). The raw files must be the versions the trials were run on.
   const ledgerText = readFileSync(o.ledgerFile, "utf8");
@@ -818,8 +858,8 @@ export function runA33Diagnostics(o: A33Options): { record: A33Record; cacheFile
     trialCounts: counts,
     amendment: "A33 (e), research/v2/PROTOCOL.md section 13",
     runAt: (o.now ?? (() => new Date()))().toISOString(),
-    git: { head: pre.cs.head, clean: pre.cs.ok },
-    protocolSha256,
+    git: { head: start.cs.head, clean: start.cs.ok },
+    protocolSha256: start.protocolSha256,
     ledger: { file: rel(o.ledgerFile), sha256: sha256(ledgerText), lines: ledger.length },
     families: { file: rel(o.familiesFile), sha256: fileSha(o.familiesFile) },
     manifest: [...o.manifest],
@@ -854,7 +894,7 @@ export function runA33Diagnostics(o: A33Options): { record: A33Record; cacheFile
 
   // Everything succeeded: the cache files, then the record, each written once (writeOnce never replaces a file). Checked again
   // first: nothing of another run appeared meanwhile, and HEAD, the rules, the code and the protocol are as step 1 found them.
-  const changed = treeChanges(pre.cs, o, git, protocolSha256);
+  const changed = treeChanges(start.cs, o, git, start.protocolSha256);
   const again = [...writtenOnceRefusals(o), ...(changed.length ? [`the tree changed while the diagnostics ran (${changed.slice(0, 8).join("; ")}); nothing was written`] : [])];
   if (again.length) throw refusing(again);
   mkdirSync(o.cacheDir, { recursive: true });
@@ -902,22 +942,29 @@ export type A33MainDeps = {
 };
 
 /**
- * The CLI. The run refuses before any panel is read (preflightRefusals), then
- * computes and writes once (runA33Diagnostics). --check re-scores only and then
- * reports every refusal a real run would meet now (step 1's and the
- * manifest's), without enforcing them; it writes nothing.
+ * The CLI. Before any panel is read, step 1's preflight (preflightRefusals):
+ * its commit state, with the protocol's SHA-256 read then, is the run's start.
+ * A real run refuses there on the preflight's refusals, and once the panels are
+ * loaded computes and writes once (runA33Diagnostics, which first refuses if
+ * the tree is no longer the start's). --check re-scores only and then reports
+ * every refusal a real run would meet now (the preflight's, the manifest's, and
+ * a change of the tree while its own panels loaded, as a real run's check would
+ * find it), without enforcing them; it writes nothing. status is the CLI's exit
+ * status: 2 when --check reports a refusal (a no-go, though nothing failed),
+ * else 0. An error, a refusal of the real run included, exits with status 1.
  */
-export async function runA33Main(argv: string[], deps: A33MainDeps = {}): Promise<{ check: boolean; refusals: string[] }> {
+export async function runA33Main(argv: string[], deps: A33MainDeps = {}): Promise<{ check: boolean; refusals: string[]; status: 0 | 2 }> {
   const { check } = parseArgs(argv);
   const root = deps.root ?? ROOT;
   const where = { outFile: deps.outFile ?? A33_FILE, cacheDir: deps.cacheDir ?? A33_CACHE, ledgerFile: deps.ledgerFile ?? LEDGER, familiesFile: deps.familiesFile ?? FAMILIES, root, git: deps.git ?? realGit };
   const log = deps.log ?? ((l: string) => console.log(l));
   const rel = (abs: string) => repoRel(root, abs);
   log(`amendment A33 (e): two diagnostics on exploration data (${POST_HOC_A33_LABEL}; exploratory)${check ? ", --check: re-score only, nothing is written" : ""}`);
-  if (!check) {
-    const { refusals } = preflightRefusals(where);
-    if (refusals.length) throw refusing(refusals);
-  }
+  // The run's start, before any panel is read: the commit state the preflight found (the code this process loaded is
+  // that commit's), and the protocol's SHA-256. A real run refuses here; --check only reports.
+  const pre = preflightRefusals(where);
+  if (!check && pre.refusals.length) throw refusing(pre.refusals);
+  const start: A33Start = { cs: pre.cs, protocolSha256: protocolSha(root) };
   // Explore mode only (A33 (e)); P13 is built from the bytes pinned in research/v2/a24-pins.json.
   const panels = await (deps.loadPanels ?? (() => loadExplorePanels({ panels: A33_PANELS })))();
   for (const id of A33_PANELS) assertExplorePanel(panels[id]!);
@@ -926,23 +973,30 @@ export async function runA33Main(argv: string[], deps: A33MainDeps = {}): Promis
   const manifest = (deps.manifestHashes ?? manifestHashes)(loaded);
   const stale = staleTerms(loaded, manifest);
   if (check) {
+    // As a real run checks once its panels are loaded: the tree against a clean start (a start that is not clean is a
+    // refusal of the preflight already).
+    const moved = pre.cs.ok ? treeChanges(start.cs, where, where.git, start.protocolSha256) : [];
     // The same refusal as the run's when a raw file is not the version the trials were run on (restore it; not a mismatch).
     const r = checkA33({ panels, ledgerFile: where.ledgerFile, familiesFile: where.familiesFile, manifest, log });
     // What a real run would refuse now: reported, not enforced.
-    const refusals = [...preflightRefusals(where).refusals, ...manifestRefusals(manifest, stale, where.git)];
+    const refusals = [...preflightRefusals(where).refusals, ...manifestRefusals(manifest, stale, where.git), ...(moved.length ? [loadedRefusal(moved)] : [])];
     log(refusals.length ? `a real run would be REFUSED now:\n  ${refusals.join("\n  ")}` : "a real run would not be refused now");
     if (!r.ok) throw new Error(`check failed: ${r.rows.filter((x) => !x.ok).length} of ${r.rows.length} trials do not reproduce their ledger lines (${CHECK_FAILED})`);
-    return { check, refusals };
+    return { check, refusals, status: refusals.length ? 2 : 0 };
   }
   for (const l of holdout) log(`holdout ${l}`);
-  runA33Diagnostics({ panels, ...where, manifest, stale, now: deps.now, log });
+  runA33Diagnostics({ panels, ...where, manifest, stale, start, now: deps.now, log });
   log(`done: EXPLORATORY, ${POST_HOC_A33_LABEL}; commit ${rel(where.outFile)} before the owner's section 6 review (the series stay in the git-ignored cache)`);
-  return { check, refusals: [] };
+  return { check, refusals: [], status: 0 };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  runA33Main(process.argv.slice(2)).catch((error) => {
-    console.error(error instanceof Error ? error.message : error);
-    process.exit(1);
-  });
+  runA33Main(process.argv.slice(2))
+    .then((r) => {
+      process.exitCode = r.status;
+    })
+    .catch((error) => {
+      console.error(error instanceof Error ? error.message : error);
+      process.exit(1);
+    });
 }

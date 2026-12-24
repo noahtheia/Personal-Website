@@ -8,12 +8,12 @@
 // the committed records are read, and nothing here reads the cache.
 
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawn, type ChildProcess } from "node:child_process";
 import { createHash } from "node:crypto";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { test } from "node:test";
 import { monthRange } from "../../lib/regime/months.ts";
 import { forecast } from "../../lib/v2/lab/forecast.ts";
@@ -23,7 +23,7 @@ import { explorePanel, type ExplorePanel, type SourceHash } from "../../lib/v2/p
 import { isHeldOut } from "../../lib/v2/quarantine.ts";
 import type { Panel, PanelId } from "../../lib/v2/types.ts";
 import { calibratedLevel, latestFamilyLine } from "./a21.ts";
-import { A33_STEPS } from "./a33-order.ts";
+import { A33_STEPS, historyProblem, inHistory } from "./a33-order.ts";
 import { appendFamilyLine, evaluateTrial, finiteOrNull, panelState, parseFamilyLines, POST_HOC_A24_LABEL, rng, runExploration, trialSpec, type FamilyLine, type Git, type GridTrial } from "./explore.ts";
 import {
   A23_STREAM,
@@ -68,6 +68,9 @@ import {
   type FamilyCalibration,
   type Replicate,
 } from "./family-calibrate.ts";
+// The worker's check of its coordinator and --time's exit status, read through the module's namespace: a tree without
+// them fails only the tests that use them, not this file's load.
+import * as calibrate from "./family-calibrate.ts";
 import { V2_CACHE } from "./fetch-common.ts";
 import { garchPath, normals, nullPanel, panelLoading, stream } from "./stepdown-calibrate.ts";
 
@@ -1021,6 +1024,144 @@ test("a real run writes nothing if the rules or code changed while the replicate
   assert.deepEqual(record.git, { head: start, clean: true, headAtEnd: end });
 });
 
+test("the run starts from the commit it found before any panel was read: a rule, the code or the protocol changed while the panels loaded, committed or not, stops it before its working directory; an unrelated commit then does not, and the record and coordinator.json name that commit", async () => {
+  /** A run whose panel load changes the tree: refused, with no replicate, no working directory and no record. */
+  const changedWhileLoading = async (t: Awaited<ReturnType<typeof calRepo>>, change: () => void): Promise<string> => {
+    let computed = 0;
+    const msg = await refusal(
+      runFamilyCalibration(t.cal, {
+        ...t.deps,
+        loadPanels: async (trials) => {
+          change();
+          return t.deps.loadPanels(trials);
+        },
+        runReplicates: async () => {
+          computed++;
+        },
+      }),
+    );
+    assert.equal(computed, 0, "no replicate");
+    assert.ok(!existsSync(calibrationDir(t.cal, t.deps.cacheRoot)), "no working directory");
+    assert.ok(!existsSync(path.join(t.root, t.cal.outFile)), "no record");
+    return msg;
+  };
+  const head = (t: Awaited<ReturnType<typeof calRepo>>) => t.git(["rev-parse", "HEAD"]).trim();
+  // A rule changed by a commit: the tree is clean at the new HEAD, but the run (and the code it loaded) began at the old one.
+  const a = await calRepo();
+  const startA = head(a);
+  const rule = await changedWhileLoading(a, () => {
+    writeFileSync(path.join(a.root, "research", "v2", "holdout.json"), '{"x":1}\n');
+    a.git(["commit", "-q", "-am", "edit a rule"]);
+  });
+  assert.equal(rule, `refusing to run the calibration:\n  the tree changed while the panels loaded (research/v2/holdout.json differs between ${startA.slice(0, 12)} and ${head(a).slice(0, 12)}); nothing was written, and no working directory was made`);
+  // The lab's code changed by a commit: the workers, spawned next, would load it.
+  const b = await calRepo();
+  const startB = head(b);
+  const code = await changedWhileLoading(b, () => {
+    mkdirSync(path.join(b.root, "scripts", "v2"), { recursive: true });
+    writeFileSync(path.join(b.root, "scripts", "v2", "extra.ts"), "export const x = 1;\n");
+    b.git(["add", "scripts/v2/extra.ts"]);
+    b.git(["commit", "-q", "-m", "edit the code"]);
+  });
+  assert.equal(code, `refusing to run the calibration:\n  the tree changed while the panels loaded (scripts/v2/extra.ts differs between ${startB.slice(0, 12)} and ${head(b).slice(0, 12)}); nothing was written, and no working directory was made`);
+  // The lab's code changed and not committed.
+  const e = await calRepo();
+  const untracked = await changedWhileLoading(e, () => {
+    mkdirSync(path.join(e.root, "scripts", "v2"), { recursive: true });
+    writeFileSync(path.join(e.root, "scripts", "v2", "extra.ts"), "export const x = 1;\n");
+  });
+  assert.equal(untracked, "refusing to run the calibration:\n  the tree changed while the panels loaded (?? scripts/v2/extra.ts); nothing was written, and no working directory was made");
+  // The protocol edited and not committed.
+  const c = await calRepo();
+  const protocol = await changedWhileLoading(c, () => writeFileSync(path.join(c.root, "research", "v2", "PROTOCOL.md"), "# edited\n"));
+  assert.equal(protocol, "refusing to run the calibration:\n  the tree changed while the panels loaded ( M research/v2/PROTOCOL.md; research/v2/PROTOCOL.md's SHA-256 is not the one the run started with); nothing was written, and no working directory was made");
+  // An unrelated commit (a write-up) while the panels loaded: the run goes on and names the commit it started from.
+  const d = await calRepo();
+  const start = head(d);
+  const { record, dir } = await runFamilyCalibration(d.cal, {
+    ...d.deps,
+    loadPanels: async (trials) => {
+      writeFileSync(path.join(d.root, "notes.md"), "a write-up\n");
+      d.git(["add", "notes.md"]);
+      d.git(["commit", "-q", "-m", "notes"]);
+      return d.deps.loadPanels(trials);
+    },
+  });
+  const end = head(d);
+  assert.notEqual(start, end);
+  assert.deepEqual(record.git, { head: start, clean: true, headAtEnd: end });
+  assert.equal(JSON.parse(readFileSync(path.join(dir, RUN_FILE), "utf8")).head, start);
+  assert.equal(record.protocolSha256, createHash("sha256").update(readFileSync(path.join(d.root, "research", "v2", "PROTOCOL.md"))).digest("hex"));
+});
+
+test("--time reports the code changed by a commit while its panels loaded as a real run's refusal (status 2), against its own start; an unrelated commit is no refusal, and a start that is not clean is reported once; it writes nothing and makes no directory", async () => {
+  // The lab's code changed by a commit while --time's panels loaded.
+  const t = await calRepo();
+  const start = t.git(["rev-parse", "HEAD"]).trim();
+  const timed = await timeFamilyCalibration(t.cal, {
+    ...t.deps,
+    loadPanels: async (trials) => {
+      mkdirSync(path.join(t.root, "scripts", "v2"), { recursive: true });
+      writeFileSync(path.join(t.root, "scripts", "v2", "extra.ts"), "export const x = 1;\n");
+      t.git(["add", "scripts/v2/extra.ts"]);
+      t.git(["commit", "-q", "-m", "edit the code"]);
+      return t.deps.loadPanels(trials);
+    },
+  });
+  const end = t.git(["rev-parse", "HEAD"]).trim();
+  const why = `the tree changed while the panels loaded (scripts/v2/extra.ts differs between ${start.slice(0, 12)} and ${end.slice(0, 12)})`;
+  assert.deepEqual([timed.refusals, timed.shapeProblem, timed.status], [[why], null, 2]);
+  assert.ok(t.logs.includes(`a real run would be REFUSED now:\n  ${why}`), t.logs.join("\n"));
+  assert.ok(!existsSync(t.deps.cacheRoot), "no working directory, no cache root");
+  assert.ok(!existsSync(path.join(t.root, t.cal.outFile)));
+  // An unrelated commit while its panels loaded: no refusal, as for a real run.
+  const u = await calRepo();
+  const quiet = await timeFamilyCalibration(u.cal, {
+    ...u.deps,
+    loadPanels: async (trials) => {
+      writeFileSync(path.join(u.root, "notes.md"), "a write-up\n");
+      u.git(["add", "notes.md"]);
+      u.git(["commit", "-q", "-m", "notes"]);
+      return u.deps.loadPanels(trials);
+    },
+  });
+  assert.deepEqual([quiet.refusals, quiet.status], [[], 0]);
+  assert.ok(u.logs.includes("a real run would not be refused now"));
+  // A start that is not clean is refused once, before the panels, and not again as a change while they loaded.
+  const d = await calRepo();
+  writeFileSync(path.join(d.root, "research", "v2", "holdout.json"), '{"x":1}\n');
+  const dirty = await timeFamilyCalibration(d.cal, d.deps);
+  assert.deepEqual(dirty.refusals, ["the rules, (e)'s diagnostics, the ledger, the family lines, the grid and the lab's code must be committed and unchanged from HEAD ( M research/v2/holdout.json)"]);
+  assert.equal(dirty.status, 2);
+});
+
+test("git history shows a record committed and then removed on a side branch that was later merged (git log's default simplification would not)", () => {
+  const root = mkdtempSync(path.join(tmpdir(), "v2-family-cal-history-"));
+  const git = tempGit(root);
+  git(["init", "-q"]);
+  writeFileSync(path.join(root, "README.md"), "base\n");
+  git(["add", "README.md"]);
+  git(["commit", "-q", "-m", "base"]);
+  // The record committed and removed on a side branch; another commit on the first branch; then a merge, whose tree is
+  // the same as both its parents' for the record's path (it is TREESAME to each).
+  git(["checkout", "-q", "-b", "side"]);
+  mkdirSync(path.join(root, "research", "v2"), { recursive: true });
+  writeFileSync(path.join(root, B_CALIBRATION.outFile), "{}\n");
+  git(["add", B_CALIBRATION.outFile]);
+  git(["commit", "-q", "-m", "the record"]);
+  git(["rm", "-q", B_CALIBRATION.outFile]);
+  git(["commit", "-q", "-m", "remove the record"]);
+  git(["checkout", "-q", "-"]);
+  writeFileSync(path.join(root, "README.md"), "base\nmore\n");
+  git(["commit", "-q", "-am", "more"]);
+  git(["merge", "-q", "--no-ff", "-m", "merge side", "side"]);
+  assert.equal(git(["log", "-1", "--format=%H", "--", B_CALIBRATION.outFile]).trim(), "", "the default simplification follows only a parent the merge is TREESAME to (here the first), so it never reaches the side branch");
+  assert.equal(inHistory(B_CALIBRATION.outFile, git), true);
+  assert.equal(historyProblem(B_CALIBRATION.outFile, git, "it was committed"), "research/v2/b-calibration.json is in git history (it was committed)");
+  assert.equal(inHistory(F_CALIBRATION.outFile, git), false);
+  assert.equal(historyProblem(F_CALIBRATION.outFile, git, "it was committed"), null);
+});
+
 test("one coordinator per family: a working directory that appears after the checks (another coordinator) stops the run before any replicate; --time makes none, writes nothing and reports the refusals", async () => {
   const { root, cal, deps } = await calRepo();
   const work = calibrationDir(cal, deps.cacheRoot);
@@ -1044,7 +1185,7 @@ test("one coordinator per family: a working directory that appears after the che
   // --time on a fresh repository: it reports, computes seed 0 and leaves nothing behind.
   const t = await calRepo();
   const timed = await timeFamilyCalibration(t.cal, t.deps);
-  assert.deepEqual(timed.refusals, []);
+  assert.deepEqual([timed.refusals, timed.shapeProblem, timed.status], [[], null, 0]);
   assert.ok(!existsSync(t.deps.cacheRoot), "no working directory, no cache root");
   assert.ok(!existsSync(path.join(t.root, t.cal.outFile)));
   const out = t.logs.join("\n");
@@ -1053,11 +1194,13 @@ test("one coordinator per family: a working directory that appears after the che
   assert.doesNotMatch(out, /familyP|family p|\bp \d/);
   // ... and reports what a real run would refuse, without enforcing it.
   mkdirSync(calibrationDir(t.cal, t.deps.cacheRoot), { recursive: true });
-  assert.match((await timeFamilyCalibration(t.cal, t.deps)).refusals.join("\n"), /^cache-v2\/b-calibration exists/m);
+  const refused = await timeFamilyCalibration(t.cal, t.deps);
+  assert.match(refused.refusals.join("\n"), /^cache-v2\/b-calibration exists/m);
+  assert.equal(refused.status, 2, "--time exits 2 on a preview of refusals");
   assert.deepEqual(readdirSync(calibrationDir(t.cal, t.deps.cacheRoot)), []);
 });
 
-test("the jobs split the seeds; a job's replicates stop at the check before each (a worker's: its coordinator is gone), keeping the lines written; the worker checks its parent and the coordinator stops its workers on SIGINT, SIGTERM and SIGHUP", async () => {
+test("the jobs split the seeds; a job's replicates stop at the check before each (a worker's: its coordinator is gone), keeping the lines written; the worker checks its coordinator at once and before each replicate, and the coordinator stops its workers on SIGINT, SIGTERM and SIGHUP", async () => {
   assert.deepEqual(
     calibrationJobs(B_CALIBRATION, 4, "d").map((j) => [j.from, j.to, j.file]),
     [
@@ -1103,19 +1246,181 @@ test("the jobs split the seeds; a job's replicates stop at the check before each
   assert.ok(deps.workers === 2);
   const src = readFileSync(path.join(HERE, "family-calibrate.ts"), "utf8");
   const worker = src.slice(src.indexOf("async function worker("), src.indexOf("function runWorker("));
-  assert.match(worker, /const parent = process\.ppid;/);
-  assert.match(worker, /if \(process\.ppid !== parent\) throw new Error/);
-  assert.match(worker, /beforeEach: \(\) => \{\n\s+if \(process\.ppid !== parent\)[^\n]*\n\s+checkWorker\(cal, from, to, outFile, token\);/);
+  // The coordinator's check: made at once, before the worker reads anything, and before each replicate, beside the token's.
+  assert.match(worker, /checkWorker\(cal, from, to, outFile, token\);\n(?:\s*\/\/[^\n]*\n)*\s+const coordinatorThere = coordinatorCheck\(from, to\);\n\s+coordinatorThere\(\);\n\s+const ft = familyTrials\(cal\);/);
+  assert.match(worker, /beforeEach: \(\) => \{\n\s+coordinatorThere\(\);\n\s+checkWorker\(cal, from, to, outFile, token\);/);
+  assert.doesNotMatch(worker, /process\.ppid/);
+  // The coordinator passes its pid to each worker, beside the token.
+  const runWorker = src.slice(src.indexOf("function runWorker("), src.indexOf("const STOP_SIGNALS"));
+  assert.match(runWorker, /env: \{ \.\.\.process\.env, \[TOKEN_ENV\]: token, \[COORDINATOR_ENV\]: String\(process\.pid\) \}/);
   assert.match(src, /const STOP_SIGNALS = \["SIGINT", "SIGTERM", "SIGHUP"\] as const;/);
   const spawnWorkers = src.slice(src.indexOf("async function spawnWorkers("), src.indexOf("function printInputs("));
   assert.match(spawnWorkers, /for \(const s of STOP_SIGNALS\) process\.on\(s, onSignal\);/);
   assert.match(spawnWorkers, /for \(const s of STOP_SIGNALS\) process\.off\(s, onSignal\);/);
   assert.match(spawnWorkers, /c\.kill\("SIGTERM"\)/);
   // The CLI runs through runFamilyCalibration and timeFamilyCalibration only, with no option for the replicates' count; npm runs it.
+  // Its exit status: --time's (0, or 2 when it reports a refusal or a replicate whose shape is not the line's), 0 after a
+  // real run or a worker's seeds, and 1 on an error, a real run's refusal included.
   const main = src.slice(src.indexOf("async function main("));
-  assert.match(main, /if \(time\) await timeFamilyCalibration\(cal, \{ workers \}\);\n\s+else await runFamilyCalibration\(cal, \{ workers \}\);/);
+  assert.match(main, /await worker\(cal, Number\(rest\[1\]\), Number\(rest\[2\]\), rest\[3\]\);\n\s+return 0;/);
+  assert.match(main, /if \(time\) return \(await timeFamilyCalibration\(cal, \{ workers \}\)\)\.status;\n\s+await runFamilyCalibration\(cal, \{ workers \}\);\n\s+return 0;\n\}/);
+  assert.match(main, /\n {2}main\(process\.argv\.slice\(2\)\)\n {4}\.then\(\(status\) => \{\n {6}process\.exitCode = status;\n {4}\}\)\n {4}\.catch\(\(error\) => \{\n {6}console\.error\(error instanceof Error \? error\.message : error\);\n {6}process\.exit\(1\);\n {4}\}\);\n\}\n$/);
+  const timeSrc = src.slice(src.indexOf("export async function timeFamilyCalibration("), src.indexOf("// CLI"));
+  assert.match(timeSrc, /return \{ seconds: r\.seconds, refusals, shapeProblem, status: timeStatus\(\{ refusals, shapeProblem \}\) \};\n\}/);
+  // The rule itself: here alone for a shape that is not the line's, since on these fixtures every replicate keeps the
+  // line's shape (the refusals' no-go is end to end above).
+  assert.equal(calibrate.timeStatus({ refusals: [], shapeProblem: null }), 0);
+  assert.equal(calibrate.timeStatus({ refusals: ["research/v2/b-calibration.json exists (A33 (b): it is written once)"], shapeProblem: null }), 2);
+  assert.equal(calibrate.timeStatus({ refusals: [], shapeProblem: "calibrate: replicate 0 has 700 draws, G 14 and calendars [], not the family line's (739 draws, G 14, [])" }), 2);
   assert.doesNotMatch(main, /replicates:|--replicates/);
   assert.match(src, /^\/\/ \(default 4\)\. npm run v2:family-calibrate -- --family B\|F \[--time\] \[--workers N\]\n\/\/ runs this file \(the -- passes the arguments\)\.$/m);
   assert.doesNotMatch(src, /No npm script runs this file/);
   assert.equal(JSON.parse(readFileSync(path.join(REPO, "package.json"), "utf8")).scripts["v2:family-calibrate"], "node --experimental-strip-types scripts/v2/family-calibrate.ts");
+});
+
+test("a worker's check of its coordinator: the pid the coordinator passes must be the worker's parent, at once (a coordinator gone before the worker started) and at each later check; a worker without that pid does not run", () => {
+  const ENV = "V2_FAMILY_CALIBRATION_COORDINATOR";
+  assert.equal(calibrate.COORDINATOR_ENV, ENV);
+  let ppid = 4242;
+  const there = calibrate.coordinatorCheck(2801, 2900, { [ENV]: "4242" }, () => ppid);
+  there();
+  ppid = 1;
+  assert.throws(there, /^Error: calibrate: worker 2801-2900: its coordinator \(pid 4242\) is gone; stopping$/);
+  // Gone before the worker started: its parent is already another process at its first check.
+  assert.throws(calibrate.coordinatorCheck(2801, 2900, { [ENV]: "4242" }, () => 1), /^Error: calibrate: worker 2801-2900: its coordinator \(pid 4242\) is gone; stopping$/);
+  // No pid passed, or not a pid: the worker refuses before anything.
+  for (const env of [{}, { [ENV]: "" }, { [ENV]: "x" }, { [ENV]: "0" }, { [ENV]: "-3" }, { [ENV]: "1.5" }, { [ENV]: " 42" }, { [ENV]: "042" }]) {
+    assert.throws(() => calibrate.coordinatorCheck(3001, 3100, env, () => 42), /^Error: calibrate: worker 3001-3100: V2_FAMILY_CALIBRATION_COORDINATOR does not name its coordinator's pid; a worker runs only under its coordinator$/, JSON.stringify(env));
+  }
+});
+
+/** Whether a process runs: it exists and is not a zombie (exited, not yet reaped). */
+function running(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    const stat = readFileSync(`/proc/${pid}/stat`, "utf8");
+    return stat.slice(stat.lastIndexOf(")") + 2)[0] !== "Z";
+  } catch {
+    return false;
+  }
+}
+
+async function until(what: string, ok: () => boolean, ms = 20000): Promise<void> {
+  const t0 = Date.now();
+  while (!ok()) {
+    if (Date.now() - t0 > ms) throw new Error(`timed out waiting for ${what}`);
+    await new Promise((r) => setTimeout(r, 20));
+  }
+}
+
+test("in real processes: each worker's parent is its coordinator, which passes its own pid (never an inherited one); SIGTERM to the coordinator stops its workers and it exits with 143; a coordinator killed alone (SIGKILL) leaves workers that stop at their next check; a worker whose coordinator was gone before it started stops at once", async () => {
+  const ENV = "V2_FAMILY_CALIBRATION_COORDINATOR";
+  const dir = mkdtempSync(path.join(tmpdir(), "v2-family-cal-signals-"));
+  const lib = JSON.stringify(pathToFileURL(path.join(HERE, "family-calibrate.ts")).href);
+  // A stand-in for the worker: the real one's check of its coordinator, every 20 ms instead of before each replicate.
+  const workerScript = path.join(dir, "worker.mjs");
+  writeFileSync(
+    workerScript,
+    `import { writeFileSync } from "node:fs";
+import { COORDINATOR_ENV, coordinatorCheck } from ${lib};
+const [from, to, out] = process.argv.slice(-3);
+const there = coordinatorCheck(Number(from), Number(to));
+const check = () => {
+  try {
+    there();
+  } catch (e) {
+    console.error(e.message);
+    process.exit(3);
+  }
+};
+check();
+writeFileSync(out, JSON.stringify({ pid: process.pid, ppid: process.ppid, coordinator: process.env[COORDINATOR_ENV] ?? null }));
+setInterval(check, 20);
+`,
+  );
+  // The coordinator's own spawnWorkers, with the stand-in as the workers' script: two jobs of one seed each.
+  const coordinatorScript = path.join(dir, "coordinator.mjs");
+  writeFileSync(
+    coordinatorScript,
+    `import { B_CALIBRATION, spawnWorkers } from ${lib};
+const [wd, script] = process.argv.slice(2);
+await spawnWorkers([2801, 2802].map((s, i) => ({ from: s, to: s, file: wd + "/w" + i })), { cal: B_CALIBRATION, token: "t", dir: "cache-v2/b-calibration", script });
+`,
+  );
+  const started: ChildProcess[] = [];
+  // The workers' pids until each is seen stopped (a pid seen stopped may be another process's later).
+  const live = new Set<number>();
+  const node = (args: string[], env: NodeJS.ProcessEnv = process.env) => {
+    const child = spawn(process.execPath, ["--experimental-strip-types", "--no-warnings", ...args], { stdio: ["ignore", "pipe", "pipe"], env });
+    started.push(child);
+    let err = "";
+    child.stdout!.resume();
+    child.stderr!.setEncoding("utf8").on("data", (d: string) => (err += d));
+    const exited = new Promise<{ code: number | null; signal: NodeJS.Signals | null }>((resolve) => child.on("exit", (code, signal) => resolve({ code, signal })));
+    // Closed once every process that holds its output (its workers inherit it) has exited.
+    const closed = new Promise<void>((resolve) => child.on("close", () => resolve()));
+    return { child, exited, closed, stderr: () => err };
+  };
+  type Ready = { pid: number; ppid: number; coordinator: string | null };
+  const coordinator = async (name: string) => {
+    const wd = path.join(dir, name);
+    mkdirSync(wd);
+    // The coordinator's own environment names another pid: the one it passes its workers is its own.
+    const c = node([coordinatorScript, wd, workerScript], { ...process.env, [ENV]: "1" });
+    const ready = () =>
+      [0, 1].map((i) => {
+        try {
+          return JSON.parse(readFileSync(path.join(wd, `w${i}`), "utf8")) as Ready;
+        } catch {
+          return null;
+        }
+      });
+    await until("the workers to start", () => c.child.exitCode !== null || c.child.signalCode !== null || ready().every(Boolean));
+    assert.equal(c.child.exitCode, null, c.stderr());
+    const workers = ready() as Ready[];
+    for (const w of workers) live.add(w.pid);
+    // Each worker's parent is the coordinator, which passed it its pid.
+    for (const w of workers) assert.deepEqual([w.ppid, w.coordinator], [c.child.pid, String(c.child.pid)]);
+    return { ...c, workers };
+  };
+  try {
+    // SIGTERM to the coordinator: it stops its workers, says so and exits with 128 + 15.
+    const term = await coordinator("term");
+    term.child.kill("SIGTERM");
+    assert.deepEqual(await term.exited, { code: 143, signal: null });
+    await until("the workers to stop", () => term.workers.every((w) => !running(w.pid)));
+    for (const w of term.workers) live.delete(w.pid);
+    await term.closed;
+    assert.equal(term.stderr(), "calibrate: SIGTERM: the workers were stopped; cache-v2/b-calibration keeps what they wrote, and a second run refuses while it exists\n");
+    // SIGKILL to the coordinator alone: no handler runs; each worker sees that its coordinator is gone at its next check.
+    const kill = await coordinator("kill");
+    kill.child.kill("SIGKILL");
+    assert.deepEqual(await kill.exited, { code: null, signal: "SIGKILL" });
+    await until("the workers to stop", () => kill.workers.every((w) => !running(w.pid)));
+    for (const w of kill.workers) live.delete(w.pid);
+    await kill.closed;
+    assert.deepEqual(
+      kill.stderr().trim().split("\n").sort(),
+      ["2801-2801", "2802-2802"].map((w) => `calibrate: worker ${w}: its coordinator (pid ${kill.child.pid}) is gone; stopping`),
+    );
+    // A worker that starts after its coordinator is gone (its parent is then another process): it stops before anything.
+    const out = path.join(dir, "late");
+    const late = node([workerScript, "--family", "B", "--worker", "2803", "2803", out], { ...process.env, [ENV]: String(kill.child.pid) });
+    assert.deepEqual(await late.exited, { code: 3, signal: null });
+    await late.closed;
+    assert.equal(late.stderr(), `calibrate: worker 2803-2803: its coordinator (pid ${kill.child.pid}) is gone; stopping\n`);
+    assert.ok(!existsSync(out));
+  } finally {
+    // Nothing this test started outlives it: its processes, and the workers not seen stopped that still run its worker script.
+    for (const c of started) if (c.exitCode === null && c.signalCode === null) c.kill("SIGKILL");
+    for (const pid of live) {
+      let cmd = "";
+      try {
+        cmd = readFileSync(`/proc/${pid}/cmdline`, "utf8");
+      } catch {
+        continue;
+      }
+      if (running(pid) && cmd.includes(workerScript)) process.kill(pid, "SIGKILL");
+    }
+  }
 });

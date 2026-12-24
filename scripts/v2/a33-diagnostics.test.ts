@@ -740,7 +740,7 @@ test("runA33Main --check re-scores, then reports the refusals a real run would m
   const env = await fresh();
   const before = listing(env.dir);
   const ok = mainDeps(env);
-  assert.deepEqual(await runA33Main(["--check"], ok), { check: true, refusals: [] });
+  assert.deepEqual(await runA33Main(["--check"], ok), { check: true, refusals: [], status: 0 });
   assert.match(ok.out[0], /^amendment A33 \(e\): .*, --check: re-score only, nothing is written$/);
   assert.equal(ok.out.filter((l) => l.startsWith("PASS ")).length, 14);
   assert.equal(ok.out[ok.out.length - 1], "a real run would not be refused now");
@@ -752,10 +752,14 @@ test("runA33Main --check re-scores, then reports the refusals a real run would m
   assert.deepEqual(r.refusals, ["research/v2/a33-diagnostics.json is in git history (it was committed and then removed; A33 (e): it is written once)", "B's calibration (A33 (b), step 2) has run or started (its working directory cache-v2/b-calibration exists): A33's order runs (e)'s diagnostics (step 1) before it"]);
   assert.equal(refused.out.filter((l) => l.startsWith("PASS ")).length, 14);
   assert.equal(refused.out[refused.out.length - 1], `a real run would be REFUSED now:\n  ${r.refusals.join("\n  ")}`);
+  // The CLI's status: 2, a no-go though nothing failed (0 when nothing is reported, above; an error exits 1).
+  assert.equal(r.status, 2);
   assertNothingWritten(env, before);
   // The manifest's refusals are reported too.
   const unrecorded = mainDeps(env, { git: fakeGit({ committed: { "research/v2/manifest.json": JSON.stringify({ entries: [] }) } }) });
-  assert.match((await runA33Main(["--check"], unrecorded)).refusals.join("\n"), /raw file versions the panels read are not in the committed research\/v2\/manifest\.json/);
+  const u = await runA33Main(["--check"], unrecorded);
+  assert.match(u.refusals.join("\n"), /raw file versions the panels read are not in the committed research\/v2\/manifest\.json/);
+  assert.equal(u.status, 2);
   // The real run: refused before the panels are read.
   let read = 0;
   const run = mainDeps(env, {
@@ -773,17 +777,105 @@ test("runA33Main --check re-scores, then reports the refusals a real run would m
 test("runA33Main runs the diagnostics once on injected panels: the record and the cache written, then a second run refused", async () => {
   const env = await fresh();
   const deps = mainDeps(env);
-  assert.deepEqual(await runA33Main([], deps), { check: false, refusals: [] });
+  assert.deepEqual(await runA33Main([], deps), { check: false, refusals: [], status: 0 });
   const written = JSON.parse(readFileSync(env.outFile, "utf8")) as A33Record;
   assert.equal(written.label, POST_HOC_A33_LABEL);
   assert.equal(written.protocolSha256, createHash("sha256").update(readFileSync(path.join(env.dir, "PROTOCOL.md"))).digest("hex"));
   assert.match(deps.out[deps.out.length - 1], /^done: EXPLORATORY, .*; commit research\/v2\/a33-diagnostics\.json before the owner's section 6 review/);
   assert.ok(listing(env.cacheDir).length > 0);
   await assert.rejects(runA33Main([], mainDeps(env)), /a33-diagnostics\.json exists \(A33 \(e\): it is written once\)/);
-  // The CLI is runA33Main with the real dependencies.
+  // The CLI is runA33Main with the real dependencies, and exits with its status (0, or 2 when --check reports a refusal),
+  // or with 1 on an error, a real run's refusal included.
   const src = readFileSync(path.join(HERE, "a33-diagnostics.ts"), "utf8");
-  assert.match(src, /^ {2}runA33Main\(process\.argv\.slice\(2\)\)\.catch\(/m);
+  assert.match(src, /^ {2}runA33Main\(process\.argv\.slice\(2\)\)\n {4}\.then\(\(r\) => \{\n {6}process\.exitCode = r\.status;\n {4}\}\)\n {4}\.catch\(\(error\) => \{\n {6}console\.error\(error instanceof Error \? error\.message : error\);\n {6}process\.exit\(1\);\n {4}\}\);\n\}\n$/m);
   assert.doesNotMatch(src, /^async function main\(/m);
+  // --check after the run: every refusal is reported, with status 2.
+  const after = await runA33Main(["--check"], mainDeps(env));
+  assert.equal(after.status, 2);
+  assert.match(after.refusals[0], /^research\/v2\/a33-diagnostics\.json exists \(A33 \(e\): it is written once\)$/);
+});
+
+test("runA33Main binds the tree it found before any panel was read: HEAD moved, a rule or the code changed, or the protocol edited while the panels loaded refuses before anything is re-scored, and nothing is written; else the record names that commit and protocol", async () => {
+  /** A real run whose panel load changes the tree: refused before the re-score, with nothing written. */
+  const changedWhileLoading = async (o: Partial<A33MainDeps>, change: (env: Env) => void): Promise<string> => {
+    const env = await fresh();
+    const before = listing(env.dir);
+    const deps = mainDeps(env, {
+      ...o,
+      loadPanels: async () => {
+        change(env);
+        return PANELS;
+      },
+    });
+    const msg = await runA33Main([], deps).then(
+      () => "ran",
+      (e: Error) => e.message,
+    );
+    assert.ok(!deps.out.some((l) => l.startsWith("re-scored ") || l.startsWith("PASS ")), "nothing was re-scored");
+    assertNothingWritten(env, before);
+    return msg;
+  };
+  // HEAD moved (a commit, even an unrelated one) while the panels loaded: the tree is clean at the new HEAD, but this
+  // process loaded the old one's code, and step 1 binds the commit it started from.
+  let moved = false;
+  const base = fakeGit();
+  const moving: Git = (args) => (args[0] === "rev-parse" ? `${moved ? "def456" : "abc123"}\n` : base(args));
+  assert.equal(
+    await changedWhileLoading({ git: moving }, () => {
+      moved = true;
+    }),
+    "refusing to run the A33 (e) diagnostics:\n  the tree changed while the panels loaded (HEAD moved from abc123 to def456); nothing was written",
+  );
+  // A rule file or the code changed and not committed: named as a change while the panels loaded.
+  for (const [file, why] of [
+    ["research/v2/holdout.json", "differs from HEAD:  M research/v2/holdout.json"],
+    ["scripts/v2/a33-diagnostics.ts", "code differs from HEAD:  M scripts/v2/a33-diagnostics.ts"],
+  ]) {
+    let dirty: string[] = [];
+    const later: Git = (args) => fakeGit({ dirty })(args);
+    assert.equal(
+      await changedWhileLoading({ git: later }, () => {
+        dirty = [file];
+      }),
+      `refusing to run the A33 (e) diagnostics:\n  the tree changed while the panels loaded (${why}); nothing was written`,
+      file,
+    );
+  }
+  // The protocol edited (its section 13 kept) while the panels loaded: its SHA-256 is not the one the run started from.
+  assert.equal(
+    await changedWhileLoading({}, (env) => writeFileSync(path.join(env.dir, "PROTOCOL.md"), `${readFileSync(path.join(env.dir, "PROTOCOL.md"), "utf8")}an edit\n`)),
+    "refusing to run the A33 (e) diagnostics:\n  the tree changed while the panels loaded (research/v2/PROTOCOL.md's SHA-256 is not the one step 1 read); nothing was written",
+  );
+  // Nothing changed: the record names the commit and the protocol the run found before reading any panel.
+  const env3 = await fresh();
+  const protocolSha = createHash("sha256").update(readFileSync(path.join(env3.dir, "PROTOCOL.md"))).digest("hex");
+  await runA33Main([], mainDeps(env3));
+  const written = JSON.parse(readFileSync(env3.outFile, "utf8")) as A33Record;
+  assert.deepEqual(written.git, { head: "abc123", clean: true });
+  assert.equal(written.protocolSha256, protocolSha);
+});
+
+test("--check reports a change of the tree while its panels loaded as a real run's refusal (status 2), still re-scores, and writes nothing", async () => {
+  const env = await fresh();
+  const before = listing(env.dir);
+  let moved = false;
+  const base = fakeGit();
+  const git: Git = (args) => (args[0] === "rev-parse" ? `${moved ? "def456" : "abc123"}\n` : base(args));
+  const deps = mainDeps(env, {
+    git,
+    loadPanels: async () => {
+      moved = true;
+      return PANELS;
+    },
+  });
+  assert.deepEqual(await runA33Main(["--check"], deps), { check: true, refusals: ["the tree changed while the panels loaded (HEAD moved from abc123 to def456)"], status: 2 });
+  assert.equal(deps.out.filter((l) => l.startsWith("PASS ")).length, 14);
+  assert.equal(deps.out[deps.out.length - 1], "a real run would be REFUSED now:\n  the tree changed while the panels loaded (HEAD moved from abc123 to def456)");
+  assertNothingWritten(env, before);
+  // A start that is not clean is the preflight's refusal, reported once, not again as a change.
+  const dirty = mainDeps(env, { git: fakeGit({ dirty: ["research/v2/holdout.json"] }) });
+  assert.deepEqual((await runA33Main(["--check"], dirty)).refusals, ["differs from HEAD:  M research/v2/holdout.json"]);
+  assertNothingWritten(env, before);
 });
 
 test("writeOnce writes a new file whole through a staged copy and never replaces a file", () => {
