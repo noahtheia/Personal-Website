@@ -1,12 +1,15 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import {
+  assetTotals,
   countries,
   defaultHaircut,
   defaultInputs,
   defaultTax,
   expandProfile,
   goldSensitivity,
+  heldValue,
   mineKey,
   usListing,
   canadaListing,
@@ -227,6 +230,49 @@ describe("gold miners: mine cash flow", () => {
     assert.equal(defaultInputs(3000).discountRate, 0.1);
     const y = modelMine(mine(), defaultInputs(3000), "2026-12-31").years[YEARS.indexOf(2027)];
     assert.ok(Math.abs(y.discount - 1 / 1.1 ** 0.5) < 1e-9);
+  });
+});
+
+describe("gold miners: value without a mine plan", () => {
+  const line = (bookMusd: number, lowMusd: number, midMusd: number, highMusd: number) => ({ name: "x", bookMusd, lowMusd, midMusd, highMusd, basis: "" });
+
+  it("adds each column and divides by the shares given", () => {
+    const view = { asOf: "2026-09-30", intro: "", lines: [line(10, 5, 10, 12), line(0, 20, 40, 60), line(-3, -3, -3, -3)], note: "", sources: [] };
+    const t = assetTotals(view, 10);
+    assert.deepEqual([t.book.total, t.low.total, t.mid.total, t.high.total], [7, 22, 47, 69]);
+    assert.equal(t.mid.perShare, 4.7);
+    assert.equal(assetTotals(view, null).mid.perShare, null);
+  });
+
+  it("shows a held value only for a listed property without a mine plan", () => {
+    const idle = mine({ name: "Idle", stage: "Resource", production: {} });
+    const c = company([mine(), idle], {
+      otherAssets: [
+        { name: "Idle ground", valueMusd: 47, method: "", note: "", source: null, mine: "Idle" },
+        { name: "Extra ounces", valueMusd: 9, method: "", note: "", source: null, mine: "Test Mine" },
+        { name: "Stake", valueMusd: 30, method: "", note: "", source: null },
+      ],
+    });
+    const r = modelCompany(c, defaultInputs(3000), quote);
+    const by = (name: string) => r.mines.find((m) => m.mine.name === name)!;
+    assert.equal(heldValue(c, by("Idle")), 47);
+    assert.equal(heldValue(c, r.mines.find((m) => m.mine.name !== "Idle")!), null);
+    // Linking a value to a property does not change the NAV.
+    assert.equal(r.otherAssetsValue, 86);
+  });
+
+  it("keeps the committed data in order", () => {
+    const { companies } = JSON.parse(readFileSync(new URL("../data/gold-miners.json", import.meta.url), "utf8")) as { companies: MinerCompany[] };
+    let views = 0;
+    for (const c of companies) {
+      for (const o of c.otherAssets) if (o.mine) assert.ok(c.mines.some((m) => m.name === o.mine), `${c.slug}: ${o.mine}`);
+      if (!c.assetView) continue;
+      views++;
+      for (const l of c.assetView.lines) assert.ok(l.lowMusd <= l.midMusd && l.midMusd <= l.highMusd, `${c.slug}: ${l.name}`);
+      const t = assetTotals(c.assetView, c.capital.sharesDilutedM);
+      assert.ok(t.low.total < t.mid.total && t.mid.total < t.high.total, c.slug);
+    }
+    assert.ok(views >= 1);
   });
 });
 
