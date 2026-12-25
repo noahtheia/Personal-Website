@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { AssetViewTable } from "@/components/miners/AssetViewTable";
 import { ReturnsSection } from "@/components/miners/ReturnsSection";
 import { asOfLabel, findCeo } from "@/lib/gold-miner-history";
 import { notFound } from "next/navigation";
 import { formatDay } from "@/lib/inflation-stats";
-import { DEFAULT_DISCOUNT, assetWords, mineColors, money, multiple, num, pct, usdM, usdOz, type Source } from "@/lib/gold-miners";
+import { DEFAULT_DISCOUNT, assetWords, heldValue, mineColors, money, multiple, num, pct, usdM, usdOz, type Source } from "@/lib/gold-miners";
 import { getMiner, minerPrices, spotModel } from "@/lib/gold-miners-data";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
@@ -76,6 +77,7 @@ export default async function MinerOverview({ params }: { params: Promise<{ slug
   const cap = company.capital;
   const words = assetWords(company.tier);
   const royalty = company.tier === "Royalty";
+  const anyHeld = mines.some((m) => heldValue(company, m) != null);
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
@@ -146,6 +148,7 @@ export default async function MinerOverview({ params }: { params: Promise<{ slug
               <tbody className="divide-y divide-rule">
                 {mines.map((m) => {
                   const koz2026 = m.years.find((y) => y.year === 2026)?.koz ?? 0;
+                  const held = heldValue(company, m);
                   return (
                     <tr key={m.key}>
                       <th scope="row" className="py-1.5 pr-2 text-left font-normal">
@@ -163,12 +166,16 @@ export default async function MinerOverview({ params }: { params: Promise<{ slug
                       </td>
                       <td className="px-2 py-1.5 text-right">{num(m.mine.ownershipPct, m.mine.ownershipPct % 1 ? 1 : 0)}%</td>
                       <td className="px-2 py-1.5 text-right">{koz2026 ? num(koz2026) : "—"}</td>
-                      <td className="px-2 py-1.5 text-right font-semibold">{usdM(m.value)}</td>
+                      <td className="px-2 py-1.5 text-right font-semibold">{usdM(held ?? m.value)}</td>
                       <td className="py-1.5 pl-2">
-                        <span className="flex items-center gap-1.5">
-                          <span aria-hidden className="inline-block h-1.5 rounded-sm" style={{ width: `${(Math.max(0, m.value) / maxValue) * 4.5}rem`, background: colors[m.key] }} />
-                          <span className="text-[11px] text-muted">{pct(Math.max(0, m.value) / totalValue, 0)}</span>
-                        </span>
+                        {held != null ? (
+                          <span className="text-[11px] text-muted">other asset</span>
+                        ) : (
+                          <span className="flex items-center gap-1.5">
+                            <span aria-hidden className="inline-block h-1.5 rounded-sm" style={{ width: `${(Math.max(0, m.value) / maxValue) * 4.5}rem`, background: colors[m.key] }} />
+                            <span className="text-[11px] text-muted">{pct(Math.max(0, m.value) / totalValue, 0)}</span>
+                          </span>
+                        )}
                       </td>
                     </tr>
                   );
@@ -178,8 +185,22 @@ export default async function MinerOverview({ params }: { params: Promise<{ slug
           </div>
           <p className="mt-1.5 text-[10px] text-muted">
             Value is the {words.one}&apos;s risked, after-tax NAV at US${num(prices.gold.price)} gold and a {(DEFAULT_DISCOUNT * 100).toFixed(0)}% discount rate, after build capital.
+            {anyHeld ? " Properties marked other asset have no mine plan and are valued separately; see the model page." : ""}
           </p>
         </section>
+
+        {company.assetView ? (
+          <section>
+            <div className="flex items-baseline justify-between gap-3">
+              <h2 className="font-display text-lg font-semibold tracking-tight">Value without a mine plan</h2>
+              <Link href={`/analytics/gold/miners/${slug}/model#assets`} className="text-[12px]">
+                How each line is valued →
+              </Link>
+            </div>
+            <p className="mb-2 mt-1 text-[13px] leading-relaxed text-fg-soft">{company.assetView.intro}</p>
+            <AssetViewTable view={company.assetView} sharesM={cap.sharesDilutedM ?? cap.sharesBasicM} quote={prices.quotes[slug] ?? null} compact />
+          </section>
+        ) : null}
 
         <ReturnsSection company={company} />
       </div>

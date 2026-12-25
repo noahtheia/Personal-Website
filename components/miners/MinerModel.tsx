@@ -3,14 +3,18 @@
 import { useEffect, useMemo, useState } from "react";
 import { CostChart, MineTimeline, NavWaterfall } from "@/components/miners/ModelCharts";
 import { StackedBars } from "@/components/miners/StackedBars";
+import { AssetViewTable } from "@/components/miners/AssetViewTable";
+import { formatDay } from "@/lib/inflation-stats";
 import {
   OTHER_MINES_COLOR,
+  assetTotals,
   assetWords,
   VALUE_FROM,
   defaultHaircut,
   defaultInputs,
   defaultTax,
   goldSensitivity,
+  heldValue,
   mineColors,
   modelCompany,
   money,
@@ -263,7 +267,8 @@ export function MinerModel({
     ["summary", "Summary"],
     ["cash-flow", "Cash flow"],
     ["mines", words.Many, result.modelled ? usdM(result.minesValue) : undefined],
-    ...minesByValue.map((m) => [`mine-${m.key}`, m.mine.name, result.modelled ? usdM(m.value) : undefined] as [string, string, string?]),
+    ...minesByValue.map((m) => [`mine-${m.key}`, m.mine.name, result.modelled ? usdM(heldValue(company, m) ?? m.value) : undefined] as [string, string, string?]),
+    ...(company.assetView ? [["assets", "Without a mine plan", usdM(assetTotals(company.assetView, null).mid.total)] as [string, string, string?]] : []),
     ["production", "Production and costs"],
     ["sensitivity", "Sensitivity"],
     ["sources", "Sources and notes"],
@@ -421,9 +426,15 @@ export function MinerModel({
                         <a href={`#mine-${m.key}`} className="truncate text-fg no-underline hover:underline">
                           {m.mine.name}
                         </a>
-                        <span className="text-right tabular-nums text-fg">{usdM(m.value)}</span>
-                        <span aria-hidden className="h-1.5 rounded-sm" style={{ width: `${(Math.max(0, m.value) / maxMineValue) * 100}%`, background: colors[m.key] }} />
-                        <span className="text-right text-[11px] tabular-nums text-muted">{pct(Math.max(0, m.value) / totalMineValue, 0)}</span>
+                        <span className="text-right tabular-nums text-fg">{usdM(heldValue(company, m) ?? m.value)}</span>
+                        {heldValue(company, m) != null ? (
+                          <span className="col-span-2 text-[11px] text-muted">other asset</span>
+                        ) : (
+                          <>
+                            <span aria-hidden className="h-1.5 rounded-sm" style={{ width: `${(Math.max(0, m.value) / maxMineValue) * 100}%`, background: colors[m.key] }} />
+                            <span className="text-right text-[11px] tabular-nums text-muted">{pct(Math.max(0, m.value) / totalMineValue, 0)}</span>
+                          </>
+                        )}
                       </li>
                     ))}
                   </ul>
@@ -513,8 +524,10 @@ export function MinerModel({
                     <td className="px-1.5 py-1.5 text-right">{num(m.avgAisc)}</td>
                     <td className="px-1.5 py-1.5 text-right">{pct(m.probability, 0)}</td>
                     <td className="px-1.5 py-1.5 text-right">{pct(m.haircut, 0)}</td>
-                    <td className="px-1.5 py-1.5 text-right font-semibold">{usdM(m.value)}</td>
-                    <td className="px-1.5 py-1.5 text-right text-muted">{pct(Math.max(0, m.value) / totalMineValue, 0)}</td>
+                    <td className="px-1.5 py-1.5 text-right font-semibold">{usdM(heldValue(company, m) ?? m.value)}</td>
+                    <td className="px-1.5 py-1.5 text-right text-muted">
+                      {heldValue(company, m) != null ? "other asset" : pct(Math.max(0, m.value) / totalMineValue, 0)}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -537,10 +550,22 @@ export function MinerModel({
             color={colors[m.key]}
             open={result.mines.length <= 4}
             royalty={royalty}
+            held={heldValue(company, m)}
             m$={m$}
             onChange={(patch) => setMine(m.key, patch)}
           />
         ))}
+
+        {company.assetView ? (
+          <Section id="assets" title="Value without a mine plan" aside={`US$M · balance sheet of ${formatDay(company.assetView.asOf)} · does not move with the inputs above`}>
+            <p className="mb-3 max-w-prose text-[13px] leading-relaxed text-fg-soft">{company.assetView.intro}</p>
+            <AssetViewTable view={company.assetView} sharesM={company.capital.sharesDilutedM ?? company.capital.sharesBasicM} quote={quote} />
+            <p className="mt-2 text-[12px] leading-relaxed text-fg-soft">{company.assetView.note}</p>
+            <div className="mt-3">
+              <SourceList sources={company.assetView.sources} />
+            </div>
+          </Section>
+        ) : null}
 
         <Section id="production" title="Production and costs" aside={royalty ? "Gold-equivalent ounces received" : "Attributable gold"}>
           <StackedBars
@@ -643,6 +668,7 @@ function MineSection({
   color,
   open,
   royalty,
+  held,
   m$,
   onChange,
 }: {
@@ -652,6 +678,8 @@ function MineSection({
   open: boolean;
   /** Royalty and streaming assets: say cash cost, ounces received and deposit. */
   royalty: boolean;
+  /** Value held in other assets for a property without a mine plan. */
+  held: number | null;
   m$: (v: number) => string;
   onChange: (patch: MineOverrides) => void;
 }) {
@@ -672,7 +700,7 @@ function MineSection({
             {[mine.region, mine.country].filter(Boolean).join(", ")} · {mine.stage}
           </span>
         </span>
-        <span className="text-[13px] font-semibold tabular-nums text-fg">{usdM(m.value)}</span>
+        <span className="text-[13px] font-semibold tabular-nums text-fg">{usdM(held ?? m.value)}</span>
       </summary>
       <div className="space-y-4 border-t border-rule px-4 py-4 sm:px-5">
         <div className="flex flex-wrap gap-x-6 gap-y-3">
@@ -694,7 +722,7 @@ function MineSection({
             ...(m.payback && mine.stage !== "Producing" ? ([["Payback", String(m.payback)]] as [string, string][]) : []),
             ...(stream ? ([["Stream", stream]] as [string, string][]) : []),
             ["Value before risking", usdM(m.operatingValue - m.buildValue)],
-            ["Value", usdM(m.value)],
+            ["Value", held != null ? `${usdM(held)}, in other assets` : usdM(m.value)],
           ]}
         />
         <YearTable

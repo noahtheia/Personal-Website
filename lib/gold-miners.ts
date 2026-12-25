@@ -126,7 +126,29 @@ export type ManagementAssessment = {
   pillars: Record<ResearchedPillar, PillarAssessment>;
 };
 
-export type OtherAsset = { name: string; valueMusd: number | null; method: string; note: string; source: Source | null };
+export type OtherAsset = {
+  name: string;
+  valueMusd: number | null;
+  method: string;
+  note: string;
+  source: Source | null;
+  /** The listed property this value belongs to, when that property has no mine plan of its own. */
+  mine?: string;
+};
+
+/** One line of the balance sheet, at a low, middle and high value, US$ millions. */
+export type AssetLine = {
+  name: string;
+  /** Carrying value in the accounts; zero when the company expensed what it spent. */
+  bookMusd: number;
+  lowMusd: number;
+  midMusd: number;
+  highMusd: number;
+  basis: string;
+};
+
+/** What the assets are worth without relying on future mine cash flows. A check on the NAV, not part of it. */
+export type AssetView = { asOf: string; intro: string; lines: AssetLine[]; note: string; sources: Source[] };
 
 export type MinerCompany = {
   slug: string;
@@ -172,6 +194,7 @@ export type MinerCompany = {
   corporate: { gaMusd: number | null; gaInAisc: boolean; note: string };
   mines: Mine[];
   otherAssets: OtherAsset[];
+  assetView?: AssetView | null;
   management: {
     insiderOwnershipPct: number | null;
     topHolder: string | null;
@@ -736,6 +759,29 @@ export function modelCompany(company: MinerCompany, inputs: ModelInputs, quote: 
     modelled,
     reserveLifeYears: reserves && prod2026 > 0 ? (reserves * 1000) / prod2026 : null,
     valuationDate: balanceDate,
+  };
+}
+
+/** Value held in other assets for a listed property that has no mine plan. Null when it has a plan or no such value. */
+export function heldValue(company: Pick<MinerCompany, "otherAssets">, m: MineResult): number | null {
+  if (m.lifeKoz > 0 || m.value !== 0) return null;
+  const held = company.otherAssets.filter((o) => o.mine === m.mine.name && o.valueMusd != null);
+  return held.length ? held.reduce((a, o) => a + (o.valueMusd ?? 0), 0) : null;
+}
+
+export type AssetTotals = Record<"book" | "low" | "mid" | "high", { total: number; perShare: number | null }>;
+
+/** Totals of the asset-by-asset view, in US$ millions and US$ per diluted share. */
+export function assetTotals(view: AssetView, sharesM: number | null): AssetTotals {
+  const sum = (f: (l: AssetLine) => number) => {
+    const total = view.lines.reduce((a, l) => a + f(l), 0);
+    return { total, perShare: sharesM ? total / sharesM : null };
+  };
+  return {
+    book: sum((l) => l.bookMusd),
+    low: sum((l) => l.lowMusd),
+    mid: sum((l) => l.midMusd),
+    high: sum((l) => l.highMusd),
   };
 }
 
