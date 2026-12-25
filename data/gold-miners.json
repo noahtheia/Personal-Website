@@ -66019,8 +66019,8 @@
             "name": "Peter Damouni",
             "title": "Director",
             "since": "Jun 2025",
-            "background": "London-based former investment banker and serial junior-company director who joined in June 2025. Their company is paid C$15,000 a month for their services as a director, with a C$180,000 change-of-control payment.",
-            "previously": "Mason Resources (President and CEO); director of Black Swan Graphene, Luca Mining and Northern Superior Resources",
+            "background": "London-based former investment banker and serial junior-company director who joined in June 2025. Has also chaired Luca Mining, as an executive, since June 2025. Their company is paid C$15,000 a month for their services as a director, with a C$180,000 change-of-control payment.",
+            "previously": "Mason Resources (President and CEO); director of Black Swan Graphene and Northern Superior Resources",
             "record": null,
             "ownership": "No shares in May 2026; 200,000 options and 295,000 share units granted in November 2025",
             "watch": "Counted as independent despite a consulting contract worth C$180,000 a year and a C$180,000 change-of-control payment. Also served with the CEO on the Northern Superior board.",
@@ -100957,7 +100957,7 @@
             },
             "alignment": {
               "score": 6,
-              "why": "Directors own about 12.6%, mostly one investor who has kept buying shares. CEO pay is modest and directors take no cash fees. The CEO owns only 0.75% and the CFO owns no shares.",
+              "why": "Directors own about 12.6%, mostly one investor who has bought shares. CEO pay is modest and directors take no cash fees. The CEO owns only 0.75% and the CFO owns no shares.",
               "evidence": [
                 "Michael Gentile: 33.3M shares (7.6%) at July 2026",
                 "Greg Isenor: 12.5M shares (2.9%)",
@@ -118157,14 +118157,26 @@
           "mining": "Open pit",
           "firstGold": 2029,
           "reserves": null,
-          "statedLifeYears": null,
+          "statedLifeYears": 15,
           "production": {
-            "2029": 2,
-            "2030-2039": 6.6,
-            "2040-2044": 4.5
+            "2030": 3.6,
+            "2031": 5.4,
+            "2032": 4.6,
+            "2033": 4.8,
+            "2034": 8.8,
+            "2035": 11.7,
+            "2036": 7.4,
+            "2037": 6.3,
+            "2038": 6.0,
+            "2039": 7.4,
+            "2040": 9.7,
+            "2041": 5.9,
+            "2042": 2.3,
+            "2043": 1.9,
+            "2044": 1.1
           },
           "aisc": {
-            "2029-2044": 0
+            "2030-2044": 0
           },
           "costPctSpot": null,
           "buildCapex": {
@@ -118174,13 +118186,18 @@
           "taxRate": 0.25,
           "haircut": null,
           "stream": null,
-          "basis": "2.085% of revenue from about 102,000 tonnes of copper a year in the first ten years, at $5.35/lb and converted to gold at $3,623. The project was approved in October 2026, with first production in the second half of 2029. The last five years are judgment.",
+          "basis": "2.085% of copper revenue in the 15-year base case of Hudbay's October 2026 feasibility study, year by year (102,000 tonnes a year on average in the first ten), at $5.35/lb less 5% for charges and converted to gold at $3,623. The study's first year is set to 2030; first production is due in the second half of 2029.",
           "notes": "$12.5M is still to pay: about $5.5M in January 2027 and the rest once royalty payments begin.",
           "sources": [
             {
               "title": "Franco-Nevada Q3 2026 MD&A (Form 6-K exhibit 99.1)",
               "url": "https://www.sec.gov/Archives/edgar/data/0001456346/000110465926125540/fnv-ex99d1.htm",
               "date": "2026-11-11"
+            },
+            {
+              "title": "Hudbay: Copper World feasibility study and construction approval",
+              "url": "https://www.sec.gov/Archives/edgar/data/1322422/000106299326005462/exhibit99-1.htm",
+              "date": "2026-10-21"
             }
           ]
         },
@@ -121474,19 +121491,31 @@
           "mining": "Open pit",
           "firstGold": 2029,
           "reserves": null,
-          "statedLifeYears": null,
+          "statedLifeYears": 15,
           "production": {
-            "2029": 0.3,
-            "2030-2039": 1.0,
-            "2040-2044": 0.68
+            "2030": 0.55,
+            "2031": 0.81,
+            "2032": 0.69,
+            "2033": 0.73,
+            "2034": 1.33,
+            "2035": 1.76,
+            "2036": 1.11,
+            "2037": 0.95,
+            "2038": 0.91,
+            "2039": 1.11,
+            "2040": 1.46,
+            "2041": 0.9,
+            "2042": 0.35,
+            "2043": 0.28,
+            "2044": 0.17
           },
           "aisc": {
-            "2029-2045": 0
+            "2030-2044": 0
           },
           "buildCapex": {},
           "taxRate": 0.22,
           "stream": null,
-          "basis": "Hudbay's October 2026 study plans 102,000 tonnes of copper a year for the first ten years, from the second half of 2029.",
+          "basis": "0.315% of copper revenue in the 15-year base case of Hudbay's October 2026 feasibility study, year by year (102,000 tonnes a year on average in the first ten), at $5.35/lb less 5% for charges and converted to gold at $3,623. The study's first year is set to 2030; first production is due in the second half of 2029.",
           "notes": "Construction began in December 2026. Metalla also has first refusal on another 0.36%.",
           "sources": [
             {
@@ -121495,8 +121524,8 @@
               "date": "2026-11-12"
             },
             {
-              "title": "Hudbay and Mitsubishi approve construction of Copper World",
-              "url": "https://finviz.com/news/404981/hudbay-and-mitsubishi-approve-copper-world-project-construction-advancing-next-major-us-copper-mine-towards-first-production-in-2029",
+              "title": "Hudbay: Copper World feasibility study and construction approval",
+              "url": "https://www.sec.gov/Archives/edgar/data/1322422/000106299326005462/exhibit99-1.htm",
               "date": "2026-10-21"
             }
           ]
