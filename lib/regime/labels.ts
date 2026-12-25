@@ -689,7 +689,7 @@ export function verdictWords(sentence: string, facts: VerdictFacts | null): stri
 }
 
 /** "a", "a and b", "a, b and c". */
-function joinAnd(items: string[]): string {
+export function joinAnd(items: string[]): string {
   return items.length <= 1 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
 }
 
@@ -1138,6 +1138,17 @@ export function policyChipNote(chip: { word: string; z: number | null; native: s
   return { word, band: `real rate ${fmtPct(r)}, ${where} the ${band[1]}–${band[2]}% neutral band` };
 }
 
+/**
+ * The direct answer to "Is it getting more accurate?", on Method & record and
+ * its tile on the takeaways, with the live months logged so far when there are
+ * any. No two versions share a like-for-like record yet: the record keeps only
+ * the current version's backtest, the live statistics pool every logged month
+ * and no version has a Sharpe ratio. Wording only.
+ */
+export function accuracyAnswer(liveMonths: number | null = null): string {
+  return liveMonths ? `Too early to tell: ${liveMonths} live ${liveMonths === 1 ? "month" : "months"} so far` : "Too early to tell";
+}
+
 // ---------------------------------------------------------------- routes
 
 const BASE = "/analytics/macro/signals";
@@ -1149,6 +1160,8 @@ export const SIGNALS_ROUTES = {
   pricing: `${BASE}/pricing`,
   assets: `${BASE}/assets`,
   method: `${BASE}/method`,
+  /** The technical method (configuration, test families, placebo, null size, power, data), one level under Method & record. */
+  methodTechnical: `${BASE}/method/technical`,
 } as const;
 
 /** URL slug of a target: "dur", "eq-dur". */
@@ -1176,9 +1189,9 @@ export const SIGNALS_ANCHORS = {
   regimeAnalogs: `${SIGNALS_ROUTES.regime}#analogs`,
   regimeOutcome: (id: MacroOutcomeId) => `${SIGNALS_ROUTES.regime}#outcome-${id}`,
   pricingRow: (id: PricingId) => `${SIGNALS_ROUTES.pricing}#readout-${id}`,
-  methodFamilies: `${SIGNALS_ROUTES.method}#families`,
-  methodCalibration: `${SIGNALS_ROUTES.method}#calibration`,
-  methodLoneAsset: `${SIGNALS_ROUTES.method}#lone-asset`,
+  methodFamilies: `${SIGNALS_ROUTES.methodTechnical}#families`,
+  methodCalibration: `${SIGNALS_ROUTES.methodTechnical}#calibration`,
+  methodLoneAsset: `${SIGNALS_ROUTES.methodTechnical}#lone-asset`,
 } as const;
 
 /**

@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { LegendChip, useElementWidth, useHiddenSet } from "@/components/charts/LegendToggle";
 import { stepAxis } from "@/lib/chart-helpers";
-import { num, usdM, type MineResult } from "@/lib/gold-miners";
+import { num, usdM, usdOz, type MineResult } from "@/lib/gold-miners";
 
 const INK = "#0a1628";
 const UP = "#257de0";
@@ -89,7 +89,7 @@ export function CostChart({ years, aisc, gold, markYear }: { years: number[]; ai
   const showAisc = vis.isOn("aisc");
   const showGold = vis.isOn("gold");
   const vals = [...(showAisc ? aisc.filter((v): v is number => v != null) : []), ...(showGold ? [gold] : [])];
-  const axis = stepAxis(0, Math.max(1000, ...vals) * 1.05, 4);
+  const axis = stepAxis(Math.min(0, ...vals), Math.max(1000, ...vals) * 1.05, 4);
   const y = (v: number) => PAD.t + ((axis.hi - v) / (axis.hi - axis.lo || 1)) * (H - PAD.t - PAD.b);
   const slot = (W - PAD.l - PAD.r) / years.length;
   const x = (i: number) => PAD.l + slot * (i + 0.5);
@@ -140,7 +140,7 @@ export function CostChart({ years, aisc, gold, markYear }: { years: number[]; ai
         {hover != null ? (
           <div className="pointer-events-none absolute top-0 z-10 rounded-sm border border-rule bg-surface px-2.5 py-1.5 text-[11px] tabular-nums shadow-sm" style={{ left: Math.min(Math.max(0, x(hover) + 10), W - 170) }}>
             <div className="font-semibold text-fg">{years[hover]}</div>
-            <div className="text-fg-soft">AISC {hv != null ? `US$${num(hv)}` : "—"}</div>
+            <div className="text-fg-soft">AISC {usdOz(hv)}</div>
             <div className="text-fg-soft">Margin {hv != null ? `US$${num(gold - hv)}` : "—"}</div>
           </div>
         ) : null}

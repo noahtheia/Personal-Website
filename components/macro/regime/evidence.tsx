@@ -194,14 +194,19 @@ export function ResponsiveTable<R>({
               <GroupRows key={g.label || "all"} label={g.label} span={columns.length}>
                 {g.rows.map((r) => (
                   <tr key={rowKey(r)} className="border-b border-rule align-top last:border-0">
-                    {columns.map((c) => (
-                      <td
-                        key={c.key}
-                        className={`px-2 ${pad} first:pl-0 last:pr-0 ${c.align === "right" ? "text-right tabular-nums" : ""} ${c.className ?? "text-fg-soft"}`}
-                      >
-                        {c.render(r)}
-                      </td>
-                    ))}
+                    {columns.map((c) => {
+                      const cell = `px-2 ${pad} first:pl-0 last:pr-0 ${c.align === "right" ? "text-right tabular-nums" : ""} ${c.className ?? "text-fg-soft"}`;
+                      // The column that titles a row's card on phones heads its row here, so screen readers name the row with each cell.
+                      return c === title ? (
+                        <th key={c.key} scope="row" className={`${cell} font-normal ${c.align === "right" ? "" : "text-left"}`}>
+                          {c.render(r)}
+                        </th>
+                      ) : (
+                        <td key={c.key} className={cell}>
+                          {c.render(r)}
+                        </td>
+                      );
+                    })}
                   </tr>
                 ))}
               </GroupRows>

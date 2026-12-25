@@ -525,7 +525,7 @@ export function rawPassList(record: RegimeRecord | null, now: RegimeNow): { ladd
  * beats every main draw while the others show nothing, q = K_spec × (number of
  * assets) / (D + 1), capped at 1; and the draw count and decision month at
  * which that floor first reaches the Moderate bar (the main window gains one
- * draw per decision month). Shared by the Method page and the asset pages.
+ * draw per decision month). Shared by the technical method page and the asset pages.
  */
 export function loneAssetFloor(record: RegimeRecord | null, decisionMonth: string): { q: number; bar: number; draws: number; firstDraws: number; firstMonth: string | null } | null {
   const main = mainDraws(record);
@@ -548,7 +548,7 @@ export function anyCallGrade(now: RegimeNow): boolean {
  * Cross-file consistency checks: the same quantity read from two of the four
  * files must agree, so a page never shows two numbers for one thing. Returns
  * one plain line per disagreement (empty when all agree). Nothing is
- * recomputed: each check compares two stored values. Shown on the Method page
+ * recomputed: each check compares two stored values. Shown on the technical method page
  * and logged at build.
  */
 export function regimeConsistency(): string[] {
@@ -689,6 +689,21 @@ export function modalOf(names: Record<string, number[]>, i: number): { id: strin
   let best = { id: "", p: -1 };
   for (const [id, arr] of Object.entries(names)) if (arr[i] > best.p) best = { id, p: arr[i] };
   return best;
+}
+
+/**
+ * The variant log grouped by version, in the order each version first
+ * appears (oldest first), each with its entries as stored. Shaping only, for
+ * the version history on the Method & record page.
+ */
+export function variantVersions(record: RegimeRecord | null): { version: string; entries: RegimeRecord["variantLog"] }[] {
+  const out: { version: string; entries: RegimeRecord["variantLog"] }[] = [];
+  for (const e of record?.variantLog ?? []) {
+    const seen = out.find((v) => v.version === e.version);
+    if (seen) seen.entries.push(e);
+    else out.push({ version: e.version, entries: [e] });
+  }
+  return out;
 }
 
 /** One target's rows in the live log (spec 5.7), oldest first. */

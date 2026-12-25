@@ -126,7 +126,29 @@ export type ManagementAssessment = {
   pillars: Record<ResearchedPillar, PillarAssessment>;
 };
 
-export type OtherAsset = { name: string; valueMusd: number | null; method: string; note: string; source: Source | null };
+export type OtherAsset = {
+  name: string;
+  valueMusd: number | null;
+  method: string;
+  note: string;
+  source: Source | null;
+  /** The listed property this value belongs to, when that property has no mine plan of its own. */
+  mine?: string;
+};
+
+/** One line of the balance sheet, at a low, middle and high value, US$ millions. */
+export type AssetLine = {
+  name: string;
+  /** Carrying value in the accounts; zero when the company expensed what it spent. */
+  bookMusd: number;
+  lowMusd: number;
+  midMusd: number;
+  highMusd: number;
+  basis: string;
+};
+
+/** What the assets are worth without relying on future mine cash flows. A check on the NAV, not part of it. */
+export type AssetView = { asOf: string; intro: string; lines: AssetLine[]; note: string; sources: Source[] };
 
 export type MinerCompany = {
   slug: string;
@@ -172,6 +194,7 @@ export type MinerCompany = {
   corporate: { gaMusd: number | null; gaInAisc: boolean; note: string };
   mines: Mine[];
   otherAssets: OtherAsset[];
+  assetView?: AssetView | null;
   management: {
     insiderOwnershipPct: number | null;
     topHolder: string | null;
@@ -580,7 +603,8 @@ export function modelMine(mine: Mine, inputs: ModelInputs, balanceDate: string):
   const years: MineYear[] = YEARS.map((year, i) => {
     const koz = prod[i] * ownership;
     const growth = year >= VALUE_FROM ? (1 + inputs.costGrowth) ** (year - VALUE_FROM + 1) : 1;
-    const unit = aisc[i] * growth + ((mine.costPctSpot ?? 0) / 100) * gold;
+    // Below zero the figure is a net by-product credit, which does not grow with costs.
+    const unit = (aisc[i] > 0 ? aisc[i] * growth : aisc[i]) + ((mine.costPctSpot ?? 0) / 100) * gold;
     const revenue = (koz * gold) / 1000;
     const aiscCost = (koz * unit) / 1000;
     let streamCost = 0;
@@ -609,7 +633,8 @@ export function modelMine(mine: Mine, inputs: ModelInputs, balanceDate: string):
 
   const producing = years.filter((y) => y.koz > 0);
   const lifeKoz = producing.filter((y) => y.year >= VALUE_FROM).reduce((a, y) => a + y.koz, 0);
-  const costed = producing.filter((y) => y.year >= VALUE_FROM && y.aisc > 0);
+  // Zero means no unit cost (a royalty); by-product credits can take a mine's cost below zero.
+  const costed = producing.filter((y) => y.year >= VALUE_FROM && y.aisc !== 0);
   const costedKoz = costed.reduce((a, y) => a + y.koz, 0);
   return {
     key,
@@ -734,6 +759,29 @@ export function modelCompany(company: MinerCompany, inputs: ModelInputs, quote: 
     modelled,
     reserveLifeYears: reserves && prod2026 > 0 ? (reserves * 1000) / prod2026 : null,
     valuationDate: balanceDate,
+  };
+}
+
+/** Value held in other assets for a listed property that has no mine plan. Null when it has a plan or no such value. */
+export function heldValue(company: Pick<MinerCompany, "otherAssets">, m: MineResult): number | null {
+  if (m.lifeKoz > 0 || m.value !== 0) return null;
+  const held = company.otherAssets.filter((o) => o.mine === m.mine.name && o.valueMusd != null);
+  return held.length ? held.reduce((a, o) => a + (o.valueMusd ?? 0), 0) : null;
+}
+
+export type AssetTotals = Record<"book" | "low" | "mid" | "high", { total: number; perShare: number | null }>;
+
+/** Totals of the asset-by-asset view, in US$ millions and US$ per diluted share. */
+export function assetTotals(view: AssetView, sharesM: number | null): AssetTotals {
+  const sum = (f: (l: AssetLine) => number) => {
+    const total = view.lines.reduce((a, l) => a + f(l), 0);
+    return { total, perShare: sharesM ? total / sharesM : null };
+  };
+  return {
+    book: sum((l) => l.bookMusd),
+    low: sum((l) => l.lowMusd),
+    mid: sum((l) => l.midMusd),
+    high: sum((l) => l.highMusd),
   };
 }
 
@@ -951,10 +999,16 @@ export function num(v: number | null | undefined, digits = 0): string {
   return v < 0 ? `−${s}` : s;
 }
 
+/** A cost in US$ an ounce, below zero when by-product credits exceed it. */
+export function usdOz(v: number | null | undefined): string {
+  if (v == null || !Number.isFinite(v)) return "—";
+  return `${v < 0 ? "−" : ""}US$${num(Math.abs(v))}`;
+}
+
 const CURRENCY_PREFIX: Record<string, string> = { USD: "US$", CAD: "C$", AUD: "A$", GBP: "£", GBp: "", ZAR: "R", EUR: "€" };
 
 export function money(v: number | null | undefined, currency: string, digits = 2): string {
   if (v == null || !Number.isFinite(v)) return "—";
   if (currency === "GBp") return `${num(v, 0)}p`;
-  return `${CURRENCY_PREFIX[currency] ?? currency + " "}${num(v, digits)}`;
+  return `${v < 0 ? "−" : ""}${CURRENCY_PREFIX[currency] ?? currency + " "}${num(Math.abs(v), digits)}`;
 }
