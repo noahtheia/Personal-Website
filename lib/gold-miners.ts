@@ -964,5 +964,5 @@ const CURRENCY_PREFIX: Record<string, string> = { USD: "US$", CAD: "C$", AUD: "A
 export function money(v: number | null | undefined, currency: string, digits = 2): string {
   if (v == null || !Number.isFinite(v)) return "—";
   if (currency === "GBp") return `${num(v, 0)}p`;
-  return `${CURRENCY_PREFIX[currency] ?? currency + " "}${num(v, digits)}`;
+  return `${v < 0 ? "−" : ""}${CURRENCY_PREFIX[currency] ?? currency + " "}${num(Math.abs(v), digits)}`;
 }

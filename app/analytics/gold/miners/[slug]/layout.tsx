@@ -55,7 +55,7 @@ export default async function MinerLayout({
       detail:
         quote?.low52 != null && quote.high52 != null ? <RangeBar low={quote.low52} high={quote.high52} value={quote.price} /> : undefined,
     },
-    { label: "NAV / share", value: result.navPerShare != null ? `US$${num(result.navPerShare, 2)}` : "—", detail: result.modelled ? `Gold US$${num(prices.gold.price)}` : "Nothing to model yet" },
+    { label: "NAV / share", value: money(result.navPerShare, "USD"), detail: result.modelled ? `Gold US$${num(prices.gold.price)}` : "Nothing to model yet" },
     { label: "P / NAV", value: multiple(result.priceToNav), detail: `Model, ${(DEFAULT_DISCOUNT * 100).toFixed(0)}% discount` },
   ];
   const mgmt = managementScore(company);

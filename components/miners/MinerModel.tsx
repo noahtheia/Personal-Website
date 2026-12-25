@@ -363,7 +363,7 @@ export function MinerModel({
             <div className="ml-auto text-right">
               <p className="text-[10px] uppercase tracking-wider text-muted">NAV / share · P / NAV</p>
               <p className="mt-0.5 text-[15px] font-semibold tabular-nums text-fg">
-                {result.navPerShare != null ? `US$${num(result.navPerShare, 2)}` : "—"} · {multiple(result.priceToNav)}
+                {money(result.navPerShare, "USD")} · {multiple(result.priceToNav)}
               </p>
             </div>
             {changed ? (
@@ -393,7 +393,7 @@ export function MinerModel({
             <div>
               <Facts
                 rows={[
-                  ["NAV per share", result.navPerShare != null ? `US$${num(result.navPerShare, 2)}` : "—"],
+                  ["NAV per share", money(result.navPerShare, "USD")],
                   ["Share price", quote ? `US$${num(quote.priceUsd, 2)}${ccy !== "USD" ? ` (${money(quote.price, ccy)})` : ""}` : "—"],
                   ["Price to NAV", multiple(result.priceToNav)],
                   ["NAV", result.modelled ? `${usdM(result.nav)}${result.sharesM ? ` (${num(result.sharesM, 1)}M shares)` : ""}` : "—"],
@@ -580,7 +580,7 @@ export function MinerModel({
                     </th>
                     <td className="px-2 py-1.5 text-right">{num(s.gold)}</td>
                     <td className="px-2 py-1.5 text-right">{usdM(s.nav)}</td>
-                    <td className="px-2 py-1.5 text-right">{s.navPerShare != null ? `US$${num(s.navPerShare, 2)}` : "—"}</td>
+                    <td className="px-2 py-1.5 text-right">{money(s.navPerShare, "USD")}</td>
                     <td className="px-2 py-1.5 text-right">{multiple(s.priceToNav)}</td>
                     <td className="px-2 py-1.5 text-right">{pct(s.fcfYield2027)}</td>
                   </tr>

@@ -17,6 +17,7 @@ import {
   modelCompany,
   totalResourceMoz,
   modelMine,
+  money,
   usdOz,
   valuedShare,
   YEARS,
@@ -208,6 +209,12 @@ describe("gold miners: mine cash flow", () => {
     assert.equal(grown.years[YEARS.indexOf(2028)].aisc, -400, "a net credit does not grow with costs");
     assert.equal(usdOz(-150), "−US$150");
     assert.equal(usdOz(1248.4), "US$1,248");
+  });
+
+  it("puts the minus sign before the currency", () => {
+    assert.equal(money(-0.36, "USD"), "−US$0.36");
+    assert.equal(money(1.5, "CAD"), "C$1.50");
+    assert.equal(money(null, "USD"), "—");
   });
 
   it("discounts from the balance-sheet date at mid-year", () => {

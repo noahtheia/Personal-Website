@@ -4,7 +4,7 @@ import { ReturnsSection } from "@/components/miners/ReturnsSection";
 import { asOfLabel, findCeo } from "@/lib/gold-miner-history";
 import { notFound } from "next/navigation";
 import { formatDay } from "@/lib/inflation-stats";
-import { DEFAULT_DISCOUNT, assetWords, mineColors, multiple, num, pct, usdM, type Source } from "@/lib/gold-miners";
+import { DEFAULT_DISCOUNT, assetWords, mineColors, money, multiple, num, pct, usdM, usdOz, type Source } from "@/lib/gold-miners";
 import { getMiner, minerPrices, spotModel } from "@/lib/gold-miners-data";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
@@ -191,11 +191,11 @@ export default async function MinerOverview({ params }: { params: Promise<{ slug
               ["CEO", ceo?.name ?? "—"],
               [`Producing ${words.many}`, `${producing} of ${company.mines.length}`],
               [royalty ? "2025 GEOs" : "2025 production", company.results.production2025Koz != null ? `${num(company.results.production2025Koz)} koz` : "—"],
-              [royalty ? "2025 cash cost" : "2025 AISC", company.results.aisc2025 != null ? `US$${num(company.results.aisc2025)}/oz` : "—"],
+              [royalty ? "2025 cash cost" : "2025 AISC", company.results.aisc2025 != null ? `${usdOz(company.results.aisc2025)}/oz` : "—"],
               ["2026 guidance", g?.productionKoz ? `${range(g.productionKoz)} koz` : "—"],
               [royalty ? "2026 cost guidance" : "2026 AISC guidance", g?.aisc ? range(g.aisc, "US$") : "—"],
               ...(ytd?.productionKoz != null
-                ? ([[`To ${formatDay(ytd.through)}`, `${num(ytd.productionKoz)} koz${ytd.aisc ? ` · US$${num(ytd.aisc)}` : ""}`]] as [string, string][])
+                ? ([[`To ${formatDay(ytd.through)}`, `${num(ytd.productionKoz)} koz${ytd.aisc ? ` · ${usdOz(ytd.aisc)}` : ""}`]] as [string, string][])
                 : []),
               ["Reserve life", result.reserveLifeYears != null ? `${num(result.reserveLifeYears, 1)} years` : "—"],
             ]}
@@ -209,12 +209,12 @@ export default async function MinerOverview({ params }: { params: Promise<{ slug
         <Card title="Valuation" aside={`Gold US$${num(prices.gold.price)}`}>
           <Rows
             rows={[
-              ["NAV / share", result.navPerShare != null ? `US$${num(result.navPerShare, 2)}` : "—"],
+              ["NAV / share", money(result.navPerShare, "USD")],
               ["Price / NAV", multiple(result.priceToNav)],
               ["FCF yield 2027", pct(result.fcfYield[2027])],
               ["FCF yield 2028", pct(result.fcfYield[2028])],
-              ["EV / reserve oz", result.evPerReserveOz != null ? `US$${num(result.evPerReserveOz)}` : "—"],
-              ["EV / resource oz", result.evPerResourceOz != null ? `US$${num(result.evPerResourceOz)}` : "—"],
+              ["EV / reserve oz", usdOz(result.evPerReserveOz)],
+              ["EV / resource oz", usdOz(result.evPerResourceOz)],
               ["NAV", result.modelled ? usdM(result.nav) : "—"],
             ]}
           />
