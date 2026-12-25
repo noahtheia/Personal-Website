@@ -17,6 +17,8 @@ import {
   modelCompany,
   totalResourceMoz,
   modelMine,
+  money,
+  usdOz,
   valuedShare,
   YEARS,
   type Mine,
@@ -195,6 +197,24 @@ describe("gold miners: mine cash flow", () => {
     assert.equal(loss.years[YEARS.indexOf(2027)].afterTax, -100);
     const grown = modelMine(mine(), { ...defaultInputs(3000), costGrowth: 0.1 }, "2026-12-31");
     assert.ok(Math.abs(grown.years[YEARS.indexOf(2027)].aisc - 1100) < 1e-9);
+  });
+
+  it("averages cost over every year, counting those where by-product credits take it below zero", () => {
+    const inputs = { ...defaultInputs(3000), discountRate: 0 };
+    const m = mine({ production: { "2027": 100, "2028": 300 }, aisc: { "2027": 600, "2028": -400 } });
+    assert.equal(modelMine(m, inputs, "2026-12-31").avgAisc, -150); // (100 x 600 - 300 x 400) / 400
+    assert.equal(modelMine(mine({ aisc: { "2027": 0 } }), inputs, "2026-12-31").avgAisc, null, "a royalty has no unit cost");
+    const grown = modelMine(m, { ...inputs, costGrowth: 0.1 }, "2026-12-31");
+    assert.ok(Math.abs(grown.years[YEARS.indexOf(2027)].aisc - 660) < 1e-9);
+    assert.equal(grown.years[YEARS.indexOf(2028)].aisc, -400, "a net credit does not grow with costs");
+    assert.equal(usdOz(-150), "−US$150");
+    assert.equal(usdOz(1248.4), "US$1,248");
+  });
+
+  it("puts the minus sign before the currency", () => {
+    assert.equal(money(-0.36, "USD"), "−US$0.36");
+    assert.equal(money(1.5, "CAD"), "C$1.50");
+    assert.equal(money(null, "USD"), "—");
   });
 
   it("discounts from the balance-sheet date at mid-year", () => {

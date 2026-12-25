@@ -18,6 +18,7 @@ import {
   num,
   pct,
   usdM,
+  usdOz,
   STAGE_PROBABILITY,
   type MineOverrides,
   type MineResult,
@@ -362,7 +363,7 @@ export function MinerModel({
             <div className="ml-auto text-right">
               <p className="text-[10px] uppercase tracking-wider text-muted">NAV / share · P / NAV</p>
               <p className="mt-0.5 text-[15px] font-semibold tabular-nums text-fg">
-                {result.navPerShare != null ? `US$${num(result.navPerShare, 2)}` : "—"} · {multiple(result.priceToNav)}
+                {money(result.navPerShare, "USD")} · {multiple(result.priceToNav)}
               </p>
             </div>
             {changed ? (
@@ -392,7 +393,7 @@ export function MinerModel({
             <div>
               <Facts
                 rows={[
-                  ["NAV per share", result.navPerShare != null ? `US$${num(result.navPerShare, 2)}` : "—"],
+                  ["NAV per share", money(result.navPerShare, "USD")],
                   ["Share price", quote ? `US$${num(quote.priceUsd, 2)}${ccy !== "USD" ? ` (${money(quote.price, ccy)})` : ""}` : "—"],
                   ["Price to NAV", multiple(result.priceToNav)],
                   ["NAV", result.modelled ? `${usdM(result.nav)}${result.sharesM ? ` (${num(result.sharesM, 1)}M shares)` : ""}` : "—"],
@@ -509,7 +510,7 @@ export function MinerModel({
                     <td className="px-1.5 py-1.5 text-right">{num(m.mine.ownershipPct, m.mine.ownershipPct % 1 ? 1 : 0)}%</td>
                     <td className="px-1.5 py-1.5 text-right text-fg-soft">{m.firstYear ? `${m.firstYear}–${String(m.lastYear).slice(2)}` : "—"}</td>
                     <td className="px-1.5 py-1.5 text-right">{num(m.peakKoz)}</td>
-                    <td className="px-1.5 py-1.5 text-right">{m.avgAisc ? num(m.avgAisc) : "—"}</td>
+                    <td className="px-1.5 py-1.5 text-right">{num(m.avgAisc)}</td>
                     <td className="px-1.5 py-1.5 text-right">{pct(m.probability, 0)}</td>
                     <td className="px-1.5 py-1.5 text-right">{pct(m.haircut, 0)}</td>
                     <td className="px-1.5 py-1.5 text-right font-semibold">{usdM(m.value)}</td>
@@ -579,7 +580,7 @@ export function MinerModel({
                     </th>
                     <td className="px-2 py-1.5 text-right">{num(s.gold)}</td>
                     <td className="px-2 py-1.5 text-right">{usdM(s.nav)}</td>
-                    <td className="px-2 py-1.5 text-right">{s.navPerShare != null ? `US$${num(s.navPerShare, 2)}` : "—"}</td>
+                    <td className="px-2 py-1.5 text-right">{money(s.navPerShare, "USD")}</td>
                     <td className="px-2 py-1.5 text-right">{multiple(s.priceToNav)}</td>
                     <td className="px-2 py-1.5 text-right">{pct(s.fcfYield2027)}</td>
                   </tr>
@@ -687,7 +688,7 @@ function MineSection({
             ["Stated life", mine.statedLifeYears != null ? `${num(mine.statedLifeYears, 0)} years` : "—"],
             ["Modelled", m.firstYear ? `${Math.max(m.firstYear, VALUE_FROM)}–${m.lastYear}` : "—"],
             ["Peak, attributable", `${num(m.peakKoz)} koz a year`],
-            [royalty ? "Cash cost, life average" : "AISC, life average", m.avgAisc ? `US$${num(m.avgAisc)}/oz` : "—"],
+            [royalty ? "Cash cost, life average" : "AISC, life average", m.avgAisc != null ? `${usdOz(m.avgAisc)}/oz` : "—"],
             ...(mine.costPctSpot ? ([["Cost, share of spot", `${num(mine.costPctSpot, mine.costPctSpot % 1 ? 1 : 0)}% of the gold price`]] as [string, string][]) : []),
             [royalty ? "Deposit left to pay" : "Build capital left", build > 0 ? usdM(build) : "None"],
             ...(m.payback && mine.stage !== "Producing" ? ([["Payback", String(m.payback)]] as [string, string][]) : []),
