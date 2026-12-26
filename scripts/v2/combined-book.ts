@@ -226,7 +226,7 @@ export function keptTargets(ledger: readonly Trial[], entries: readonly A33Entry
   });
 }
 
-export type RebuiltEntry = { holdings: EntryHoldings; book: BookResult; panel: ExplorePanel };
+export type RebuiltEntry = { holdings: EntryHoldings; book: Pick<BookResult, "gross" | "net" | "turnover">; panel: Pick<ExplorePanel, "id" | "months" | "publicationGap"> };
 
 /** The sleeves of family H's book from the entries' rebuilt books, by spec hash. */
 export function buildSleeves(sleeves: readonly Sleeve[], books: ReadonlyMap<string, RebuiltEntry>, capMultiple: typeof CAP_MULTIPLE | null): SleeveBook[] {

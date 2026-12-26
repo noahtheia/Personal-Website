@@ -400,6 +400,9 @@ export type PanelState = {
   blankBefore?: typeof BLANK_PUBLICATION_YEAR;
 };
 
+/** What the placebo path reads of a panel state: any set of a panel's members (Stage 3 scores held-out ones, scripts/v2/stage3-sets.ts), with the arrays, windows and volatilities it is scored on. */
+export type ScoredState = Omit<PanelState, "panel" | "signals"> & { panel: Pick<Panel, "id" | "publicationGap"> };
+
 export function panelState(panel: ExplorePanel): PanelState {
   assertExplorePanel(panel);
   const excess = panel.members.map((m) => m.excess);
@@ -424,7 +427,7 @@ export function publicationYearState(panel: ExplorePanel, thisYear: number): Pan
 }
 
 /** Throws unless a trial is on the state its spec asks for: a publication-year variant on the blanked copy, any other trial on the panel itself (A33 (g)). */
-function checkBlanking(st: PanelState, spec: TrialSpec): void {
+function checkBlanking(st: Pick<ScoredState, "blankBefore">, spec: TrialSpec): void {
   const want = blankBeforeOf(spec);
   if ((st.blankBefore ?? null) !== want) throw new Error(`explore: trial ${spec.family}/${spec.panel}/${spec.signal}/h${spec.h} ${want ? "is a publication-year variant, to be evaluated on publicationYearState's blanked copy" : `is evaluated on the panel itself, not on a copy blanked before "${st.blankBefore}"`} (amendment A33 (g))`);
 }
@@ -467,7 +470,7 @@ export function grossDsr(b: BookStats, trials: number, sharpeVariance: number): 
 }
 
 /** The ledger's metrics of an evaluated trial (dsr: deflated with the family so far). */
-export function ledgerMetrics(ev: TrialEval, dsr: number): NonNullable<TrialInput["metrics"]> {
+export function ledgerMetrics(ev: Pick<TrialEval, "forecast" | "book" | "buyAndHold">, dsr: number): NonNullable<TrialInput["metrics"]> {
   const f = ev.forecast;
   const b = ev.book;
   return {
@@ -502,7 +505,7 @@ export function trialReach(spec: TrialSpec): number {
  * (amendment A1); BSS over the same window, net Sharpe of the book over the
  * same range. Its reach sets the family's draws (amendment A3).
  */
-export function realityTrial(st: PanelState, ev: TrialEval): RealityTrial {
+export function realityTrial(st: ScoredState, ev: Pick<TrialEval, "spec" | "specHash" | "fspec" | "scores" | "forecast" | "book">): RealityTrial {
   checkBlanking(st, ev.spec);
   // z is fixed (known at t): standardise once, then refit on the given z every draw (the same walk).
   const z = zScores(ev.scores, ev.fspec);

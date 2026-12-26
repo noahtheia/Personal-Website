@@ -1,12 +1,15 @@
-// The entry of A33's once-only Stage 2 runs that bind a commit before reading
-// any panel (research/v2/PROTOCOL.md sections 13 and 14): npm runs step 1's
-// diagnostics, step 2's calibrations and step 5's combined book through this file.
+// The entry of the once-only runs that bind a commit before reading any panel
+// (research/v2/PROTOCOL.md sections 13, 14 and 16): npm runs step 1's
+// diagnostics, step 2's calibrations, step 5's combined book and Stage 3
+// through this file.
 //
 //   npm run v2:a33-diagnostics:check       node --experimental-strip-types scripts/v2/launch.ts scripts/v2/a33-diagnostics.ts --check
 //   npm run v2:a33-diagnostics             node --experimental-strip-types scripts/v2/launch.ts scripts/v2/a33-diagnostics.ts
 //   npm run v2:family-calibrate -- --family B|F [--time] [--workers N]
 //                                          node --experimental-strip-types scripts/v2/launch.ts scripts/v2/family-calibrate.ts --family B|F ...
 //   npm run v2:combined-book [-- --dry-run]  node --experimental-strip-types scripts/v2/launch.ts scripts/v2/combined-book.ts
+//   npm run v2:stage3:check | :dry-run     node --experimental-strip-types scripts/v2/launch.ts scripts/v2/stage3.ts --check | --dry-run
+//   npm run v2:stage3 -- --config-hash H   node --experimental-strip-types scripts/v2/launch.ts scripts/v2/stage3.ts --config-hash H
 //
 // Node reads every module a script imports before any of the script's code
 // runs. A run that read HEAD itself would read it only once the lab's code was
@@ -35,7 +38,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 export type Launch = { head: string | null; status: string[]; error: string | null };
 
 /** The scripts it starts, from the repository root. */
-export const LAUNCHED = ["scripts/v2/a33-diagnostics.ts", "scripts/v2/family-calibrate.ts", "scripts/v2/combined-book.ts"] as const;
+export const LAUNCHED = ["scripts/v2/a33-diagnostics.ts", "scripts/v2/family-calibrate.ts", "scripts/v2/combined-book.ts", "scripts/v2/stage3.ts"] as const;
 
 /**
  * The paths whose status it reads: lib and scripts, which hold every module the

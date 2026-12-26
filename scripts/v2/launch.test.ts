@@ -1,4 +1,4 @@
-// scripts/v2/launch.ts: the entry of A33's step 1, 2 and 5 runs, which reads
+// scripts/v2/launch.ts: the entry of A33's step 1, 2 and 5 runs and of Stage 3, which reads
 // HEAD and the status of the paths holding the code they load and the rules
 // they bind before node loads any of the lab's code, and the check a run makes
 // of what it found (launchProblems).
@@ -15,6 +15,8 @@ import { GRID5_REL, launchProblems } from "./a33-order.ts";
 import { STEP5_ORDER_FILES } from "./combined-book.ts";
 import { A24_PINS_REL, CODE_PATHS, FAMILIES, LEDGER, RULE_FILES } from "./explore.ts";
 import { B_CALIBRATION, calibrationRules, F_CALIBRATION } from "./family-calibrate.ts";
+import { CONFIG_REL, runtimeFiles, STAGE3_ENTRIES } from "./stage3-config.ts";
+import { STAGE3_RULES } from "./stage3.ts";
 import { LAUNCH_PATHS, LAUNCH_ROOT, LAUNCHED, launchMain, readLaunch, type Launch } from "./launch.ts";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -60,7 +62,7 @@ function runtimeImports(entry: string): string[] {
   return [...seen].map(rel).sort();
 }
 
-test("the launcher's root is the lab's, and the paths whose status it reads cover every rule file and code path steps 1, 2 and 5 bind", () => {
+test("the launcher's root is the lab's, and the paths whose status it reads cover every rule file and code path steps 1, 2 and 5 and Stage 3 bind", () => {
   assert.equal(LAUNCH_ROOT, ROOT);
   assert.deepEqual([...LAUNCH_PATHS], ["lib", "scripts", "research/v2"]);
   const bound = [
@@ -76,6 +78,9 @@ test("the launcher's root is the lab's, and the paths whose status it reads cove
     // Step 5: grid 5 and the records of steps 1 to 3.
     GRID5_REL,
     ...STEP5_ORDER_FILES,
+    // Stage 3: its rules and the frozen config.
+    ...STAGE3_RULES,
+    CONFIG_REL,
     "research/v2/PROTOCOL.md",
   ];
   for (const p of bound) assert.ok(under(LAUNCH_PATHS, p), `${p} is under ${LAUNCH_PATHS.join(", ")}`);
@@ -99,22 +104,27 @@ test("every repository module the launched steps and grid 4 load is under CODE_P
   }
   // A type-only import loads nothing: no lab module loads launch.ts.
   for (const entry of LAUNCHED) assert.ok(!runtimeImports(entry).includes("scripts/v2/launch.ts"), entry);
+  // The files config-v2.json freezes are the ones this scan finds.
+  assert.deepEqual(runtimeFiles(STAGE3_ENTRIES, ROOT), [...new Set(STAGE3_ENTRIES.flatMap(runtimeImports))].sort());
 });
 
-test("npm runs steps 1, 2 and 5 through the launcher, which starts only them; each exports the cli it calls", async () => {
+test("npm runs steps 1, 2 and 5 and Stage 3 through the launcher, which starts only them; each exports the cli it calls", async () => {
   const scripts = JSON.parse(readFileSync(path.join(ROOT, "package.json"), "utf8")).scripts as Record<string, string>;
   assert.equal(scripts["v2:a33-diagnostics"], "node --experimental-strip-types scripts/v2/launch.ts scripts/v2/a33-diagnostics.ts");
   assert.equal(scripts["v2:a33-diagnostics:check"], "node --experimental-strip-types scripts/v2/launch.ts scripts/v2/a33-diagnostics.ts --check");
   assert.equal(scripts["v2:family-calibrate"], "node --experimental-strip-types scripts/v2/launch.ts scripts/v2/family-calibrate.ts");
   assert.equal(scripts["v2:combined-book"], "node --experimental-strip-types scripts/v2/launch.ts scripts/v2/combined-book.ts");
-  assert.deepEqual([...LAUNCHED], ["scripts/v2/a33-diagnostics.ts", "scripts/v2/family-calibrate.ts", "scripts/v2/combined-book.ts"]);
+  assert.equal(scripts["v2:stage3"], "node --experimental-strip-types scripts/v2/launch.ts scripts/v2/stage3.ts");
+  assert.equal(scripts["v2:stage3:check"], "node --experimental-strip-types scripts/v2/launch.ts scripts/v2/stage3.ts --check");
+  assert.equal(scripts["v2:stage3:dry-run"], "node --experimental-strip-types scripts/v2/launch.ts scripts/v2/stage3.ts --dry-run");
+  assert.deepEqual([...LAUNCHED], ["scripts/v2/a33-diagnostics.ts", "scripts/v2/family-calibrate.ts", "scripts/v2/combined-book.ts", "scripts/v2/stage3.ts"]);
   for (const s of LAUNCHED) {
     const mod = (await import(path.join(ROOT, s))) as { cli?: unknown };
     assert.equal(typeof mod.cli, "function", s);
   }
   // Nothing else: another script, a path outside the lab, or none.
   for (const argv of [["scripts/v2/explore.ts"], ["scripts/v2/../v2/stepdown.ts"], ["/etc/passwd"], []]) {
-    await assert.rejects(launchMain(argv), /^Error: launch: the script must be one of scripts\/v2\/a33-diagnostics\.ts, scripts\/v2\/family-calibrate\.ts, scripts\/v2\/combined-book\.ts \(got /, JSON.stringify(argv));
+    await assert.rejects(launchMain(argv), /^Error: launch: the script must be one of scripts\/v2\/a33-diagnostics\.ts, scripts\/v2\/family-calibrate\.ts, scripts\/v2\/combined-book\.ts, scripts\/v2\/stage3\.ts \(got /, JSON.stringify(argv));
   }
 });
 
@@ -260,7 +270,9 @@ test("in a real process: the launcher imports the lab's step and runs its cli wi
   assert.equal(step1.stderr, "unknown argument --bogus\n");
   const step5 = run(["scripts/v2/combined-book.ts", "--bogus"]);
   assert.deepEqual([step5.status, step5.stdout, step5.stderr], [1, "", "unknown argument --bogus\n"]);
+  const stage3 = run(["scripts/v2/stage3.ts"]);
+  assert.deepEqual([stage3.status, stage3.stdout, stage3.stderr], [1, "", "stage 3 takes --check, --dry-run or --config-hash <SHA-256>, one of them\n"]);
   // Not a launched script: refused before anything is read.
   const other = run(["scripts/v2/explore.ts", "--dry-run"]);
-  assert.deepEqual([other.status, other.stderr], [1, "launch: the script must be one of scripts/v2/a33-diagnostics.ts, scripts/v2/family-calibrate.ts, scripts/v2/combined-book.ts (got scripts/v2/explore.ts)\n"]);
+  assert.deepEqual([other.status, other.stderr], [1, "launch: the script must be one of scripts/v2/a33-diagnostics.ts, scripts/v2/family-calibrate.ts, scripts/v2/combined-book.ts, scripts/v2/stage3.ts (got scripts/v2/explore.ts)\n"]);
 });
