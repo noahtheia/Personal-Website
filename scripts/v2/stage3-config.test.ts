@@ -41,6 +41,7 @@ test("the config holds the four entries the owner kept, how each is decided, and
   }
   assert.deepEqual(CONFIG.entries.map((e) => e.variant?.specHash.slice(0, 12) ?? null), ["dd3e06d1f351", null, null, "fa3cc04f6dc3"]);
   assert.deepEqual(CONFIG.entries.map((e) => e.variant?.memberMonths ?? null), [23159, null, null, 20148]);
+  assert.equal(CONFIG.entries[1].label, "post hoc family (A24); provisional (A28) until its Stage 2 calibration, which kept it: binding since A34");
   assert.deepEqual(CONFIG.entries.map((e) => e.selection.level), [0.1, 0.05, 0.1, 0.1]);
   assert.equal(CONFIG.entries[3].selection.p, 31 / 740);
   assert.deepEqual(CONFIG.removed.map((r) => [r.entry, r.specHash.slice(0, 12), r.answer]), [[4, "8383b86cd46d", "yes, remove entry 4 and keep going"]]);

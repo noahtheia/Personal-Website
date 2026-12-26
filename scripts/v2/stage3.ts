@@ -15,8 +15,9 @@
 //      what the committed records and code give (stage3-config.ts
 //      configProblems); unless the rules, records, ledgers and code are
 //      committed and unchanged; if an earlier run left its mark, its report or
-//      a commit of it; if the archive lacks a recorded raw file; or if the
-//      cache is not git-ignored;
+//      a commit of it; if the archive lacks a recorded raw file; if the cache
+//      is not git-ignored; or if quarantine.ts does not itself find the frozen
+//      file with that hash (A36 (j));
 //   2. builds P8, P9 and P13 from the recorded bytes, in explore mode, and
 //      stops unless the entries, their variants and the combined books
 //      reproduce their ledger lines (A36 (a));
@@ -34,7 +35,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { addMonths, monthDiff } from "../../lib/regime/months.ts";
 import { checkHoldoutRecord, explorePanel, HOLDOUT_FILE, manifestHashes, staleTerms, type ExplorePanel, type SourceHash } from "../../lib/v2/panels/index.ts";
-import { quarantine } from "../../lib/v2/quarantine.ts";
+import { frozenConfigHash, quarantine } from "../../lib/v2/quarantine.ts";
 import type { Member, Month, Panel, QuarantinedPanel } from "../../lib/v2/types.ts";
 import { ROOT } from "../macro-common.ts";
 import { manifestRefusals, writeOnce } from "./a33-diagnostics.ts";
@@ -81,7 +82,8 @@ const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 // Refusals that need no panel
 // ---------------------------------------------------------------------------
 
-export type Preflight = { refusals: string[]; cs: CommitState; config: FrozenConfig | null; configSha256: string | null };
+/** copied: the recorded raw files that the archive check put into the archive (A35 (e)). */
+export type Preflight = { copied: string[]; refusals: string[]; cs: CommitState; config: FrozenConfig | null; configSha256: string | null };
 
 /** What an earlier run left: its report, a commit of it, or its working directory (A36 (g)). */
 export function earlierRun(o: Where, git: Git): string[] {
@@ -131,9 +133,10 @@ export function preflight(o: Where, configHash: string | null, git: Git = realGi
   refusals.push(...earlierRun(o, git));
   if (!cacheIgnored(o.workDir, o.root, git)) refusals.push(`${repoRel(o.root, o.workDir)} is not git-ignored (owner's answer 4: the books' series are not published)`);
   const files = stage3Files(path.join(o.root, A24_PINS_REL));
-  const lost = (o.archive ?? checkArchive)(files, o.cacheDir).filter((r) => r.status === "problem");
+  const archived = (o.archive ?? checkArchive)(files, o.cacheDir);
+  const lost = archived.filter((r) => r.status === "problem");
   if (lost.length) refusals.push(`${lost.length} of the ${files.length} recorded raw files are not in the archive (${lost.slice(0, 3).map((r) => `${r.source}/${r.name}: ${r.problem}`).join("; ")}${lost.length > 3 ? "; ..." : ""})`);
-  return { refusals, cs, config, configSha256 };
+  return { copied: archived.filter((r) => r.status === "copied").map((r) => `${r.source}/${r.name}`), refusals, cs, config, configSha256 };
 }
 
 // ---------------------------------------------------------------------------
@@ -318,6 +321,7 @@ export function reportProblems(report: Stage3Report, config: FrozenConfig): stri
     need(s.forecast !== null && s.calibration !== null && s.equalCountBins?.length === 10 && s.centreSlope !== null && s.tailSlope !== null && s.slope !== null && s.book !== null && s.costLines !== null && s.series !== null, `${s.key}'s lines of A33 (d)`);
     need(s.placebo.p === null ? s.placebo.note !== null : s.placebo.e !== null && s.placebo.n !== null, `${s.key}'s placebo e and n`);
   }
+  need(results.explorationVariants.length === config.entries.filter((e) => e.variant).length, "every variant's exploration result");
   need(results.combinedBook.books.length === config.combinedBook.specs.length, "the combined book and its variant");
   need(results.century.check !== null || results.century.notComputed !== null, "the Century check");
   return out;
@@ -332,6 +336,8 @@ export type MainDeps = Partial<Where> & {
   loadPanels?: (files: readonly RecordedFile[], cacheDir: string) => Promise<Record<Stage3PanelId, Panel>>;
   /** Tests only: the real run asks lib/v2/quarantine.ts, which reads the frozen file itself. */
   confirm?: (panel: Panel, configHash: string) => QuarantinedPanel;
+  /** Tests only: the frozen file's hash as quarantine.ts finds it, which confirm mode will need. */
+  frozenHash?: () => string | null;
   century?: (files: readonly RecordedFile[], cacheDir: string) => CenturyCheck;
   manifestHashes?: (panels: readonly ExplorePanel[]) => SourceHash[];
   checkHoldout?: (panels: Partial<Record<Stage3PanelId, ExplorePanel>>) => string[];
@@ -358,10 +364,13 @@ export async function stage3Main(argv: readonly string[], deps: MainDeps = {}): 
   const git = deps.git ?? realGit;
   const log = deps.log ?? ((l: string) => console.log(l));
   const o: Where = { root: deps.root ?? REAL.root, outFile: deps.outFile ?? REAL.outFile, workDir: deps.workDir ?? REAL.workDir, cacheDir: deps.cacheDir ?? REAL.cacheDir, archive: deps.archive };
-  log(`Stage 3 of signals v2${mode === "run" ? "" : mode === "check" ? ": CHECK on exploration data; nothing is written and no held-out return is used" : ": DRY RUN on random returns; nothing is written to research/v2/"}`);
+  log(`Stage 3 of signals v2${mode === "run" ? "" : mode === "check" ? ": CHECK on exploration data; no result is written and no held-out return is used" : ": DRY RUN on random returns; nothing is written to research/v2/"}`);
   const pre = preflight(o, configHash, git);
   // A preview has no hash to give.
   const refusals = [...pre.refusals.filter((r) => mode === "run" || !r.startsWith("the run needs the frozen config's SHA-256")), ...(deps.launch === undefined ? [] : launchProblems(deps.launch, pre.cs.head, COMMAND))];
+  for (const f of pre.copied) log(`  copied ${f} into the archive (A35 (e))`);
+  // Confirm mode is asked for only after the run's start is marked, so what it needs is checked here (A36 (j)).
+  if (mode === "run" && (deps.frozenHash ?? frozenConfigHash)() !== configHash) refusals.push("lib/v2/quarantine.ts does not find config-v2.json with the hash given, so confirm mode would be refused after the start (A36 (j))");
   const refuse = (why: readonly string[]) => new Error(`refusing to run Stage 3:\n  ${why.join("\n  ")}`);
   if (mode === "run" && refusals.length) throw refuse(refusals);
   // Before the freeze a preview uses the config the records give now.

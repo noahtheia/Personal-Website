@@ -3,10 +3,14 @@
 // records under the config the committed records give.
 
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { test } from "node:test";
+import { maxDrawdown } from "../../lib/v2/lab/portfolio.ts";
 import { ROOT } from "../macro-common.ts";
 import { buildConfig } from "./stage3-config.ts";
-import { decide, stage3Jobs, type ScoreRecord } from "./stage3-score.ts";
+import { atLeastOne, decide, definedDrawdown, stage3Jobs, type ScoreRecord } from "./stage3-score.ts";
+import { CAVEATS, P9_NEAR_VARIANTS } from "./stage3-text.ts";
 
 const CONFIG = buildConfig(ROOT, { frozenAt: "2026-12-26T00:00:00.000Z", commit: "abc123" });
 
@@ -60,4 +64,43 @@ test("an entry without a p enters Holm at 1 and keeps its place in m; the others
   const r = records({ 1: [0.1, 1], 2: [0.1, 1], 3: [0.1, 1], 5: [0.1, 1] });
   assert.throws(() => decide(CONFIG, [...r, r[0]]), /entry 1 has 2 deciding scores/);
   assert.throws(() => decide(CONFIG, r.slice(1)), /entry 1 has 0 deciding scores/);
+});
+
+test("the list's result is given for both events: a Holm pass, which A33 (j)'s odds are for, and a confirmation (A36 (j))", () => {
+  const both = (rows: Parameters<typeof records>[0]) => {
+    const r = atLeastOne(CONFIG.predictions.atLeastOne, decide(CONFIG, records(rows)));
+    assert.deepEqual(r.predicted, { five: [0.37, 0.14], four: [0.4, 0.15] });
+    return [r.holmRejectsAny, r.anyConfirmed];
+  };
+  // Holm rejects entries 1 and 5, whose held-out slopes have the wrong sign.
+  assert.deepEqual(both({ 1: [0.001, -0.01], 2: [0.5, 0.01], 3: [0.5, 0.01], 5: [0.001, -0.01] }), [true, false]);
+  assert.deepEqual(both({ 1: [0.001, 0.01], 2: [0.5, 0.01], 3: [0.5, 0.01], 5: [0.5, 0.01] }), [true, true]);
+  assert.deepEqual(both({ 1: [0.5, 0.01], 2: [0.5, 0.01], 3: [0.5, 0.01], 5: [0.5, 0.01] }), [false, false]);
+});
+
+test("a maximum drawdown is missing exactly when some month took the whole value (A36 (j))", () => {
+  assert.equal(definedDrawdown(maxDrawdown([0.1, -0.5, 0.2])), 0.5);
+  assert.equal(definedDrawdown(maxDrawdown([0.1, 0.2])), 0);
+  assert.ok(definedDrawdown(maxDrawdown([0.1, -0.999, 5])) < 1);
+  // A loss of 100% or more, whatever comes after it, two of them included.
+  for (const xs of [[0.1, -1, 0.2], [0.1, -1.4, 0.2], [-1.2, -1.2, 0.5], [-3, 0.1]]) assert.ok(Number.isNaN(definedDrawdown(maxDrawdown(xs))), String(xs));
+});
+
+test("the caveats name what the protocol asks for, and P9's close variants are on the sides of its holdout that the text says", () => {
+  const { heldOut, explore } = (JSON.parse(readFileSync(path.join(ROOT, "research/v2/holdout.json"), "utf8")) as { panels: Record<string, { heldOut: string[]; explore: string[] }> }).panels.P9;
+  for (const [held, explored] of P9_NEAR_VARIANTS) {
+    for (const id of held.split(" ")) assert.ok(heldOut.includes(id), `${id} is held out`);
+    for (const id of explored.split(" ")) assert.ok(explore.includes(id), `${id} is explored`);
+  }
+  const want: Record<number, RegExp[]> = {
+    // A23 and A17, with A17's three named cases; A33 (k).
+    1: [/share exploration's months \(A23\)/, /chosen and signed with hindsight \(A17\)/, /zerotrade1M beside zerotrade6M, zerotrade12M/, /cfp, .* beside CF/, /ReturnSkew3F beside ReturnSkew;/, /P9 and P7 overlap/, /before the cost of rebalancing/, /v3 must list that \(A33 \(k\)\)/],
+    // A26's bullets on P13, its tradability limit, A28 and A33 (k).
+    2: [/share exploration's months \(A23\)/, /9%, 17% or 31% of cases \(A28\)/, /capital controls, limits on foreign investors and dual markets/, /Deutsche Mark bloc/, /Euro convergence/, /Short rates of held-out currencies/, /Across asset classes/, /Six of P13's 20/, /Eligible-month counts of P10/, /The v2 cache/, /euro-area aggregates/, /Global rate shocks/, /treat those two as touched/],
+    // A17 on P8 and P6, commodities and industries; A31 row 4.
+    3: [/share exploration's months \(A23\)/, /P8 and P6 overlap/, /P2's explored Oil industry/, /Commodities Market column at every date/, /monthly averages/],
+    5: [/before 1964-01/, /chosen and signed with hindsight \(A17\)/, /v3 must list that \(A33 \(k\)\)/],
+  };
+  assert.deepEqual(Object.keys(CAVEATS), Object.keys(want));
+  for (const [e, res] of Object.entries(want)) for (const re of res) assert.match(CAVEATS[Number(e)].join("\n"), re, `entry ${e}`);
 });

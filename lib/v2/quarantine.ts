@@ -8,6 +8,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import type { Panel, PanelId, QuarantinedPanel } from "./types.ts";
 
 export const HOLDOUT_SALT = "signals-v2-holdout";
@@ -141,7 +142,8 @@ export function ruleDigestFor(panel: PanelId): string {
     .digest("hex");
 }
 
-const CONFIG_V2 = path.join(process.cwd(), "research", "v2", "config-v2.json");
+// Found from this file, not from the directory a command starts in (A36 (j)).
+const CONFIG_V2 = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "research", "v2", "config-v2.json");
 
 /** The frozen v2 config's hash, or null while v2 is not frozen. */
 export function frozenConfigHash(file = CONFIG_V2): string | null {

@@ -145,6 +145,9 @@ type StepDown = { stepDown: { level: number }; shortlistWithA21: { specHash: str
 type Calibration = { result: { rule: { familyP: number; level: number; holds: boolean; entries: number[] } } };
 type Diagnostics = { entries: { entry: number; specHash: string; explorationSlope: { month: Month; b: number | null } }[] };
 
+/** Entry 2's label: A28 asks for its last part in every report of F's entry, and A34 (a) says what became of it (A36 (j)). */
+export const ENTRY_2_LABEL = `${POST_HOC_A24_LABEL}; provisional (A28) until its Stage 2 calibration, which kept it: binding since A34`;
+
 /** Why an entry is on the list (A21's calibrated step-down, or its family's calibrated test), from the committed records. */
 function selectionOf(root: string, e: A33Entry): { label: string; selection: FrozenEntry["selection"] } {
   if (e.family === "A") {
@@ -157,7 +160,7 @@ function selectionOf(root: string, e: A33Entry): { label: string; selection: Fro
   const rel = `research/v2/${e.family.toLowerCase()}-calibration.json`;
   const { rule } = readJson<Calibration>(root, rel).result;
   if (!rule.holds || !rule.entries.includes(e.entry)) throw new Error(`config: ${rel} does not keep entry ${e.entry}`);
-  return { label: e.family === "F" ? POST_HOC_A24_LABEL : POST_HOC_A33_LABEL, selection: { basis: `family ${e.family}'s reality check at its calibrated level (family p)`, p: rule.familyP, level: rule.level, source: rel } };
+  return { label: e.family === "F" ? ENTRY_2_LABEL : POST_HOC_A33_LABEL, selection: { basis: `family ${e.family}'s reality check at its calibrated level (family p)`, p: rule.familyP, level: rule.level, source: rel } };
 }
 
 /** The config from the committed records in the working tree (the callers check that the tree is HEAD's). */

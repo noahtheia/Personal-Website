@@ -29,6 +29,12 @@ export const PASS_RATE_LEVELS = [0.05, 0.01] as const;
 /** Keeps one text in the run's git-ignored cache; the report records its SHA-256. */
 export type Save = (file: string, text: string, holds: string) => { file: string; sha256: string; bytes: number };
 
+/** A maximum drawdown, or NaN where compounded wealth reached zero or less: a percentage fall has no meaning after that (A36 (j)). */
+export const definedDrawdown = (dd: number): number => (dd < 1 ? dd : NaN);
+const LOST = "a maximum drawdown is not defined where 1 + the book's return was at or below 0 in some month (A36 (j))";
+const lost = (...dds: number[]) => (dds.some((dd) => dd >= 1) ? LOST : null);
+const bookStats = (s: BookStats): BookStats => ({ ...s, maxDrawdown: definedDrawdown(s.maxDrawdown), netMaxDrawdown: definedDrawdown(s.netMaxDrawdown) });
+
 const jsonNumbers = <T>(x: T): T => JSON.parse(JSON.stringify(x, (_, v) => (typeof v === "number" ? finiteOrNull(v) : v))) as T;
 
 // ---------------------------------------------------------------------------
@@ -63,6 +69,8 @@ export type ScoreRecord = {
   placebo: Placebo;
   /** Section 1's edge figures. dsr is deflated by the entry's family (A36 (d)); psr counts this score as one trial. */
   book: BookStats | null;
+  /** Why a maximum drawdown of the book is missing; null when none is. */
+  drawdownNote: string | null;
   deflation: { trials: number; sharpeVariance: number };
   buyAndHold: BookStats | null;
   costLines: { netSharpeTwiceCost: number; netSharpeWithDrift: number; driftNote: string | null } | null;
@@ -95,7 +103,7 @@ function scoreJob(job: Job, panel: QuarantinedPanel, save: Save, onDraw?: (k: nu
   const built = buildSet(panel, job.set, { variant });
   if (!built.set) {
     const p: Placebo = { p: null, note: built.notScored, e: null, n: null, pNetSharpe: null, draws: null, reach: NaN, window: null };
-    return { record: { ...base, notScored: built.notScored, members: null, windowStart: null, calendar: null, maskedMemberMonths: null, forecast: null, calibration: null, equalCountBins: null, centreSlope: null, tailSlope: null, slope: null, placebo: p, book: null, buyAndHold: null, costLines: null, largestMonth: null, series: null }, score: null };
+    return { record: { ...base, notScored: built.notScored, members: null, windowStart: null, calendar: null, maskedMemberMonths: null, forecast: null, calibration: null, equalCountBins: null, centreSlope: null, tailSlope: null, slope: null, placebo: p, book: null, drawdownNote: null, buyAndHold: null, costLines: null, largestMonth: null, series: null }, score: null };
   }
   const { set } = built;
   const s = scoreSet(set, spec, deflation);
@@ -126,8 +134,9 @@ function scoreJob(job: Job, panel: QuarantinedPanel, save: Save, onDraw?: (k: nu
       tailSlope: tail,
       slope: { month: months[T - 1], b: finiteOrNull(s.fc.b[T - 1]) },
       placebo: placebo(s, onDraw),
-      book: s.book.stats,
-      buyAndHold: s.buyAndHold,
+      book: bookStats(s.book.stats),
+      drawdownNote: lost(s.book.stats.maxDrawdown, s.book.stats.netMaxDrawdown),
+      buyAndHold: s.buyAndHold && bookStats(s.buyAndHold),
       costLines: { netSharpeTwiceCost: lines.netSharpeTwiceCost, netSharpeWithDrift: lines.netSharpeWithDrift, driftNote: lines.driftNote },
       largestMonth: top && { month: top.month, gross: top.gross, member: top.member, series: top.member ? seriesOf(set.panel.id, top.member) : null, weight: top.weight, netSharpeWithoutMonth: top.netSharpeWithoutMonth },
       series: { ...{ file: kept.file, sha256: kept.sha256, bytes: kept.bytes }, months: rows.length },
@@ -192,6 +201,14 @@ export function decide(config: Pick<FrozenConfig, "entries" | "holm" | "predicti
   });
 }
 
+/** The list's result beside A33 (j)'s odds, which are for a Holm pass: whether Holm rejects any entry, and whether any is confirmed (A36 (j)). */
+export const atLeastOne = (predicted: FrozenConfig["predictions"]["atLeastOne"], verdicts: readonly Pick<Verdict, "verdict" | "holm">[]) => ({
+  predicted,
+  predictedEvent: "Holm rejects at least one entry, before the same-sign rule",
+  holmRejectsAny: verdicts.some((v) => v.holm.rejected),
+  anyConfirmed: verdicts.some((v) => v.verdict === "confirmed"),
+});
+
 // ---------------------------------------------------------------------------
 // The combined book
 // ---------------------------------------------------------------------------
@@ -202,6 +219,8 @@ export type CombinedRecord = {
   label: string;
   /** dsr: over family H's two exploration trials; psr: this book as one trial (A36 (d)). */
   book: CombinedStats & { dsr: number; psr: number };
+  /** Why a maximum drawdown of the book is missing; null when none is. */
+  drawdownNote: string | null;
   sleeves: (SleeveStats & { shareCut: number })[];
   netReturnCorrelations: SleeveCorrelation[];
   largestMonth: { month: Month; gross: number; panel: PanelId | null; member: string | null; series: string | null; weight: number | null; netSharpeWithoutMonth: number } | null;
@@ -246,7 +265,8 @@ function combinedRecords(config: Pick<FrozenConfig, "combinedBook">, books: Read
       specHash,
       signal: spec.signal,
       label: `${config.combinedBook.label}; reported only`,
-      book: { ...stats, dsr: deflatedSharpe({ ...one, trials: config.combinedBook.specs.length, sharpeVariance: V }), psr: probabilisticSharpe(one.sharpe, 0, one.n, one.skew, one.kurtosis) },
+      book: { ...stats, gross: { ...stats.gross, maxDrawdown: definedDrawdown(stats.gross.maxDrawdown) }, net: { ...stats.net, maxDrawdown: definedDrawdown(stats.net.maxDrawdown) }, dsr: deflatedSharpe({ ...one, trials: config.combinedBook.specs.length, sharpeVariance: V }), psr: probabilisticSharpe(one.sharpe, 0, one.n, one.skew, one.kurtosis) },
+      drawdownNote: lost(stats.gross.maxDrawdown, stats.net.maxDrawdown),
       sleeves: book.sleeves.map((b) => ({ ...sleeveStats(b), shareCut: b.held ? b.cut / b.held : 0 })),
       netReturnCorrelations: sleeveCorrelations(book.sleeves),
       largestMonth: top && { month: top.month, gross: top.gross, panel: top.top?.panel ?? null, member: top.top?.id ?? null, series: top.top ? seriesOf(top.top.panel, top.top.id) : null, weight: top.top?.weight ?? null, netSharpeWithoutMonth: top.netSharpeWithoutMonth },
@@ -265,8 +285,10 @@ export type Stage3Results = {
   holm: { level: number; m: number; bars: number[] };
   verdicts: Verdict[];
   sameSignEffect: string;
-  /** A33 (j)'s odds of at least one confirmation, beside the result. */
-  atLeastOne: { predicted: FrozenConfig["predictions"]["atLeastOne"]; result: boolean };
+  /** A33 (j)'s odds of at least one Holm pass, beside what happened: the odds are before the same-sign rule, so both events are given (A36 (j)). */
+  atLeastOne: ReturnType<typeof atLeastOne>;
+  /** A17's publication-year variants on exploration data, with the member-months they score, beside their entries' (A33 (g)). In-sample. */
+  explorationVariants: { entry: number; entryResult: ExplorationLine; variant: ExplorationLine & { specHash: string } }[];
   scores: ScoreRecord[];
   /** Net-return correlations between the entries' books, over common months. */
   netReturnCorrelations: { a: string; b: string; n: number; r: number | null; first: Month | null; last: Month | null }[];
@@ -276,6 +298,10 @@ export type Stage3Results = {
   century: { check: CenturyCheck; notComputed: null } | { check: null; notComputed: string };
   caveats: { entry: number; text: readonly string[] }[];
 };
+
+/** An exploration result's ledger figures; nForecasts is the member-months it scores. */
+export type ExplorationLine = Pick<TrialMetrics, "nForecasts" | "bss" | "netSharpe" | "nwT">;
+const explorationLine = (m: TrialMetrics): ExplorationLine => ({ nForecasts: m.nForecasts, bss: m.bss, netSharpe: m.netSharpe, nwT: m.nwT });
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -326,7 +352,8 @@ export function computeStage3(o: { panels: Readonly<Record<Stage3PanelId, Quaran
     holm: config.holm,
     verdicts,
     sameSignEffect: SAME_SIGN_EFFECT,
-    atLeastOne: { predicted: config.predictions.atLeastOne, result: verdicts.some((v) => v.verdict === "confirmed") },
+    atLeastOne: atLeastOne(config.predictions.atLeastOne, verdicts),
+    explorationVariants: config.entries.flatMap((e) => (e.variant ? [{ entry: e.entry, entryResult: explorationLine(e.exploration.metrics), variant: { specHash: e.variant.specHash, ...explorationLine(e.variant.metrics) } }] : [])),
     scores: records,
     netReturnCorrelations,
     broadSetNullPassRates: { selectionP: broad.selection.p, rows: nullPassRates(broad.selection.p, PASS_RATE_RHOS, PASS_RATE_LEVELS) },

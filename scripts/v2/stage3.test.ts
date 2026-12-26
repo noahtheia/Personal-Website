@@ -146,6 +146,8 @@ async function fresh(o: { freeze?: boolean } & MainDeps = {}): Promise<{ env: En
     git,
     loadPanels: async () => RAW,
     confirm: (p) => (confirmed.push(p.id), confirmPanel(p)),
+    // quarantine.ts of this checkout looks in this checkout; the test below asks the copy's.
+    frozenHash: () => createHash("sha256").update(readFileSync(path.join(root, CONFIG_REL))).digest("hex"),
     century: () => centuryCheck([{ month: "1963-11", value: 0.01 }, { month: "1963-12", value: 0.03 }]),
     checkHoldout: () => [],
     manifestHashes: () => MANIFEST,
@@ -194,6 +196,15 @@ test("one run on synthetic panels: the planted entries are confirmed, the noise 
   assert.deepEqual(readdirSync(env.workDir).sort(), ["finished.json", "started.json", ...report.cache.files.map((f) => f.file)].sort());
   // research/v2 gained the report alone, and git sees nothing of the cache.
   assert.equal(env.git(["status", "--porcelain", "--untracked-files=all"]).trim(), `?? ${STAGE3_REL}`);
+  // A33 (g): each variant's exploration result and member-months, beside its entry's.
+  const ledger = readTrials(path.join(env.root, "research/v2/trials.jsonl"));
+  assert.deepEqual(report.results.explorationVariants.map((v) => v.entry), [1, 5]);
+  for (const v of report.results.explorationVariants) {
+    const { nForecasts, bss, netSharpe, nwT } = ledger.find((t) => t.specHash === v.variant.specHash && t.metrics)!.metrics!;
+    assert.deepEqual(v.variant, { specHash: v.variant.specHash, nForecasts, bss, netSharpe, nwT });
+    assert.ok(v.entryResult.nForecasts > nForecasts);
+  }
+  assert.deepEqual([report.results.atLeastOne.holmRejectsAny, report.results.atLeastOne.anyConfirmed], [true, true]);
   assert.ok(!JSON.stringify(report.results).includes("excessReturn"), "no member's return is published");
 });
 
@@ -229,6 +240,7 @@ test("a real run refuses, asks for no confirm mode and leaves no mark, unless ev
     await refuses(run(), want);
     writeFileSync(file, was);
   };
+  await refuses(run(hash, { frozenHash: () => null }), /quarantine\.ts does not find config-v2\.json with the hash given/);
   await refuses(run("0".repeat(64)), /config-v2\.json hashes to [0-9a-f]{12}, not to the 000000000000 given/);
   await refuses(stage3Main(["--config-hash", hash], { ...env, launch: null }), /not started through scripts\/v2\/launch\.ts/);
   await refuses(run(hash, { launch: { head: "def456", status: [], error: null } }), /HEAD moved while the lab's code loaded/);
@@ -262,6 +274,12 @@ test("a real run refuses, asks for no confirm mode and leaves no mark, unless ev
   writeFileSync(file, `${readFileSync(file, "utf8")}\n## 17. Later\n`);
   commit(env.root, "protocol grows");
   await assert.rejects(run(hash, { confirm: () => { throw new Error("reached confirm mode"); } }), /Stage 3 stopped after it had started: reached confirm mode/);
+});
+
+test("quarantine.ts finds the frozen file from any directory (A36 (j)): a run started elsewhere used to mark its start and then stop", async () => {
+  const { env, hash } = await fresh();
+  const ask = (cwd: string) => execFileSync(process.execPath, ["--experimental-strip-types", "--no-warnings", "--input-type=module", "-e", `import { frozenConfigHash } from ${JSON.stringify(path.join(env.root, "lib/v2/quarantine.ts"))}; console.log(frozenConfigHash());`], { cwd, encoding: "utf8" }).trim();
+  assert.deepEqual([ask(env.root), ask(tmpdir())], [hash, hash]);
 });
 
 test("an error after the start is kept with what was computed, writes no report, and lets nothing run again; a tree that moves before the start stops the run unmarked", async () => {
