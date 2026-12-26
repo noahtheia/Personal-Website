@@ -2,6 +2,8 @@
 
 *Written 2026-12-25 against commit f9d81d2, for the owner's section 6 review (A33's Stage 2 order, step 4). Everything here is exploratory. No held-out return has been read. Terms and labels are those of `REVIEW-STAGE2.md`.*
 
+**Decided on 2026-12-25 (UTC).** The owner answered: "yes, remove entry 4 and keep going". Entry 4 is removed and not replaced. Entries 1, 2, 3 and 5 go on, so Stage 3's test has four entries. The decision is recorded as A34 in `PROTOCOL.md` section 14. The rest of this packet is as it was when the owner decided.
+
 ## 1. The short version
 
 - **The two calibrations removed nothing.** Entries 2, 4 and 5 are no longer provisional. All five entries are on the list until you decide.
