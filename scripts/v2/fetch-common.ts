@@ -17,11 +17,14 @@
 // other path on those hosts, and either host under another source name, is
 // still refused. A URL that carries an API key is refused for every source,
 // because the URL is written to the committed manifest.
+// Before any request for a source P8 or P9 reads, the archive must hold the
+// versions exploration read (scripts/v2/recorded.ts; A33 (h), A35 (e)).
 
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { getBuffer, ROOT } from "../macro-common.ts";
+import { P8_P9_RECORDED, requireArchived, type RecordedFile } from "./recorded.ts";
 
 export const V2_CACHE = path.join(ROOT, ".cache", "v2");
 export const MANIFEST_FILE = path.join(ROOT, "research", "v2", "manifest.json");
@@ -76,7 +79,8 @@ export function refusedUrl(spec: Pick<FetchSpec, "source" | "url">): string | nu
 }
 
 export type FetchSpec = { source: string; name: string; url: string; licence: string };
-export type FetchDeps = { fetcher?: (url: string) => Promise<Buffer>; now?: () => Date; manifestFile?: string; cacheDir?: string };
+/** recorded: the versions the archive must hold before a request (guardedFiles); the default is P8's and P9's for the lab's cache and none for any other. */
+export type FetchDeps = { fetcher?: (url: string) => Promise<Buffer>; now?: () => Date; manifestFile?: string; cacheDir?: string; recorded?: readonly RecordedFile[] };
 
 export function readManifest(file = MANIFEST_FILE): Manifest {
   if (!existsSync(file)) return { about: ABOUT, entries: [] };
@@ -115,13 +119,26 @@ export type FetchResult = {
 };
 
 /**
+ * A33 (h) and A35 (e): the recorded files of a source that the archive must hold
+ * before anything of that source is fetched into the cache. For the lab's cache,
+ * P8's and P9's (worldbank, french, osap); a test's own cache holds none.
+ */
+export function guardedFiles(source: string, deps: Pick<FetchDeps, "cacheDir" | "recorded"> = {}): RecordedFile[] {
+  const lab = path.resolve(deps.cacheDir ?? V2_CACHE) === V2_CACHE;
+  return (deps.recorded ?? (lab ? P8_P9_RECORDED : [])).filter((f) => f.source === source);
+}
+
+/**
  * Fetch one file into the cache and record it in the manifest. Returns the
  * bytes, the entry that records them, and whether a new entry was appended
  * (new bytes, or the same bytes with a licence or URL that differs from the
  * last entry's: the record is append-only, so new terms are a new entry).
+ * Refused before the request when the archive lacks a recorded file of the
+ * source (guardedFiles).
  */
 export async function fetchToCache(spec: FetchSpec, deps: FetchDeps = {}): Promise<FetchResult> {
   checkSpec(spec);
+  requireArchived(guardedFiles(spec.source, deps), deps.cacheDir ?? V2_CACHE, `fetchToCache: ${spec.source}/${spec.name} is not fetched, because the archive does not hold what exploration read`);
   const buf = await (deps.fetcher ?? ((u: string) => getBuffer(u, { timeout: 180000 })))(spec.url);
   return recordInManifest(spec, buf, deps);
 }
