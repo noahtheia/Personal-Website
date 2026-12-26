@@ -1025,3 +1025,45 @@ Made by the lead at step 6 of A33's order of Stage 2, after family H's run (`exp
   - **(f) Where the files are kept.** The raw files are not in git, and Stage 3 and every live run need the recorded bytes. Today they are only in the working machine's cache. Where to keep a private copy is the owner's decision. Until it is made, no live fetch runs, and if the recorded bytes are lost, Stage 3 refuses (A33 (h)).
   - **(g) What is left for Stage 4.** The code of the live log is not written yet. It is committed with tests before its first run, and it may fix details that A33 and A35 leave open, but may not change what they set.
   - **What A35 does not change.** A30's pins and R4's reads for grid 3 and Stage 3, every level, set, test, holdout and recorded result, and A28's lock.
+
+## 16. Amendment on Stage 3's details (2026-12-26)
+
+Made by the lead at step 7 of A33's order of Stage 2, after family H's run and A35. It is committed before Stage 3's code, before `config-v2.json` and before any held-out return is read. It is post hoc in the same way as A33. It fixes what A28, A33 and A34 leave open about the one confirmatory run, so that nothing is left to choose once the data are seen. It does not approve the freeze (step 8) or the run, which each need the owner's approval.
+
+- **A36. Stage 3's details (A33 (a) to (d), (f) to (h), (j); A34 (b)).**
+  - **(a) Reproduction first.** Before the run starts, it builds P8, P9 and P13 from the recorded bytes, puts them in explore mode, and re-scores entries 1, 2, 3 and 5, the publication-year variants of entries 1 and 5, and the combined book and its variant, with the functions that score the held-out sets.
+    - Each must reproduce its ledger line within the tolerance of `sameNumber`, `dsr` excepted, as in A33 (e).
+    - On any mismatch the run stops before it reads a held-out member, and an amendment records the mismatch.
+  - **(b) Sets.**
+    - **Variants (A33 (g)).** Each P9 member's months before January of its paper's year are blanked first. W is then found on what is left, and every array is blanked before W. A member to which `SignalDoc.csv` gives no valid year is left out of the variant, and the report names it. The latest year accepted is 2026, the release's own.
+    - **The variants scored:** entry 1's on its held-out set, and entry 5's on the pre-1964 set and on the broad set.
+    - **What a variant gets:** the same record as an entry's score, placebo p included, labelled reported only.
+  - **(c) The decision.**
+    - **No p.** An entry has none if its set has no month in which 3 members have a return, if it has no scored forecast, if its BSS is not finite, or if `realityCheck` finds no draw or no finite outcome. It then enters Holm with p′ = 1 (A33 (h)). Any other error stops the run.
+    - **Holm.** Ties in p′ keep the entries' order. A p′ equal to its bar passes.
+    - **Entry 5's same-sign rule** reads the slope of the set that decides, the pre-1964 set. The broad set's slope is reported only.
+    - **The verdict** on an entry is "confirmed" or "not confirmed", with every condition that failed. For F it needs Holm only.
+  - **(d) Reported lines.**
+    - **Deflated Sharpe.** Section 1 asks for it and no amendment says how Stage 3 counts trials. Both of these are reported for each book:
+      - deflated by the trial count and the Sharpe variance on the latest `families.jsonl` line of the entry's family (family I's for a variant; for the combined book, family H's two exploration gross Sharpe ratios);
+      - the probabilistic Sharpe ratio against 0, which counts the held-out score as one trial.
+    - **Correlations (A33 (d)4)** are between the books of entries 1, 2, 3 and 5, with entry 5's two sets as two books. Each gives its number of common months.
+    - **The broad set's pass rates (A33 (b))** use entry 5's selection at B's family p, 31/740.
+    - **Predictions (A33 (j)).** Each entry's result stands beside its row, and the list's result beside both sets of odds, 0.37 and 0.14 at five entries and 0.40 and 0.15 at four.
+  - **(e) The combined book.** An entry that cannot be scored holds nothing. It still counts in its sleeve's mean, and its sleeve keeps its share, in cash.
+  - **(f) F's Century check (A28).** The reader decodes only the workbook's sheet "Century of Factor Premia". It takes the months before 1964-01 of the column "Fixed income Carry", drops every later row before looking at its value, and reads no other column. The mean and the Newey–West t at 12 lags are over the months with a value, in date order. If the sheet or the column is not found exactly once, the report says that the check was not computed and why. Nothing is tried in its place.
+  - **(g) One run.**
+    - **Start.** Once the checks and (a) have passed, the run makes `.cache/v2/stage3`, which marks its start, and only then asks for confirm mode. A directory, report or commit that shows an earlier start makes it refuse.
+    - **A run that stops after its start** has read held-out data. What it had computed stays in the cache with the error. Nothing runs again until an amendment, committed first, says how the run is completed. That amendment may repair the fault only. It may not change a set, a spec, a test, a bar or a line.
+    - **Records.** The report is `research/v2/stage3.json`, written once and committed whatever it says. The run appends nothing to `trials.jsonl`, `families.jsonl` or `stepdown.jsonl`. Monthly series stay in the git-ignored cache, with their SHA-256 in the report (owner's answer 4).
+  - **(h) `config-v2.json`.** A builder makes it from the committed records alone. Stage 3 builds it again and refuses on any difference from the frozen file. It holds:
+    - the four entries: spec and hash, label, exploration result and slope, family p and calibrated level, publication-year variant with the member-months it scores, sets, and how each enters Holm;
+    - entry 4's removal, recorded as the owner's choice;
+    - m, the level and the bars; the combined book's two specs and exploration results; and (j)'s predictions;
+    - the SHA-256 of the 79 raw files Stage 3 reads;
+    - the commit of Stage 3's code, with the SHA-256 of every project file that the run loads and of `package-lock.json`;
+    - the length and SHA-256 of this protocol at the freeze. Later text may only be added after it, and Stage 3 refuses if the frozen part has changed.
+
+    The run is given the frozen file's SHA-256 as an argument, and refuses if it is not the file's.
+  - **(i) The dry run (A33, step 7)** runs the whole of Stage 3 on random returns. It uses the explore-mode calendars and the member ids and counts of `holdout.json`. A held-out member borrows the shape of an explored one, and the shapes before 1964 are invented. Its output says so, and it writes nothing to `research/v2/`. No held-out shape is read.
+  - **What A36 does not change.** Every level, set, test, bar, holdout, caps rule, recorded result and ledger line, and A28's lock.
