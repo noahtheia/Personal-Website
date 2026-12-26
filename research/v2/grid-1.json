@@ -1,0 +1,495 @@
+{
+ "about": "Initial trial grid of the Signals v2 lab, declared before any v2 data was fetched (research/v2/PROTOCOL.md section 4). mom_s_k: excess return over months t-k+1-s .. t-s (s = 1 skips the latest month). rev_12_60: minus the excess return over months t-59 .. t-12 (value proxy). carry: the panel's carry input at t. combo: equal-weight average of the panel's other signals after standardising each across members. trend_12: v1's rung-1 trend (12-month excess return). slope_10y_2y: 10-year minus 2-year zero-coupon yield at t.",
+ "trials": [
+  {
+   "family": "A",
+   "panel": "P1",
+   "signal": "mom_1_12",
+   "event": "relative",
+   "h": 1
+  },
+  {
+   "family": "A",
+   "panel": "P1",
+   "signal": "mom_1_12",
+   "event": "relative",
+   "h": 3
+  },
+  {
+   "family": "A",
+   "panel": "P1",
+   "signal": "mom_1_6",
+   "event": "relative",
+   "h": 1
+  },
+  {
+   "family": "A",
+   "panel": "P1",
+   "signal": "mom_1_6",
+   "event": "relative",
+   "h": 3
+  },
+  {
+   "family": "A",
+   "panel": "P1",
+   "signal": "mom_1_3",
+   "event": "relative",
+   "h": 1
+  },
+  {
+   "family": "A",
+   "panel": "P1",
+   "signal": "mom_1_3",
+   "event": "relative",
+   "h": 3
+  },
+  {
+   "family": "A",
+   "panel": "P1",
+   "signal": "rev_12_60",
+   "event": "relative",
+   "h": 1
+  },
+  {
+   "family": "A",
+   "panel": "P1",
+   "signal": "rev_12_60",
+   "event": "relative",
+   "h": 3
+  },
+  {
+   "family": "A",
+   "panel": "P1",
+   "signal": "combo",
+   "event": "relative",
+   "h": 1
+  },
+  {
+   "family": "A",
+   "panel": "P1",
+   "signal": "combo",
+   "event": "relative",
+   "h": 3
+  },
+  {
+   "family": "A",
+   "panel": "P2",
+   "signal": "mom_1_12",
+   "event": "relative",
+   "h": 1
+  },
+  {
+   "family": "A",
+   "panel": "P2",
+   "signal": "mom_1_12",
+   "event": "relative",
+   "h": 3
+  },
+  {
+   "family": "A",
+   "panel": "P2",
+   "signal": "mom_1_6",
+   "event": "relative",
+   "h": 1
+  },
+  {
+   "family": "A",
+   "panel": "P2",
+   "signal": "mom_1_6",
+   "event": "relative",
+   "h": 3
+  },
+  {
+   "family": "A",
+   "panel": "P2",
+   "signal": "mom_1_3",
+   "event": "relative",
+   "h": 1
+  },
+  {
+   "family": "A",
+   "panel": "P2",
+   "signal": "mom_1_3",
+   "event": "relative",
+   "h": 3
+  },
+  {
+   "family": "A",
+   "panel": "P2",
+   "signal": "rev_12_60",
+   "event": "relative",
+   "h": 1
+  },
+  {
+   "family": "A",
+   "panel": "P2",
+   "signal": "rev_12_60",
+   "event": "relative",
+   "h": 3
+  },
+  {
+   "family": "A",
+   "panel": "P2",
+   "signal": "combo",
+   "event": "relative",
+   "h": 1
+  },
+  {
+   "family": "A",
+   "panel": "P2",
+   "signal": "combo",
+   "event": "relative",
+   "h": 3
+  },
+  {
+   "family": "A",
+   "panel": "P3",
+   "signal": "mom_0_12",
+   "event": "relative",
+   "h": 1
+  },
+  {
+   "family": "A",
+   "panel": "P3",
+   "signal": "mom_0_12",
+   "event": "relative",
+   "h": 3
+  },
+  {
+   "family": "A",
+   "panel": "P3",
+   "signal": "mom_0_6",
+   "event": "relative",
+   "h": 1
+  },
+  {
+   "family": "A",
+   "panel": "P3",
+   "signal": "mom_0_6",
+   "event": "relative",
+   "h": 3
+  },
+  {
+   "family": "A",
+   "panel": "P3",
+   "signal": "mom_0_3",
+   "event": "relative",
+   "h": 1
+  },
+  {
+   "family": "A",
+   "panel": "P3",
+   "signal": "mom_0_3",
+   "event": "relative",
+   "h": 3
+  },
+  {
+   "family": "A",
+   "panel": "P3",
+   "signal": "rev_12_60",
+   "event": "relative",
+   "h": 1
+  },
+  {
+   "family": "A",
+   "panel": "P3",
+   "signal": "rev_12_60",
+   "event": "relative",
+   "h": 3
+  },
+  {
+   "family": "A",
+   "panel": "P3",
+   "signal": "carry",
+   "event": "relative",
+   "h": 1
+  },
+  {
+   "family": "A",
+   "panel": "P3",
+   "signal": "carry",
+   "event": "relative",
+   "h": 3
+  },
+  {
+   "family": "A",
+   "panel": "P3",
+   "signal": "combo",
+   "event": "relative",
+   "h": 1
+  },
+  {
+   "family": "A",
+   "panel": "P3",
+   "signal": "combo",
+   "event": "relative",
+   "h": 3
+  },
+  {
+   "family": "A",
+   "panel": "P4",
+   "signal": "mom_0_12",
+   "event": "relative",
+   "h": 1
+  },
+  {
+   "family": "A",
+   "panel": "P4",
+   "signal": "mom_0_12",
+   "event": "relative",
+   "h": 3
+  },
+  {
+   "family": "A",
+   "panel": "P4",
+   "signal": "mom_0_6",
+   "event": "relative",
+   "h": 1
+  },
+  {
+   "family": "A",
+   "panel": "P4",
+   "signal": "mom_0_6",
+   "event": "relative",
+   "h": 3
+  },
+  {
+   "family": "A",
+   "panel": "P4",
+   "signal": "mom_0_3",
+   "event": "relative",
+   "h": 1
+  },
+  {
+   "family": "A",
+   "panel": "P4",
+   "signal": "mom_0_3",
+   "event": "relative",
+   "h": 3
+  },
+  {
+   "family": "A",
+   "panel": "P4",
+   "signal": "rev_12_60",
+   "event": "relative",
+   "h": 1
+  },
+  {
+   "family": "A",
+   "panel": "P4",
+   "signal": "rev_12_60",
+   "event": "relative",
+   "h": 3
+  },
+  {
+   "family": "A",
+   "panel": "P4",
+   "signal": "carry",
+   "event": "relative",
+   "h": 1
+  },
+  {
+   "family": "A",
+   "panel": "P4",
+   "signal": "carry",
+   "event": "relative",
+   "h": 3
+  },
+  {
+   "family": "A",
+   "panel": "P4",
+   "signal": "combo",
+   "event": "relative",
+   "h": 1
+  },
+  {
+   "family": "A",
+   "panel": "P4",
+   "signal": "combo",
+   "event": "relative",
+   "h": 3
+  },
+  {
+   "family": "A",
+   "panel": "P6",
+   "signal": "mom_0_12",
+   "event": "relative",
+   "h": 1
+  },
+  {
+   "family": "A",
+   "panel": "P6",
+   "signal": "mom_0_12",
+   "event": "relative",
+   "h": 3
+  },
+  {
+   "family": "A",
+   "panel": "P6",
+   "signal": "mom_0_6",
+   "event": "relative",
+   "h": 1
+  },
+  {
+   "family": "A",
+   "panel": "P6",
+   "signal": "mom_0_6",
+   "event": "relative",
+   "h": 3
+  },
+  {
+   "family": "A",
+   "panel": "P6",
+   "signal": "mom_0_3",
+   "event": "relative",
+   "h": 1
+  },
+  {
+   "family": "A",
+   "panel": "P6",
+   "signal": "mom_0_3",
+   "event": "relative",
+   "h": 3
+  },
+  {
+   "family": "A",
+   "panel": "P6",
+   "signal": "rev_12_60",
+   "event": "relative",
+   "h": 1
+  },
+  {
+   "family": "A",
+   "panel": "P6",
+   "signal": "rev_12_60",
+   "event": "relative",
+   "h": 3
+  },
+  {
+   "family": "A",
+   "panel": "P6",
+   "signal": "combo",
+   "event": "relative",
+   "h": 1
+  },
+  {
+   "family": "A",
+   "panel": "P6",
+   "signal": "combo",
+   "event": "relative",
+   "h": 3
+  },
+  {
+   "family": "A",
+   "panel": "P7",
+   "signal": "mom_1_12",
+   "event": "relative",
+   "h": 1
+  },
+  {
+   "family": "A",
+   "panel": "P7",
+   "signal": "mom_1_12",
+   "event": "relative",
+   "h": 3
+  },
+  {
+   "family": "A",
+   "panel": "P7",
+   "signal": "mom_1_6",
+   "event": "relative",
+   "h": 1
+  },
+  {
+   "family": "A",
+   "panel": "P7",
+   "signal": "mom_1_6",
+   "event": "relative",
+   "h": 3
+  },
+  {
+   "family": "A",
+   "panel": "P7",
+   "signal": "mom_1_3",
+   "event": "relative",
+   "h": 1
+  },
+  {
+   "family": "A",
+   "panel": "P7",
+   "signal": "mom_1_3",
+   "event": "relative",
+   "h": 3
+  },
+  {
+   "family": "A",
+   "panel": "P7",
+   "signal": "rev_12_60",
+   "event": "relative",
+   "h": 1
+  },
+  {
+   "family": "A",
+   "panel": "P7",
+   "signal": "rev_12_60",
+   "event": "relative",
+   "h": 3
+  },
+  {
+   "family": "A",
+   "panel": "P7",
+   "signal": "combo",
+   "event": "relative",
+   "h": 1
+  },
+  {
+   "family": "A",
+   "panel": "P7",
+   "signal": "combo",
+   "event": "relative",
+   "h": 3
+  },
+  {
+   "family": "B",
+   "panel": "P2",
+   "signal": "trend_12",
+   "event": "directional",
+   "h": 1
+  },
+  {
+   "family": "B",
+   "panel": "P2",
+   "signal": "trend_12",
+   "event": "directional",
+   "h": 3
+  },
+  {
+   "family": "B",
+   "panel": "P7",
+   "signal": "trend_12",
+   "event": "directional",
+   "h": 1
+  },
+  {
+   "family": "B",
+   "panel": "P7",
+   "signal": "trend_12",
+   "event": "directional",
+   "h": 3
+  },
+  {
+   "family": "D",
+   "panel": "P5",
+   "signal": "slope_10y_2y",
+   "event": "directional",
+   "h": 1
+  },
+  {
+   "family": "D",
+   "panel": "P5",
+   "signal": "slope_10y_2y",
+   "event": "directional",
+   "h": 3
+  }
+ ]
+}

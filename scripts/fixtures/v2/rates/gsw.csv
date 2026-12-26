@@ -1,0 +1,16 @@
+Note: This is not an official Federal Reserve statistical release. Because this is a staff research product and not an official statistical release, it is subject to delay, revision, or methodological changes without advance notice.
+
+Series,Compounding Convention,Mnemonic(s)
+Zero-coupon yield,Continuously Compounded,SVENYXX
+Par yield,Coupon-Equivalent,SVENPYXX
+Instantaneous forward rate,Continuously Compounded,SVENFXX
+One-year forward rate,Coupon-Equivalent,SVEN1FXX
+Parameters,N/A,BETA0 to TAU2
+
+Date,BETA0,BETA1,SVENPY09,SVENPY10,SVENY10
+1971-07-30,5.9,-1.1,6.10,NA,NA
+1971-08-16,5.9,-1.2,6.40,6.50,6.55
+1971-08-31,5.9,-1.2,6.50,6.60,6.65
+1971-09-15,5.9,-1.2,6.60,6.70,6.75
+1971-10-29,5.9,-1.2,6.30,6.40,6.45
+1971-11-10,5.9,-1.2,6.20,6.30,6.35

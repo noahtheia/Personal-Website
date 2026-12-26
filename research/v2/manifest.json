@@ -1,0 +1,1325 @@
+{
+ "about": "Point-in-time record of every distinct raw file the Signals v2 lab fetched (research/v2/PROTOCOL.md). Hashes and metadata only; the files stay in the git-ignored .cache/v2. Append-only.",
+ "entries": [
+  {
+   "source": "fed",
+   "name": "h10.zip",
+   "url": "https://www.federalreserve.gov/releases/h10/data/FRB_h10_xml.zip",
+   "licence": "Federal Reserve Board: public domain",
+   "sha256": "e7a5608c4c897921dad9f97d1cc4449d180f6853c986ee92ceb3a399696690de",
+   "bytes": 2084645,
+   "retrievedAt": "2026-12-22T13:55:40.472Z",
+   "lastSeenAt": "2026-12-22T17:01:32.555Z"
+  },
+  {
+   "source": "fed",
+   "name": "feds200628.csv",
+   "url": "https://www.federalreserve.gov/data/yield-curve-tables/feds200628.csv",
+   "licence": "Federal Reserve Board: public domain",
+   "sha256": "cc9264cb2442fcfad2cce2dd17bc65e668c5a9374a0f9441e87e8e7236475253",
+   "bytes": 16690394,
+   "retrievedAt": "2026-12-22T13:55:43.737Z",
+   "lastSeenAt": "2026-12-22T17:01:42.244Z"
+  },
+  {
+   "source": "fed",
+   "name": "h10-hist-dat89_ge.htm",
+   "url": "https://www.federalreserve.gov/releases/h10/hist/dat89_ge.htm",
+   "licence": "Federal Reserve Board: public domain",
+   "sha256": "cf8fda87c394c2b955b27a65b839498091213cdb1769b4e7b1d079b61666bf39",
+   "bytes": 885497,
+   "retrievedAt": "2026-12-22T13:56:35.466Z",
+   "lastSeenAt": "2026-12-22T13:56:35.466Z"
+  },
+  {
+   "source": "fed",
+   "name": "h10-hist-dat96_ge.htm",
+   "url": "https://www.federalreserve.gov/releases/h10/hist/dat96_ge.htm",
+   "licence": "Federal Reserve Board: public domain",
+   "sha256": "4be7b1035426eec65ac1e45e651da2bdc267aecf3006dcd1a1398798c5a8bd48",
+   "bytes": 420016,
+   "retrievedAt": "2026-12-22T13:56:38.684Z",
+   "lastSeenAt": "2026-12-22T13:56:38.684Z"
+  },
+  {
+   "source": "french",
+   "name": "F-F_International_Countries.zip",
+   "url": "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/F-F_International_Countries.zip",
+   "licence": "Ken French Data Library: summary statistics, charts and figures only; no redistribution",
+   "sha256": "6041ff104726d6aadfea76c4ef25af35594e799b90064b76b6bb83bd4acb0091",
+   "bytes": 1281647,
+   "retrievedAt": "2026-12-22T13:56:59.051Z",
+   "lastSeenAt": "2026-12-22T17:01:13.487Z"
+  },
+  {
+   "source": "worldbank",
+   "name": "commodity-markets.html",
+   "url": "https://www.worldbank.org/en/research/commodity-markets",
+   "licence": "World Bank website terms (page read only for the workbook link)",
+   "sha256": "137ad7a9555c5f2afaf166c7dc91c5774ecf30ac19bbb2b1a5e22b5f0a9d488e",
+   "bytes": 56195,
+   "retrievedAt": "2026-12-22T13:57:10.601Z",
+   "lastSeenAt": "2026-12-22T15:43:02.535Z"
+  },
+  {
+   "source": "worldbank",
+   "name": "CMO-Historical-Data-Monthly.xlsx",
+   "url": "https://thedocs.worldbank.org/en/doc/74e8be41ceb20fa0da750cda2f6b9e4e-0050012026/related/CMO-Historical-Data-Monthly.xlsx",
+   "licence": "CC BY 4.0 (World Bank open data; https://datacatalog.worldbank.org/public-licenses#cc-by)",
+   "sha256": "d7a0549513bec7dc4e3d86973f9ff723082cfd045b2c4a3283b6a4088ecc4e14",
+   "bytes": 588632,
+   "retrievedAt": "2026-12-22T13:57:13.748Z",
+   "lastSeenAt": "2026-12-22T17:02:40.715Z"
+  },
+  {
+   "source": "french",
+   "name": "49_Industry_Portfolios_CSV.zip",
+   "url": "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/49_Industry_Portfolios_CSV.zip",
+   "licence": "Ken French Data Library: summary statistics, charts and figures only; no redistribution",
+   "sha256": "13935b0f6e099f8c37561e111a9c4c4e8658b9be53e52db540f96ff3c8c1522e",
+   "bytes": 490180,
+   "retrievedAt": "2026-12-22T13:57:14.590Z",
+   "lastSeenAt": "2026-12-22T17:01:16.984Z"
+  },
+  {
+   "source": "french",
+   "name": "F-F_Research_Data_5_Factors_2x3_CSV.zip",
+   "url": "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/F-F_Research_Data_5_Factors_2x3_CSV.zip",
+   "licence": "Ken French Data Library: summary statistics, charts and figures only; no redistribution",
+   "sha256": "d261c5ca313a95388bd06ccbd619ab2ea89e903460542ae7b3afe1ee8e4a9422",
+   "bytes": 11961,
+   "retrievedAt": "2026-12-22T13:57:17.289Z",
+   "lastSeenAt": "2026-12-22T17:01:20.188Z"
+  },
+  {
+   "source": "french",
+   "name": "F-F_Research_Data_Factors_CSV.zip",
+   "url": "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/F-F_Research_Data_Factors_CSV.zip",
+   "licence": "Ken French Data Library: summary statistics, charts and figures only; no redistribution",
+   "sha256": "f1a8f8fbe751f733e5d4382744cbf0732160a288f10af8aba400867d8fa029ba",
+   "bytes": 13094,
+   "retrievedAt": "2026-12-22T13:57:19.851Z",
+   "lastSeenAt": "2026-12-22T17:01:23.248Z"
+  },
+  {
+   "source": "french",
+   "name": "F-F_Momentum_Factor_CSV.zip",
+   "url": "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/F-F_Momentum_Factor_CSV.zip",
+   "licence": "Ken French Data Library: summary statistics, charts and figures only; no redistribution",
+   "sha256": "ea83a1f0152077a624330ebe273e38b7e2c817c51950acf5365fd299b25ac60b",
+   "bytes": 5612,
+   "retrievedAt": "2026-12-22T13:57:22.437Z",
+   "lastSeenAt": "2026-12-22T17:01:26.342Z"
+  },
+  {
+   "source": "french",
+   "name": "F-F_Research_Data_Factors_daily_CSV.zip",
+   "url": "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/F-F_Research_Data_Factors_daily_CSV.zip",
+   "licence": "Ken French Data Library: summary statistics, charts and figures only; no redistribution",
+   "sha256": "22ddbe90cb8a14084074524f6c5c2b7d64f79ae31c7575143cefc0e68e0199fa",
+   "bytes": 178487,
+   "retrievedAt": "2026-12-22T13:57:24.997Z",
+   "lastSeenAt": "2026-12-22T17:01:29.406Z"
+  },
+  {
+   "source": "oecd",
+   "name": "finmark-ir3tib-irlt.csv",
+   "url": "https://sdmx.oecd.org/public/rest/data/OECD.SDD.STES,DSD_STES@DF_FINMARK,4.0/USA+DEU+EA20+GBR+CAN+JPN+AUS+CHE+NZL+NOR+SWE+DNK.M.IR3TIB+IRLT.PA.....?dimensionAtObservation=AllDimensions&format=csvfile",
+   "licence": "CC BY 4.0 (OECD terms and conditions)",
+   "sha256": "e4906c4467638be43d3ae0611eeddfe629eb677d2848d83e77fadc06512019a8",
+   "bytes": 1358835,
+   "retrievedAt": "2026-12-22T14:04:13.808Z",
+   "lastSeenAt": "2026-12-22T17:01:46.112Z"
+  },
+  {
+   "source": "bundesbank",
+   "name": "bbsis-10y-daily.csv",
+   "url": "https://api.statistiken.bundesbank.de/rest/data/BBSIS/D.I.ZAR+ZST.ZI.EUR.S1311.B.A604.R10XX.R.A.A._Z._Z.A?format=sdmx_csv&lang=en",
+   "licence": "(c) Deutsche Bundesbank; reuse with source attribution (no explicit licence found on bundesbank.de)",
+   "sha256": "219f6b80a836b800ded5ad538b6c24aeb67db51d6fcdd01dfaaaeb4e2d30620b",
+   "bytes": 6629987,
+   "retrievedAt": "2026-12-22T14:04:20.488Z",
+   "lastSeenAt": "2026-12-22T14:04:20.488Z"
+  },
+  {
+   "source": "boe",
+   "name": "gilt-10y-month-end.csv",
+   "url": "https://www.bankofengland.co.uk/boeapps/database/_iadb-fromshowcolumns.asp?csv.x=yes&Datefrom=01/Jan/1950&Dateto=now&SeriesCodes=IUMMNPY,IUMMNZC&CSVF=TN&UsingCodes=Y&VPD=Y&VFD=N",
+   "licence": "UK Open Government Licence v3.0 (Bank of England database terms)",
+   "sha256": "63bcdedd040648e546a17250e85ea7fc3c0ca94497640e69343cfa59d97dbd14",
+   "bytes": 22832,
+   "retrievedAt": "2026-12-22T14:04:24.599Z",
+   "lastSeenAt": "2026-12-22T14:04:24.599Z"
+  },
+  {
+   "source": "boc",
+   "name": "valet-bd-cdn-10yr.json",
+   "url": "https://www.bankofcanada.ca/valet/observations/BD.CDN.10YR.DQ.YLD/json",
+   "licence": "Bank of Canada terms; series note: CanDeal benchmark data for reference purposes only, no redistribution or other reuse without permission",
+   "sha256": "1b494f485cf369909591bf971ac7b77bc7736f3abbd793225c598c2e61283716",
+   "bytes": 845346,
+   "retrievedAt": "2026-12-22T14:04:28.360Z",
+   "lastSeenAt": "2026-12-22T14:35:42.756Z"
+  },
+  {
+   "source": "mof-jp",
+   "name": "jgbcme_all.csv",
+   "url": "https://www.mof.go.jp/english/policy/jgbs/reference/interest_rate/historical/jgbcme_all.csv",
+   "licence": "Public Data License 1.0 (PDL 1.0, CC BY 4.0 compatible)",
+   "sha256": "85710e5037db557a8e1a81455f477c0e07738e3b041c7dda6d7c8248eda15908",
+   "bytes": 1199564,
+   "retrievedAt": "2026-12-22T14:04:32.014Z",
+   "lastSeenAt": "2026-12-22T17:02:05.395Z"
+  },
+  {
+   "source": "mof-jp",
+   "name": "jgbcme.csv",
+   "url": "https://www.mof.go.jp/english/policy/jgbs/reference/interest_rate/jgbcme.csv",
+   "licence": "Public Data License 1.0 (PDL 1.0, CC BY 4.0 compatible)",
+   "sha256": "68a7c2bebd03c351d5edee2120feef5662776945b28af64fe27d9da946b85e1d",
+   "bytes": 1742,
+   "retrievedAt": "2026-12-22T14:04:37.101Z",
+   "lastSeenAt": "2026-12-22T17:02:10.572Z"
+  },
+  {
+   "source": "rba",
+   "name": "f02histhist.xls",
+   "url": "https://www.rba.gov.au/statistics/tables/xls-hist/f02histhist.xls",
+   "licence": "CC BY 4.0 (RBA copyright notice), third-party material excepted",
+   "sha256": "8732bf2560f9ebcfa3657ac1830748ceafba50f549d152d7d02fcc7b75e4bb2f",
+   "bytes": 115200,
+   "retrievedAt": "2026-12-22T14:04:40.344Z",
+   "lastSeenAt": "2026-12-22T17:02:14.064Z"
+  },
+  {
+   "source": "rba",
+   "name": "f2.1-data.csv",
+   "url": "https://www.rba.gov.au/statistics/tables/csv/f2.1-data.csv",
+   "licence": "CC BY 4.0 (RBA copyright notice), third-party material excepted",
+   "sha256": "8350c5d494f5c1faefae34fbb50d7c6c9adc4229c612234d6730e0898ad766ed",
+   "bytes": 72292,
+   "retrievedAt": "2026-12-22T14:04:44.295Z",
+   "lastSeenAt": "2026-12-22T14:04:44.295Z"
+  },
+  {
+   "source": "snb",
+   "name": "rendoblid-10y.csv",
+   "url": "https://data.snb.ch/api/cube/rendoblid/data/csv/en?dimSel=D0(10J0)",
+   "licence": "SNB terms: non-commercial use with reference to the source",
+   "sha256": "74869ba0be4d1c3b4f296596b8b95add1e38a5a5bdd533629929d94053a696eb",
+   "bytes": 750,
+   "retrievedAt": "2026-12-22T14:04:47.794Z",
+   "lastSeenAt": "2026-12-22T14:04:47.794Z"
+  },
+  {
+   "source": "snb",
+   "name": "rendoblim-10y.csv",
+   "url": "https://data.snb.ch/api/cube/rendoblim/data/csv/en?dimSel=D0(10J)",
+   "licence": "SNB terms: non-commercial use with reference to the source",
+   "sha256": "36918c65189eb4989b746672bb5e3ca7649b70d56b78f49abcd6c8ff1a104ec0",
+   "bytes": 407,
+   "retrievedAt": "2026-12-22T14:04:51.443Z",
+   "lastSeenAt": "2026-12-22T14:04:51.443Z"
+  },
+  {
+   "source": "boe",
+   "name": "gilt-10y-month-end.csv",
+   "url": "https://www.bankofengland.co.uk/boeapps/database/_iadb-fromshowcolumns.asp?csv.x=yes&Datefrom=01/Jan/1963&Dateto=now&SeriesCodes=IUMMNPY,IUMMNZC&CSVF=TN&UsingCodes=Y&VPD=Y&VFD=N",
+   "licence": "UK Open Government Licence v3.0 (Bank of England database terms)",
+   "sha256": "229118e3ee0d82e912d7b80e784f9c0ffecedede3dac92f264e11dbe89fc3ef4",
+   "bytes": 13679,
+   "retrievedAt": "2026-12-22T14:05:54.498Z",
+   "lastSeenAt": "2026-12-22T17:01:53.233Z"
+  },
+  {
+   "source": "snb",
+   "name": "rendoblid-10y.csv",
+   "url": "https://data.snb.ch/api/cube/rendoblid/data/csv/en?dimSel=D0(10J0)&fromDate=1900-01-01",
+   "licence": "SNB terms: non-commercial use with reference to the source",
+   "sha256": "2f2afcb03de950bcdbe101630159e2d08520d0f4102fd6225b1550d3fda5512b",
+   "bytes": 269184,
+   "retrievedAt": "2026-12-22T14:05:58.490Z",
+   "lastSeenAt": "2026-12-22T14:05:58.490Z"
+  },
+  {
+   "source": "snb",
+   "name": "rendoblim-10y.csv",
+   "url": "https://data.snb.ch/api/cube/rendoblim/data/csv/en?dimSel=D0(10J)&fromDate=1900-01",
+   "licence": "SNB terms: non-commercial use with reference to the source",
+   "sha256": "673560424efd8b6d721f08d629f7eee212458adf40a216a1ef3438aca9de3974",
+   "bytes": 11368,
+   "retrievedAt": "2026-12-22T14:06:02.679Z",
+   "lastSeenAt": "2026-12-22T17:02:24.992Z"
+  },
+  {
+   "source": "bundesbank",
+   "name": "bbsis-10y-monthly.csv",
+   "url": "https://api.statistiken.bundesbank.de/rest/data/BBSIS/M.I.ZAR+ZST.ZI.EUR.S1311.B.A604.R10XX.R.A.A._Z._Z.A?format=sdmx_csv&lang=en",
+   "licence": "(c) Deutsche Bundesbank; reuse with source attribution (no explicit licence found on bundesbank.de)",
+   "sha256": "d18dc605c07e13677226675bfd60a279a2f7cf5265533f1f080feba39f1673e5",
+   "bytes": 409369,
+   "retrievedAt": "2026-12-22T14:09:11.751Z",
+   "lastSeenAt": "2026-12-22T15:42:17.299Z"
+  },
+  {
+   "source": "rba",
+   "name": "f02dhist.xls",
+   "url": "https://www.rba.gov.au/statistics/tables/xls-hist/f02dhist.xls",
+   "licence": "CC BY 4.0 (RBA copyright notice), third-party material excepted",
+   "sha256": "5cf24d18a93545b8873df925efa385cd7901eec591eb084d0ba19448de845e66",
+   "bytes": 598016,
+   "retrievedAt": "2026-12-22T14:09:15.333Z",
+   "lastSeenAt": "2026-12-22T17:02:17.913Z"
+  },
+  {
+   "source": "rba",
+   "name": "f2-data.csv",
+   "url": "https://www.rba.gov.au/statistics/tables/csv/f2-data.csv",
+   "licence": "CC BY 4.0 (RBA copyright notice), third-party material excepted",
+   "sha256": "e1a5df6b6a0d7ae3568aad96fd74fc42afb9e8134e058ce20b929d885470b499",
+   "bytes": 203290,
+   "retrievedAt": "2026-12-22T14:09:19.801Z",
+   "lastSeenAt": "2026-12-22T17:02:21.631Z"
+  },
+  {
+   "source": "boe",
+   "name": "tbill-3m-monthly-average.csv",
+   "url": "https://www.bankofengland.co.uk/boeapps/database/_iadb-fromshowcolumns.asp?csv.x=yes&Datefrom=01/Jan/1963&Dateto=now&SeriesCodes=IUMAAJNB&CSVF=TN&UsingCodes=Y&VPD=Y&VFD=N",
+   "licence": "UK Open Government Licence v3.0 (Bank of England database terms)",
+   "sha256": "ae831070c7541e8d6cc477bbb60ce41205197c663898f1db64ba5957c6832867",
+   "bytes": 10288,
+   "retrievedAt": "2026-12-22T14:09:23.176Z",
+   "lastSeenAt": "2026-12-22T17:01:58.008Z"
+  },
+  {
+   "source": "snb",
+   "name": "zimoma-3m.csv",
+   "url": "https://data.snb.ch/api/cube/zimoma/data/csv/en?dimSel=D0(EG3M,3M0)&fromDate=1900-01",
+   "licence": "SNB terms: non-commercial use with reference to the source",
+   "sha256": "a019b3966995557eb53e892404ef001680ac01a2ec1c3e73c29d1b47989521a9",
+   "bytes": 30394,
+   "retrievedAt": "2026-12-22T14:09:26.707Z",
+   "lastSeenAt": "2026-12-22T15:42:54.972Z"
+  },
+  {
+   "source": "boj",
+   "name": "fm02-call-rates.json",
+   "url": "https://www.stat-search.boj.or.jp/api/v1/getDataCode?format=json&lang=en&db=FM02&code=STRACLUC3M,STRACLCOON&startDate=196001",
+   "licence": "Bank of Japan copyright notice: reproduction with credit to the Bank of Japan; commercial use needs permission",
+   "sha256": "ccede71d8f5badaaaa33df7e957b0430b0b6bef81a323fd28fe6b83ea5464368",
+   "bytes": 20964,
+   "retrievedAt": "2026-12-22T14:09:30.356Z",
+   "lastSeenAt": "2026-12-22T14:09:30.356Z"
+  },
+  {
+   "source": "boe",
+   "name": "sonia-monthly-average.csv",
+   "url": "https://www.bankofengland.co.uk/boeapps/database/_iadb-fromshowcolumns.asp?csv.x=yes&Datefrom=01/Jan/1963&Dateto=now&SeriesCodes=IUMASOIA&CSVF=TN&UsingCodes=Y&VPD=Y&VFD=N",
+   "licence": "UK Open Government Licence v3.0 (Bank of England database terms); SONIA data licensed under the Open Government Licence v3.0 and copyright the Governor and Company of the Bank of England",
+   "sha256": "9286eaa53734e80c54a73037d1d443d912448609226eb1f1ffa23cfb48ade536",
+   "bytes": 7128,
+   "retrievedAt": "2026-12-22T14:10:02.224Z",
+   "lastSeenAt": "2026-12-22T17:02:01.596Z"
+  },
+  {
+   "source": "fed",
+   "name": "h10-hist-dat89_ge.htm",
+   "url": "https://www.federalreserve.gov/releases/h10/hist/dat89_ge.htm",
+   "licence": "Federal Reserve Board: public domain",
+   "sha256": "d7df1a62ca7c3e74c072ea2bd1c3273f369beb8a163cdf867dfb5793e4d7e0d8",
+   "bytes": 885497,
+   "retrievedAt": "2026-12-22T14:35:14.968Z",
+   "lastSeenAt": "2026-12-22T14:35:14.968Z"
+  },
+  {
+   "source": "fed",
+   "name": "h10-hist-dat96_ge.htm",
+   "url": "https://www.federalreserve.gov/releases/h10/hist/dat96_ge.htm",
+   "licence": "Federal Reserve Board: public domain",
+   "sha256": "d0911e99b1fdf47d5c5de0526a67a171a3695457d3322d40f4c024e041d71446",
+   "bytes": 420016,
+   "retrievedAt": "2026-12-22T14:35:18.080Z",
+   "lastSeenAt": "2026-12-22T14:35:18.080Z"
+  },
+  {
+   "source": "boj",
+   "name": "fm02-call-rates.json",
+   "url": "https://www.stat-search.boj.or.jp/api/v1/getDataCode?format=json&lang=en&db=FM02&code=STRACLUC3M,STRACLCOON&startDate=196001",
+   "licence": "Bank of Japan copyright notice: reproduction with credit to the Bank of Japan; commercial use needs permission",
+   "sha256": "80b69e50b05e8061abaf39bd7ac0c36017b68473eea5ab78e1412ab7d5f166ba",
+   "bytes": 20964,
+   "retrievedAt": "2026-12-22T14:36:12.992Z",
+   "lastSeenAt": "2026-12-22T14:36:12.992Z"
+  },
+  {
+   "source": "fed",
+   "name": "h10-hist-dat89_ge.htm",
+   "url": "https://www.federalreserve.gov/releases/h10/hist/dat89_ge.htm",
+   "licence": "Federal Reserve Board: public domain",
+   "sha256": "c251c7e4f92ff39122410d7e3084fee14c3f5f2e769670fde14471a6adbd6d4a",
+   "bytes": 885497,
+   "retrievedAt": "2026-12-22T15:42:03.654Z",
+   "lastSeenAt": "2026-12-22T15:42:03.654Z"
+  },
+  {
+   "source": "fed",
+   "name": "h10-hist-dat96_ge.htm",
+   "url": "https://www.federalreserve.gov/releases/h10/hist/dat96_ge.htm",
+   "licence": "Federal Reserve Board: public domain",
+   "sha256": "1c79b5ce69d6c8d72a10f1c22ae4eca43aa804b2e9168b129a28169aaff80f54",
+   "bytes": 420016,
+   "retrievedAt": "2026-12-22T15:42:06.800Z",
+   "lastSeenAt": "2026-12-22T15:42:06.800Z"
+  },
+  {
+   "source": "boj",
+   "name": "fm02-call-rates.json",
+   "url": "https://www.stat-search.boj.or.jp/api/v1/getDataCode?format=json&lang=en&db=FM02&code=STRACLUC3M,STRACLCOON&startDate=196001",
+   "licence": "Bank of Japan copyright notice: reproduction with credit to the Bank of Japan; commercial use needs permission",
+   "sha256": "dea2c9a8c494452680066ca848a445577b7aa117b3841276a69bfdeadb20e19f",
+   "bytes": 20964,
+   "retrievedAt": "2026-12-22T15:42:58.289Z",
+   "lastSeenAt": "2026-12-22T15:42:58.289Z"
+  },
+  {
+   "source": "fed",
+   "name": "h10-hist-dat89_ge.htm",
+   "url": "https://www.federalreserve.gov/releases/h10/hist/dat89_ge.htm",
+   "licence": "Federal Reserve Board: public domain",
+   "sha256": "8502d809e465d3a51b93a0bfcef9bcdc6b3638c0a972a27c81b7e736cf2c9b1b",
+   "bytes": 885497,
+   "retrievedAt": "2026-12-22T16:42:29.990Z",
+   "lastSeenAt": "2026-12-22T16:42:29.990Z"
+  },
+  {
+   "source": "fed",
+   "name": "h10-hist-dat96_ge.htm",
+   "url": "https://www.federalreserve.gov/releases/h10/hist/dat96_ge.htm",
+   "licence": "Federal Reserve Board: public domain",
+   "sha256": "81284ad97006846b316a3b32a9388859d966eb417c11d6561a8811ef63f31e32",
+   "bytes": 420016,
+   "retrievedAt": "2026-12-22T16:42:33.114Z",
+   "lastSeenAt": "2026-12-22T16:42:33.114Z"
+  },
+  {
+   "source": "bundesbank",
+   "name": "bbsis-10y-monthly.csv",
+   "url": "https://api.statistiken.bundesbank.de/rest/data/BBSIS/M.I.ZAR+ZST.ZI.EUR.S1311.B.A604.R10XX.R.A.A._Z._Z.A?format=sdmx_csv&lang=en",
+   "licence": "Deutsche Bundesbank Terms of Use, 'Terms of use regarding the reuse of ESCB statistics' (checked 2026-12-22): publicly available ESCB statistics may be reused free of charge, for commercial or non-commercial use, on condition that the source is quoted and the statistics (including metadata) are not modified; third-party data need the originator's prior permission; used for derived statistics only (the series is not republished), credited 'Source: Deutsche Bundesbank'",
+   "sha256": "d18dc605c07e13677226675bfd60a279a2f7cf5265533f1f080feba39f1673e5",
+   "bytes": 409369,
+   "retrievedAt": "2026-12-22T16:42:44.467Z",
+   "lastSeenAt": "2026-12-22T17:01:49.444Z"
+  },
+  {
+   "source": "snb",
+   "name": "zimoma-3m.csv",
+   "url": "https://data.snb.ch/api/cube/zimoma/data/csv/en?dimSel=D0(EG3M,3M0)&fromDate=1900-01",
+   "licence": "SNB terms: non-commercial use with reference to the source; the 3-month CHF LIBOR series (3M0) derives from an outside source (LIBOR, ICE Benchmark Administration, BBA before 2014), whose rights the SNB terms leave to the user",
+   "sha256": "a019b3966995557eb53e892404ef001680ac01a2ec1c3e73c29d1b47989521a9",
+   "bytes": 30394,
+   "retrievedAt": "2026-12-22T16:43:22.995Z",
+   "lastSeenAt": "2026-12-22T16:43:22.995Z"
+  },
+  {
+   "source": "boj",
+   "name": "fm02-call-rates.json",
+   "url": "https://www.stat-search.boj.or.jp/api/v1/getDataCode?format=json&lang=en&db=FM02&code=STRACLUC3M,STRACLCOON&startDate=196001",
+   "licence": "Bank of Japan copyright notice: reproduction with credit to the Bank of Japan; commercial use needs permission",
+   "sha256": "65f43705065b8553c97a998658da06110c9a8fdf5ab534d2485a82010432e3b8",
+   "bytes": 20964,
+   "retrievedAt": "2026-12-22T16:43:26.400Z",
+   "lastSeenAt": "2026-12-22T16:43:26.400Z"
+  },
+  {
+   "source": "worldbank",
+   "name": "commodity-markets.html",
+   "url": "https://www.worldbank.org/en/research/commodity-markets",
+   "licence": "World Bank Group website Terms and Conditions: non-commercial use with attribution, no derivative works (page read only for the workbook link; nothing reproduced)",
+   "sha256": "137ad7a9555c5f2afaf166c7dc91c5774ecf30ac19bbb2b1a5e22b5f0a9d488e",
+   "bytes": 56195,
+   "retrievedAt": "2026-12-22T16:43:31.214Z",
+   "lastSeenAt": "2026-12-22T17:02:37.340Z"
+  },
+  {
+   "source": "fed",
+   "name": "h10-hist-dat89_ge.htm",
+   "url": "https://www.federalreserve.gov/releases/h10/hist/dat89_ge.htm",
+   "licence": "Federal Reserve Board: public domain",
+   "sha256": "b126a7392820942d19eea79adb6afbd3773e4c029c6165eb2dcaecd17af87014",
+   "bytes": 885497,
+   "retrievedAt": "2026-12-22T17:01:35.976Z",
+   "lastSeenAt": "2026-12-22T17:01:35.976Z"
+  },
+  {
+   "source": "fed",
+   "name": "h10-hist-dat96_ge.htm",
+   "url": "https://www.federalreserve.gov/releases/h10/hist/dat96_ge.htm",
+   "licence": "Federal Reserve Board: public domain",
+   "sha256": "76eaec29246c30b374459955fb8cd75850bf0c82a7fb9f1a6775d802b3cb54f4",
+   "bytes": 420016,
+   "retrievedAt": "2026-12-22T17:01:39.114Z",
+   "lastSeenAt": "2026-12-22T17:01:39.114Z"
+  },
+  {
+   "source": "snb",
+   "name": "zimoma-3m.csv",
+   "url": "https://data.snb.ch/api/cube/zimoma/data/csv/en?dimSel=D0(EG3M)&fromDate=1900-01",
+   "licence": "SNB terms: non-commercial use with reference to the source; only the EG3M series (3-month Swiss government money-market rate) is requested and used; CHF LIBOR (3M0 in the same table, outside-source data from ICE Benchmark Administration, BBA before 2014, whose reuse rights the SNB terms leave to the user) is not used (amendment A14)",
+   "sha256": "05ace89b0a01ade79e7d20e07793f878c7023264b221c143ff6dda78a5eca232",
+   "bytes": 15473,
+   "retrievedAt": "2026-12-22T17:02:28.752Z",
+   "lastSeenAt": "2026-12-22T17:02:28.752Z"
+  },
+  {
+   "source": "boj",
+   "name": "fm02-call-rates.json",
+   "url": "https://www.stat-search.boj.or.jp/api/v1/getDataCode?format=json&lang=en&db=FM02&code=STRACLUC3M,STRACLCOON&startDate=196001",
+   "licence": "Bank of Japan copyright notice: reproduction with credit to the Bank of Japan; commercial use needs permission",
+   "sha256": "0ec11bc3edab2c8728de266dab7cbc09f9e3fccd23b28e67372d72a5ada95776",
+   "bytes": 20964,
+   "retrievedAt": "2026-12-22T17:02:32.148Z",
+   "lastSeenAt": "2026-12-22T17:02:32.148Z"
+  },
+  {
+   "source": "osap",
+   "name": "PredictorLSretWide.parquet",
+   "url": "https://huggingface.co/datasets/OpenSourceAP/CrossSection/resolve/Data-Release-2026.10/Portfolios/Full%20Sets%20OP/PredictorLSretWide.parquet",
+   "licence": "CC BY 4.0 (dataset card of OpenSourceAP/CrossSection on Hugging Face: \"The data are licensed under CC BY 4.0. Please cite the paper below.\"; https://creativecommons.org/licenses/by/4.0/). Cite: Chen and Zimmermann, \"Open Source Cross-Sectional Asset Pricing\", Critical Finance Review 11(2), 2022, 207–264",
+   "sha256": "fc01df25d4383153cb3ae9e0dd730cc34b6d15a5207abeff09f34beda45bca58",
+   "bytes": 1439671,
+   "retrievedAt": "2026-12-22T20:34:27.398Z",
+   "lastSeenAt": "2026-12-22T20:34:27.398Z"
+  },
+  {
+   "source": "osap",
+   "name": "SignalDoc.csv",
+   "url": "https://huggingface.co/datasets/OpenSourceAP/CrossSection/resolve/Data-Release-2026.10/SignalDoc.csv",
+   "licence": "CC BY 4.0 (dataset card of OpenSourceAP/CrossSection on Hugging Face: \"The data are licensed under CC BY 4.0. Please cite the paper below.\"; https://creativecommons.org/licenses/by/4.0/). Cite: Chen and Zimmermann, \"Open Source Cross-Sectional Asset Pricing\", Critical Finance Review 11(2), 2022, 207–264",
+   "sha256": "0ceb11020c2138c2477b732948beaac2e67ccaad8428753e3a79af2bb5ea0178",
+   "bytes": 183100,
+   "retrievedAt": "2026-12-22T20:34:31.406Z",
+   "lastSeenAt": "2026-12-22T20:34:31.406Z"
+  },
+  {
+   "source": "bis",
+   "name": "xru-m-e.csv",
+   "url": "https://stats.bis.org/api/v2/data/dataflow/BIS/WS_XRU/1.0/M.AT+BE+BR+CL+CO+CZ+ES+FR+GR+HU+ID+IL+IN+IS+IT+KR+MX+MY+NL+PE+PH+PL+PT+RO+TH+TR+ZA..E?format=csv",
+   "licence": "BIS terms of permitted use of BIS statistics (https://data.bis.org/help/legal, checked 2026-12-22): 'The use of the statistics is unrestricted, provided that: if the statistics are reproduced, the BIS must be cited in your publication or product as the source of the statistics'; further conditions: translations marked as not official BIS translations, no potentially misleading use (for example implying endorsement by or affiliation with the BIS), no additional charge for them in a commercial product, no warranty, not investment advice; 'No other use is permissible.'; fetched through the BIS API under the API terms on the same page; used for derived statistics only, credited 'Source: BIS'; the dataset documentation adds: 'Series may be downloaded, reproduced and disseminated as long as the appropriate national source is quoted and the BIS terms and conditions are observed' (the national sources are listed per economy in that documentation)",
+   "sha256": "9c6c0687f443cc593e971aadf425fdbe3cd4f5d68acf6d68d9a0f44c39322bd4",
+   "bytes": 2688071,
+   "retrievedAt": "2026-12-22T20:34:35.095Z",
+   "lastSeenAt": "2026-12-22T20:34:35.095Z"
+  },
+  {
+   "source": "bis",
+   "name": "cbpol-m.csv",
+   "url": "https://stats.bis.org/api/v2/data/dataflow/BIS/WS_CBPOL/1.0/M.*?format=csv",
+   "licence": "BIS terms of permitted use of BIS statistics (https://data.bis.org/help/legal, checked 2026-12-22): 'The use of the statistics is unrestricted, provided that: if the statistics are reproduced, the BIS must be cited in your publication or product as the source of the statistics'; further conditions: translations marked as not official BIS translations, no potentially misleading use (for example implying endorsement by or affiliation with the BIS), no additional charge for them in a commercial product, no warranty, not investment advice; 'No other use is permissible.'; fetched through the BIS API under the API terms on the same page; used for derived statistics only, credited 'Source: BIS'; the dataset documentation adds: 'Series may be downloaded, reproduced and disseminated as long as the appropriate national source is quoted and the BIS terms and conditions are observed' (the national sources are listed per economy in that documentation)",
+   "sha256": "4efa4148bd78a118370e875a1a0dd64908a5348ab38ee8e8ef780fb5dd9c2fad",
+   "bytes": 12911613,
+   "retrievedAt": "2026-12-22T20:34:39.365Z",
+   "lastSeenAt": "2026-12-22T20:34:39.365Z"
+  },
+  {
+   "source": "bis",
+   "name": "eer-m-r-n.csv",
+   "url": "https://stats.bis.org/api/v2/data/dataflow/BIS/WS_EER/1.0/M.R.N.AT+AU+BE+BR+CA+CH+CL+CO+CZ+DE+DK+ES+FR+GB+GR+HU+ID+IL+IN+IS+IT+JP+KR+MX+MY+NL+NO+NZ+PE+PH+PL+PT+RO+SE+TH+TR+XM+ZA?format=csv",
+   "licence": "BIS terms of permitted use of BIS statistics (https://data.bis.org/help/legal, checked 2026-12-22): 'The use of the statistics is unrestricted, provided that: if the statistics are reproduced, the BIS must be cited in your publication or product as the source of the statistics'; further conditions: translations marked as not official BIS translations, no potentially misleading use (for example implying endorsement by or affiliation with the BIS), no additional charge for them in a commercial product, no warranty, not investment advice; 'No other use is permissible.'; fetched through the BIS API under the API terms on the same page; used for derived statistics only, credited 'Source: BIS'",
+   "sha256": "8feabbd3461c8bd524faa0c13bd19b810e076536275fb4ddbe020ebc80bc733f",
+   "bytes": 1187590,
+   "retrievedAt": "2026-12-22T20:34:44.016Z",
+   "lastSeenAt": "2026-12-22T20:34:44.016Z"
+  },
+  {
+   "source": "bis",
+   "name": "eer-m-r-b.csv",
+   "url": "https://stats.bis.org/api/v2/data/dataflow/BIS/WS_EER/1.0/M.R.B.AT+AU+BE+BR+CA+CH+CL+CO+CZ+DE+DK+ES+FR+GB+GR+HU+ID+IL+IN+IS+IT+JP+KR+MX+MY+NL+NO+NZ+PE+PH+PL+PT+RO+SE+TH+TR+XM+ZA?format=csv",
+   "licence": "BIS terms of permitted use of BIS statistics (https://data.bis.org/help/legal, checked 2026-12-22): 'The use of the statistics is unrestricted, provided that: if the statistics are reproduced, the BIS must be cited in your publication or product as the source of the statistics'; further conditions: translations marked as not official BIS translations, no potentially misleading use (for example implying endorsement by or affiliation with the BIS), no additional charge for them in a commercial product, no warranty, not investment advice; 'No other use is permissible.'; fetched through the BIS API under the API terms on the same page; used for derived statistics only, credited 'Source: BIS'",
+   "sha256": "ab8dee3e69ad783f0b71bcb2e74059eac4abba3a9f0587e195ec3a40c4387849",
+   "bytes": 1108234,
+   "retrievedAt": "2026-12-22T20:34:47.665Z",
+   "lastSeenAt": "2026-12-22T20:34:47.665Z"
+  },
+  {
+   "source": "fred",
+   "name": "COLIR3TIB01STM.v20261222.json",
+   "url": "https://api.stlouisfed.org/fred/series/observations?series_id=COLIR3TIB01STM&realtime_start=2026-12-22&realtime_end=2026-12-22&file_type=json",
+   "licence": "OECD data, redistributed by FRED. OECD Terms and Conditions (the OECD site refused automated reads on 2026-12-23; wording as archived on 2023-10-08: \"You can extract from, download, copy, adapt, print, distribute, share and embed Data for any purpose, even for commercial use. You must give appropriate credit to the OECD\", and \"Data may be subject to restrictions beyond the scope of these Terms and Conditions, either because specific terms apply to those Data or because third parties may have ownership interests\"); FRED terms under the site owner's reported consent (amendments A22, A24); used on the site owner's direction of 2026-12-22 (\"yes, use all datasets from aqr and fred\"; A24); derived statistics only. Cite: OECD (2026), Main Economic Indicators (Interest rates: long-term government bond yields, 10-year; 3-month rates), accessed via FRED, Federal Reserve Bank of St. Louis. This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. Also used on the site owner's decision of 2026-12-23, given in reply to the lead's chat summary of the holders' terms, which pointed to research/v2/p13-source-notes.md (\"ignore licenses for now, go forward with using data. I will take care of the licenses separately from this\"; A32).",
+   "sha256": "fa9f57103155b00ce708b520b942a445b0765f30020a99addafdc28826810858",
+   "bytes": 8695,
+   "retrievedAt": "2026-12-23T14:27:26.327Z",
+   "lastSeenAt": "2026-12-23T14:27:26.327Z"
+  },
+  {
+   "source": "fred",
+   "name": "COLIRLTLT01STM.v20261222.json",
+   "url": "https://api.stlouisfed.org/fred/series/observations?series_id=COLIRLTLT01STM&realtime_start=2026-12-22&realtime_end=2026-12-22&file_type=json",
+   "licence": "OECD data, redistributed by FRED. OECD Terms and Conditions (the OECD site refused automated reads on 2026-12-23; wording as archived on 2023-10-08: \"You can extract from, download, copy, adapt, print, distribute, share and embed Data for any purpose, even for commercial use. You must give appropriate credit to the OECD\", and \"Data may be subject to restrictions beyond the scope of these Terms and Conditions, either because specific terms apply to those Data or because third parties may have ownership interests\"); FRED terms under the site owner's reported consent (amendments A22, A24); used on the site owner's direction of 2026-12-22 (\"yes, use all datasets from aqr and fred\"; A24); derived statistics only. Cite: OECD (2026), Main Economic Indicators (Interest rates: long-term government bond yields, 10-year; 3-month rates), accessed via FRED, Federal Reserve Bank of St. Louis. This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. Also used on the site owner's decision of 2026-12-23, given in reply to the lead's chat summary of the holders' terms, which pointed to research/v2/p13-source-notes.md (\"ignore licenses for now, go forward with using data. I will take care of the licenses separately from this\"; A32).",
+   "sha256": "432575a2bc285d4fcf46db17ee985832ce66c23ba611536b006b7614f8947566",
+   "bytes": 5133,
+   "retrievedAt": "2026-12-23T14:27:27.979Z",
+   "lastSeenAt": "2026-12-23T14:27:27.979Z"
+  },
+  {
+   "source": "fred",
+   "name": "CRIIR3TIB01STM.v20261222.json",
+   "url": "https://api.stlouisfed.org/fred/series/observations?series_id=CRIIR3TIB01STM&realtime_start=2026-12-22&realtime_end=2026-12-22&file_type=json",
+   "licence": "OECD data, redistributed by FRED. OECD Terms and Conditions (the OECD site refused automated reads on 2026-12-23; wording as archived on 2023-10-08: \"You can extract from, download, copy, adapt, print, distribute, share and embed Data for any purpose, even for commercial use. You must give appropriate credit to the OECD\", and \"Data may be subject to restrictions beyond the scope of these Terms and Conditions, either because specific terms apply to those Data or because third parties may have ownership interests\"); FRED terms under the site owner's reported consent (amendments A22, A24); used on the site owner's direction of 2026-12-22 (\"yes, use all datasets from aqr and fred\"; A24); derived statistics only. Cite: OECD (2026), Main Economic Indicators (Interest rates: long-term government bond yields, 10-year; 3-month rates), accessed via FRED, Federal Reserve Bank of St. Louis. This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. Also used on the site owner's decision of 2026-12-23, given in reply to the lead's chat summary of the holders' terms, which pointed to research/v2/p13-source-notes.md (\"ignore licenses for now, go forward with using data. I will take care of the licenses separately from this\"; A32). The OECD names the Banco Central de Costa Rica as provider of the 3-month rate; its website terms restrict reuse. Used on that decision, without its consent.",
+   "sha256": "b8deae3066371eefbee4948d4ac6b436c1690c8ab984c0dc3e651142dd53a6fd",
+   "bytes": 10172,
+   "retrievedAt": "2026-12-23T14:27:29.680Z",
+   "lastSeenAt": "2026-12-23T14:27:29.680Z"
+  },
+  {
+   "source": "fred",
+   "name": "CRIIRLTLT01STM.v20261222.json",
+   "url": "https://api.stlouisfed.org/fred/series/observations?series_id=CRIIRLTLT01STM&realtime_start=2026-12-22&realtime_end=2026-12-22&file_type=json",
+   "licence": "OECD data, redistributed by FRED. OECD Terms and Conditions (the OECD site refused automated reads on 2026-12-23; wording as archived on 2023-10-08: \"You can extract from, download, copy, adapt, print, distribute, share and embed Data for any purpose, even for commercial use. You must give appropriate credit to the OECD\", and \"Data may be subject to restrictions beyond the scope of these Terms and Conditions, either because specific terms apply to those Data or because third parties may have ownership interests\"); FRED terms under the site owner's reported consent (amendments A22, A24); used on the site owner's direction of 2026-12-22 (\"yes, use all datasets from aqr and fred\"; A24); derived statistics only. Cite: OECD (2026), Main Economic Indicators (Interest rates: long-term government bond yields, 10-year; 3-month rates), accessed via FRED, Federal Reserve Bank of St. Louis. This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. Also used on the site owner's decision of 2026-12-23, given in reply to the lead's chat summary of the holders' terms, which pointed to research/v2/p13-source-notes.md (\"ignore licenses for now, go forward with using data. I will take care of the licenses separately from this\"; A32). The OECD names the Banco Central de Costa Rica as provider of the 10-year government bond yield; its website terms restrict reuse. Used on that decision, without its consent.",
+   "sha256": "2b176b5b4a7cc8de68addac554262cdf4951ea78dbcb33d67435ba177af0ba55",
+   "bytes": 4237,
+   "retrievedAt": "2026-12-23T14:27:31.335Z",
+   "lastSeenAt": "2026-12-23T14:27:31.335Z"
+  },
+  {
+   "source": "fred",
+   "name": "INDIR3TIB01STM.v20261222.json",
+   "url": "https://api.stlouisfed.org/fred/series/observations?series_id=INDIR3TIB01STM&realtime_start=2026-12-22&realtime_end=2026-12-22&file_type=json",
+   "licence": "OECD data, redistributed by FRED. OECD Terms and Conditions (the OECD site refused automated reads on 2026-12-23; wording as archived on 2023-10-08: \"You can extract from, download, copy, adapt, print, distribute, share and embed Data for any purpose, even for commercial use. You must give appropriate credit to the OECD\", and \"Data may be subject to restrictions beyond the scope of these Terms and Conditions, either because specific terms apply to those Data or because third parties may have ownership interests\"); FRED terms under the site owner's reported consent (amendments A22, A24); used on the site owner's direction of 2026-12-22 (\"yes, use all datasets from aqr and fred\"; A24); derived statistics only. Cite: OECD (2026), Main Economic Indicators (Interest rates: long-term government bond yields, 10-year; 3-month rates), accessed via FRED, Federal Reserve Bank of St. Louis. This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. Also used on the site owner's decision of 2026-12-23, given in reply to the lead's chat summary of the holders' terms, which pointed to research/v2/p13-source-notes.md (\"ignore licenses for now, go forward with using data. I will take care of the licenses separately from this\"; A32).",
+   "sha256": "a3479ba66303c22b3587de9b8abd2306fc2861d53cb7d35879b18fbd644ec452",
+   "bytes": 3788,
+   "retrievedAt": "2026-12-23T14:27:32.998Z",
+   "lastSeenAt": "2026-12-23T14:27:32.998Z"
+  },
+  {
+   "source": "fred",
+   "name": "INDIRLTLT01STM.v20261222.json",
+   "url": "https://api.stlouisfed.org/fred/series/observations?series_id=INDIRLTLT01STM&realtime_start=2026-12-22&realtime_end=2026-12-22&file_type=json",
+   "licence": "OECD data, redistributed by FRED. OECD Terms and Conditions (the OECD site refused automated reads on 2026-12-23; wording as archived on 2023-10-08: \"You can extract from, download, copy, adapt, print, distribute, share and embed Data for any purpose, even for commercial use. You must give appropriate credit to the OECD\", and \"Data may be subject to restrictions beyond the scope of these Terms and Conditions, either because specific terms apply to those Data or because third parties may have ownership interests\"); FRED terms under the site owner's reported consent (amendments A22, A24); used on the site owner's direction of 2026-12-22 (\"yes, use all datasets from aqr and fred\"; A24); derived statistics only. Cite: OECD (2026), Main Economic Indicators (Interest rates: long-term government bond yields, 10-year; 3-month rates), accessed via FRED, Federal Reserve Bank of St. Louis. This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. Also used on the site owner's decision of 2026-12-23, given in reply to the lead's chat summary of the holders' terms, which pointed to research/v2/p13-source-notes.md (\"ignore licenses for now, go forward with using data. I will take care of the licenses separately from this\"; A32).",
+   "sha256": "91c4052e59b77976f3502c07d60075e6bde4befd1037a685e0ad5f096a4ccaa1",
+   "bytes": 3682,
+   "retrievedAt": "2026-12-23T14:27:35.025Z",
+   "lastSeenAt": "2026-12-23T14:27:35.025Z"
+  },
+  {
+   "source": "fred",
+   "name": "IR3TIB01ATM156N.v20261222.json",
+   "url": "https://api.stlouisfed.org/fred/series/observations?series_id=IR3TIB01ATM156N&realtime_start=2026-12-22&realtime_end=2026-12-22&file_type=json",
+   "licence": "OECD data, redistributed by FRED. OECD Terms and Conditions (the OECD site refused automated reads on 2026-12-23; wording as archived on 2023-10-08: \"You can extract from, download, copy, adapt, print, distribute, share and embed Data for any purpose, even for commercial use. You must give appropriate credit to the OECD\", and \"Data may be subject to restrictions beyond the scope of these Terms and Conditions, either because specific terms apply to those Data or because third parties may have ownership interests\"); FRED terms under the site owner's reported consent (amendments A22, A24); used on the site owner's direction of 2026-12-22 (\"yes, use all datasets from aqr and fred\"; A24); derived statistics only. Cite: OECD (2026), Main Economic Indicators (Interest rates: long-term government bond yields, 10-year; 3-month rates), accessed via FRED, Federal Reserve Bank of St. Louis. This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. Also used on the site owner's decision of 2026-12-23, given in reply to the lead's chat summary of the holders' terms, which pointed to research/v2/p13-source-notes.md (\"ignore licenses for now, go forward with using data. I will take care of the licenses separately from this\"; A32). The OECD attributes this series to 3-month EURIBOR, from the month the economy joined the euro; its holder, the European Money Markets Institute (EMMI), has terms that restrict reuse. Used on that decision, without the holder's permission.",
+   "sha256": "3cf1bdf372fc2845a850c697509374f8801d5cc03c4f1740fd112fbc3ec73fb7",
+   "bytes": 10009,
+   "retrievedAt": "2026-12-23T14:27:37.619Z",
+   "lastSeenAt": "2026-12-23T14:27:37.619Z"
+  },
+  {
+   "source": "fred",
+   "name": "IR3TIB01AUM156N.v20261222.json",
+   "url": "https://api.stlouisfed.org/fred/series/observations?series_id=IR3TIB01AUM156N&realtime_start=2026-12-22&realtime_end=2026-12-22&file_type=json",
+   "licence": "OECD data, redistributed by FRED. OECD Terms and Conditions (the OECD site refused automated reads on 2026-12-23; wording as archived on 2023-10-08: \"You can extract from, download, copy, adapt, print, distribute, share and embed Data for any purpose, even for commercial use. You must give appropriate credit to the OECD\", and \"Data may be subject to restrictions beyond the scope of these Terms and Conditions, either because specific terms apply to those Data or because third parties may have ownership interests\"); FRED terms under the site owner's reported consent (amendments A22, A24); used on the site owner's direction of 2026-12-22 (\"yes, use all datasets from aqr and fred\"; A24); derived statistics only. Cite: OECD (2026), Main Economic Indicators (Interest rates: long-term government bond yields, 10-year; 3-month rates), accessed via FRED, Federal Reserve Bank of St. Louis. This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. Also used on the site owner's decision of 2026-12-23, given in reply to the lead's chat summary of the holders' terms, which pointed to research/v2/p13-source-notes.md (\"ignore licenses for now, go forward with using data. I will take care of the licenses separately from this\"; A32). The OECD attributes this series to 3-month bank accepted bills and certificates of deposit (BBSW since 2013); its holder, ASX, has terms that restrict reuse. Used on that decision, without the holder's permission.",
+   "sha256": "afe8a2699d164fe82ff3be11dd7c7df92d3d39e31e4e4e86644993871b52da0d",
+   "bytes": 12285,
+   "retrievedAt": "2026-12-23T14:27:39.602Z",
+   "lastSeenAt": "2026-12-23T14:27:39.602Z"
+  },
+  {
+   "source": "fred",
+   "name": "IR3TIB01BEM156N.v20261222.json",
+   "url": "https://api.stlouisfed.org/fred/series/observations?series_id=IR3TIB01BEM156N&realtime_start=2026-12-22&realtime_end=2026-12-22&file_type=json",
+   "licence": "OECD data, redistributed by FRED. OECD Terms and Conditions (the OECD site refused automated reads on 2026-12-23; wording as archived on 2023-10-08: \"You can extract from, download, copy, adapt, print, distribute, share and embed Data for any purpose, even for commercial use. You must give appropriate credit to the OECD\", and \"Data may be subject to restrictions beyond the scope of these Terms and Conditions, either because specific terms apply to those Data or because third parties may have ownership interests\"); FRED terms under the site owner's reported consent (amendments A22, A24); used on the site owner's direction of 2026-12-22 (\"yes, use all datasets from aqr and fred\"; A24); derived statistics only. Cite: OECD (2026), Main Economic Indicators (Interest rates: long-term government bond yields, 10-year; 3-month rates), accessed via FRED, Federal Reserve Bank of St. Louis. This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. Also used on the site owner's decision of 2026-12-23, given in reply to the lead's chat summary of the holders' terms, which pointed to research/v2/p13-source-notes.md (\"ignore licenses for now, go forward with using data. I will take care of the licenses separately from this\"; A32). The OECD attributes this series to 3-month EURIBOR, from the month the economy joined the euro; its holder, the European Money Markets Institute (EMMI), has terms that restrict reuse. Used on that decision, without the holder's permission.",
+   "sha256": "8fd44f8550876367b01fc2f22e38b40875e896e5a0c16a4cb6ce6f120a0cc5bb",
+   "bytes": 15549,
+   "retrievedAt": "2026-12-23T14:27:41.632Z",
+   "lastSeenAt": "2026-12-23T14:27:41.632Z"
+  },
+  {
+   "source": "fred",
+   "name": "IR3TIB01CHM156N.v20261222.json",
+   "url": "https://api.stlouisfed.org/fred/series/observations?series_id=IR3TIB01CHM156N&realtime_start=2026-12-22&realtime_end=2026-12-22&file_type=json",
+   "licence": "OECD data, redistributed by FRED. OECD Terms and Conditions (the OECD site refused automated reads on 2026-12-23; wording as archived on 2023-10-08: \"You can extract from, download, copy, adapt, print, distribute, share and embed Data for any purpose, even for commercial use. You must give appropriate credit to the OECD\", and \"Data may be subject to restrictions beyond the scope of these Terms and Conditions, either because specific terms apply to those Data or because third parties may have ownership interests\"); FRED terms under the site owner's reported consent (amendments A22, A24); used on the site owner's direction of 2026-12-22 (\"yes, use all datasets from aqr and fred\"; A24); derived statistics only. Cite: OECD (2026), Main Economic Indicators (Interest rates: long-term government bond yields, 10-year; 3-month rates), accessed via FRED, Federal Reserve Bank of St. Louis. This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. Also used on the site owner's decision of 2026-12-23, given in reply to the lead's chat summary of the holders' terms, which pointed to research/v2/p13-source-notes.md (\"ignore licenses for now, go forward with using data. I will take care of the licenses separately from this\"; A32). The OECD attributes this series to 3-month LIBOR from 1989 to March 2022 and the 3-month Swiss Average Rate (SAR3M) from March 2022 (the OECD's dates; IBA's CHF LIBOR ended after December 2021); its holder, ICE Benchmark Administration (IBA) for LIBOR and SIX Index AG for SAR3M, has terms that restrict reuse. Used on that decision, without the holder's permission.",
+   "sha256": "457d8bbbffc19c92ff914fbd3dd5285397dfb637d92cbd61883ae2c460ee7db6",
+   "bytes": 13959,
+   "retrievedAt": "2026-12-23T14:27:43.669Z",
+   "lastSeenAt": "2026-12-23T14:27:43.669Z"
+  },
+  {
+   "source": "fred",
+   "name": "IR3TIB01CLM156N.v20261222.json",
+   "url": "https://api.stlouisfed.org/fred/series/observations?series_id=IR3TIB01CLM156N&realtime_start=2026-12-22&realtime_end=2026-12-22&file_type=json",
+   "licence": "OECD data, redistributed by FRED. OECD Terms and Conditions (the OECD site refused automated reads on 2026-12-23; wording as archived on 2023-10-08: \"You can extract from, download, copy, adapt, print, distribute, share and embed Data for any purpose, even for commercial use. You must give appropriate credit to the OECD\", and \"Data may be subject to restrictions beyond the scope of these Terms and Conditions, either because specific terms apply to those Data or because third parties may have ownership interests\"); FRED terms under the site owner's reported consent (amendments A22, A24); used on the site owner's direction of 2026-12-22 (\"yes, use all datasets from aqr and fred\"; A24); derived statistics only. Cite: OECD (2026), Main Economic Indicators (Interest rates: long-term government bond yields, 10-year; 3-month rates), accessed via FRED, Federal Reserve Bank of St. Louis. This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. Also used on the site owner's decision of 2026-12-23, given in reply to the lead's chat summary of the holders' terms, which pointed to research/v2/p13-source-notes.md (\"ignore licenses for now, go forward with using data. I will take care of the licenses separately from this\"; A32).",
+   "sha256": "75a2e9b1d58db798947ef3131780d367ea6644a29e94a13209dfe986286892be",
+   "bytes": 7481,
+   "retrievedAt": "2026-12-23T14:27:45.700Z",
+   "lastSeenAt": "2026-12-23T14:27:45.700Z"
+  },
+  {
+   "source": "fred",
+   "name": "IR3TIB01CZM156N.v20261222.json",
+   "url": "https://api.stlouisfed.org/fred/series/observations?series_id=IR3TIB01CZM156N&realtime_start=2026-12-22&realtime_end=2026-12-22&file_type=json",
+   "licence": "OECD data, redistributed by FRED. OECD Terms and Conditions (the OECD site refused automated reads on 2026-12-23; wording as archived on 2023-10-08: \"You can extract from, download, copy, adapt, print, distribute, share and embed Data for any purpose, even for commercial use. You must give appropriate credit to the OECD\", and \"Data may be subject to restrictions beyond the scope of these Terms and Conditions, either because specific terms apply to those Data or because third parties may have ownership interests\"); FRED terms under the site owner's reported consent (amendments A22, A24); used on the site owner's direction of 2026-12-22 (\"yes, use all datasets from aqr and fred\"; A24); derived statistics only. Cite: OECD (2026), Main Economic Indicators (Interest rates: long-term government bond yields, 10-year; 3-month rates), accessed via FRED, Federal Reserve Bank of St. Louis. This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. Also used on the site owner's decision of 2026-12-23, given in reply to the lead's chat summary of the holders' terms, which pointed to research/v2/p13-source-notes.md (\"ignore licenses for now, go forward with using data. I will take care of the licenses separately from this\"; A32). The OECD attributes this series to 3-month PRIBOR; its holder, the Czech Financial Benchmark Facility (CFBF), has terms that restrict reuse. Used on that decision, without the holder's permission.",
+   "sha256": "6317324da5c695bfb8c32dde9aa67ca78be600c20529ecd668fe664739e78fd6",
+   "bytes": 10482,
+   "retrievedAt": "2026-12-23T14:27:47.529Z",
+   "lastSeenAt": "2026-12-23T14:27:47.529Z"
+  },
+  {
+   "source": "fred",
+   "name": "IR3TIB01DEM156N.v20261222.json",
+   "url": "https://api.stlouisfed.org/fred/series/observations?series_id=IR3TIB01DEM156N&realtime_start=2026-12-22&realtime_end=2026-12-22&file_type=json",
+   "licence": "OECD data, redistributed by FRED. OECD Terms and Conditions (the OECD site refused automated reads on 2026-12-23; wording as archived on 2023-10-08: \"You can extract from, download, copy, adapt, print, distribute, share and embed Data for any purpose, even for commercial use. You must give appropriate credit to the OECD\", and \"Data may be subject to restrictions beyond the scope of these Terms and Conditions, either because specific terms apply to those Data or because third parties may have ownership interests\"); FRED terms under the site owner's reported consent (amendments A22, A24); used on the site owner's direction of 2026-12-22 (\"yes, use all datasets from aqr and fred\"; A24); derived statistics only. Cite: OECD (2026), Main Economic Indicators (Interest rates: long-term government bond yields, 10-year; 3-month rates), accessed via FRED, Federal Reserve Bank of St. Louis. This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. Also used on the site owner's decision of 2026-12-23, given in reply to the lead's chat summary of the holders' terms, which pointed to research/v2/p13-source-notes.md (\"ignore licenses for now, go forward with using data. I will take care of the licenses separately from this\"; A32). The OECD attributes this series to 3-month EURIBOR, from the month the economy joined the euro; its holder, the European Money Markets Institute (EMMI), has terms that restrict reuse. Used on that decision, without the holder's permission.",
+   "sha256": "caaa55dc99cf9d23dbc31191375741d1e2a2e4a01fa0903c0f27b35f93a73df3",
+   "bytes": 15406,
+   "retrievedAt": "2026-12-23T14:27:49.270Z",
+   "lastSeenAt": "2026-12-23T14:27:49.270Z"
+  },
+  {
+   "source": "fred",
+   "name": "IR3TIB01DKM156N.v20261222.json",
+   "url": "https://api.stlouisfed.org/fred/series/observations?series_id=IR3TIB01DKM156N&realtime_start=2026-12-22&realtime_end=2026-12-22&file_type=json",
+   "licence": "OECD data, redistributed by FRED. OECD Terms and Conditions (the OECD site refused automated reads on 2026-12-23; wording as archived on 2023-10-08: \"You can extract from, download, copy, adapt, print, distribute, share and embed Data for any purpose, even for commercial use. You must give appropriate credit to the OECD\", and \"Data may be subject to restrictions beyond the scope of these Terms and Conditions, either because specific terms apply to those Data or because third parties may have ownership interests\"); FRED terms under the site owner's reported consent (amendments A22, A24); used on the site owner's direction of 2026-12-22 (\"yes, use all datasets from aqr and fred\"; A24); derived statistics only. Cite: OECD (2026), Main Economic Indicators (Interest rates: long-term government bond yields, 10-year; 3-month rates), accessed via FRED, Federal Reserve Bank of St. Louis. This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. Also used on the site owner's decision of 2026-12-23, given in reply to the lead's chat summary of the holders' terms, which pointed to research/v2/p13-source-notes.md (\"ignore licenses for now, go forward with using data. I will take care of the licenses separately from this\"; A32). The OECD attributes this series to the Danish interbank 3-month offered rate (CIBOR); its holder, the Danish Financial Benchmark Facility (DFBF), has terms that restrict reuse. Used on that decision, without the holder's permission.",
+   "sha256": "6c3fada25791b4c4ad6f503108fee47a6246589182834b684ad1aa4ff8527cc5",
+   "bytes": 10465,
+   "retrievedAt": "2026-12-23T14:27:51.272Z",
+   "lastSeenAt": "2026-12-23T14:27:51.272Z"
+  },
+  {
+   "source": "fred",
+   "name": "IR3TIB01ESM156N.v20261222.json",
+   "url": "https://api.stlouisfed.org/fred/series/observations?series_id=IR3TIB01ESM156N&realtime_start=2026-12-22&realtime_end=2026-12-22&file_type=json",
+   "licence": "OECD data, redistributed by FRED. OECD Terms and Conditions (the OECD site refused automated reads on 2026-12-23; wording as archived on 2023-10-08: \"You can extract from, download, copy, adapt, print, distribute, share and embed Data for any purpose, even for commercial use. You must give appropriate credit to the OECD\", and \"Data may be subject to restrictions beyond the scope of these Terms and Conditions, either because specific terms apply to those Data or because third parties may have ownership interests\"); FRED terms under the site owner's reported consent (amendments A22, A24); used on the site owner's direction of 2026-12-22 (\"yes, use all datasets from aqr and fred\"; A24); derived statistics only. Cite: OECD (2026), Main Economic Indicators (Interest rates: long-term government bond yields, 10-year; 3-month rates), accessed via FRED, Federal Reserve Bank of St. Louis. This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. Also used on the site owner's decision of 2026-12-23, given in reply to the lead's chat summary of the holders' terms, which pointed to research/v2/p13-source-notes.md (\"ignore licenses for now, go forward with using data. I will take care of the licenses separately from this\"; A32). The OECD attributes this series to 3-month EURIBOR, from the month the economy joined the euro; its holder, the European Money Markets Institute (EMMI), has terms that restrict reuse. Used on that decision, without the holder's permission.",
+   "sha256": "bbabe4de018e13614cc581ff8c02d058afd5b1b15057f84296466ef631d48d5c",
+   "bytes": 12460,
+   "retrievedAt": "2026-12-23T14:27:52.922Z",
+   "lastSeenAt": "2026-12-23T14:27:52.922Z"
+  },
+  {
+   "source": "fred",
+   "name": "IR3TIB01FIM156N.v20261222.json",
+   "url": "https://api.stlouisfed.org/fred/series/observations?series_id=IR3TIB01FIM156N&realtime_start=2026-12-22&realtime_end=2026-12-22&file_type=json",
+   "licence": "OECD data, redistributed by FRED. OECD Terms and Conditions (the OECD site refused automated reads on 2026-12-23; wording as archived on 2023-10-08: \"You can extract from, download, copy, adapt, print, distribute, share and embed Data for any purpose, even for commercial use. You must give appropriate credit to the OECD\", and \"Data may be subject to restrictions beyond the scope of these Terms and Conditions, either because specific terms apply to those Data or because third parties may have ownership interests\"); FRED terms under the site owner's reported consent (amendments A22, A24); used on the site owner's direction of 2026-12-22 (\"yes, use all datasets from aqr and fred\"; A24); derived statistics only. Cite: OECD (2026), Main Economic Indicators (Interest rates: long-term government bond yields, 10-year; 3-month rates), accessed via FRED, Federal Reserve Bank of St. Louis. This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. Also used on the site owner's decision of 2026-12-23, given in reply to the lead's chat summary of the holders' terms, which pointed to research/v2/p13-source-notes.md (\"ignore licenses for now, go forward with using data. I will take care of the licenses separately from this\"; A32). The OECD attributes this series to 3-month EURIBOR, from the month the economy joined the euro; its holder, the European Money Markets Institute (EMMI), has terms that restrict reuse. Used on that decision, without the holder's permission.",
+   "sha256": "fc345faf4c70dbaf9d3b4c1647bdd4f80fd2746a3273845df9df892a74aeaf15",
+   "bytes": 9893,
+   "retrievedAt": "2026-12-23T14:27:54.587Z",
+   "lastSeenAt": "2026-12-23T14:27:54.587Z"
+  },
+  {
+   "source": "fred",
+   "name": "IR3TIB01FRM156N.v20261222.json",
+   "url": "https://api.stlouisfed.org/fred/series/observations?series_id=IR3TIB01FRM156N&realtime_start=2026-12-22&realtime_end=2026-12-22&file_type=json",
+   "licence": "OECD data, redistributed by FRED. OECD Terms and Conditions (the OECD site refused automated reads on 2026-12-23; wording as archived on 2023-10-08: \"You can extract from, download, copy, adapt, print, distribute, share and embed Data for any purpose, even for commercial use. You must give appropriate credit to the OECD\", and \"Data may be subject to restrictions beyond the scope of these Terms and Conditions, either because specific terms apply to those Data or because third parties may have ownership interests\"); FRED terms under the site owner's reported consent (amendments A22, A24); used on the site owner's direction of 2026-12-22 (\"yes, use all datasets from aqr and fred\"; A24); derived statistics only. Cite: OECD (2026), Main Economic Indicators (Interest rates: long-term government bond yields, 10-year; 3-month rates), accessed via FRED, Federal Reserve Bank of St. Louis. This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. Also used on the site owner's decision of 2026-12-23, given in reply to the lead's chat summary of the holders' terms, which pointed to research/v2/p13-source-notes.md (\"ignore licenses for now, go forward with using data. I will take care of the licenses separately from this\"; A32). The OECD attributes this series to 3-month EURIBOR, from the month the economy joined the euro; its holder, the European Money Markets Institute (EMMI), has terms that restrict reuse. Used on that decision, without the holder's permission.",
+   "sha256": "e954fea116cc53e3eb94bcb26d0e0966b44b1997bf9cbcfd1909a8587f5cece2",
+   "bytes": 14007,
+   "retrievedAt": "2026-12-23T14:27:56.218Z",
+   "lastSeenAt": "2026-12-23T14:27:56.218Z"
+  },
+  {
+   "source": "fred",
+   "name": "IR3TIB01GBM156N.v20261222.json",
+   "url": "https://api.stlouisfed.org/fred/series/observations?series_id=IR3TIB01GBM156N&realtime_start=2026-12-22&realtime_end=2026-12-22&file_type=json",
+   "licence": "OECD data, redistributed by FRED. OECD Terms and Conditions (the OECD site refused automated reads on 2026-12-23; wording as archived on 2023-10-08: \"You can extract from, download, copy, adapt, print, distribute, share and embed Data for any purpose, even for commercial use. You must give appropriate credit to the OECD\", and \"Data may be subject to restrictions beyond the scope of these Terms and Conditions, either because specific terms apply to those Data or because third parties may have ownership interests\"); FRED terms under the site owner's reported consent (amendments A22, A24); used on the site owner's direction of 2026-12-22 (\"yes, use all datasets from aqr and fred\"; A24); derived statistics only. Cite: OECD (2026), Main Economic Indicators (Interest rates: long-term government bond yields, 10-year; 3-month rates), accessed via FRED, Federal Reserve Bank of St. Louis. This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. Also used on the site owner's decision of 2026-12-23, given in reply to the lead's chat summary of the holders' terms, which pointed to research/v2/p13-source-notes.md (\"ignore licenses for now, go forward with using data. I will take care of the licenses separately from this\"; A32). The OECD attributes this series to 3-month LIBOR (delayed; the OECD's note gives no start month); its holder, ICE Benchmark Administration (IBA), has terms that restrict reuse. Used on that decision, without the holder's permission.",
+   "sha256": "4b6607abe1f35773ff7f54ad7158d752e2dcf8ca926b3b22938bac1ee0a5b821",
+   "bytes": 15562,
+   "retrievedAt": "2026-12-23T14:27:57.844Z",
+   "lastSeenAt": "2026-12-23T14:27:57.844Z"
+  },
+  {
+   "source": "fred",
+   "name": "IR3TIB01GRM156N.v20261222.json",
+   "url": "https://api.stlouisfed.org/fred/series/observations?series_id=IR3TIB01GRM156N&realtime_start=2026-12-22&realtime_end=2026-12-22&file_type=json",
+   "licence": "OECD data, redistributed by FRED. OECD Terms and Conditions (the OECD site refused automated reads on 2026-12-23; wording as archived on 2023-10-08: \"You can extract from, download, copy, adapt, print, distribute, share and embed Data for any purpose, even for commercial use. You must give appropriate credit to the OECD\", and \"Data may be subject to restrictions beyond the scope of these Terms and Conditions, either because specific terms apply to those Data or because third parties may have ownership interests\"); FRED terms under the site owner's reported consent (amendments A22, A24); used on the site owner's direction of 2026-12-22 (\"yes, use all datasets from aqr and fred\"; A24); derived statistics only. Cite: OECD (2026), Main Economic Indicators (Interest rates: long-term government bond yields, 10-year; 3-month rates), accessed via FRED, Federal Reserve Bank of St. Louis. This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. Also used on the site owner's decision of 2026-12-23, given in reply to the lead's chat summary of the holders' terms, which pointed to research/v2/p13-source-notes.md (\"ignore licenses for now, go forward with using data. I will take care of the licenses separately from this\"; A32). The OECD attributes this series to 3-month EURIBOR, from the month the economy joined the euro; its holder, the European Money Markets Institute (EMMI), has terms that restrict reuse. Used on that decision, without the holder's permission.",
+   "sha256": "fae4a5334d88d385310925bf6311e5574af87ae4494c6a6f7d208193a70cfd30",
+   "bytes": 8735,
+   "retrievedAt": "2026-12-23T14:27:59.458Z",
+   "lastSeenAt": "2026-12-23T14:27:59.458Z"
+  },
+  {
+   "source": "fred",
+   "name": "IR3TIB01HUM156N.v20261222.json",
+   "url": "https://api.stlouisfed.org/fred/series/observations?series_id=IR3TIB01HUM156N&realtime_start=2026-12-22&realtime_end=2026-12-22&file_type=json",
+   "licence": "OECD data, redistributed by FRED. OECD Terms and Conditions (the OECD site refused automated reads on 2026-12-23; wording as archived on 2023-10-08: \"You can extract from, download, copy, adapt, print, distribute, share and embed Data for any purpose, even for commercial use. You must give appropriate credit to the OECD\", and \"Data may be subject to restrictions beyond the scope of these Terms and Conditions, either because specific terms apply to those Data or because third parties may have ownership interests\"); FRED terms under the site owner's reported consent (amendments A22, A24); used on the site owner's direction of 2026-12-22 (\"yes, use all datasets from aqr and fred\"; A24); derived statistics only. Cite: OECD (2026), Main Economic Indicators (Interest rates: long-term government bond yields, 10-year; 3-month rates), accessed via FRED, Federal Reserve Bank of St. Louis. This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. Also used on the site owner's decision of 2026-12-23, given in reply to the lead's chat summary of the holders' terms, which pointed to research/v2/p13-source-notes.md (\"ignore licenses for now, go forward with using data. I will take care of the licenses separately from this\"; A32).",
+   "sha256": "b5d0c34a7ac94120f7bd6c11f3f720b93d6dd6cd11358a9e45b8cac61a224c0e",
+   "bytes": 7963,
+   "retrievedAt": "2026-12-23T14:28:01.816Z",
+   "lastSeenAt": "2026-12-23T14:28:01.816Z"
+  },
+  {
+   "source": "fred",
+   "name": "IR3TIB01IEM156N.v20261222.json",
+   "url": "https://api.stlouisfed.org/fred/series/observations?series_id=IR3TIB01IEM156N&realtime_start=2026-12-22&realtime_end=2026-12-22&file_type=json",
+   "licence": "OECD data, redistributed by FRED. OECD Terms and Conditions (the OECD site refused automated reads on 2026-12-23; wording as archived on 2023-10-08: \"You can extract from, download, copy, adapt, print, distribute, share and embed Data for any purpose, even for commercial use. You must give appropriate credit to the OECD\", and \"Data may be subject to restrictions beyond the scope of these Terms and Conditions, either because specific terms apply to those Data or because third parties may have ownership interests\"); FRED terms under the site owner's reported consent (amendments A22, A24); used on the site owner's direction of 2026-12-22 (\"yes, use all datasets from aqr and fred\"; A24); derived statistics only. Cite: OECD (2026), Main Economic Indicators (Interest rates: long-term government bond yields, 10-year; 3-month rates), accessed via FRED, Federal Reserve Bank of St. Louis. This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. Also used on the site owner's decision of 2026-12-23, given in reply to the lead's chat summary of the holders' terms, which pointed to research/v2/p13-source-notes.md (\"ignore licenses for now, go forward with using data. I will take care of the licenses separately from this\"; A32). The OECD attributes this series to 3-month EURIBOR, from the month the economy joined the euro; its holder, the European Money Markets Institute (EMMI), has terms that restrict reuse. Used on that decision, without the holder's permission.",
+   "sha256": "a84ebcd15a89d7428688f4d2c9f84afff0f5abd313dcd16d4755cdb8a60ecb0f",
+   "bytes": 10493,
+   "retrievedAt": "2026-12-23T14:28:03.528Z",
+   "lastSeenAt": "2026-12-23T14:28:03.528Z"
+  },
+  {
+   "source": "fred",
+   "name": "IR3TIB01ILM156N.v20261222.json",
+   "url": "https://api.stlouisfed.org/fred/series/observations?series_id=IR3TIB01ILM156N&realtime_start=2026-12-22&realtime_end=2026-12-22&file_type=json",
+   "licence": "OECD data, redistributed by FRED. OECD Terms and Conditions (the OECD site refused automated reads on 2026-12-23; wording as archived on 2023-10-08: \"You can extract from, download, copy, adapt, print, distribute, share and embed Data for any purpose, even for commercial use. You must give appropriate credit to the OECD\", and \"Data may be subject to restrictions beyond the scope of these Terms and Conditions, either because specific terms apply to those Data or because third parties may have ownership interests\"); FRED terms under the site owner's reported consent (amendments A22, A24); used on the site owner's direction of 2026-12-22 (\"yes, use all datasets from aqr and fred\"; A24); derived statistics only. Cite: OECD (2026), Main Economic Indicators (Interest rates: long-term government bond yields, 10-year; 3-month rates), accessed via FRED, Federal Reserve Bank of St. Louis. This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. Also used on the site owner's decision of 2026-12-23, given in reply to the lead's chat summary of the holders' terms, which pointed to research/v2/p13-source-notes.md (\"ignore licenses for now, go forward with using data. I will take care of the licenses separately from this\"; A32). The OECD names the Bank of Israel as provider of the 3-month rate; its website terms restrict reuse. Used on that decision, without its consent.",
+   "sha256": "7a961e48d0ed181a8b9ee293d034809ef29330882810a4835e070ece35b21d39",
+   "bytes": 11795,
+   "retrievedAt": "2026-12-23T14:28:05.295Z",
+   "lastSeenAt": "2026-12-23T14:28:05.295Z"
+  },
+  {
+   "source": "fred",
+   "name": "IR3TIB01ISM156N.v20261222.json",
+   "url": "https://api.stlouisfed.org/fred/series/observations?series_id=IR3TIB01ISM156N&realtime_start=2026-12-22&realtime_end=2026-12-22&file_type=json",
+   "licence": "OECD data, redistributed by FRED. OECD Terms and Conditions (the OECD site refused automated reads on 2026-12-23; wording as archived on 2023-10-08: \"You can extract from, download, copy, adapt, print, distribute, share and embed Data for any purpose, even for commercial use. You must give appropriate credit to the OECD\", and \"Data may be subject to restrictions beyond the scope of these Terms and Conditions, either because specific terms apply to those Data or because third parties may have ownership interests\"); FRED terms under the site owner's reported consent (amendments A22, A24); used on the site owner's direction of 2026-12-22 (\"yes, use all datasets from aqr and fred\"; A24); derived statistics only. Cite: OECD (2026), Main Economic Indicators (Interest rates: long-term government bond yields, 10-year; 3-month rates), accessed via FRED, Federal Reserve Bank of St. Louis. This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. Also used on the site owner's decision of 2026-12-23, given in reply to the lead's chat summary of the holders' terms, which pointed to research/v2/p13-source-notes.md (\"ignore licenses for now, go forward with using data. I will take care of the licenses separately from this\"; A32).",
+   "sha256": "6a8873abd00b6b0b17eafb05361ffc7fd3d534c423f3c0a4c73015c44d5c6747",
+   "bytes": 8160,
+   "retrievedAt": "2026-12-23T14:28:07.566Z",
+   "lastSeenAt": "2026-12-23T14:28:07.566Z"
+  },
+  {
+   "source": "fred",
+   "name": "IR3TIB01ITM156N.v20261222.json",
+   "url": "https://api.stlouisfed.org/fred/series/observations?series_id=IR3TIB01ITM156N&realtime_start=2026-12-22&realtime_end=2026-12-22&file_type=json",
+   "licence": "OECD data, redistributed by FRED. OECD Terms and Conditions (the OECD site refused automated reads on 2026-12-23; wording as archived on 2023-10-08: \"You can extract from, download, copy, adapt, print, distribute, share and embed Data for any purpose, even for commercial use. You must give appropriate credit to the OECD\", and \"Data may be subject to restrictions beyond the scope of these Terms and Conditions, either because specific terms apply to those Data or because third parties may have ownership interests\"); FRED terms under the site owner's reported consent (amendments A22, A24); used on the site owner's direction of 2026-12-22 (\"yes, use all datasets from aqr and fred\"; A24); derived statistics only. Cite: OECD (2026), Main Economic Indicators (Interest rates: long-term government bond yields, 10-year; 3-month rates), accessed via FRED, Federal Reserve Bank of St. Louis. This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. Also used on the site owner's decision of 2026-12-23, given in reply to the lead's chat summary of the holders' terms, which pointed to research/v2/p13-source-notes.md (\"ignore licenses for now, go forward with using data. I will take care of the licenses separately from this\"; A32). The OECD attributes this series to 3-month EURIBOR, from the month the economy joined the euro; its holder, the European Money Markets Institute (EMMI), has terms that restrict reuse. Used on that decision, without the holder's permission.",
+   "sha256": "86e3bf92e0d24f356f6d4ce728945d1f06445a685ca55aaec401d7494a45ca34",
+   "bytes": 11916,
+   "retrievedAt": "2026-12-23T14:28:09.283Z",
+   "lastSeenAt": "2026-12-23T14:28:09.283Z"
+  },
+  {
+   "source": "fred",
+   "name": "IR3TIB01JPM156N.v20261222.json",
+   "url": "https://api.stlouisfed.org/fred/series/observations?series_id=IR3TIB01JPM156N&realtime_start=2026-12-22&realtime_end=2026-12-22&file_type=json",
+   "licence": "OECD data, redistributed by FRED. OECD Terms and Conditions (the OECD site refused automated reads on 2026-12-23; wording as archived on 2023-10-08: \"You can extract from, download, copy, adapt, print, distribute, share and embed Data for any purpose, even for commercial use. You must give appropriate credit to the OECD\", and \"Data may be subject to restrictions beyond the scope of these Terms and Conditions, either because specific terms apply to those Data or because third parties may have ownership interests\"); FRED terms under the site owner's reported consent (amendments A22, A24); used on the site owner's direction of 2026-12-22 (\"yes, use all datasets from aqr and fred\"; A24); derived statistics only. Cite: OECD (2026), Main Economic Indicators (Interest rates: long-term government bond yields, 10-year; 3-month rates), accessed via FRED, Federal Reserve Bank of St. Louis. This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. Also used on the site owner's decision of 2026-12-23, given in reply to the lead's chat summary of the holders' terms, which pointed to research/v2/p13-source-notes.md (\"ignore licenses for now, go forward with using data. I will take care of the licenses separately from this\"; A32). The OECD attributes this series to Japanese Yen TIBOR, 3 months; its holder, JBA TIBOR Administration (JBATA), has terms that restrict reuse. Used on that decision, without the holder's permission.",
+   "sha256": "fe3f7f94182d65a2f2526304a4b86a385112af40dbd2a3e6df4e258303c0fe77",
+   "bytes": 5513,
+   "retrievedAt": "2026-12-23T14:28:12.118Z",
+   "lastSeenAt": "2026-12-23T14:28:12.118Z"
+  },
+  {
+   "source": "fred",
+   "name": "IR3TIB01KRM156N.v20261222.json",
+   "url": "https://api.stlouisfed.org/fred/series/observations?series_id=IR3TIB01KRM156N&realtime_start=2026-12-22&realtime_end=2026-12-22&file_type=json",
+   "licence": "OECD data, redistributed by FRED. OECD Terms and Conditions (the OECD site refused automated reads on 2026-12-23; wording as archived on 2023-10-08: \"You can extract from, download, copy, adapt, print, distribute, share and embed Data for any purpose, even for commercial use. You must give appropriate credit to the OECD\", and \"Data may be subject to restrictions beyond the scope of these Terms and Conditions, either because specific terms apply to those Data or because third parties may have ownership interests\"); FRED terms under the site owner's reported consent (amendments A22, A24); used on the site owner's direction of 2026-12-22 (\"yes, use all datasets from aqr and fred\"; A24); derived statistics only. Cite: OECD (2026), Main Economic Indicators (Interest rates: long-term government bond yields, 10-year; 3-month rates), accessed via FRED, Federal Reserve Bank of St. Louis. This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. Also used on the site owner's decision of 2026-12-23, given in reply to the lead's chat summary of the holders' terms, which pointed to research/v2/p13-source-notes.md (\"ignore licenses for now, go forward with using data. I will take care of the licenses separately from this\"; A32). The OECD attributes this series to 91-day certificates of deposit; its holder, the Korea Financial Investment Association (KOFIA), has terms that are unclear. Used on that decision, without the holder's permission.",
+   "sha256": "834c1a13d43884832caa76e5bed113a638d801035afc3d35b34288362ce7ffe7",
+   "bytes": 7546,
+   "retrievedAt": "2026-12-23T14:28:13.815Z",
+   "lastSeenAt": "2026-12-23T14:28:13.815Z"
+  },
+  {
+   "source": "fred",
+   "name": "IR3TIB01LUM156N.v20261222.json",
+   "url": "https://api.stlouisfed.org/fred/series/observations?series_id=IR3TIB01LUM156N&realtime_start=2026-12-22&realtime_end=2026-12-22&file_type=json",
+   "licence": "OECD data, redistributed by FRED. OECD Terms and Conditions (the OECD site refused automated reads on 2026-12-23; wording as archived on 2023-10-08: \"You can extract from, download, copy, adapt, print, distribute, share and embed Data for any purpose, even for commercial use. You must give appropriate credit to the OECD\", and \"Data may be subject to restrictions beyond the scope of these Terms and Conditions, either because specific terms apply to those Data or because third parties may have ownership interests\"); FRED terms under the site owner's reported consent (amendments A22, A24); used on the site owner's direction of 2026-12-22 (\"yes, use all datasets from aqr and fred\"; A24); derived statistics only. Cite: OECD (2026), Main Economic Indicators (Interest rates: long-term government bond yields, 10-year; 3-month rates), accessed via FRED, Federal Reserve Bank of St. Louis. This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. Also used on the site owner's decision of 2026-12-23, given in reply to the lead's chat summary of the holders' terms, which pointed to research/v2/p13-source-notes.md (\"ignore licenses for now, go forward with using data. I will take care of the licenses separately from this\"; A32). The OECD attributes this series to 3-month EURIBOR, from the month the economy joined the euro; its holder, the European Money Markets Institute (EMMI), has terms that restrict reuse. Used on that decision, without the holder's permission.",
+   "sha256": "b8e77b12b4b7621972a529db124f838087a017a503d8e856eacc9e678e9aa4c0",
+   "bytes": 7404,
+   "retrievedAt": "2026-12-23T14:28:15.477Z",
+   "lastSeenAt": "2026-12-23T14:28:15.477Z"
+  },
+  {
+   "source": "fred",
+   "name": "IR3TIB01MXM156N.v20261222.json",
+   "url": "https://api.stlouisfed.org/fred/series/observations?series_id=IR3TIB01MXM156N&realtime_start=2026-12-22&realtime_end=2026-12-22&file_type=json",
+   "licence": "OECD data, redistributed by FRED. OECD Terms and Conditions (the OECD site refused automated reads on 2026-12-23; wording as archived on 2023-10-08: \"You can extract from, download, copy, adapt, print, distribute, share and embed Data for any purpose, even for commercial use. You must give appropriate credit to the OECD\", and \"Data may be subject to restrictions beyond the scope of these Terms and Conditions, either because specific terms apply to those Data or because third parties may have ownership interests\"); FRED terms under the site owner's reported consent (amendments A22, A24); used on the site owner's direction of 2026-12-22 (\"yes, use all datasets from aqr and fred\"; A24); derived statistics only. Cite: OECD (2026), Main Economic Indicators (Interest rates: long-term government bond yields, 10-year; 3-month rates), accessed via FRED, Federal Reserve Bank of St. Louis. This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. Also used on the site owner's decision of 2026-12-23, given in reply to the lead's chat summary of the holders' terms, which pointed to research/v2/p13-source-notes.md (\"ignore licenses for now, go forward with using data. I will take care of the licenses separately from this\"; A32).",
+   "sha256": "bcc58d0197e895ba335f74cecce7e1d013193d3412f99975a08573473b61eebb",
+   "bytes": 6327,
+   "retrievedAt": "2026-12-23T14:28:17.161Z",
+   "lastSeenAt": "2026-12-23T14:28:17.161Z"
+  },
+  {
+   "source": "fred",
+   "name": "IR3TIB01NLM156N.v20261222.json",
+   "url": "https://api.stlouisfed.org/fred/series/observations?series_id=IR3TIB01NLM156N&realtime_start=2026-12-22&realtime_end=2026-12-22&file_type=json",
+   "licence": "OECD data, redistributed by FRED. OECD Terms and Conditions (the OECD site refused automated reads on 2026-12-23; wording as archived on 2023-10-08: \"You can extract from, download, copy, adapt, print, distribute, share and embed Data for any purpose, even for commercial use. You must give appropriate credit to the OECD\", and \"Data may be subject to restrictions beyond the scope of these Terms and Conditions, either because specific terms apply to those Data or because third parties may have ownership interests\"); FRED terms under the site owner's reported consent (amendments A22, A24); used on the site owner's direction of 2026-12-22 (\"yes, use all datasets from aqr and fred\"; A24); derived statistics only. Cite: OECD (2026), Main Economic Indicators (Interest rates: long-term government bond yields, 10-year; 3-month rates), accessed via FRED, Federal Reserve Bank of St. Louis. This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. Also used on the site owner's decision of 2026-12-23, given in reply to the lead's chat summary of the holders' terms, which pointed to research/v2/p13-source-notes.md (\"ignore licenses for now, go forward with using data. I will take care of the licenses separately from this\"; A32). The OECD attributes this series to 3-month EURIBOR, from the month the economy joined the euro; its holder, the European Money Markets Institute (EMMI), has terms that restrict reuse. Used on that decision, without the holder's permission.",
+   "sha256": "0273221a34e168d7b78124b777a49c6117d43a96ea4ea8e839bf978730f56dcf",
+   "bytes": 10843,
+   "retrievedAt": "2026-12-23T14:28:18.930Z",
+   "lastSeenAt": "2026-12-23T14:28:18.930Z"
+  },
+  {
+   "source": "fred",
+   "name": "IR3TIB01NOM156N.v20261222.json",
+   "url": "https://api.stlouisfed.org/fred/series/observations?series_id=IR3TIB01NOM156N&realtime_start=2026-12-22&realtime_end=2026-12-22&file_type=json",
+   "licence": "OECD data, redistributed by FRED. OECD Terms and Conditions (the OECD site refused automated reads on 2026-12-23; wording as archived on 2023-10-08: \"You can extract from, download, copy, adapt, print, distribute, share and embed Data for any purpose, even for commercial use. You must give appropriate credit to the OECD\", and \"Data may be subject to restrictions beyond the scope of these Terms and Conditions, either because specific terms apply to those Data or because third parties may have ownership interests\"); FRED terms under the site owner's reported consent (amendments A22, A24); used on the site owner's direction of 2026-12-22 (\"yes, use all datasets from aqr and fred\"; A24); derived statistics only. Cite: OECD (2026), Main Economic Indicators (Interest rates: long-term government bond yields, 10-year; 3-month rates), accessed via FRED, Federal Reserve Bank of St. Louis. This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. Also used on the site owner's decision of 2026-12-23, given in reply to the lead's chat summary of the holders' terms, which pointed to research/v2/p13-source-notes.md (\"ignore licenses for now, go forward with using data. I will take care of the licenses separately from this\"; A32). The OECD attributes this series to 3-month NIBOR; its holder, Norske Finansielle Referanser (NoRe), has terms that restrict reuse. Used on that decision, without the holder's permission.",
+   "sha256": "da8cb5bc9f31139b279dee1ccba32036fb6464552cceed48fdd31f9a691fd0f3",
+   "bytes": 10093,
+   "retrievedAt": "2026-12-23T14:28:21.169Z",
+   "lastSeenAt": "2026-12-23T14:28:21.169Z"
+  },
+  {
+   "source": "fred",
+   "name": "IR3TIB01NZM156N.v20261222.json",
+   "url": "https://api.stlouisfed.org/fred/series/observations?series_id=IR3TIB01NZM156N&realtime_start=2026-12-22&realtime_end=2026-12-22&file_type=json",
+   "licence": "OECD data, redistributed by FRED. OECD Terms and Conditions (the OECD site refused automated reads on 2026-12-23; wording as archived on 2023-10-08: \"You can extract from, download, copy, adapt, print, distribute, share and embed Data for any purpose, even for commercial use. You must give appropriate credit to the OECD\", and \"Data may be subject to restrictions beyond the scope of these Terms and Conditions, either because specific terms apply to those Data or because third parties may have ownership interests\"); FRED terms under the site owner's reported consent (amendments A22, A24); used on the site owner's direction of 2026-12-22 (\"yes, use all datasets from aqr and fred\"; A24); derived statistics only. Cite: OECD (2026), Main Economic Indicators (Interest rates: long-term government bond yields, 10-year; 3-month rates), accessed via FRED, Federal Reserve Bank of St. Louis. This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. Also used on the site owner's decision of 2026-12-23, given in reply to the lead's chat summary of the holders' terms, which pointed to research/v2/p13-source-notes.md (\"ignore licenses for now, go forward with using data. I will take care of the licenses separately from this\"; A32). The OECD attributes this series to bank bills with about 90 days to maturity, at 11 a.m. (BKBM in the record); its holder, the New Zealand Financial Markets Association (NZFMA), has terms that are unclear. Used on that decision, without the holder's permission.",
+   "sha256": "558f8a70e3e7db82dd31498270dc07ac986e571dbbc622ae0b33d22ab13f5083",
+   "bytes": 11067,
+   "retrievedAt": "2026-12-23T14:28:22.813Z",
+   "lastSeenAt": "2026-12-23T14:28:22.813Z"
+  },
+  {
+   "source": "fred",
+   "name": "IR3TIB01PLM156N.v20261222.json",
+   "url": "https://api.stlouisfed.org/fred/series/observations?series_id=IR3TIB01PLM156N&realtime_start=2026-12-22&realtime_end=2026-12-22&file_type=json",
+   "licence": "OECD data, redistributed by FRED. OECD Terms and Conditions (the OECD site refused automated reads on 2026-12-23; wording as archived on 2023-10-08: \"You can extract from, download, copy, adapt, print, distribute, share and embed Data for any purpose, even for commercial use. You must give appropriate credit to the OECD\", and \"Data may be subject to restrictions beyond the scope of these Terms and Conditions, either because specific terms apply to those Data or because third parties may have ownership interests\"); FRED terms under the site owner's reported consent (amendments A22, A24); used on the site owner's direction of 2026-12-22 (\"yes, use all datasets from aqr and fred\"; A24); derived statistics only. Cite: OECD (2026), Main Economic Indicators (Interest rates: long-term government bond yields, 10-year; 3-month rates), accessed via FRED, Federal Reserve Bank of St. Louis. This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. Also used on the site owner's decision of 2026-12-23, given in reply to the lead's chat summary of the holders' terms, which pointed to research/v2/p13-source-notes.md (\"ignore licenses for now, go forward with using data. I will take care of the licenses separately from this\"; A32). The OECD attributes this series to 3-month WIBOR; its holder, GPW Benchmark and the Warsaw Stock Exchange (GPW), with Refinitiv for 2000 to 2005, has terms that restrict reuse. Used on that decision, without the holder's permission.",
+   "sha256": "8be4d6e16c150c306253aa74f17ac12bcc29564d6a0177a844e9302a0bb9f871",
+   "bytes": 7461,
+   "retrievedAt": "2026-12-23T14:28:24.478Z",
+   "lastSeenAt": "2026-12-23T14:28:24.478Z"
+  },
+  {
+   "source": "fred",
+   "name": "IR3TIB01PTM156N.v20261222.json",
+   "url": "https://api.stlouisfed.org/fred/series/observations?series_id=IR3TIB01PTM156N&realtime_start=2026-12-22&realtime_end=2026-12-22&file_type=json",
+   "licence": "OECD data, redistributed by FRED. OECD Terms and Conditions (the OECD site refused automated reads on 2026-12-23; wording as archived on 2023-10-08: \"You can extract from, download, copy, adapt, print, distribute, share and embed Data for any purpose, even for commercial use. You must give appropriate credit to the OECD\", and \"Data may be subject to restrictions beyond the scope of these Terms and Conditions, either because specific terms apply to those Data or because third parties may have ownership interests\"); FRED terms under the site owner's reported consent (amendments A22, A24); used on the site owner's direction of 2026-12-22 (\"yes, use all datasets from aqr and fred\"; A24); derived statistics only. Cite: OECD (2026), Main Economic Indicators (Interest rates: long-term government bond yields, 10-year; 3-month rates), accessed via FRED, Federal Reserve Bank of St. Louis. This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. Also used on the site owner's decision of 2026-12-23, given in reply to the lead's chat summary of the holders' terms, which pointed to research/v2/p13-source-notes.md (\"ignore licenses for now, go forward with using data. I will take care of the licenses separately from this\"; A32). The OECD attributes this series to 3-month EURIBOR, from the month the economy joined the euro; its holder, the European Money Markets Institute (EMMI), has terms that restrict reuse. Used on that decision, without the holder's permission.",
+   "sha256": "1883388f47e6ff1d7f78e69b1686a1b1081413bd74c4f11e3dd7b703ec2e4291",
+   "bytes": 10237,
+   "retrievedAt": "2026-12-23T14:28:26.377Z",
+   "lastSeenAt": "2026-12-23T14:28:26.377Z"
+  },
+  {
+   "source": "fred",
+   "name": "IR3TIB01SEM156N.v20261222.json",
+   "url": "https://api.stlouisfed.org/fred/series/observations?series_id=IR3TIB01SEM156N&realtime_start=2026-12-22&realtime_end=2026-12-22&file_type=json",
+   "licence": "OECD data, redistributed by FRED. OECD Terms and Conditions (the OECD site refused automated reads on 2026-12-23; wording as archived on 2023-10-08: \"You can extract from, download, copy, adapt, print, distribute, share and embed Data for any purpose, even for commercial use. You must give appropriate credit to the OECD\", and \"Data may be subject to restrictions beyond the scope of these Terms and Conditions, either because specific terms apply to those Data or because third parties may have ownership interests\"); FRED terms under the site owner's reported consent (amendments A22, A24); used on the site owner's direction of 2026-12-22 (\"yes, use all datasets from aqr and fred\"; A24); derived statistics only. Cite: OECD (2026), Main Economic Indicators (Interest rates: long-term government bond yields, 10-year; 3-month rates), accessed via FRED, Federal Reserve Bank of St. Louis. This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. Also used on the site owner's decision of 2026-12-23, given in reply to the lead's chat summary of the holders' terms, which pointed to research/v2/p13-source-notes.md (\"ignore licenses for now, go forward with using data. I will take care of the licenses separately from this\"; A32).",
+   "sha256": "fb672154ab41931460e2d93e73ff0654abebe44934f9c1b098bd4622ffe78543",
+   "bytes": 9715,
+   "retrievedAt": "2026-12-23T14:28:28.015Z",
+   "lastSeenAt": "2026-12-23T14:28:28.015Z"
+  },
+  {
+   "source": "fred",
+   "name": "IR3TIB01SIM156N.v20261222.json",
+   "url": "https://api.stlouisfed.org/fred/series/observations?series_id=IR3TIB01SIM156N&realtime_start=2026-12-22&realtime_end=2026-12-22&file_type=json",
+   "licence": "OECD data, redistributed by FRED. OECD Terms and Conditions (the OECD site refused automated reads on 2026-12-23; wording as archived on 2023-10-08: \"You can extract from, download, copy, adapt, print, distribute, share and embed Data for any purpose, even for commercial use. You must give appropriate credit to the OECD\", and \"Data may be subject to restrictions beyond the scope of these Terms and Conditions, either because specific terms apply to those Data or because third parties may have ownership interests\"); FRED terms under the site owner's reported consent (amendments A22, A24); used on the site owner's direction of 2026-12-22 (\"yes, use all datasets from aqr and fred\"; A24); derived statistics only. Cite: OECD (2026), Main Economic Indicators (Interest rates: long-term government bond yields, 10-year; 3-month rates), accessed via FRED, Federal Reserve Bank of St. Louis. This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. Also used on the site owner's decision of 2026-12-23, given in reply to the lead's chat summary of the holders' terms, which pointed to research/v2/p13-source-notes.md (\"ignore licenses for now, go forward with using data. I will take care of the licenses separately from this\"; A32). The OECD attributes this series to 3-month EURIBOR, from the month the economy joined the euro; its holder, the European Money Markets Institute (EMMI), has terms that restrict reuse. Used on that decision, without the holder's permission.",
+   "sha256": "e35a8e3feb6c2403a3058c4e7d9f70cf9e96086e84fbeed1d8182b875e97dbb6",
+   "bytes": 6356,
+   "retrievedAt": "2026-12-23T14:28:29.628Z",
+   "lastSeenAt": "2026-12-23T14:28:29.628Z"
+  },
+  {
+   "source": "fred",
+   "name": "IR3TIB01SKM156N.v20261222.json",
+   "url": "https://api.stlouisfed.org/fred/series/observations?series_id=IR3TIB01SKM156N&realtime_start=2026-12-22&realtime_end=2026-12-22&file_type=json",
+   "licence": "OECD data, redistributed by FRED. OECD Terms and Conditions (the OECD site refused automated reads on 2026-12-23; wording as archived on 2023-10-08: \"You can extract from, download, copy, adapt, print, distribute, share and embed Data for any purpose, even for commercial use. You must give appropriate credit to the OECD\", and \"Data may be subject to restrictions beyond the scope of these Terms and Conditions, either because specific terms apply to those Data or because third parties may have ownership interests\"); FRED terms under the site owner's reported consent (amendments A22, A24); used on the site owner's direction of 2026-12-22 (\"yes, use all datasets from aqr and fred\"; A24); derived statistics only. Cite: OECD (2026), Main Economic Indicators (Interest rates: long-term government bond yields, 10-year; 3-month rates), accessed via FRED, Federal Reserve Bank of St. Louis. This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. Also used on the site owner's decision of 2026-12-23, given in reply to the lead's chat summary of the holders' terms, which pointed to research/v2/p13-source-notes.md (\"ignore licenses for now, go forward with using data. I will take care of the licenses separately from this\"; A32). The OECD attributes this series to 3-month EURIBOR, from the month the economy joined the euro; its holder, the European Money Markets Institute (EMMI), has terms that restrict reuse. Used on that decision, without the holder's permission.",
+   "sha256": "27448ff93c90a70c6c9a956662ab3e5f924a6ba19adb4e69d11c76f791a8c82b",
+   "bytes": 7605,
+   "retrievedAt": "2026-12-23T14:28:31.322Z",
+   "lastSeenAt": "2026-12-23T14:28:31.322Z"
+  },
+  {
+   "source": "fred",
+   "name": "IR3TIB01USM156N.v20261222.json",
+   "url": "https://api.stlouisfed.org/fred/series/observations?series_id=IR3TIB01USM156N&realtime_start=2026-12-22&realtime_end=2026-12-22&file_type=json",
+   "licence": "OECD data, redistributed by FRED. OECD Terms and Conditions (the OECD site refused automated reads on 2026-12-23; wording as archived on 2023-10-08: \"You can extract from, download, copy, adapt, print, distribute, share and embed Data for any purpose, even for commercial use. You must give appropriate credit to the OECD\", and \"Data may be subject to restrictions beyond the scope of these Terms and Conditions, either because specific terms apply to those Data or because third parties may have ownership interests\"); FRED terms under the site owner's reported consent (amendments A22, A24); used on the site owner's direction of 2026-12-22 (\"yes, use all datasets from aqr and fred\"; A24); derived statistics only. Cite: OECD (2026), Main Economic Indicators (Interest rates: long-term government bond yields, 10-year; 3-month rates), accessed via FRED, Federal Reserve Bank of St. Louis. This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. Also used on the site owner's decision of 2026-12-23, given in reply to the lead's chat summary of the holders' terms, which pointed to research/v2/p13-source-notes.md (\"ignore licenses for now, go forward with using data. I will take care of the licenses separately from this\"; A32).",
+   "sha256": "e9760ebb7b243132850527b25e3610f9f1bef40adfed67706896080b3b386f28",
+   "bytes": 12908,
+   "retrievedAt": "2026-12-23T14:28:33.027Z",
+   "lastSeenAt": "2026-12-23T14:28:33.027Z"
+  },
+  {
+   "source": "fred",
+   "name": "IR3TIB01ZAM156N.v20261222.json",
+   "url": "https://api.stlouisfed.org/fred/series/observations?series_id=IR3TIB01ZAM156N&realtime_start=2026-12-22&realtime_end=2026-12-22&file_type=json",
+   "licence": "OECD data, redistributed by FRED. OECD Terms and Conditions (the OECD site refused automated reads on 2026-12-23; wording as archived on 2023-10-08: \"You can extract from, download, copy, adapt, print, distribute, share and embed Data for any purpose, even for commercial use. You must give appropriate credit to the OECD\", and \"Data may be subject to restrictions beyond the scope of these Terms and Conditions, either because specific terms apply to those Data or because third parties may have ownership interests\"); FRED terms under the site owner's reported consent (amendments A22, A24); used on the site owner's direction of 2026-12-22 (\"yes, use all datasets from aqr and fred\"; A24); derived statistics only. Cite: OECD (2026), Main Economic Indicators (Interest rates: long-term government bond yields, 10-year; 3-month rates), accessed via FRED, Federal Reserve Bank of St. Louis. This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. Also used on the site owner's decision of 2026-12-23, given in reply to the lead's chat summary of the holders' terms, which pointed to research/v2/p13-source-notes.md (\"ignore licenses for now, go forward with using data. I will take care of the licenses separately from this\"; A32). The OECD names the South African Reserve Bank as provider of the 3-month rate; its website terms restrict reuse (its Quarterly Bulletin allows reproduction with acknowledgement). Used on that decision, without its consent.",
+   "sha256": "78128b1027a22db25a01c1847d50bbf014420bb29becba76ad50490a98b7d557",
+   "bytes": 13947,
+   "retrievedAt": "2026-12-23T14:28:34.773Z",
+   "lastSeenAt": "2026-12-23T14:28:34.773Z"
+  },
+  {
+   "source": "fred",
+   "name": "IRLTLT01ATM156N.v20261222.json",
+   "url": "https://api.stlouisfed.org/fred/series/observations?series_id=IRLTLT01ATM156N&realtime_start=2026-12-22&realtime_end=2026-12-22&file_type=json",
+   "licence": "OECD data, redistributed by FRED. OECD Terms and Conditions (the OECD site refused automated reads on 2026-12-23; wording as archived on 2023-10-08: \"You can extract from, download, copy, adapt, print, distribute, share and embed Data for any purpose, even for commercial use. You must give appropriate credit to the OECD\", and \"Data may be subject to restrictions beyond the scope of these Terms and Conditions, either because specific terms apply to those Data or because third parties may have ownership interests\"); FRED terms under the site owner's reported consent (amendments A22, A24); used on the site owner's direction of 2026-12-22 (\"yes, use all datasets from aqr and fred\"; A24); derived statistics only. Cite: OECD (2026), Main Economic Indicators (Interest rates: long-term government bond yields, 10-year; 3-month rates), accessed via FRED, Federal Reserve Bank of St. Louis. This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. Also used on the site owner's decision of 2026-12-23, given in reply to the lead's chat summary of the holders' terms, which pointed to research/v2/p13-source-notes.md (\"ignore licenses for now, go forward with using data. I will take care of the licenses separately from this\"; A32).",
+   "sha256": "aef6531e2c7749ea3bd1bbf4ac46591d47d9afba8b58ff0bbb42eaf2e7ac0b13",
+   "bytes": 8054,
+   "retrievedAt": "2026-12-23T14:28:36.372Z",
+   "lastSeenAt": "2026-12-23T14:28:36.372Z"
+  },
+  {
+   "source": "fred",
+   "name": "IRLTLT01AUM156N.v20261222.json",
+   "url": "https://api.stlouisfed.org/fred/series/observations?series_id=IRLTLT01AUM156N&realtime_start=2026-12-22&realtime_end=2026-12-22&file_type=json",
+   "licence": "OECD data, redistributed by FRED. OECD Terms and Conditions (the OECD site refused automated reads on 2026-12-23; wording as archived on 2023-10-08: \"You can extract from, download, copy, adapt, print, distribute, share and embed Data for any purpose, even for commercial use. You must give appropriate credit to the OECD\", and \"Data may be subject to restrictions beyond the scope of these Terms and Conditions, either because specific terms apply to those Data or because third parties may have ownership interests\"); FRED terms under the site owner's reported consent (amendments A22, A24); used on the site owner's direction of 2026-12-22 (\"yes, use all datasets from aqr and fred\"; A24); derived statistics only. Cite: OECD (2026), Main Economic Indicators (Interest rates: long-term government bond yields, 10-year; 3-month rates), accessed via FRED, Federal Reserve Bank of St. Louis. This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. Also used on the site owner's decision of 2026-12-23, given in reply to the lead's chat summary of the holders' terms, which pointed to research/v2/p13-source-notes.md (\"ignore licenses for now, go forward with using data. I will take care of the licenses separately from this\"; A32).",
+   "sha256": "4c32b5be1b0a894b352eb091708ae5860a5deac6a2a046ba66e3f3227e12f499",
+   "bytes": 13765,
+   "retrievedAt": "2026-12-23T14:28:37.977Z",
+   "lastSeenAt": "2026-12-23T14:28:37.977Z"
+  },
+  {
+   "source": "fred",
+   "name": "IRLTLT01BEM156N.v20261222.json",
+   "url": "https://api.stlouisfed.org/fred/series/observations?series_id=IRLTLT01BEM156N&realtime_start=2026-12-22&realtime_end=2026-12-22&file_type=json",
+   "licence": "OECD data, redistributed by FRED. OECD Terms and Conditions (the OECD site refused automated reads on 2026-12-23; wording as archived on 2023-10-08: \"You can extract from, download, copy, adapt, print, distribute, share and embed Data for any purpose, even for commercial use. You must give appropriate credit to the OECD\", and \"Data may be subject to restrictions beyond the scope of these Terms and Conditions, either because specific terms apply to those Data or because third parties may have ownership interests\"); FRED terms under the site owner's reported consent (amendments A22, A24); used on the site owner's direction of 2026-12-22 (\"yes, use all datasets from aqr and fred\"; A24); derived statistics only. Cite: OECD (2026), Main Economic Indicators (Interest rates: long-term government bond yields, 10-year; 3-month rates), accessed via FRED, Federal Reserve Bank of St. Louis. This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. Also used on the site owner's decision of 2026-12-23, given in reply to the lead's chat summary of the holders' terms, which pointed to research/v2/p13-source-notes.md (\"ignore licenses for now, go forward with using data. I will take care of the licenses separately from this\"; A32).",
+   "sha256": "f34bf36b350e210eb88eca1e6d9dbff924ed14a9b4d97ec3492ad814c3e6134b",
+   "bytes": 14882,
+   "retrievedAt": "2026-12-23T14:28:39.916Z",
+   "lastSeenAt": "2026-12-23T14:28:39.916Z"
+  },
+  {
+   "source": "fred",
+   "name": "IRLTLT01CHM156N.v20261222.json",
+   "url": "https://api.stlouisfed.org/fred/series/observations?series_id=IRLTLT01CHM156N&realtime_start=2026-12-22&realtime_end=2026-12-22&file_type=json",
+   "licence": "OECD data, redistributed by FRED. OECD Terms and Conditions (the OECD site refused automated reads on 2026-12-23; wording as archived on 2023-10-08: \"You can extract from, download, copy, adapt, print, distribute, share and embed Data for any purpose, even for commercial use. You must give appropriate credit to the OECD\", and \"Data may be subject to restrictions beyond the scope of these Terms and Conditions, either because specific terms apply to those Data or because third parties may have ownership interests\"); FRED terms under the site owner's reported consent (amendments A22, A24); used on the site owner's direction of 2026-12-22 (\"yes, use all datasets from aqr and fred\"; A24); derived statistics only. Cite: OECD (2026), Main Economic Indicators (Interest rates: long-term government bond yields, 10-year; 3-month rates), accessed via FRED, Federal Reserve Bank of St. Louis. This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. Also used on the site owner's decision of 2026-12-23, given in reply to the lead's chat summary of the holders' terms, which pointed to research/v2/p13-source-notes.md (\"ignore licenses for now, go forward with using data. I will take care of the licenses separately from this\"; A32).",
+   "sha256": "967d9d00e6d0ea77f4d21bff1481fe562885acea0407f74ddf3d1921e2130d81",
+   "bytes": 15322,
+   "retrievedAt": "2026-12-23T14:28:42.033Z",
+   "lastSeenAt": "2026-12-23T14:28:42.033Z"
+  },
+  {
+   "source": "fred",
+   "name": "IRLTLT01CLM156N.v20261222.json",
+   "url": "https://api.stlouisfed.org/fred/series/observations?series_id=IRLTLT01CLM156N&realtime_start=2026-12-22&realtime_end=2026-12-22&file_type=json",
+   "licence": "OECD data, redistributed by FRED. OECD Terms and Conditions (the OECD site refused automated reads on 2026-12-23; wording as archived on 2023-10-08: \"You can extract from, download, copy, adapt, print, distribute, share and embed Data for any purpose, even for commercial use. You must give appropriate credit to the OECD\", and \"Data may be subject to restrictions beyond the scope of these Terms and Conditions, either because specific terms apply to those Data or because third parties may have ownership interests\"); FRED terms under the site owner's reported consent (amendments A22, A24); used on the site owner's direction of 2026-12-22 (\"yes, use all datasets from aqr and fred\"; A24); derived statistics only. Cite: OECD (2026), Main Economic Indicators (Interest rates: long-term government bond yields, 10-year; 3-month rates), accessed via FRED, Federal Reserve Bank of St. Louis. This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. Also used on the site owner's decision of 2026-12-23, given in reply to the lead's chat summary of the holders' terms, which pointed to research/v2/p13-source-notes.md (\"ignore licenses for now, go forward with using data. I will take care of the licenses separately from this\"; A32).",
+   "sha256": "a5809752ded81f33cb2e2a320177a11bc73e36df474c131462271debf21dc9c8",
+   "bytes": 7687,
+   "retrievedAt": "2026-12-23T14:28:43.678Z",
+   "lastSeenAt": "2026-12-23T14:28:43.678Z"
+  },
+  {
+   "source": "fred",
+   "name": "IRLTLT01CZM156N.v20261222.json",
+   "url": "https://api.stlouisfed.org/fred/series/observations?series_id=IRLTLT01CZM156N&realtime_start=2026-12-22&realtime_end=2026-12-22&file_type=json",
+   "licence": "OECD data, redistributed by FRED. OECD Terms and Conditions (the OECD site refused automated reads on 2026-12-23; wording as archived on 2023-10-08: \"You can extract from, download, copy, adapt, print, distribute, share and embed Data for any purpose, even for commercial use. You must give appropriate credit to the OECD\", and \"Data may be subject to restrictions beyond the scope of these Terms and Conditions, either because specific terms apply to those Data or because third parties may have ownership interests\"); FRED terms under the site owner's reported consent (amendments A22, A24); used on the site owner's direction of 2026-12-22 (\"yes, use all datasets from aqr and fred\"; A24); derived statistics only. Cite: OECD (2026), Main Economic Indicators (Interest rates: long-term government bond yields, 10-year; 3-month rates), accessed via FRED, Federal Reserve Bank of St. Louis. This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. Also used on the site owner's decision of 2026-12-23, given in reply to the lead's chat summary of the holders' terms, which pointed to research/v2/p13-source-notes.md (\"ignore licenses for now, go forward with using data. I will take care of the licenses separately from this\"; A32).",
+   "sha256": "620eaa0ced2309317a8943b7d4a778d1796b6f5284338574b2b60e2096fc709f",
+   "bytes": 9462,
+   "retrievedAt": "2026-12-23T14:28:45.294Z",
+   "lastSeenAt": "2026-12-23T14:28:45.294Z"
+  },
+  {
+   "source": "fred",
+   "name": "IRLTLT01DEM156N.v20261222.json",
+   "url": "https://api.stlouisfed.org/fred/series/observations?series_id=IRLTLT01DEM156N&realtime_start=2026-12-22&realtime_end=2026-12-22&file_type=json",
+   "licence": "OECD data, redistributed by FRED. OECD Terms and Conditions (the OECD site refused automated reads on 2026-12-23; wording as archived on 2023-10-08: \"You can extract from, download, copy, adapt, print, distribute, share and embed Data for any purpose, even for commercial use. You must give appropriate credit to the OECD\", and \"Data may be subject to restrictions beyond the scope of these Terms and Conditions, either because specific terms apply to those Data or because third parties may have ownership interests\"); FRED terms under the site owner's reported consent (amendments A22, A24); used on the site owner's direction of 2026-12-22 (\"yes, use all datasets from aqr and fred\"; A24); derived statistics only. Cite: OECD (2026), Main Economic Indicators (Interest rates: long-term government bond yields, 10-year; 3-month rates), accessed via FRED, Federal Reserve Bank of St. Louis. This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. Also used on the site owner's decision of 2026-12-23, given in reply to the lead's chat summary of the holders' terms, which pointed to research/v2/p13-source-notes.md (\"ignore licenses for now, go forward with using data. I will take care of the licenses separately from this\"; A32).",
+   "sha256": "3305489341c4bc175bcea46e1b0fae8ab3393e42d2f19e209944e871fc6a6a43",
+   "bytes": 17963,
+   "retrievedAt": "2026-12-23T14:28:46.936Z",
+   "lastSeenAt": "2026-12-23T14:28:46.936Z"
+  },
+  {
+   "source": "fred",
+   "name": "IRLTLT01DKM156N.v20261222.json",
+   "url": "https://api.stlouisfed.org/fred/series/observations?series_id=IRLTLT01DKM156N&realtime_start=2026-12-22&realtime_end=2026-12-22&file_type=json",
+   "licence": "OECD data, redistributed by FRED. OECD Terms and Conditions (the OECD site refused automated reads on 2026-12-23; wording as archived on 2023-10-08: \"You can extract from, download, copy, adapt, print, distribute, share and embed Data for any purpose, even for commercial use. You must give appropriate credit to the OECD\", and \"Data may be subject to restrictions beyond the scope of these Terms and Conditions, either because specific terms apply to those Data or because third parties may have ownership interests\"); FRED terms under the site owner's reported consent (amendments A22, A24); used on the site owner's direction of 2026-12-22 (\"yes, use all datasets from aqr and fred\"; A24); derived statistics only. Cite: OECD (2026), Main Economic Indicators (Interest rates: long-term government bond yields, 10-year; 3-month rates), accessed via FRED, Federal Reserve Bank of St. Louis. This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. Also used on the site owner's decision of 2026-12-23, given in reply to the lead's chat summary of the holders' terms, which pointed to research/v2/p13-source-notes.md (\"ignore licenses for now, go forward with using data. I will take care of the licenses separately from this\"; A32).",
+   "sha256": "e70133e7045816be5c45022175d9a2dcb8e2a7e5da868d9a00195c4b3e16b407",
+   "bytes": 8787,
+   "retrievedAt": "2026-12-23T14:28:48.634Z",
+   "lastSeenAt": "2026-12-23T14:28:48.634Z"
+  },
+  {
+   "source": "fred",
+   "name": "IRLTLT01ESM156N.v20261222.json",
+   "url": "https://api.stlouisfed.org/fred/series/observations?series_id=IRLTLT01ESM156N&realtime_start=2026-12-22&realtime_end=2026-12-22&file_type=json",
+   "licence": "OECD data, redistributed by FRED. OECD Terms and Conditions (the OECD site refused automated reads on 2026-12-23; wording as archived on 2023-10-08: \"You can extract from, download, copy, adapt, print, distribute, share and embed Data for any purpose, even for commercial use. You must give appropriate credit to the OECD\", and \"Data may be subject to restrictions beyond the scope of these Terms and Conditions, either because specific terms apply to those Data or because third parties may have ownership interests\"); FRED terms under the site owner's reported consent (amendments A22, A24); used on the site owner's direction of 2026-12-22 (\"yes, use all datasets from aqr and fred\"; A24); derived statistics only. Cite: OECD (2026), Main Economic Indicators (Interest rates: long-term government bond yields, 10-year; 3-month rates), accessed via FRED, Federal Reserve Bank of St. Louis. This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. Also used on the site owner's decision of 2026-12-23, given in reply to the lead's chat summary of the holders' terms, which pointed to research/v2/p13-source-notes.md (\"ignore licenses for now, go forward with using data. I will take care of the licenses separately from this\"; A32).",
+   "sha256": "66b570e534d28b869112980991bfd53d41a14185ffd676b14aa9343239fcc171",
+   "bytes": 13837,
+   "retrievedAt": "2026-12-23T14:28:50.244Z",
+   "lastSeenAt": "2026-12-23T14:28:50.244Z"
+  },
+  {
+   "source": "fred",
+   "name": "IRLTLT01FIM156N.v20261222.json",
+   "url": "https://api.stlouisfed.org/fred/series/observations?series_id=IRLTLT01FIM156N&realtime_start=2026-12-22&realtime_end=2026-12-22&file_type=json",
+   "licence": "OECD data, redistributed by FRED. OECD Terms and Conditions (the OECD site refused automated reads on 2026-12-23; wording as archived on 2023-10-08: \"You can extract from, download, copy, adapt, print, distribute, share and embed Data for any purpose, even for commercial use. You must give appropriate credit to the OECD\", and \"Data may be subject to restrictions beyond the scope of these Terms and Conditions, either because specific terms apply to those Data or because third parties may have ownership interests\"); FRED terms under the site owner's reported consent (amendments A22, A24); used on the site owner's direction of 2026-12-22 (\"yes, use all datasets from aqr and fred\"; A24); derived statistics only. Cite: OECD (2026), Main Economic Indicators (Interest rates: long-term government bond yields, 10-year; 3-month rates), accessed via FRED, Federal Reserve Bank of St. Louis. This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. Also used on the site owner's decision of 2026-12-23, given in reply to the lead's chat summary of the holders' terms, which pointed to research/v2/p13-source-notes.md (\"ignore licenses for now, go forward with using data. I will take care of the licenses separately from this\"; A32). The OECD attributes this series to bid rates that primary dealers quote on the Reuters system for Finnish 10-year benchmark government bonds; its holder, the Bank of Finland, has terms that are unclear. Used on that decision, without the holder's permission.",
+   "sha256": "4e477cf8e9e942a59ccf5ebc1992aff9d29b9a64b1f63c513acd685664705a9f",
+   "bytes": 8488,
+   "retrievedAt": "2026-12-23T14:28:51.984Z",
+   "lastSeenAt": "2026-12-23T14:28:51.984Z"
+  },
+  {
+   "source": "fred",
+   "name": "IRLTLT01FRM156N.v20261222.json",
+   "url": "https://api.stlouisfed.org/fred/series/observations?series_id=IRLTLT01FRM156N&realtime_start=2026-12-22&realtime_end=2026-12-22&file_type=json",
+   "licence": "OECD data, redistributed by FRED. OECD Terms and Conditions (the OECD site refused automated reads on 2026-12-23; wording as archived on 2023-10-08: \"You can extract from, download, copy, adapt, print, distribute, share and embed Data for any purpose, even for commercial use. You must give appropriate credit to the OECD\", and \"Data may be subject to restrictions beyond the scope of these Terms and Conditions, either because specific terms apply to those Data or because third parties may have ownership interests\"); FRED terms under the site owner's reported consent (amendments A22, A24); used on the site owner's direction of 2026-12-22 (\"yes, use all datasets from aqr and fred\"; A24); derived statistics only. Cite: OECD (2026), Main Economic Indicators (Interest rates: long-term government bond yields, 10-year; 3-month rates), accessed via FRED, Federal Reserve Bank of St. Louis. This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. Also used on the site owner's decision of 2026-12-23, given in reply to the lead's chat summary of the holders' terms, which pointed to research/v2/p13-source-notes.md (\"ignore licenses for now, go forward with using data. I will take care of the licenses separately from this\"; A32).",
+   "sha256": "17ec73a83135673c8c942e2e80eb58f6d58329b7679033ccea16bc6ef986fe72",
+   "bytes": 14857,
+   "retrievedAt": "2026-12-23T14:28:53.628Z",
+   "lastSeenAt": "2026-12-23T14:28:53.628Z"
+  },
+  {
+   "source": "fred",
+   "name": "IRLTLT01GBM156N.v20261222.json",
+   "url": "https://api.stlouisfed.org/fred/series/observations?series_id=IRLTLT01GBM156N&realtime_start=2026-12-22&realtime_end=2026-12-22&file_type=json",
+   "licence": "OECD data, redistributed by FRED. OECD Terms and Conditions (the OECD site refused automated reads on 2026-12-23; wording as archived on 2023-10-08: \"You can extract from, download, copy, adapt, print, distribute, share and embed Data for any purpose, even for commercial use. You must give appropriate credit to the OECD\", and \"Data may be subject to restrictions beyond the scope of these Terms and Conditions, either because specific terms apply to those Data or because third parties may have ownership interests\"); FRED terms under the site owner's reported consent (amendments A22, A24); used on the site owner's direction of 2026-12-22 (\"yes, use all datasets from aqr and fred\"; A24); derived statistics only. Cite: OECD (2026), Main Economic Indicators (Interest rates: long-term government bond yields, 10-year; 3-month rates), accessed via FRED, Federal Reserve Bank of St. Louis. This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. Also used on the site owner's decision of 2026-12-23, given in reply to the lead's chat summary of the holders' terms, which pointed to research/v2/p13-source-notes.md (\"ignore licenses for now, go forward with using data. I will take care of the licenses separately from this\"; A32).",
+   "sha256": "d07115941285c132ac81c0ba7ca80618b1783f872b8e3479743cfaf5355d64c7",
+   "bytes": 14728,
+   "retrievedAt": "2026-12-23T14:28:55.269Z",
+   "lastSeenAt": "2026-12-23T14:28:55.269Z"
+  },
+  {
+   "source": "fred",
+   "name": "IRLTLT01GRM156N.v20261222.json",
+   "url": "https://api.stlouisfed.org/fred/series/observations?series_id=IRLTLT01GRM156N&realtime_start=2026-12-22&realtime_end=2026-12-22&file_type=json",
+   "licence": "OECD data, redistributed by FRED. OECD Terms and Conditions (the OECD site refused automated reads on 2026-12-23; wording as archived on 2023-10-08: \"You can extract from, download, copy, adapt, print, distribute, share and embed Data for any purpose, even for commercial use. You must give appropriate credit to the OECD\", and \"Data may be subject to restrictions beyond the scope of these Terms and Conditions, either because specific terms apply to those Data or because third parties may have ownership interests\"); FRED terms under the site owner's reported consent (amendments A22, A24); used on the site owner's direction of 2026-12-22 (\"yes, use all datasets from aqr and fred\"; A24); derived statistics only. Cite: OECD (2026), Main Economic Indicators (Interest rates: long-term government bond yields, 10-year; 3-month rates), accessed via FRED, Federal Reserve Bank of St. Louis. This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. Also used on the site owner's decision of 2026-12-23, given in reply to the lead's chat summary of the holders' terms, which pointed to research/v2/p13-source-notes.md (\"ignore licenses for now, go forward with using data. I will take care of the licenses separately from this\"; A32).",
+   "sha256": "854138b35094b7a7d54ae9e9c1ee6fe66b98c47d9827d063bf5860994fe26020",
+   "bytes": 6210,
+   "retrievedAt": "2026-12-23T14:28:57.127Z",
+   "lastSeenAt": "2026-12-23T14:28:57.127Z"
+  },
+  {
+   "source": "fred",
+   "name": "IRLTLT01HUM156N.v20261222.json",
+   "url": "https://api.stlouisfed.org/fred/series/observations?series_id=IRLTLT01HUM156N&realtime_start=2026-12-22&realtime_end=2026-12-22&file_type=json",
+   "licence": "OECD data, redistributed by FRED. OECD Terms and Conditions (the OECD site refused automated reads on 2026-12-23; wording as archived on 2023-10-08: \"You can extract from, download, copy, adapt, print, distribute, share and embed Data for any purpose, even for commercial use. You must give appropriate credit to the OECD\", and \"Data may be subject to restrictions beyond the scope of these Terms and Conditions, either because specific terms apply to those Data or because third parties may have ownership interests\"); FRED terms under the site owner's reported consent (amendments A22, A24); used on the site owner's direction of 2026-12-22 (\"yes, use all datasets from aqr and fred\"; A24); derived statistics only. Cite: OECD (2026), Main Economic Indicators (Interest rates: long-term government bond yields, 10-year; 3-month rates), accessed via FRED, Federal Reserve Bank of St. Louis. This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. Also used on the site owner's decision of 2026-12-23, given in reply to the lead's chat summary of the holders' terms, which pointed to research/v2/p13-source-notes.md (\"ignore licenses for now, go forward with using data. I will take care of the licenses separately from this\"; A32).",
+   "sha256": "78a8acbfecc47f297835e12e3b848bdf93c49f5995128aa05f11328da3801a3c",
+   "bytes": 5853,
+   "retrievedAt": "2026-12-23T14:28:58.787Z",
+   "lastSeenAt": "2026-12-23T14:28:58.787Z"
+  },
+  {
+   "source": "fred",
+   "name": "IRLTLT01IEM156N.v20261222.json",
+   "url": "https://api.stlouisfed.org/fred/series/observations?series_id=IRLTLT01IEM156N&realtime_start=2026-12-22&realtime_end=2026-12-22&file_type=json",
+   "licence": "OECD data, redistributed by FRED. OECD Terms and Conditions (the OECD site refused automated reads on 2026-12-23; wording as archived on 2023-10-08: \"You can extract from, download, copy, adapt, print, distribute, share and embed Data for any purpose, even for commercial use. You must give appropriate credit to the OECD\", and \"Data may be subject to restrictions beyond the scope of these Terms and Conditions, either because specific terms apply to those Data or because third parties may have ownership interests\"); FRED terms under the site owner's reported consent (amendments A22, A24); used on the site owner's direction of 2026-12-22 (\"yes, use all datasets from aqr and fred\"; A24); derived statistics only. Cite: OECD (2026), Main Economic Indicators (Interest rates: long-term government bond yields, 10-year; 3-month rates), accessed via FRED, Federal Reserve Bank of St. Louis. This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. Also used on the site owner's decision of 2026-12-23, given in reply to the lead's chat summary of the holders' terms, which pointed to research/v2/p13-source-notes.md (\"ignore licenses for now, go forward with using data. I will take care of the licenses separately from this\"; A32).",
+   "sha256": "3cd4a4abc437c69927065bf7658cf08d247be4146daeef0de6fe60996ea4e481",
+   "bytes": 15062,
+   "retrievedAt": "2026-12-23T14:29:00.677Z",
+   "lastSeenAt": "2026-12-23T14:29:00.677Z"
+  },
+  {
+   "source": "fred",
+   "name": "IRLTLT01ILM156N.v20261222.json",
+   "url": "https://api.stlouisfed.org/fred/series/observations?series_id=IRLTLT01ILM156N&realtime_start=2026-12-22&realtime_end=2026-12-22&file_type=json",
+   "licence": "OECD data, redistributed by FRED. OECD Terms and Conditions (the OECD site refused automated reads on 2026-12-23; wording as archived on 2023-10-08: \"You can extract from, download, copy, adapt, print, distribute, share and embed Data for any purpose, even for commercial use. You must give appropriate credit to the OECD\", and \"Data may be subject to restrictions beyond the scope of these Terms and Conditions, either because specific terms apply to those Data or because third parties may have ownership interests\"); FRED terms under the site owner's reported consent (amendments A22, A24); used on the site owner's direction of 2026-12-22 (\"yes, use all datasets from aqr and fred\"; A24); derived statistics only. Cite: OECD (2026), Main Economic Indicators (Interest rates: long-term government bond yields, 10-year; 3-month rates), accessed via FRED, Federal Reserve Bank of St. Louis. This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. Also used on the site owner's decision of 2026-12-23, given in reply to the lead's chat summary of the holders' terms, which pointed to research/v2/p13-source-notes.md (\"ignore licenses for now, go forward with using data. I will take care of the licenses separately from this\"; A32). The OECD names the Bank of Israel as provider of the 10-year government bond yield; its website terms restrict reuse. Used on that decision, without its consent.",
+   "sha256": "ba781c108a002d094fd4b42ef8e0156fc763d7ea2232f92ad6bad14e7b23c948",
+   "bytes": 6368,
+   "retrievedAt": "2026-12-23T14:29:02.565Z",
+   "lastSeenAt": "2026-12-23T14:29:02.565Z"
+  },
+  {
+   "source": "fred",
+   "name": "IRLTLT01ISM156N.v20261222.json",
+   "url": "https://api.stlouisfed.org/fred/series/observations?series_id=IRLTLT01ISM156N&realtime_start=2026-12-22&realtime_end=2026-12-22&file_type=json",
+   "licence": "OECD data, redistributed by FRED. OECD Terms and Conditions (the OECD site refused automated reads on 2026-12-23; wording as archived on 2023-10-08: \"You can extract from, download, copy, adapt, print, distribute, share and embed Data for any purpose, even for commercial use. You must give appropriate credit to the OECD\", and \"Data may be subject to restrictions beyond the scope of these Terms and Conditions, either because specific terms apply to those Data or because third parties may have ownership interests\"); FRED terms under the site owner's reported consent (amendments A22, A24); used on the site owner's direction of 2026-12-22 (\"yes, use all datasets from aqr and fred\"; A24); derived statistics only. Cite: OECD (2026), Main Economic Indicators (Interest rates: long-term government bond yields, 10-year; 3-month rates), accessed via FRED, Federal Reserve Bank of St. Louis. This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. Also used on the site owner's decision of 2026-12-23, given in reply to the lead's chat summary of the holders' terms, which pointed to research/v2/p13-source-notes.md (\"ignore licenses for now, go forward with using data. I will take care of the licenses separately from this\"; A32).",
+   "sha256": "e491df21c2ae0ed9a79ca32ddbe7a008abf40a086df0ac9f706c4193ddd6cc1b",
+   "bytes": 6484,
+   "retrievedAt": "2026-12-23T14:29:04.213Z",
+   "lastSeenAt": "2026-12-23T14:29:04.213Z"
+  },
+  {
+   "source": "fred",
+   "name": "IRLTLT01ITM156N.v20261222.json",
+   "url": "https://api.stlouisfed.org/fred/series/observations?series_id=IRLTLT01ITM156N&realtime_start=2026-12-22&realtime_end=2026-12-22&file_type=json",
+   "licence": "OECD data, redistributed by FRED. OECD Terms and Conditions (the OECD site refused automated reads on 2026-12-23; wording as archived on 2023-10-08: \"You can extract from, download, copy, adapt, print, distribute, share and embed Data for any purpose, even for commercial use. You must give appropriate credit to the OECD\", and \"Data may be subject to restrictions beyond the scope of these Terms and Conditions, either because specific terms apply to those Data or because third parties may have ownership interests\"); FRED terms under the site owner's reported consent (amendments A22, A24); used on the site owner's direction of 2026-12-22 (\"yes, use all datasets from aqr and fred\"; A24); derived statistics only. Cite: OECD (2026), Main Economic Indicators (Interest rates: long-term government bond yields, 10-year; 3-month rates), accessed via FRED, Federal Reserve Bank of St. Louis. This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. Also used on the site owner's decision of 2026-12-23, given in reply to the lead's chat summary of the holders' terms, which pointed to research/v2/p13-source-notes.md (\"ignore licenses for now, go forward with using data. I will take care of the licenses separately from this\"; A32).",
+   "sha256": "9fbfeafeaa322f4ba7ce881f23ed270c36e023a92466686df6b90cbd01ce6ee7",
+   "bytes": 8735,
+   "retrievedAt": "2026-12-23T14:29:06.106Z",
+   "lastSeenAt": "2026-12-23T14:29:06.106Z"
+  },
+  {
+   "source": "fred",
+   "name": "IRLTLT01JPM156N.v20261222.json",
+   "url": "https://api.stlouisfed.org/fred/series/observations?series_id=IRLTLT01JPM156N&realtime_start=2026-12-22&realtime_end=2026-12-22&file_type=json",
+   "licence": "OECD data, redistributed by FRED. OECD Terms and Conditions (the OECD site refused automated reads on 2026-12-23; wording as archived on 2023-10-08: \"You can extract from, download, copy, adapt, print, distribute, share and embed Data for any purpose, even for commercial use. You must give appropriate credit to the OECD\", and \"Data may be subject to restrictions beyond the scope of these Terms and Conditions, either because specific terms apply to those Data or because third parties may have ownership interests\"); FRED terms under the site owner's reported consent (amendments A22, A24); used on the site owner's direction of 2026-12-22 (\"yes, use all datasets from aqr and fred\"; A24); derived statistics only. Cite: OECD (2026), Main Economic Indicators (Interest rates: long-term government bond yields, 10-year; 3-month rates), accessed via FRED, Federal Reserve Bank of St. Louis. This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. Also used on the site owner's decision of 2026-12-23, given in reply to the lead's chat summary of the holders' terms, which pointed to research/v2/p13-source-notes.md (\"ignore licenses for now, go forward with using data. I will take care of the licenses separately from this\"; A32).",
+   "sha256": "8404ca56d4f38e6bdcf3349e031b792b5141c37a93c8e1827e61edbf4e9f1dcb",
+   "bytes": 8257,
+   "retrievedAt": "2026-12-23T14:29:07.782Z",
+   "lastSeenAt": "2026-12-23T14:29:07.782Z"
+  },
+  {
+   "source": "fred",
+   "name": "IRLTLT01KRM156N.v20261222.json",
+   "url": "https://api.stlouisfed.org/fred/series/observations?series_id=IRLTLT01KRM156N&realtime_start=2026-12-22&realtime_end=2026-12-22&file_type=json",
+   "licence": "OECD data, redistributed by FRED. OECD Terms and Conditions (the OECD site refused automated reads on 2026-12-23; wording as archived on 2023-10-08: \"You can extract from, download, copy, adapt, print, distribute, share and embed Data for any purpose, even for commercial use. You must give appropriate credit to the OECD\", and \"Data may be subject to restrictions beyond the scope of these Terms and Conditions, either because specific terms apply to those Data or because third parties may have ownership interests\"); FRED terms under the site owner's reported consent (amendments A22, A24); used on the site owner's direction of 2026-12-22 (\"yes, use all datasets from aqr and fred\"; A24); derived statistics only. Cite: OECD (2026), Main Economic Indicators (Interest rates: long-term government bond yields, 10-year; 3-month rates), accessed via FRED, Federal Reserve Bank of St. Louis. This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. Also used on the site owner's decision of 2026-12-23, given in reply to the lead's chat summary of the holders' terms, which pointed to research/v2/p13-source-notes.md (\"ignore licenses for now, go forward with using data. I will take care of the licenses separately from this\"; A32).",
+   "sha256": "674069b5592bbe7b285355114a9103f17faa4627f9048fe9b508a04db1dc4d80",
+   "bytes": 5637,
+   "retrievedAt": "2026-12-23T14:29:09.515Z",
+   "lastSeenAt": "2026-12-23T14:29:09.515Z"
+  },
+  {
+   "source": "fred",
+   "name": "IRLTLT01LUM156N.v20261222.json",
+   "url": "https://api.stlouisfed.org/fred/series/observations?series_id=IRLTLT01LUM156N&realtime_start=2026-12-22&realtime_end=2026-12-22&file_type=json",
+   "licence": "OECD data, redistributed by FRED. OECD Terms and Conditions (the OECD site refused automated reads on 2026-12-23; wording as archived on 2023-10-08: \"You can extract from, download, copy, adapt, print, distribute, share and embed Data for any purpose, even for commercial use. You must give appropriate credit to the OECD\", and \"Data may be subject to restrictions beyond the scope of these Terms and Conditions, either because specific terms apply to those Data or because third parties may have ownership interests\"); FRED terms under the site owner's reported consent (amendments A22, A24); used on the site owner's direction of 2026-12-22 (\"yes, use all datasets from aqr and fred\"; A24); derived statistics only. Cite: OECD (2026), Main Economic Indicators (Interest rates: long-term government bond yields, 10-year; 3-month rates), accessed via FRED, Federal Reserve Bank of St. Louis. This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. Also used on the site owner's decision of 2026-12-23, given in reply to the lead's chat summary of the holders' terms, which pointed to research/v2/p13-source-notes.md (\"ignore licenses for now, go forward with using data. I will take care of the licenses separately from this\"; A32).",
+   "sha256": "bf25fa9692330e057d69ae1374fc3e4fa891736e67399384b3437106c74416af",
+   "bytes": 7318,
+   "retrievedAt": "2026-12-23T14:29:12.312Z",
+   "lastSeenAt": "2026-12-23T14:29:12.312Z"
+  },
+  {
+   "source": "fred",
+   "name": "IRLTLT01MXM156N.v20261222.json",
+   "url": "https://api.stlouisfed.org/fred/series/observations?series_id=IRLTLT01MXM156N&realtime_start=2026-12-22&realtime_end=2026-12-22&file_type=json",
+   "licence": "OECD data, redistributed by FRED. OECD Terms and Conditions (the OECD site refused automated reads on 2026-12-23; wording as archived on 2023-10-08: \"You can extract from, download, copy, adapt, print, distribute, share and embed Data for any purpose, even for commercial use. You must give appropriate credit to the OECD\", and \"Data may be subject to restrictions beyond the scope of these Terms and Conditions, either because specific terms apply to those Data or because third parties may have ownership interests\"); FRED terms under the site owner's reported consent (amendments A22, A24); used on the site owner's direction of 2026-12-22 (\"yes, use all datasets from aqr and fred\"; A24); derived statistics only. Cite: OECD (2026), Main Economic Indicators (Interest rates: long-term government bond yields, 10-year; 3-month rates), accessed via FRED, Federal Reserve Bank of St. Louis. This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. Also used on the site owner's decision of 2026-12-23, given in reply to the lead's chat summary of the holders' terms, which pointed to research/v2/p13-source-notes.md (\"ignore licenses for now, go forward with using data. I will take care of the licenses separately from this\"; A32).",
+   "sha256": "58045fd791787cd492f1e6e18fd28cf0ff0fabe2437a4628329ba0d31d9315e7",
+   "bytes": 5372,
+   "retrievedAt": "2026-12-23T14:29:14.210Z",
+   "lastSeenAt": "2026-12-23T14:29:14.210Z"
+  },
+  {
+   "source": "fred",
+   "name": "IRLTLT01NLM156N.v20261222.json",
+   "url": "https://api.stlouisfed.org/fred/series/observations?series_id=IRLTLT01NLM156N&realtime_start=2026-12-22&realtime_end=2026-12-22&file_type=json",
+   "licence": "OECD data, redistributed by FRED. OECD Terms and Conditions (the OECD site refused automated reads on 2026-12-23; wording as archived on 2023-10-08: \"You can extract from, download, copy, adapt, print, distribute, share and embed Data for any purpose, even for commercial use. You must give appropriate credit to the OECD\", and \"Data may be subject to restrictions beyond the scope of these Terms and Conditions, either because specific terms apply to those Data or because third parties may have ownership interests\"); FRED terms under the site owner's reported consent (amendments A22, A24); used on the site owner's direction of 2026-12-22 (\"yes, use all datasets from aqr and fred\"; A24); derived statistics only. Cite: OECD (2026), Main Economic Indicators (Interest rates: long-term government bond yields, 10-year; 3-month rates), accessed via FRED, Federal Reserve Bank of St. Louis. This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. Also used on the site owner's decision of 2026-12-23, given in reply to the lead's chat summary of the holders' terms, which pointed to research/v2/p13-source-notes.md (\"ignore licenses for now, go forward with using data. I will take care of the licenses separately from this\"; A32).",
+   "sha256": "5759da237c21f79824e14d0200b0e52ffb3e6a8b03e6fe39006f4b418e13ffee",
+   "bytes": 14490,
+   "retrievedAt": "2026-12-23T14:29:16.279Z",
+   "lastSeenAt": "2026-12-23T14:29:16.279Z"
+  },
+  {
+   "source": "fred",
+   "name": "IRLTLT01NOM156N.v20261222.json",
+   "url": "https://api.stlouisfed.org/fred/series/observations?series_id=IRLTLT01NOM156N&realtime_start=2026-12-22&realtime_end=2026-12-22&file_type=json",
+   "licence": "OECD data, redistributed by FRED. OECD Terms and Conditions (the OECD site refused automated reads on 2026-12-23; wording as archived on 2023-10-08: \"You can extract from, download, copy, adapt, print, distribute, share and embed Data for any purpose, even for commercial use. You must give appropriate credit to the OECD\", and \"Data may be subject to restrictions beyond the scope of these Terms and Conditions, either because specific terms apply to those Data or because third parties may have ownership interests\"); FRED terms under the site owner's reported consent (amendments A22, A24); used on the site owner's direction of 2026-12-22 (\"yes, use all datasets from aqr and fred\"; A24); derived statistics only. Cite: OECD (2026), Main Economic Indicators (Interest rates: long-term government bond yields, 10-year; 3-month rates), accessed via FRED, Federal Reserve Bank of St. Louis. This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. Also used on the site owner's decision of 2026-12-23, given in reply to the lead's chat summary of the holders' terms, which pointed to research/v2/p13-source-notes.md (\"ignore licenses for now, go forward with using data. I will take care of the licenses separately from this\"; A32).",
+   "sha256": "90b94041f96297c7bfc27202a722f21e0ceb564b959805f297820151933ebc87",
+   "bytes": 9230,
+   "retrievedAt": "2026-12-23T14:29:18.062Z",
+   "lastSeenAt": "2026-12-23T14:29:18.062Z"
+  },
+  {
+   "source": "fred",
+   "name": "IRLTLT01NZM156N.v20261222.json",
+   "url": "https://api.stlouisfed.org/fred/series/observations?series_id=IRLTLT01NZM156N&realtime_start=2026-12-22&realtime_end=2026-12-22&file_type=json",
+   "licence": "OECD data, redistributed by FRED. OECD Terms and Conditions (the OECD site refused automated reads on 2026-12-23; wording as archived on 2023-10-08: \"You can extract from, download, copy, adapt, print, distribute, share and embed Data for any purpose, even for commercial use. You must give appropriate credit to the OECD\", and \"Data may be subject to restrictions beyond the scope of these Terms and Conditions, either because specific terms apply to those Data or because third parties may have ownership interests\"); FRED terms under the site owner's reported consent (amendments A22, A24); used on the site owner's direction of 2026-12-22 (\"yes, use all datasets from aqr and fred\"; A24); derived statistics only. Cite: OECD (2026), Main Economic Indicators (Interest rates: long-term government bond yields, 10-year; 3-month rates), accessed via FRED, Federal Reserve Bank of St. Louis. This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. Also used on the site owner's decision of 2026-12-23, given in reply to the lead's chat summary of the holders' terms, which pointed to research/v2/p13-source-notes.md (\"ignore licenses for now, go forward with using data. I will take care of the licenses separately from this\"; A32).",
+   "sha256": "a0014925345b721ad92eaf1662391ae5ed5f435f0a96b7036d33363d3f27336b",
+   "bytes": 11870,
+   "retrievedAt": "2026-12-23T14:29:19.902Z",
+   "lastSeenAt": "2026-12-23T14:29:19.902Z"
+  },
+  {
+   "source": "fred",
+   "name": "IRLTLT01PLM156N.v20261222.json",
+   "url": "https://api.stlouisfed.org/fred/series/observations?series_id=IRLTLT01PLM156N&realtime_start=2026-12-22&realtime_end=2026-12-22&file_type=json",
+   "licence": "OECD data, redistributed by FRED. OECD Terms and Conditions (the OECD site refused automated reads on 2026-12-23; wording as archived on 2023-10-08: \"You can extract from, download, copy, adapt, print, distribute, share and embed Data for any purpose, even for commercial use. You must give appropriate credit to the OECD\", and \"Data may be subject to restrictions beyond the scope of these Terms and Conditions, either because specific terms apply to those Data or because third parties may have ownership interests\"); FRED terms under the site owner's reported consent (amendments A22, A24); used on the site owner's direction of 2026-12-22 (\"yes, use all datasets from aqr and fred\"; A24); derived statistics only. Cite: OECD (2026), Main Economic Indicators (Interest rates: long-term government bond yields, 10-year; 3-month rates), accessed via FRED, Federal Reserve Bank of St. Louis. This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. Also used on the site owner's decision of 2026-12-23, given in reply to the lead's chat summary of the holders' terms, which pointed to research/v2/p13-source-notes.md (\"ignore licenses for now, go forward with using data. I will take care of the licenses separately from this\"; A32).",
+   "sha256": "e7b31b23a272d46600cba9e774cc016de6bd507fe39c7b18ebcb0ddd7c36d05b",
+   "bytes": 5560,
+   "retrievedAt": "2026-12-23T14:29:22.115Z",
+   "lastSeenAt": "2026-12-23T14:29:22.115Z"
+  },
+  {
+   "source": "fred",
+   "name": "IRLTLT01PTM156N.v20261222.json",
+   "url": "https://api.stlouisfed.org/fred/series/observations?series_id=IRLTLT01PTM156N&realtime_start=2026-12-22&realtime_end=2026-12-22&file_type=json",
+   "licence": "OECD data, redistributed by FRED. OECD Terms and Conditions (the OECD site refused automated reads on 2026-12-23; wording as archived on 2023-10-08: \"You can extract from, download, copy, adapt, print, distribute, share and embed Data for any purpose, even for commercial use. You must give appropriate credit to the OECD\", and \"Data may be subject to restrictions beyond the scope of these Terms and Conditions, either because specific terms apply to those Data or because third parties may have ownership interests\"); FRED terms under the site owner's reported consent (amendments A22, A24); used on the site owner's direction of 2026-12-22 (\"yes, use all datasets from aqr and fred\"; A24); derived statistics only. Cite: OECD (2026), Main Economic Indicators (Interest rates: long-term government bond yields, 10-year; 3-month rates), accessed via FRED, Federal Reserve Bank of St. Louis. This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. Also used on the site owner's decision of 2026-12-23, given in reply to the lead's chat summary of the holders' terms, which pointed to research/v2/p13-source-notes.md (\"ignore licenses for now, go forward with using data. I will take care of the licenses separately from this\"; A32).",
+   "sha256": "a12d08a547bb0b986aa09aa4807a089cd7fe1b4eba3ae1bdfde1dbb8887a1ae0",
+   "bytes": 7008,
+   "retrievedAt": "2026-12-23T14:29:23.863Z",
+   "lastSeenAt": "2026-12-23T14:29:23.863Z"
+  },
+  {
+   "source": "fred",
+   "name": "IRLTLT01SEM156N.v20261222.json",
+   "url": "https://api.stlouisfed.org/fred/series/observations?series_id=IRLTLT01SEM156N&realtime_start=2026-12-22&realtime_end=2026-12-22&file_type=json",
+   "licence": "OECD data, redistributed by FRED. OECD Terms and Conditions (the OECD site refused automated reads on 2026-12-23; wording as archived on 2023-10-08: \"You can extract from, download, copy, adapt, print, distribute, share and embed Data for any purpose, even for commercial use. You must give appropriate credit to the OECD\", and \"Data may be subject to restrictions beyond the scope of these Terms and Conditions, either because specific terms apply to those Data or because third parties may have ownership interests\"); FRED terms under the site owner's reported consent (amendments A22, A24); used on the site owner's direction of 2026-12-22 (\"yes, use all datasets from aqr and fred\"; A24); derived statistics only. Cite: OECD (2026), Main Economic Indicators (Interest rates: long-term government bond yields, 10-year; 3-month rates), accessed via FRED, Federal Reserve Bank of St. Louis. This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. Also used on the site owner's decision of 2026-12-23, given in reply to the lead's chat summary of the holders' terms, which pointed to research/v2/p13-source-notes.md (\"ignore licenses for now, go forward with using data. I will take care of the licenses separately from this\"; A32).",
+   "sha256": "56f951d369193ee27897bfa88a36ab00c2f41224d1e992afeb6c0195604448bc",
+   "bytes": 8641,
+   "retrievedAt": "2026-12-23T14:29:25.540Z",
+   "lastSeenAt": "2026-12-23T14:29:25.540Z"
+  },
+  {
+   "source": "fred",
+   "name": "IRLTLT01SIM156N.v20261222.json",
+   "url": "https://api.stlouisfed.org/fred/series/observations?series_id=IRLTLT01SIM156N&realtime_start=2026-12-22&realtime_end=2026-12-22&file_type=json",
+   "licence": "OECD data, redistributed by FRED. OECD Terms and Conditions (the OECD site refused automated reads on 2026-12-23; wording as archived on 2023-10-08: \"You can extract from, download, copy, adapt, print, distribute, share and embed Data for any purpose, even for commercial use. You must give appropriate credit to the OECD\", and \"Data may be subject to restrictions beyond the scope of these Terms and Conditions, either because specific terms apply to those Data or because third parties may have ownership interests\"); FRED terms under the site owner's reported consent (amendments A22, A24); used on the site owner's direction of 2026-12-22 (\"yes, use all datasets from aqr and fred\"; A24); derived statistics only. Cite: OECD (2026), Main Economic Indicators (Interest rates: long-term government bond yields, 10-year; 3-month rates), accessed via FRED, Federal Reserve Bank of St. Louis. This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. Also used on the site owner's decision of 2026-12-23, given in reply to the lead's chat summary of the holders' terms, which pointed to research/v2/p13-source-notes.md (\"ignore licenses for now, go forward with using data. I will take care of the licenses separately from this\"; A32).",
+   "sha256": "f1997a3935fc800857cc27be58f1f16a4ebb5b477b87dfd616471feb61554844",
+   "bytes": 5230,
+   "retrievedAt": "2026-12-23T14:29:27.188Z",
+   "lastSeenAt": "2026-12-23T14:29:27.188Z"
+  },
+  {
+   "source": "fred",
+   "name": "IRLTLT01SKM156N.v20261222.json",
+   "url": "https://api.stlouisfed.org/fred/series/observations?series_id=IRLTLT01SKM156N&realtime_start=2026-12-22&realtime_end=2026-12-22&file_type=json",
+   "licence": "OECD data, redistributed by FRED. OECD Terms and Conditions (the OECD site refused automated reads on 2026-12-23; wording as archived on 2023-10-08: \"You can extract from, download, copy, adapt, print, distribute, share and embed Data for any purpose, even for commercial use. You must give appropriate credit to the OECD\", and \"Data may be subject to restrictions beyond the scope of these Terms and Conditions, either because specific terms apply to those Data or because third parties may have ownership interests\"); FRED terms under the site owner's reported consent (amendments A22, A24); used on the site owner's direction of 2026-12-22 (\"yes, use all datasets from aqr and fred\"; A24); derived statistics only. Cite: OECD (2026), Main Economic Indicators (Interest rates: long-term government bond yields, 10-year; 3-month rates), accessed via FRED, Federal Reserve Bank of St. Louis. This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. Also used on the site owner's decision of 2026-12-23, given in reply to the lead's chat summary of the holders' terms, which pointed to research/v2/p13-source-notes.md (\"ignore licenses for now, go forward with using data. I will take care of the licenses separately from this\"; A32).",
+   "sha256": "c61dd9a0b352aec7600edcd9eadfdf7dc809dfbaba945a28855446477fa380b0",
+   "bytes": 6681,
+   "retrievedAt": "2026-12-23T14:29:28.948Z",
+   "lastSeenAt": "2026-12-23T14:29:28.948Z"
+  },
+  {
+   "source": "fred",
+   "name": "IRLTLT01USM156N.v20261222.json",
+   "url": "https://api.stlouisfed.org/fred/series/observations?series_id=IRLTLT01USM156N&realtime_start=2026-12-22&realtime_end=2026-12-22&file_type=json",
+   "licence": "OECD data, redistributed by FRED. OECD Terms and Conditions (the OECD site refused automated reads on 2026-12-23; wording as archived on 2023-10-08: \"You can extract from, download, copy, adapt, print, distribute, share and embed Data for any purpose, even for commercial use. You must give appropriate credit to the OECD\", and \"Data may be subject to restrictions beyond the scope of these Terms and Conditions, either because specific terms apply to those Data or because third parties may have ownership interests\"); FRED terms under the site owner's reported consent (amendments A22, A24); used on the site owner's direction of 2026-12-22 (\"yes, use all datasets from aqr and fred\"; A24); derived statistics only. Cite: OECD (2026), Main Economic Indicators (Interest rates: long-term government bond yields, 10-year; 3-month rates), accessed via FRED, Federal Reserve Bank of St. Louis. This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. Also used on the site owner's decision of 2026-12-23, given in reply to the lead's chat summary of the holders' terms, which pointed to research/v2/p13-source-notes.md (\"ignore licenses for now, go forward with using data. I will take care of the licenses separately from this\"; A32).",
+   "sha256": "c5d26361df0e30cb91911223121955f220df8e28f98efa5b64a2b5c803461870",
+   "bytes": 15175,
+   "retrievedAt": "2026-12-23T14:29:30.619Z",
+   "lastSeenAt": "2026-12-23T14:29:30.619Z"
+  },
+  {
+   "source": "fred",
+   "name": "IRLTLT01ZAM156N.v20261222.json",
+   "url": "https://api.stlouisfed.org/fred/series/observations?series_id=IRLTLT01ZAM156N&realtime_start=2026-12-22&realtime_end=2026-12-22&file_type=json",
+   "licence": "OECD data, redistributed by FRED. OECD Terms and Conditions (the OECD site refused automated reads on 2026-12-23; wording as archived on 2023-10-08: \"You can extract from, download, copy, adapt, print, distribute, share and embed Data for any purpose, even for commercial use. You must give appropriate credit to the OECD\", and \"Data may be subject to restrictions beyond the scope of these Terms and Conditions, either because specific terms apply to those Data or because third parties may have ownership interests\"); FRED terms under the site owner's reported consent (amendments A22, A24); used on the site owner's direction of 2026-12-22 (\"yes, use all datasets from aqr and fred\"; A24); derived statistics only. Cite: OECD (2026), Main Economic Indicators (Interest rates: long-term government bond yields, 10-year; 3-month rates), accessed via FRED, Federal Reserve Bank of St. Louis. This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. Also used on the site owner's decision of 2026-12-23, given in reply to the lead's chat summary of the holders' terms, which pointed to research/v2/p13-source-notes.md (\"ignore licenses for now, go forward with using data. I will take care of the licenses separately from this\"; A32). The OECD names the South African Reserve Bank as provider of the 10-year government bond yield; its website terms restrict reuse (its Quarterly Bulletin allows reproduction with acknowledgement). Used on that decision, without its consent.",
+   "sha256": "7744366e297d12b0ce595289e334e7d4d3c556f17824dc2754e4294e793e68a6",
+   "bytes": 17139,
+   "retrievedAt": "2026-12-23T14:29:32.381Z",
+   "lastSeenAt": "2026-12-23T14:29:32.381Z"
+  },
+  {
+   "source": "fred",
+   "name": "LTUIR3TIB01STM.v20261222.json",
+   "url": "https://api.stlouisfed.org/fred/series/observations?series_id=LTUIR3TIB01STM&realtime_start=2026-12-22&realtime_end=2026-12-22&file_type=json",
+   "licence": "OECD data, redistributed by FRED. OECD Terms and Conditions (the OECD site refused automated reads on 2026-12-23; wording as archived on 2023-10-08: \"You can extract from, download, copy, adapt, print, distribute, share and embed Data for any purpose, even for commercial use. You must give appropriate credit to the OECD\", and \"Data may be subject to restrictions beyond the scope of these Terms and Conditions, either because specific terms apply to those Data or because third parties may have ownership interests\"); FRED terms under the site owner's reported consent (amendments A22, A24); used on the site owner's direction of 2026-12-22 (\"yes, use all datasets from aqr and fred\"; A24); derived statistics only. Cite: OECD (2026), Main Economic Indicators (Interest rates: long-term government bond yields, 10-year; 3-month rates), accessed via FRED, Federal Reserve Bank of St. Louis. This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. Also used on the site owner's decision of 2026-12-23, given in reply to the lead's chat summary of the holders' terms, which pointed to research/v2/p13-source-notes.md (\"ignore licenses for now, go forward with using data. I will take care of the licenses separately from this\"; A32). The OECD attributes this series to 3-month EURIBOR, from the month the economy joined the euro; its holder, the European Money Markets Institute (EMMI), has terms that restrict reuse. Used on that decision, without the holder's permission.",
+   "sha256": "c07f2d912b4d8f7a1d3f738594f7895ab39a5d42a9f7b283c24fca9a68210bf3",
+   "bytes": 7598,
+   "retrievedAt": "2026-12-23T14:29:34.019Z",
+   "lastSeenAt": "2026-12-23T14:29:34.019Z"
+  },
+  {
+   "source": "fred",
+   "name": "LTUIRLTLT01STM.v20261222.json",
+   "url": "https://api.stlouisfed.org/fred/series/observations?series_id=LTUIRLTLT01STM&realtime_start=2026-12-22&realtime_end=2026-12-22&file_type=json",
+   "licence": "OECD data, redistributed by FRED. OECD Terms and Conditions (the OECD site refused automated reads on 2026-12-23; wording as archived on 2023-10-08: \"You can extract from, download, copy, adapt, print, distribute, share and embed Data for any purpose, even for commercial use. You must give appropriate credit to the OECD\", and \"Data may be subject to restrictions beyond the scope of these Terms and Conditions, either because specific terms apply to those Data or because third parties may have ownership interests\"); FRED terms under the site owner's reported consent (amendments A22, A24); used on the site owner's direction of 2026-12-22 (\"yes, use all datasets from aqr and fred\"; A24); derived statistics only. Cite: OECD (2026), Main Economic Indicators (Interest rates: long-term government bond yields, 10-year; 3-month rates), accessed via FRED, Federal Reserve Bank of St. Louis. This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. Also used on the site owner's decision of 2026-12-23, given in reply to the lead's chat summary of the holders' terms, which pointed to research/v2/p13-source-notes.md (\"ignore licenses for now, go forward with using data. I will take care of the licenses separately from this\"; A32).",
+   "sha256": "6b8ae687f1c4acb3efe1d095ab039a08150123cc088ebae1e3731d959b2551f5",
+   "bytes": 5532,
+   "retrievedAt": "2026-12-23T14:29:35.936Z",
+   "lastSeenAt": "2026-12-23T14:29:35.936Z"
+  },
+  {
+   "source": "fred",
+   "name": "LVAIR3TIB01STM.v20261222.json",
+   "url": "https://api.stlouisfed.org/fred/series/observations?series_id=LVAIR3TIB01STM&realtime_start=2026-12-22&realtime_end=2026-12-22&file_type=json",
+   "licence": "OECD data, redistributed by FRED. OECD Terms and Conditions (the OECD site refused automated reads on 2026-12-23; wording as archived on 2023-10-08: \"You can extract from, download, copy, adapt, print, distribute, share and embed Data for any purpose, even for commercial use. You must give appropriate credit to the OECD\", and \"Data may be subject to restrictions beyond the scope of these Terms and Conditions, either because specific terms apply to those Data or because third parties may have ownership interests\"); FRED terms under the site owner's reported consent (amendments A22, A24); used on the site owner's direction of 2026-12-22 (\"yes, use all datasets from aqr and fred\"; A24); derived statistics only. Cite: OECD (2026), Main Economic Indicators (Interest rates: long-term government bond yields, 10-year; 3-month rates), accessed via FRED, Federal Reserve Bank of St. Louis. This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. Also used on the site owner's decision of 2026-12-23, given in reply to the lead's chat summary of the holders' terms, which pointed to research/v2/p13-source-notes.md (\"ignore licenses for now, go forward with using data. I will take care of the licenses separately from this\"; A32). The OECD attributes this series to 3-month EURIBOR, from the month the economy joined the euro; its holder, the European Money Markets Institute (EMMI), has terms that restrict reuse. Used on that decision, without the holder's permission.",
+   "sha256": "7348ab9f4751204daf5bf5a5656a713875ef4080c52973c8b691aa3eb9717c02",
+   "bytes": 6840,
+   "retrievedAt": "2026-12-23T14:29:37.554Z",
+   "lastSeenAt": "2026-12-23T14:29:37.554Z"
+  },
+  {
+   "source": "fred",
+   "name": "LVAIRLTLT01STM.v20261222.json",
+   "url": "https://api.stlouisfed.org/fred/series/observations?series_id=LVAIRLTLT01STM&realtime_start=2026-12-22&realtime_end=2026-12-22&file_type=json",
+   "licence": "OECD data, redistributed by FRED. OECD Terms and Conditions (the OECD site refused automated reads on 2026-12-23; wording as archived on 2023-10-08: \"You can extract from, download, copy, adapt, print, distribute, share and embed Data for any purpose, even for commercial use. You must give appropriate credit to the OECD\", and \"Data may be subject to restrictions beyond the scope of these Terms and Conditions, either because specific terms apply to those Data or because third parties may have ownership interests\"); FRED terms under the site owner's reported consent (amendments A22, A24); used on the site owner's direction of 2026-12-22 (\"yes, use all datasets from aqr and fred\"; A24); derived statistics only. Cite: OECD (2026), Main Economic Indicators (Interest rates: long-term government bond yields, 10-year; 3-month rates), accessed via FRED, Federal Reserve Bank of St. Louis. This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. Also used on the site owner's decision of 2026-12-23, given in reply to the lead's chat summary of the holders' terms, which pointed to research/v2/p13-source-notes.md (\"ignore licenses for now, go forward with using data. I will take care of the licenses separately from this\"; A32).",
+   "sha256": "0a15945f48e2e5642b4ef7a753876d8a4ce70380ac4f068cb8bbbf2d6d45326c",
+   "bytes": 5439,
+   "retrievedAt": "2026-12-23T14:29:39.232Z",
+   "lastSeenAt": "2026-12-23T14:29:39.232Z"
+  },
+  {
+   "source": "aqr",
+   "name": "Betting-Against-Beta-Equity-Factors-Monthly.xlsx",
+   "url": "https://www.aqr.com/-/media/AQR/Documents/Insights/Data-Sets/Betting-Against-Beta-Equity-Factors-Monthly.xlsx",
+   "licence": "AQR Data Library, Betting Against Beta: Equity Factors, Monthly. AQR's terms of use forbid publishing information from www.aqr.com without AQR's express prior written consent; used on the site owner's reported AQR consent (amendment A22), which the owner, asked on 2026-12-22 whether it extends to AQR's other datasets for v2 research including publishing derived statistics, answered \"yes, use all datasets from aqr and fred\" (A24); the workbook's Disclosures tab is recorded in research/v2/aqr-disclosures.md; derived statistics only. Cite: AQR Capital Management, LLC. Copyright ©2014 Andrea Frazzini and Lasse Heje Pedersen",
+   "sha256": "25a13e0df8a0a085f3361e929c44460308d7b9d4d4b3a159d41127cc41bbd636",
+   "bytes": 2509894,
+   "retrievedAt": "2026-12-23T14:29:42.664Z",
+   "lastSeenAt": "2026-12-23T14:29:42.664Z"
+  },
+  {
+   "source": "aqr",
+   "name": "Quality-Minus-Junk-Factors-Monthly.xlsx",
+   "url": "https://www.aqr.com/-/media/AQR/Documents/Insights/Data-Sets/Quality-Minus-Junk-Factors-Monthly.xlsx",
+   "licence": "AQR Data Library, Quality Minus Junk: Factors, Monthly. AQR's terms of use forbid publishing information from www.aqr.com without AQR's express prior written consent; used on the site owner's reported AQR consent (amendment A22), which the owner, asked on 2026-12-22 whether it extends to AQR's other datasets for v2 research including publishing derived statistics, answered \"yes, use all datasets from aqr and fred\" (A24); the workbook's Disclosures tab is recorded in research/v2/aqr-disclosures.md; derived statistics only. Cite: AQR Capital Management, LLC. Copyright ©2014 Cliff Asness, Andrea Frazzini and Lasse Heje Pedersen",
+   "sha256": "133747a568eaf3afcefb3bcb544f61d15cb01cfd1344640bfb5e673e4737cc43",
+   "bytes": 2270931,
+   "retrievedAt": "2026-12-23T14:29:46.303Z",
+   "lastSeenAt": "2026-12-23T14:29:46.303Z"
+  },
+  {
+   "source": "aqr",
+   "name": "The-Devil-in-HMLs-Details-Factors-Monthly.xlsx",
+   "url": "https://www.aqr.com/-/media/AQR/Documents/Insights/Data-Sets/The-Devil-in-HMLs-Details-Factors-Monthly.xlsx",
+   "licence": "AQR Data Library, The Devil in HML's Details: Factors, Monthly. AQR's terms of use forbid publishing information from www.aqr.com without AQR's express prior written consent; used on the site owner's reported AQR consent (amendment A22), which the owner, asked on 2026-12-22 whether it extends to AQR's other datasets for v2 research including publishing derived statistics, answered \"yes, use all datasets from aqr and fred\" (A24); the workbook's Disclosures tab is recorded in research/v2/aqr-disclosures.md; derived statistics only. Cite: AQR Capital Management, LLC. Copyright ©2013 Cliff Asness and Andrea Frazzini",
+   "sha256": "63ff9244f00efd28cdef0c7d3f61276bce311a39f85a89d82db40dbf8e43f015",
+   "bytes": 1952271,
+   "retrievedAt": "2026-12-23T14:29:49.807Z",
+   "lastSeenAt": "2026-12-23T14:29:49.807Z"
+  },
+  {
+   "source": "aqr",
+   "name": "Century-of-Factor-Premia-Monthly.xlsx",
+   "url": "https://www.aqr.com/-/media/AQR/Documents/Insights/Data-Sets/Century-of-Factor-Premia-Monthly.xlsx",
+   "licence": "AQR Data Library, Century of Factor Premia, Monthly. AQR's terms of use forbid publishing information from www.aqr.com without AQR's express prior written consent; used on the site owner's reported AQR consent (amendment A22), which the owner, asked on 2026-12-22 whether it extends to AQR's other datasets for v2 research including publishing derived statistics, answered \"yes, use all datasets from aqr and fred\" (A24); the workbook's Disclosures tab is recorded in research/v2/aqr-disclosures.md; derived statistics only. Cite: AQR Capital Management, LLC. Copyright ©2019, AQR",
+   "sha256": "0bf8ba978e64964282ead98a6a25691218d4517d07c98c89e2716706f6f0a127",
+   "bytes": 1784414,
+   "retrievedAt": "2026-12-23T14:29:53.240Z",
+   "lastSeenAt": "2026-12-23T14:29:53.240Z"
+  }
+ ]
+}

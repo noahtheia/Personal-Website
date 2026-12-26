@@ -1,0 +1,1621 @@
+{
+ "about": "Amendment A30's shape report for P12 and P13 (research/v2/PROTOCOL.md section 11), from the explore-mode panels built on the pinned bytes: every declared id with its holdout status; for each exploration member, its first and last month with a return; runs of the count of exploration members with a return ([from, to, count]); exploreSpan, the first and last month in which any exploration member has a return; the computed exploration window (A26). No value or statistic of a return or rate; no held-out member is read.",
+ "panels": {
+  "P12": {
+   "panel": "P12",
+   "declared": [
+    {
+     "id": "austrlia.BAB",
+     "heldOut": false
+    },
+    {
+     "id": "austrlia.QMJ",
+     "heldOut": false
+    },
+    {
+     "id": "austrlia.HMLD",
+     "heldOut": false
+    },
+    {
+     "id": "austrlia.SMB",
+     "heldOut": false
+    },
+    {
+     "id": "austrlia.UMD",
+     "heldOut": false
+    },
+    {
+     "id": "austria.BAB",
+     "heldOut": true
+    },
+    {
+     "id": "austria.QMJ",
+     "heldOut": true
+    },
+    {
+     "id": "austria.HMLD",
+     "heldOut": true
+    },
+    {
+     "id": "austria.SMB",
+     "heldOut": true
+    },
+    {
+     "id": "austria.UMD",
+     "heldOut": true
+    },
+    {
+     "id": "belgium.BAB",
+     "heldOut": true
+    },
+    {
+     "id": "belgium.QMJ",
+     "heldOut": true
+    },
+    {
+     "id": "belgium.HMLD",
+     "heldOut": true
+    },
+    {
+     "id": "belgium.SMB",
+     "heldOut": true
+    },
+    {
+     "id": "belgium.UMD",
+     "heldOut": true
+    },
+    {
+     "id": "canada.BAB",
+     "heldOut": false
+    },
+    {
+     "id": "canada.QMJ",
+     "heldOut": false
+    },
+    {
+     "id": "canada.HMLD",
+     "heldOut": false
+    },
+    {
+     "id": "canada.SMB",
+     "heldOut": false
+    },
+    {
+     "id": "canada.UMD",
+     "heldOut": false
+    },
+    {
+     "id": "swtzrlnd.BAB",
+     "heldOut": true
+    },
+    {
+     "id": "swtzrlnd.QMJ",
+     "heldOut": true
+    },
+    {
+     "id": "swtzrlnd.HMLD",
+     "heldOut": true
+    },
+    {
+     "id": "swtzrlnd.SMB",
+     "heldOut": true
+    },
+    {
+     "id": "swtzrlnd.UMD",
+     "heldOut": true
+    },
+    {
+     "id": "germany.BAB",
+     "heldOut": true
+    },
+    {
+     "id": "germany.QMJ",
+     "heldOut": true
+    },
+    {
+     "id": "germany.HMLD",
+     "heldOut": true
+    },
+    {
+     "id": "germany.SMB",
+     "heldOut": true
+    },
+    {
+     "id": "germany.UMD",
+     "heldOut": true
+    },
+    {
+     "id": "denmark.BAB",
+     "heldOut": true
+    },
+    {
+     "id": "denmark.QMJ",
+     "heldOut": true
+    },
+    {
+     "id": "denmark.HMLD",
+     "heldOut": true
+    },
+    {
+     "id": "denmark.SMB",
+     "heldOut": true
+    },
+    {
+     "id": "denmark.UMD",
+     "heldOut": true
+    },
+    {
+     "id": "spain.BAB",
+     "heldOut": true
+    },
+    {
+     "id": "spain.QMJ",
+     "heldOut": true
+    },
+    {
+     "id": "spain.HMLD",
+     "heldOut": true
+    },
+    {
+     "id": "spain.SMB",
+     "heldOut": true
+    },
+    {
+     "id": "spain.UMD",
+     "heldOut": true
+    },
+    {
+     "id": "finland.BAB",
+     "heldOut": false
+    },
+    {
+     "id": "finland.QMJ",
+     "heldOut": false
+    },
+    {
+     "id": "finland.HMLD",
+     "heldOut": false
+    },
+    {
+     "id": "finland.SMB",
+     "heldOut": false
+    },
+    {
+     "id": "finland.UMD",
+     "heldOut": false
+    },
+    {
+     "id": "france.BAB",
+     "heldOut": false
+    },
+    {
+     "id": "france.QMJ",
+     "heldOut": false
+    },
+    {
+     "id": "france.HMLD",
+     "heldOut": false
+    },
+    {
+     "id": "france.SMB",
+     "heldOut": false
+    },
+    {
+     "id": "france.UMD",
+     "heldOut": false
+    },
+    {
+     "id": "uk.BAB",
+     "heldOut": true
+    },
+    {
+     "id": "uk.QMJ",
+     "heldOut": true
+    },
+    {
+     "id": "uk.HMLD",
+     "heldOut": true
+    },
+    {
+     "id": "uk.SMB",
+     "heldOut": true
+    },
+    {
+     "id": "uk.UMD",
+     "heldOut": true
+    },
+    {
+     "id": "hongkong.BAB",
+     "heldOut": false
+    },
+    {
+     "id": "hongkong.QMJ",
+     "heldOut": false
+    },
+    {
+     "id": "hongkong.HMLD",
+     "heldOut": false
+    },
+    {
+     "id": "hongkong.SMB",
+     "heldOut": false
+    },
+    {
+     "id": "hongkong.UMD",
+     "heldOut": false
+    },
+    {
+     "id": "ireland.BAB",
+     "heldOut": true
+    },
+    {
+     "id": "ireland.QMJ",
+     "heldOut": true
+    },
+    {
+     "id": "ireland.HMLD",
+     "heldOut": true
+    },
+    {
+     "id": "ireland.SMB",
+     "heldOut": true
+    },
+    {
+     "id": "ireland.UMD",
+     "heldOut": true
+    },
+    {
+     "id": "italy.BAB",
+     "heldOut": false
+    },
+    {
+     "id": "italy.QMJ",
+     "heldOut": false
+    },
+    {
+     "id": "italy.HMLD",
+     "heldOut": false
+    },
+    {
+     "id": "italy.SMB",
+     "heldOut": false
+    },
+    {
+     "id": "italy.UMD",
+     "heldOut": false
+    },
+    {
+     "id": "japan.BAB",
+     "heldOut": false
+    },
+    {
+     "id": "japan.QMJ",
+     "heldOut": false
+    },
+    {
+     "id": "japan.HMLD",
+     "heldOut": false
+    },
+    {
+     "id": "japan.SMB",
+     "heldOut": false
+    },
+    {
+     "id": "japan.UMD",
+     "heldOut": false
+    },
+    {
+     "id": "nethrlnd.BAB",
+     "heldOut": true
+    },
+    {
+     "id": "nethrlnd.QMJ",
+     "heldOut": true
+    },
+    {
+     "id": "nethrlnd.HMLD",
+     "heldOut": true
+    },
+    {
+     "id": "nethrlnd.SMB",
+     "heldOut": true
+    },
+    {
+     "id": "nethrlnd.UMD",
+     "heldOut": true
+    },
+    {
+     "id": "norway.BAB",
+     "heldOut": false
+    },
+    {
+     "id": "norway.QMJ",
+     "heldOut": false
+    },
+    {
+     "id": "norway.HMLD",
+     "heldOut": false
+    },
+    {
+     "id": "norway.SMB",
+     "heldOut": false
+    },
+    {
+     "id": "norway.UMD",
+     "heldOut": false
+    },
+    {
+     "id": "newzland.BAB",
+     "heldOut": false
+    },
+    {
+     "id": "newzland.QMJ",
+     "heldOut": false
+    },
+    {
+     "id": "newzland.HMLD",
+     "heldOut": false
+    },
+    {
+     "id": "newzland.SMB",
+     "heldOut": false
+    },
+    {
+     "id": "newzland.UMD",
+     "heldOut": false
+    },
+    {
+     "id": "singapor.BAB",
+     "heldOut": true
+    },
+    {
+     "id": "singapor.QMJ",
+     "heldOut": true
+    },
+    {
+     "id": "singapor.HMLD",
+     "heldOut": true
+    },
+    {
+     "id": "singapor.SMB",
+     "heldOut": true
+    },
+    {
+     "id": "singapor.UMD",
+     "heldOut": true
+    },
+    {
+     "id": "sweden.BAB",
+     "heldOut": true
+    },
+    {
+     "id": "sweden.QMJ",
+     "heldOut": true
+    },
+    {
+     "id": "sweden.HMLD",
+     "heldOut": true
+    },
+    {
+     "id": "sweden.SMB",
+     "heldOut": true
+    },
+    {
+     "id": "sweden.UMD",
+     "heldOut": true
+    }
+   ],
+   "explore": [
+    {
+     "id": "austrlia.BAB",
+     "first": "1988-12",
+     "last": "2026-10"
+    },
+    {
+     "id": "austrlia.QMJ",
+     "first": "1996-07",
+     "last": "2026-10"
+    },
+    {
+     "id": "austrlia.HMLD",
+     "first": "1990-07",
+     "last": "2026-10"
+    },
+    {
+     "id": "austrlia.SMB",
+     "first": "1990-07",
+     "last": "2026-10"
+    },
+    {
+     "id": "austrlia.UMD",
+     "first": "1986-11",
+     "last": "2026-10"
+    },
+    {
+     "id": "canada.BAB",
+     "first": "1987-02",
+     "last": "2026-10"
+    },
+    {
+     "id": "canada.QMJ",
+     "first": "1989-07",
+     "last": "2026-10"
+    },
+    {
+     "id": "canada.HMLD",
+     "first": "1985-01",
+     "last": "2026-10"
+    },
+    {
+     "id": "canada.SMB",
+     "first": "1985-01",
+     "last": "2026-10"
+    },
+    {
+     "id": "canada.UMD",
+     "first": "1985-01",
+     "last": "2026-10"
+    },
+    {
+     "id": "finland.BAB",
+     "first": "1989-02",
+     "last": "2026-10"
+    },
+    {
+     "id": "finland.QMJ",
+     "first": "1995-07",
+     "last": "2026-10"
+    },
+    {
+     "id": "finland.HMLD",
+     "first": "1990-07",
+     "last": "2026-10"
+    },
+    {
+     "id": "finland.SMB",
+     "first": "1990-07",
+     "last": "2026-10"
+    },
+    {
+     "id": "finland.UMD",
+     "first": "1987-01",
+     "last": "2026-10"
+    },
+    {
+     "id": "france.BAB",
+     "first": "1989-02",
+     "last": "2026-10"
+    },
+    {
+     "id": "france.QMJ",
+     "first": "1995-07",
+     "last": "2026-10"
+    },
+    {
+     "id": "france.HMLD",
+     "first": "1990-07",
+     "last": "2026-10"
+    },
+    {
+     "id": "france.SMB",
+     "first": "1990-07",
+     "last": "2026-10"
+    },
+    {
+     "id": "france.UMD",
+     "first": "1987-01",
+     "last": "2026-10"
+    },
+    {
+     "id": "hongkong.BAB",
+     "first": "1989-02",
+     "last": "2026-10"
+    },
+    {
+     "id": "hongkong.QMJ",
+     "first": "1996-07",
+     "last": "2026-10"
+    },
+    {
+     "id": "hongkong.HMLD",
+     "first": "1990-07",
+     "last": "2026-10"
+    },
+    {
+     "id": "hongkong.SMB",
+     "first": "1990-07",
+     "last": "2026-10"
+    },
+    {
+     "id": "hongkong.UMD",
+     "first": "1987-01",
+     "last": "2026-10"
+    },
+    {
+     "id": "italy.BAB",
+     "first": "1989-02",
+     "last": "2026-10"
+    },
+    {
+     "id": "italy.QMJ",
+     "first": "1995-07",
+     "last": "2026-10"
+    },
+    {
+     "id": "italy.HMLD",
+     "first": "1990-07",
+     "last": "2026-10"
+    },
+    {
+     "id": "italy.SMB",
+     "first": "1990-07",
+     "last": "2026-10"
+    },
+    {
+     "id": "italy.UMD",
+     "first": "1987-01",
+     "last": "2026-10"
+    },
+    {
+     "id": "japan.BAB",
+     "first": "1989-02",
+     "last": "2026-10"
+    },
+    {
+     "id": "japan.QMJ",
+     "first": "1993-07",
+     "last": "2026-10"
+    },
+    {
+     "id": "japan.HMLD",
+     "first": "1988-07",
+     "last": "2026-10"
+    },
+    {
+     "id": "japan.SMB",
+     "first": "1988-07",
+     "last": "2026-10"
+    },
+    {
+     "id": "japan.UMD",
+     "first": "1987-01",
+     "last": "2026-10"
+    },
+    {
+     "id": "norway.BAB",
+     "first": "1989-02",
+     "last": "2026-10"
+    },
+    {
+     "id": "norway.QMJ",
+     "first": "1995-07",
+     "last": "2026-10"
+    },
+    {
+     "id": "norway.HMLD",
+     "first": "1990-07",
+     "last": "2026-10"
+    },
+    {
+     "id": "norway.SMB",
+     "first": "1990-07",
+     "last": "2026-10"
+    },
+    {
+     "id": "norway.UMD",
+     "first": "1987-01",
+     "last": "2026-10"
+    },
+    {
+     "id": "newzland.BAB",
+     "first": "1989-02",
+     "last": "2026-10"
+    },
+    {
+     "id": "newzland.QMJ",
+     "first": "1996-07",
+     "last": "2026-10"
+    },
+    {
+     "id": "newzland.HMLD",
+     "first": "1990-07",
+     "last": "2026-10"
+    },
+    {
+     "id": "newzland.SMB",
+     "first": "1990-07",
+     "last": "2026-10"
+    },
+    {
+     "id": "newzland.UMD",
+     "first": "1987-01",
+     "last": "2026-10"
+    }
+   ],
+   "exploreCounts": [
+    [
+     "1985-01",
+     "1986-10",
+     3
+    ],
+    [
+     "1986-11",
+     "1986-12",
+     4
+    ],
+    [
+     "1987-01",
+     "1987-01",
+     11
+    ],
+    [
+     "1987-02",
+     "1988-06",
+     12
+    ],
+    [
+     "1988-07",
+     "1988-11",
+     14
+    ],
+    [
+     "1988-12",
+     "1989-01",
+     15
+    ],
+    [
+     "1989-02",
+     "1989-06",
+     22
+    ],
+    [
+     "1989-07",
+     "1990-06",
+     23
+    ],
+    [
+     "1990-07",
+     "1990-10",
+     37
+    ],
+    [
+     "1990-11",
+     "1990-12",
+     36
+    ],
+    [
+     "1991-01",
+     "1991-12",
+     37
+    ],
+    [
+     "1992-01",
+     "1992-01",
+     36
+    ],
+    [
+     "1992-02",
+     "1993-06",
+     37
+    ],
+    [
+     "1993-07",
+     "1995-06",
+     38
+    ],
+    [
+     "1995-07",
+     "1996-06",
+     42
+    ],
+    [
+     "1996-07",
+     "2026-10",
+     45
+    ]
+   ],
+   "explorationFrom": "1985-01",
+   "exploreSpan": [
+    "1985-01",
+    "2026-10"
+   ]
+  },
+  "P13": {
+   "panel": "P13",
+   "declared": [
+    {
+     "id": "AT",
+     "heldOut": true
+    },
+    {
+     "id": "AU",
+     "heldOut": false
+    },
+    {
+     "id": "BE",
+     "heldOut": true
+    },
+    {
+     "id": "CH",
+     "heldOut": false
+    },
+    {
+     "id": "CL",
+     "heldOut": true
+    },
+    {
+     "id": "CO",
+     "heldOut": true
+    },
+    {
+     "id": "CR",
+     "heldOut": false
+    },
+    {
+     "id": "CZ",
+     "heldOut": false
+    },
+    {
+     "id": "DE",
+     "heldOut": false
+    },
+    {
+     "id": "DK",
+     "heldOut": true
+    },
+    {
+     "id": "ES",
+     "heldOut": true
+    },
+    {
+     "id": "FI",
+     "heldOut": true
+    },
+    {
+     "id": "FR",
+     "heldOut": false
+    },
+    {
+     "id": "GB",
+     "heldOut": false
+    },
+    {
+     "id": "GR",
+     "heldOut": false
+    },
+    {
+     "id": "HU",
+     "heldOut": true
+    },
+    {
+     "id": "IE",
+     "heldOut": true
+    },
+    {
+     "id": "IL",
+     "heldOut": true
+    },
+    {
+     "id": "IN",
+     "heldOut": true
+    },
+    {
+     "id": "IS",
+     "heldOut": true
+    },
+    {
+     "id": "IT",
+     "heldOut": true
+    },
+    {
+     "id": "JP",
+     "heldOut": false
+    },
+    {
+     "id": "KR",
+     "heldOut": false
+    },
+    {
+     "id": "LT",
+     "heldOut": true
+    },
+    {
+     "id": "LU",
+     "heldOut": true
+    },
+    {
+     "id": "LV",
+     "heldOut": false
+    },
+    {
+     "id": "MX",
+     "heldOut": false
+    },
+    {
+     "id": "NL",
+     "heldOut": false
+    },
+    {
+     "id": "NO",
+     "heldOut": false
+    },
+    {
+     "id": "NZ",
+     "heldOut": false
+    },
+    {
+     "id": "PL",
+     "heldOut": false
+    },
+    {
+     "id": "PT",
+     "heldOut": false
+    },
+    {
+     "id": "SE",
+     "heldOut": true
+    },
+    {
+     "id": "SI",
+     "heldOut": true
+    },
+    {
+     "id": "SK",
+     "heldOut": false
+    },
+    {
+     "id": "US",
+     "heldOut": false
+    },
+    {
+     "id": "ZA",
+     "heldOut": false
+    }
+   ],
+   "explore": [
+    {
+     "id": "AU",
+     "first": "1969-08",
+     "last": "2026-11"
+    },
+    {
+     "id": "CH",
+     "first": "1999-08",
+     "last": "2026-11"
+    },
+    {
+     "id": "CR",
+     "first": "2011-09",
+     "last": "2026-11"
+    },
+    {
+     "id": "CZ",
+     "first": "2000-05",
+     "last": "2026-11"
+    },
+    {
+     "id": "DE",
+     "first": "1964-07",
+     "last": "2026-11"
+    },
+    {
+     "id": "FR",
+     "first": "1970-02",
+     "last": "1998-12"
+    },
+    {
+     "id": "GB",
+     "first": "1964-07",
+     "last": "2026-02"
+    },
+    {
+     "id": "GR",
+     "first": "1997-07",
+     "last": "2000-12"
+    },
+    {
+     "id": "JP",
+     "first": "2002-05",
+     "last": "2026-11"
+    },
+    {
+     "id": "KR",
+     "first": "2000-11",
+     "last": "2026-11"
+    },
+    {
+     "id": "LV",
+     "first": "2001-02",
+     "last": "2013-12"
+    },
+    {
+     "id": "MX",
+     "first": "2002-01",
+     "last": "2026-11"
+    },
+    {
+     "id": "NL",
+     "first": "1982-02",
+     "last": "1998-12"
+    },
+    {
+     "id": "NO",
+     "first": "1985-02",
+     "last": "2026-11"
+    },
+    {
+     "id": "NZ",
+     "first": "1974-01",
+     "last": "2026-11"
+    },
+    {
+     "id": "PL",
+     "first": "2001-02",
+     "last": "2026-11"
+    },
+    {
+     "id": "PT",
+     "first": "1993-08",
+     "last": "1998-12"
+    },
+    {
+     "id": "SK",
+     "first": "2000-10",
+     "last": "2008-12"
+    },
+    {
+     "id": "US",
+     "first": "1964-07",
+     "last": "2026-11"
+    },
+    {
+     "id": "ZA",
+     "first": "1981-01",
+     "last": "2026-11"
+    }
+   ],
+   "exploreCounts": [
+    [
+     "1964-07",
+     "1969-07",
+     3
+    ],
+    [
+     "1969-08",
+     "1970-01",
+     4
+    ],
+    [
+     "1970-02",
+     "1973-12",
+     5
+    ],
+    [
+     "1974-01",
+     "1979-08",
+     6
+    ],
+    [
+     "1979-09",
+     "1979-10",
+     5
+    ],
+    [
+     "1979-11",
+     "1980-12",
+     6
+    ],
+    [
+     "1981-01",
+     "1982-01",
+     7
+    ],
+    [
+     "1982-02",
+     "1985-01",
+     8
+    ],
+    [
+     "1985-02",
+     "1993-07",
+     9
+    ],
+    [
+     "1993-08",
+     "1997-06",
+     10
+    ],
+    [
+     "1997-07",
+     "1998-12",
+     11
+    ],
+    [
+     "1999-01",
+     "1999-07",
+     8
+    ],
+    [
+     "1999-08",
+     "2000-04",
+     9
+    ],
+    [
+     "2000-05",
+     "2000-09",
+     10
+    ],
+    [
+     "2000-10",
+     "2000-10",
+     11
+    ],
+    [
+     "2000-11",
+     "2000-12",
+     12
+    ],
+    [
+     "2001-01",
+     "2001-01",
+     11
+    ],
+    [
+     "2001-02",
+     "2001-12",
+     13
+    ],
+    [
+     "2002-01",
+     "2002-04",
+     14
+    ],
+    [
+     "2002-05",
+     "2007-09",
+     15
+    ],
+    [
+     "2007-10",
+     "2007-11",
+     14
+    ],
+    [
+     "2007-12",
+     "2008-01",
+     15
+    ],
+    [
+     "2008-02",
+     "2008-03",
+     14
+    ],
+    [
+     "2008-04",
+     "2008-04",
+     15
+    ],
+    [
+     "2008-05",
+     "2008-06",
+     14
+    ],
+    [
+     "2008-07",
+     "2008-08",
+     15
+    ],
+    [
+     "2008-09",
+     "2008-10",
+     14
+    ],
+    [
+     "2008-11",
+     "2008-12",
+     15
+    ],
+    [
+     "2009-01",
+     "2009-02",
+     13
+    ],
+    [
+     "2009-03",
+     "2009-03",
+     14
+    ],
+    [
+     "2009-04",
+     "2009-05",
+     13
+    ],
+    [
+     "2009-06",
+     "2009-07",
+     14
+    ],
+    [
+     "2009-08",
+     "2009-09",
+     13
+    ],
+    [
+     "2009-10",
+     "2009-10",
+     14
+    ],
+    [
+     "2009-11",
+     "2010-04",
+     13
+    ],
+    [
+     "2010-05",
+     "2010-05",
+     14
+    ],
+    [
+     "2010-06",
+     "2010-07",
+     13
+    ],
+    [
+     "2010-08",
+     "2010-09",
+     14
+    ],
+    [
+     "2010-10",
+     "2010-11",
+     13
+    ],
+    [
+     "2010-12",
+     "2010-12",
+     14
+    ],
+    [
+     "2011-01",
+     "2011-06",
+     13
+    ],
+    [
+     "2011-07",
+     "2011-10",
+     14
+    ],
+    [
+     "2011-11",
+     "2011-12",
+     15
+    ],
+    [
+     "2012-01",
+     "2012-02",
+     14
+    ],
+    [
+     "2012-03",
+     "2012-05",
+     13
+    ],
+    [
+     "2012-06",
+     "2012-07",
+     14
+    ],
+    [
+     "2012-08",
+     "2012-08",
+     13
+    ],
+    [
+     "2012-09",
+     "2012-09",
+     14
+    ],
+    [
+     "2012-10",
+     "2012-11",
+     15
+    ],
+    [
+     "2012-12",
+     "2013-01",
+     14
+    ],
+    [
+     "2013-02",
+     "2013-02",
+     15
+    ],
+    [
+     "2013-03",
+     "2013-04",
+     14
+    ],
+    [
+     "2013-05",
+     "2013-06",
+     15
+    ],
+    [
+     "2013-07",
+     "2013-10",
+     14
+    ],
+    [
+     "2013-11",
+     "2013-12",
+     13
+    ],
+    [
+     "2014-01",
+     "2014-01",
+     14
+    ],
+    [
+     "2014-02",
+     "2014-03",
+     13
+    ],
+    [
+     "2014-04",
+     "2014-05",
+     14
+    ],
+    [
+     "2014-06",
+     "2014-07",
+     13
+    ],
+    [
+     "2014-08",
+     "2014-08",
+     14
+    ],
+    [
+     "2014-09",
+     "2014-10",
+     13
+    ],
+    [
+     "2014-11",
+     "2014-12",
+     14
+    ],
+    [
+     "2015-01",
+     "2015-02",
+     13
+    ],
+    [
+     "2015-03",
+     "2015-04",
+     14
+    ],
+    [
+     "2015-05",
+     "2015-06",
+     13
+    ],
+    [
+     "2015-07",
+     "2015-07",
+     14
+    ],
+    [
+     "2015-08",
+     "2016-01",
+     13
+    ],
+    [
+     "2016-02",
+     "2016-03",
+     14
+    ],
+    [
+     "2016-04",
+     "2016-05",
+     13
+    ],
+    [
+     "2016-06",
+     "2016-06",
+     14
+    ],
+    [
+     "2016-07",
+     "2016-08",
+     13
+    ],
+    [
+     "2016-09",
+     "2016-10",
+     14
+    ],
+    [
+     "2016-11",
+     "2016-12",
+     13
+    ],
+    [
+     "2017-01",
+     "2017-01",
+     14
+    ],
+    [
+     "2017-02",
+     "2017-03",
+     13
+    ],
+    [
+     "2017-04",
+     "2017-05",
+     14
+    ],
+    [
+     "2017-06",
+     "2017-07",
+     13
+    ],
+    [
+     "2017-08",
+     "2017-09",
+     14
+    ],
+    [
+     "2017-10",
+     "2017-11",
+     13
+    ],
+    [
+     "2017-12",
+     "2017-12",
+     14
+    ],
+    [
+     "2018-01",
+     "2018-02",
+     13
+    ],
+    [
+     "2018-03",
+     "2018-04",
+     14
+    ],
+    [
+     "2018-05",
+     "2018-06",
+     13
+    ],
+    [
+     "2018-07",
+     "2018-08",
+     14
+    ],
+    [
+     "2018-09",
+     "2018-10",
+     13
+    ],
+    [
+     "2018-11",
+     "2018-11",
+     14
+    ],
+    [
+     "2018-12",
+     "2019-01",
+     13
+    ],
+    [
+     "2019-02",
+     "2019-03",
+     14
+    ],
+    [
+     "2019-04",
+     "2019-05",
+     13
+    ],
+    [
+     "2019-06",
+     "2019-06",
+     14
+    ],
+    [
+     "2019-07",
+     "2019-08",
+     13
+    ],
+    [
+     "2019-09",
+     "2019-10",
+     14
+    ],
+    [
+     "2019-11",
+     "2019-12",
+     13
+    ],
+    [
+     "2020-01",
+     "2020-02",
+     14
+    ],
+    [
+     "2020-03",
+     "2020-07",
+     13
+    ],
+    [
+     "2020-08",
+     "2020-09",
+     14
+    ],
+    [
+     "2020-10",
+     "2020-11",
+     13
+    ],
+    [
+     "2020-12",
+     "2021-01",
+     14
+    ],
+    [
+     "2021-02",
+     "2021-03",
+     13
+    ],
+    [
+     "2021-04",
+     "2021-04",
+     14
+    ],
+    [
+     "2021-05",
+     "2021-06",
+     13
+    ],
+    [
+     "2021-07",
+     "2021-08",
+     14
+    ],
+    [
+     "2021-09",
+     "2021-10",
+     13
+    ],
+    [
+     "2021-11",
+     "2021-12",
+     14
+    ],
+    [
+     "2022-01",
+     "2022-02",
+     13
+    ],
+    [
+     "2022-03",
+     "2022-07",
+     14
+    ],
+    [
+     "2022-08",
+     "2022-09",
+     13
+    ],
+    [
+     "2022-10",
+     "2023-02",
+     14
+    ],
+    [
+     "2023-03",
+     "2023-04",
+     13
+    ],
+    [
+     "2023-05",
+     "2023-06",
+     14
+    ],
+    [
+     "2023-07",
+     "2023-08",
+     13
+    ],
+    [
+     "2023-09",
+     "2023-09",
+     14
+    ],
+    [
+     "2023-10",
+     "2023-11",
+     13
+    ],
+    [
+     "2023-12",
+     "2024-01",
+     14
+    ],
+    [
+     "2024-02",
+     "2024-03",
+     13
+    ],
+    [
+     "2024-04",
+     "2024-05",
+     14
+    ],
+    [
+     "2024-06",
+     "2024-07",
+     13
+    ],
+    [
+     "2024-08",
+     "2025-02",
+     14
+    ],
+    [
+     "2025-03",
+     "2025-04",
+     13
+    ],
+    [
+     "2025-05",
+     "2026-02",
+     14
+    ],
+    [
+     "2026-03",
+     "2026-04",
+     12
+    ],
+    [
+     "2026-05",
+     "2026-05",
+     13
+    ],
+    [
+     "2026-06",
+     "2026-07",
+     12
+    ],
+    [
+     "2026-08",
+     "2026-11",
+     13
+    ]
+   ],
+   "explorationFrom": "1964-07",
+   "exploreSpan": [
+    "1964-07",
+    "2026-11"
+   ]
+  }
+ },
+ "agreement": [
+  "SMB: hmld vs bab, exploration countries: 4020 country-months in both, 0 differ",
+  "SMB: hmld vs qmj, exploration countries: 4020 country-months in both, 0 differ",
+  "UMD: hmld vs bab, exploration countries: 4328 country-months in both, 0 differ",
+  "UMD: hmld vs qmj, exploration countries: 4328 country-months in both, 0 differ",
+  "HML Devil: hmld vs bab, exploration countries: 4017 country-months in both, 0 differ",
+  "HML Devil: hmld vs qmj, exploration countries: 4017 country-months in both, 0 differ"
+ ],
+ "centurySheets": [
+  "Century of Factor Premia",
+  "Definition",
+  "Data Sources",
+  "Disclosures"
+ ],
+ "changedSinceEarlierAttempt": []
+}

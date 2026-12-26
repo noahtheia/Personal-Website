@@ -1,0 +1,33 @@
+{
+ "about": "Third trial grid of the Signals v2 lab (research/v2/PROTOCOL.md amendment A29), declared before any return of panels P12 or P13 was read. Families E and F are a post hoc family (A24): they were declared by the lead after grid 2's results were seen (amendment A24) and are labelled post hoc in that sense. Family E (amendment A28): mom_0_12 on P12, the compounded excess return over months t \u2212 11 \u2026 t, relative; P12's publication gap of 2 (amendment A27) puts the event and book over t + 3 \u2026 t + h + 2, so a forecast can be issued when AQR has published month t. Family F (A28): carry on P13, the term spread of month t's averages (the 10-year yield minus the 3-month rate, both monthly averages for month t; A27), relative; P13's gap is 3 (A1's 1 for monthly averages plus P13's publication gap of 2, A27), which puts the event and book over t + 4 \u2026 t + h + 3, so a forecast can be issued when FRED has the OECD's averages for month t. The gap comes from the panel, not from this file; crossSectional takes its default. Each of E and F is tested at a family p of 0.05 and places at most one entry, provisional (A28) until its Stage 2 calibration under A28; families A, B and D are not re-scored.",
+ "trials": [
+  {
+   "family": "E",
+   "panel": "P12",
+   "signal": "mom_0_12",
+   "event": "relative",
+   "h": 1
+  },
+  {
+   "family": "E",
+   "panel": "P12",
+   "signal": "mom_0_12",
+   "event": "relative",
+   "h": 3
+  },
+  {
+   "family": "F",
+   "panel": "P13",
+   "signal": "carry",
+   "event": "relative",
+   "h": 1
+  },
+  {
+   "family": "F",
+   "panel": "P13",
+   "signal": "carry",
+   "event": "relative",
+   "h": 3
+  }
+ ]
+}

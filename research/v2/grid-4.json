@@ -1,0 +1,29 @@
+{
+ "about": "Fourth trial grid of the Signals v2 lab (research/v2/PROTOCOL.md amendment A33 (g)), declared before any of its trials runs. It runs once, from the raw files its entries ran on, after a dry run on synthetic panels (A30) and after (e)'s diagnostics and B's and F's calibrations are committed (A33's order of Stage 2, step 3). Family I is post hoc (A33): A33 was written after every result of grids 1 to 3, A21's step-down and the short list had been seen. Its trials are A17's publication-year variants of the short list's P9 entries: entry 1, family A's mom_1_12, relative, h = 3 (spec hash 7495a0e05e7c...); entry 4, family B's trend_12, directional, h = 3 (8383b86cd46d...); entry 5, family B's trend_12, directional, h = 1 (87e3580bad64...). Each is its entry's spec in family I with blankBefore \"publication-year\": each P9 member's excess returns are blanked in every month before January of its paper's publication year, the Year column of SignalDoc.csv, the only column read for it. A member without a valid year (the lab's check: an integer from 1900 to the current year; the protocol names no range) stops the run before any trial is ledgered. The panel, its members and its quarantine digest are P9's; crossSectional takes its default. Family I is reported only and never short-listed; its reality-check p is reported, labelled uncalibrated because family I holds directional trials, and decides nothing. Families A and B are not re-scored: their lines, A21's step-down basis and B's calibration trials stay as they are.",
+ "trials": [
+  {
+   "family": "I",
+   "panel": "P9",
+   "signal": "mom_1_12",
+   "event": "relative",
+   "h": 3,
+   "blankBefore": "publication-year"
+  },
+  {
+   "family": "I",
+   "panel": "P9",
+   "signal": "trend_12",
+   "event": "directional",
+   "h": 3,
+   "blankBefore": "publication-year"
+  },
+  {
+   "family": "I",
+   "panel": "P9",
+   "signal": "trend_12",
+   "event": "directional",
+   "h": 1,
+   "blankBefore": "publication-year"
+  }
+ ]
+}
