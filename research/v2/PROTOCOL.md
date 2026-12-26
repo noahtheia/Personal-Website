@@ -1034,6 +1034,7 @@ Made by the lead at step 7 of A33's order of Stage 2, after family H's run and A
   - **(a) Reproduction first.** Before the run starts, it builds P8, P9 and P13 from the recorded bytes, puts them in explore mode, and re-scores entries 1, 2, 3 and 5, the publication-year variants of entries 1 and 5, and the combined book and its variant, with the functions that score the held-out sets.
     - Each must reproduce its ledger line within the tolerance of `sameNumber`, `dsr` excepted, as in A33 (e).
     - On any mismatch the run stops before it reads a held-out member, and an amendment records the mismatch.
+    - **Ahead of the run** (added on 2026-12-26, before any of Stage 3's code ran): a check and the dry run may make this comparison too, since a mismatch found after the freeze would cost a second freeze. They read exploration data only, print whether each line reproduces and by how much it differs, and add no trial and no ledger line.
   - **(b) Sets.**
     - **Variants (A33 (g)).** Each P9 member's months before January of its paper's year are blanked first. W is then found on what is left, and every array is blanked before W. A member to which `SignalDoc.csv` gives no valid year is left out of the variant, and the report names it. The latest year accepted is 2026, the release's own.
     - **The variants scored:** entry 1's on its held-out set, and entry 5's on the pre-1964 set and on the broad set.
