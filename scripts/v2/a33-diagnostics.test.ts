@@ -54,6 +54,7 @@ import {
   type A33Options,
   type A33Record,
 } from "./a33-diagnostics.ts";
+import { combinedSpecs } from "./combined-book.ts";
 import {
   appendFamilyLine,
   CODE_PATHS,
@@ -338,6 +339,10 @@ test("the trials are refused when an entry is missing, an entry's hash names ano
   const swapped = A33_ENTRIES.map((e) => (e.entry === 5 ? { ...e, h: 3 } : e));
   assert.throws(() => a33Targets(real, { entries: swapped }), /entry 5 .* in the ledger, not/);
   assert.throws(() => a33Targets(real, { auditTrials: 9 }), /10 P8 trials, not the 9/);
+  // A34 (c): family H's specs carry P9 as a placeholder, so they are on no panel's list.
+  const p9 = new Set(real.filter((t) => t.metrics && t.spec.panel === "P9" && t.spec.family !== "H").map((t) => t.specHash)).size;
+  const books = combinedSpecs().map((spec): Trial => ({ ...real[0], spec, specHash: specHash(spec) }));
+  assert.ok(a33Targets([...real, ...books], { auditPanel: "P9", auditTrials: p9 }).every((t) => t.trial.spec.family !== "H"));
   // Without entry 3's line the P8 audit is short too, and entry 3 is not among its trials.
   const noEntry3 = real.filter((t) => t.specHash !== A33_ENTRIES[2].specHash);
   assert.throws(

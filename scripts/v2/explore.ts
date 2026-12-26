@@ -124,7 +124,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { drawMap } from "../../lib/regime/placebo.ts";
 import { EXPANDING_MIN, forecast, placeboScorer, zScores, type ForecastSpec } from "../../lib/v2/lab/forecast.ts";
-import { appendTrial, checkAppendOnly, familyResults, GENESIS, parseLedger, readTrials, sha256, specFromGrid, specHash, type Trial, type TrialInput, type TrialSpec } from "../../lib/v2/lab/ledger.ts";
+import { appendTrial, checkAppendOnly, COMBINED_FAMILY, familyResults, GENESIS, parseLedger, readTrials, sha256, specFromGrid, specHash, type Trial, type TrialInput, type TrialSpec } from "../../lib/v2/lab/ledger.ts";
 import { evaluateForecast, type ForecastMetrics } from "../../lib/v2/lab/metrics.ts";
 import { buyAndHoldInput, deflatedSharpe, prepareBook, tiltBook, tiltBookSharpe, trialSharpeVariance, type BookPrep, type BookStats, type Deflation, type Range } from "../../lib/v2/lab/portfolio.ts";
 import { forwardDraws, IDENTITY_DRAW, readableSpan, realityCheck, type RealityCheckResult, type RealityTrial, type TrialScore } from "../../lib/v2/lab/reality-check.ts";
@@ -236,10 +236,10 @@ export const POST_HOC_A24_LABEL = "post hoc family (A24)";
 
 /**
  * Amendment A33's families, added after every exploration result had been seen: each report labels
- * them POST_HOC_A33_LABEL, and that is all this list does (A33 labels families H and I; H joins
- * when its grid is declared). (g)'s rules read PUBLICATION_YEAR_FAMILIES.
+ * them POST_HOC_A33_LABEL, and that is all this list does (A33 labels families H and I). (g)'s rules
+ * read PUBLICATION_YEAR_FAMILIES; family H's grid runs in scripts/v2/combined-book.ts, never here.
  */
-export const A33_FAMILIES: readonly string[] = ["I"];
+export const A33_FAMILIES: readonly string[] = ["H", "I"];
 /** The label every report gives what A33 adds or governs (A33: "post hoc (A33)"), family I's results included. */
 export const POST_HOC_A33_LABEL = "post hoc (A33)";
 /** A33 (g)'s family: I, A17's publication-year variants of the short list's P9 entries. Only its trials carry blankBefore; its p label, note, report text and the order, grid, data and run-once checks are (g)'s. */
@@ -258,8 +258,8 @@ export function publicationYearVariant(spec: TrialSpec): TrialSpec {
   return { ...spec, family: PUBLICATION_YEAR_FAMILIES[0], extra: { ...(spec.extra ?? {}), blankBefore: BLANK_PUBLICATION_YEAR } };
 }
 
-/** Families the protocol reports but does not confirm (section 5: "D. Secondary, reported, not confirmed"; A28: G, E's publication-year variant; A33 (g): I, A17's publication-year variants on P9): their trials never take a short-list place. */
-export const NOT_CONFIRMED_FAMILIES: readonly string[] = ["D", "G", "I"];
+/** Families the protocol reports but does not confirm (section 5: "D. Secondary, reported, not confirmed"; A28: G, E's publication-year variant; A33 (f): H, the short list as one book; A33 (g): I, A17's publication-year variants on P9): their trials never take a short-list place. */
+export const NOT_CONFIRMED_FAMILIES: readonly string[] = ["D", "G", "H", "I"];
 /** The selection note of a trial in a family that is not confirmed. */
 export const NOT_CONFIRMED_NOTE = "reported, not confirmed (protocol section 5): never short-listed";
 /** The selection note of a family I trial (A33 (g)), with A33's label. */
@@ -337,6 +337,8 @@ export function parseGrid(raw: unknown): GridTrial[] {
     if (!t || typeof t !== "object" || Array.isArray(t)) throw new Error(`${at}: not an object`);
     const o = t as Record<string, unknown>;
     const unknown = Object.keys(o).filter((k) => !GRID_KEYS.includes(k));
+    // A33 (f), A34 (c): family H's trials are books of several panels' entries, with no signal of their own to score.
+    if (o.family === COMBINED_FAMILY) throw new Error(`${at}: family ${COMBINED_FAMILY}'s grid (the combined book) runs in scripts/v2/combined-book.ts, not here`);
     if (unknown.length) throw new Error(`${at}: unknown fields ${unknown.join(", ")}`);
     if (!PANEL_IDS.includes(o.panel as PanelId)) throw new Error(`${at}: bad panel ${JSON.stringify(o.panel)}`);
     if (o.crossSectional !== undefined && typeof o.crossSectional !== "boolean") throw new Error(`${at}: crossSectional must be true or false`);

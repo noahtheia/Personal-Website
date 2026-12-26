@@ -94,7 +94,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { bookSeries, fieldMismatches, forecastSC, grossIdentity, largestAbs, pearsonByMonth, sharpeOver, statsBounds, topContributor, type SeriesRow } from "../../lib/v2/lab/diagnostics.ts";
 import { forecast, type Forecast } from "../../lib/v2/lab/forecast.ts";
-import { readTrials, sha256, type Trial, type TrialInput, type TrialMetrics } from "../../lib/v2/lab/ledger.ts";
+import { COMBINED_FAMILY, readTrials, sha256, type Trial, type TrialInput, type TrialMetrics } from "../../lib/v2/lab/ledger.ts";
 import { evaluateForecast } from "../../lib/v2/lab/metrics.ts";
 import { tiltBook, type BookResult } from "../../lib/v2/lab/portfolio.ts";
 import { assertExplorePanel, checkHoldoutRecord, loadExplorePanels, manifestHashes, staleTerms, staleTermsAdvice, type ExplorePanel, type SourceHash } from "../../lib/v2/panels/index.ts";
@@ -230,7 +230,8 @@ export function a33Targets(ledger: readonly Trial[], o: { entries?: readonly A33
     if (JSON.stringify(got) !== JSON.stringify(want)) problems.push(`entry ${e.entry} (${e.specHash.slice(0, 12)}) is ${JSON.stringify(got)} in the ledger, not ${JSON.stringify(want)}`);
     out.push({ trial: t, roles: [`entry ${e.entry}`], entry: e, audit: false, gap });
   }
-  const audited = [...latest.values()].filter((t) => t.spec.panel === auditPanel);
+  // A34 (c): family H's specs name a placeholder panel, so they are on no panel's list.
+  const audited = [...latest.values()].filter((t) => t.spec.panel === auditPanel && t.spec.family !== COMBINED_FAMILY);
   if (audited.length !== auditTrials) problems.push(`the ledger has ${audited.length} ${auditPanel} trials, not the ${auditTrials} the audit covers`);
   const auditEntries = entries.filter((e) => e.panel === auditPanel);
   for (const e of auditEntries) if (!audited.some((t) => t.specHash === e.specHash)) problems.push(`entry ${e.entry} is not among the ledger's ${auditPanel} trials`);

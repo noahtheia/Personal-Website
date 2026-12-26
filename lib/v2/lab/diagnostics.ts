@@ -166,6 +166,36 @@ export function grossIdentity(book: Pick<BookResult, "gross" | "weights">, x: re
   return { months, reproduces: differing.length === 0, maxAbsDiff, differing };
 }
 
+// ---------------------------------------------------------------- turnover with drift trades
+
+/**
+ * A33 (d)6's drift turnover: τ_d(t) = Σ_i |Ŵ_i(t) − Ŵ_i(t − 1)·(1 + x_i(t))/(1 + g(t))|
+ * at every t with a turnover (the book live), NaN elsewhere. g(t) is the book's
+ * gross return, 0 where it is undefined; a missing x_i(t) counts 0; where the
+ * book held nothing at t − 1 the drift term is 0. Where 1 + g(t) ≤ 0 the formula
+ * has no meaning: τ_d(t) is NaN and undefinedAt is the first such month (-1 when
+ * there is none; A34 (c): the line is then reported as not defined).
+ */
+export function driftTurnover(weights: readonly Series[], x: readonly Series[], gross: Series, turnover: Series): { tau: Float64Array; undefinedAt: number } {
+  if (weights.length !== x.length) throw new Error(`diagnostics: ${weights.length} weight rows for ${x.length} members`);
+  const T = turnover.length;
+  const tau = new Float64Array(T).fill(NaN);
+  let undefinedAt = -1;
+  for (let t = 0; t < T; t++) {
+    if (!Number.isFinite(turnover[t])) continue;
+    const growth = 1 + (Number.isFinite(gross[t]) ? gross[t] : 0);
+    let sum = 0;
+    for (let i = 0; i < weights.length; i++) {
+      const before = t > 0 ? weights[i][t - 1] : 0;
+      const drifted = before === 0 ? 0 : (before * (1 + (Number.isFinite(x[i][t]) ? x[i][t] : 0))) / growth;
+      sum += Math.abs(weights[i][t] - drifted);
+    }
+    if (growth > 0) tau[t] = sum;
+    else if (undefinedAt < 0) undefinedAt = t;
+  }
+  return { tau, undefinedAt };
+}
+
 // ---------------------------------------------------------------- the book's monthly series
 
 export type SeriesRow = { s: number; gross: number; net: number; turnover: number };

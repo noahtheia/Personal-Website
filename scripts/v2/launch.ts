@@ -1,11 +1,12 @@
 // The entry of A33's once-only Stage 2 runs that bind a commit before reading
-// any panel (research/v2/PROTOCOL.md section 13): npm runs step 1's
-// diagnostics and step 2's calibrations through this file.
+// any panel (research/v2/PROTOCOL.md sections 13 and 14): npm runs step 1's
+// diagnostics, step 2's calibrations and step 5's combined book through this file.
 //
 //   npm run v2:a33-diagnostics:check       node --experimental-strip-types scripts/v2/launch.ts scripts/v2/a33-diagnostics.ts --check
 //   npm run v2:a33-diagnostics             node --experimental-strip-types scripts/v2/launch.ts scripts/v2/a33-diagnostics.ts
 //   npm run v2:family-calibrate -- --family B|F [--time] [--workers N]
 //                                          node --experimental-strip-types scripts/v2/launch.ts scripts/v2/family-calibrate.ts --family B|F ...
+//   npm run v2:combined-book [-- --dry-run]  node --experimental-strip-types scripts/v2/launch.ts scripts/v2/combined-book.ts
 //
 // Node reads every module a script imports before any of the script's code
 // runs. A run that read HEAD itself would read it only once the lab's code was
@@ -19,7 +20,7 @@
 // the commit found here and nothing under those paths was changed or untracked
 // here (launchProblems in a33-order.ts): the code node loaded is then the
 // commit the record names. A real run started without this file refuses too;
-// a preview (--check, --time) reports the same refusals. Not seen: a change
+// a preview (--check, --time, --dry-run) reports the same refusals. Not seen: a change
 // made and undone while node loads the script (a fraction of a second), and a
 // change to this file itself, which reads HEAD and computes nothing else.
 //
@@ -34,7 +35,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 export type Launch = { head: string | null; status: string[]; error: string | null };
 
 /** The scripts it starts, from the repository root. */
-export const LAUNCHED = ["scripts/v2/a33-diagnostics.ts", "scripts/v2/family-calibrate.ts"] as const;
+export const LAUNCHED = ["scripts/v2/a33-diagnostics.ts", "scripts/v2/family-calibrate.ts", "scripts/v2/combined-book.ts"] as const;
 
 /**
  * The paths whose status it reads: lib and scripts, which hold every module the

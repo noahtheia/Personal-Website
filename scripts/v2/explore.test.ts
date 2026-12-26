@@ -343,8 +343,8 @@ async function runSyntheticGrid(grid: GridTrial[]): Promise<ExplorationReport> {
 }
 
 test("family D is reported, not confirmed (protocol section 5): a D trial that meets the rule is never short-listed; the same trial in family A is", async () => {
-  // A33 (g): family I, A17's publication-year variants on P9, is reported only too.
-  assert.deepEqual(NOT_CONFIRMED_FAMILIES, ["D", "G", "I"]);
+  // A33 (f), (g): family H, the short list as one book, and family I, A17's publication-year variants on P9, are reported only too.
+  assert.deepEqual(NOT_CONFIRMED_FAMILIES, ["D", "G", "H", "I"]);
   const report = await sameTrialInFamilies(["A", "D"]);
   const [a, d] = ["A", "D"].map((f) => report.trials.find((t) => t.family === f)!);
   // Both trials meet the rule on the same data ...

@@ -24,6 +24,7 @@ import { isHeldOut } from "../../lib/v2/quarantine.ts";
 import type { Panel, PanelId } from "../../lib/v2/types.ts";
 import { calibratedLevel, latestFamilyLine } from "./a21.ts";
 import { A33_STEPS, historyProblem, inHistory } from "./a33-order.ts";
+import { combinedSpecs } from "./combined-book.ts";
 import { appendFamilyLine, evaluateTrial, finiteOrNull, panelState, parseFamilyLines, POST_HOC_A24_LABEL, rng, runExploration, trialSpec, type FamilyLine, type Git, type GridTrial } from "./explore.ts";
 import {
   A23_STREAM,
@@ -701,13 +702,15 @@ test("refusals: A33's order (a later step has run or started: family I's or fami
     [
       [3, ["I"]],
       [5, ["H"]],
+      [8, []],
     ],
   );
-  for (const s of LATER_STEPS) {
+  const H = combinedSpecs()[0];
+  for (const s of LATER_STEPS.filter((x) => x.families.length)) {
     const root = refusalRoot();
     const later = () => laterStepProblems(root, fakeGit(), at(root).cacheRoot);
     assert.deepEqual(later(), []);
-    appendTrial({ spec: spec(s.families[0]), quarantineDigest: "0".repeat(64), metrics: null }, { file: path.join(root, "research", "v2", "trials.jsonl"), root });
+    appendTrial({ spec: s.families[0] === "H" ? H : spec(s.families[0]), quarantineDigest: "0".repeat(64), metrics: null }, { file: path.join(root, "research", "v2", "trials.jsonl"), root });
     assert.deepEqual(later(), [`${s.name} has run or started (the ledger holds its trials): A33's order runs B's and F's calibrations (step 2) before it`]);
     for (const cal of [B_CALIBRATION, F_CALIBRATION]) assert.deepEqual(setupRefusals(cal, { ...at(root), git: fakeGit() }), later(), `${cal.family} after family ${s.families[0]}'s grid`);
   }
@@ -734,7 +737,14 @@ test("refusals: A33's order (a later step has run or started: family I's or fami
     return fakeGit()(args);
   };
   const blind = refusalRoot();
-  assert.deepEqual(laterStepProblems(blind, noLog, at(blind).cacheRoot), ["family I's grid (A33 (g), step 3) has run or started (git cannot tell whether research/v2/exploration-4.json was ever committed (fatal: bad revision)): A33's order runs B's and F's calibrations (step 2) before it"]);
+  assert.deepEqual(
+    laterStepProblems(blind, noLog, at(blind).cacheRoot),
+    [
+      ["family I's grid (A33 (g), step 3)", "exploration-4.json"],
+      ["family H's grid (A33 (f), step 5)", "exploration-5.json"],
+      ["the freeze (step 8)", "config-v2.json"],
+    ].map(([name, file]) => `${name} has run or started (git cannot tell whether research/v2/${file} was ever committed (fatal: bad revision)): A33's order runs B's and F's calibrations (step 2) before it`),
+  );
   // A ledger that does not parse cannot show the order: refused.
   const broken = refusalRoot();
   writeFileSync(path.join(broken, "research", "v2", "trials.jsonl"), "{}\n");

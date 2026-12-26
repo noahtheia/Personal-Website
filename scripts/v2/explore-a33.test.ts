@@ -165,15 +165,15 @@ const GRID4_TRIALS = () => parseGrid(JSON.parse(GRID4));
 /** The entry a variant blanks: the same trial in the entry's family, without the field. */
 const entryOf = (g: GridTrial): GridTrial => ({ family: g.event === "relative" ? "A" : "B", panel: g.panel, signal: g.signal, event: g.event, h: g.h });
 
-test("labels: family I is post hoc (A33), reported only, with a p label of its own; no other family's label changes", () => {
-  assert.deepEqual(A33_FAMILIES, ["I"]);
+test("labels: families H and I are post hoc (A33) and reported only; family I has a p label of its own; no other family's label changes", () => {
+  assert.deepEqual(A33_FAMILIES, ["H", "I"]);
   assert.deepEqual(PUBLICATION_YEAR_FAMILIES, ["I"]);
   assert.equal(POST_HOC_A33_LABEL, "post hoc (A33)");
   const protocol = read("research/v2/PROTOCOL.md");
   assert.ok(protocol.includes("post hoc (A33)"), 'PROTOCOL.md has the exact text "post hoc (A33)"');
   assert.ok(protocol.includes(`carries the label "${POST_HOC_A33_LABEL}", a constant in \`scripts/v2/explore.ts\` beside \`POST_HOC_A24_LABEL\``));
   assert.notEqual(POST_HOC_A33_LABEL, POST_HOC_A24_LABEL);
-  assert.ok(NOT_CONFIRMED_FAMILIES.includes("I"));
+  for (const f of A33_FAMILIES) assert.ok(NOT_CONFIRMED_FAMILIES.includes(f), f);
   assert.equal(P_REPORTED_ONLY_A33, "uncalibrated (reported only, A33)");
   assert.equal(familyPStatus("I", ["relative"]), P_REPORTED_ONLY_A33);
   assert.equal(familyPStatus("I", ["relative", "directional", "directional"]), P_REPORTED_ONLY_A33);
@@ -961,17 +961,17 @@ test("A33's order for step 3: family H's grid (step 5) having run or started ref
   assert.ok(main.indexOf("laterStepProblems(3") > main.indexOf("if (familyI) {") && main.indexOf("laterStepProblems(3") < main.indexOf("loadExplorePanels("));
 });
 
-test("A33's label list and (g)'s rules are separate: a family listed in A33_FAMILIES for its label (as H will be at step 5) gets the label and none of (g)'s rules", async () => {
+test("A33's label list and (g)'s rules are separate: a family listed in A33_FAMILIES for its label (J here, a stand-in: H's grid does not run in explore.ts) gets the label and none of (g)'s rules", async () => {
   assert.deepEqual(PUBLICATION_YEAR_FAMILIES, ["I"]);
   const labelled = A33_FAMILIES as string[];
-  labelled.push("H");
+  labelled.push("J");
   try {
-    const h: GridTrial = { family: "H", panel: "P9", signal: "mom_1_12", event: "relative", h: 3 };
+    const h: GridTrial = { family: "J", panel: "P9", signal: "mom_1_12", event: "relative", h: 3 };
     // No blankBefore is asked of it, or allowed.
     assert.equal(parseGrid({ trials: [h] })[0].blankBefore, undefined);
     assert.throws(() => parseGrid({ trials: [{ ...h, blankBefore: BLANK_PUBLICATION_YEAR }] }), /no other family has one/);
     // Its p label and the order, grid, run-once and data checks are not (g)'s.
-    assert.equal(familyPStatus("H", ["relative"]), P_AS_SPECIFIED);
+    assert.equal(familyPStatus("J", ["relative"]), P_AS_SPECIFIED);
     const noGit: Git = () => {
       throw new Error("git asked");
     };
@@ -982,18 +982,22 @@ test("A33's label list and (g)'s rules are separate: a family listed in A33_FAMI
     // A run labels it post hoc (A33), without (g)'s note, p label or text.
     const sb = sandbox([h]);
     const { report } = await runExploration({ panels: { P9: p9() }, grid: [h], ...sb, stride: 10, now });
-    assert.equal(report.families.H.label, POST_HOC_A33_LABEL);
+    assert.equal(report.families.J.label, POST_HOC_A33_LABEL);
     assert.equal(report.trials[0].label, POST_HOC_A33_LABEL);
     assert.ok(!("blankBefore" in report.trials[0]));
     assert.notEqual(report.trials[0].selection.familyPStatus, P_REPORTED_ONLY_A33);
     assert.notEqual(report.trials[0].selection.note, A33_NOT_CONFIRMED_NOTE);
     assert.ok(!report.about.includes(A33_ABOUT) && !report.about.includes("step 3 of amendment A33's order") && !report.about.includes("A33 (b)"));
     assert.match(report.about, /sections 8 to 13: A1–A33/);
-    assert.equal(report.about, explorationAbout(sb.gridFile, ["H"]));
+    assert.equal(report.about, explorationAbout(sb.gridFile, ["J"]));
   } finally {
     labelled.pop();
   }
-  assert.deepEqual(A33_FAMILIES, ["I"]);
+  assert.deepEqual(A33_FAMILIES, ["H", "I"]);
+});
+
+test("family H's grid does not run in explore.ts (A33 (f), A34 (c)): parseGrid refuses it and names the script that runs it", () => {
+  assert.throws(() => parseGrid({ trials: [{ family: "H", panel: "P9", signal: "mom_1_12", event: "relative", h: 3 }] }), /family H's grid \(the combined book\) runs in scripts\/v2\/combined-book\.ts, not here/);
 });
 
 test("static guard: the runner takes only the pure blanking function from P9's module", () => {

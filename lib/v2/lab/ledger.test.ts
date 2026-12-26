@@ -8,6 +8,7 @@ import {
   appendTrial,
   canonicalJson,
   checkAppendOnly,
+  combinedDigest,
   familyResults,
   GENESIS,
   isRerunNote,
@@ -222,4 +223,59 @@ test("A5: a directional result line may carry bhNetSharpe (optional and additive
   // It is stored after the fixed metrics, so the line keeps their order.
   assert.match(text.split("\n")[1], /"nwT":1\.1,"bhNetSharpe":0\.41\}/);
   assert.throws(() => appendTrial(input({ spec: { ...dir, h: 6 }, metrics: { ...metrics(), bhNetSharpe: "high" } as unknown as TrialInput["metrics"] }), { file, now }), /bhNetSharpe must be a number or null/);
+});
+
+test("family H's specs name their sleeves (A33 (f), A34 (c)), no other family's may, and every line in the real ledger keeps its spec hash", () => {
+  const e = (k: number) => createHash("sha256").update(`entry ${k}`).digest("hex");
+  const sleeves = [
+    { panel: "P8" as const, entries: [e(3)], costBp: 20 },
+    { panel: "P9" as const, entries: [e(1), e(5)], costBp: 10 },
+    { panel: "P13" as const, entries: [e(2)], costBp: 20 },
+  ];
+  const h = (over: object = {}): TrialSpec => ({ family: "H", panel: "P9", signal: "combined_book", event: "relative", h: 3, map: "none", costsBp: 0, extra: null, sleeves, ...over }) as TrialSpec;
+  const capped = h({ signal: "combined_book_capped", extra: { capMultiple: 3 } });
+  assert.notEqual(specHash(h()), specHash(capped));
+  assert.equal(specHash(h()), createHash("sha256").update(canonicalJson(h())).digest("hex"));
+  assert.notEqual(specHash(h({ sleeves: sleeves.slice(0, 2) })), specHash(h()));
+  // Only family H, and family H always.
+  assert.throws(() => specHash({ ...spec(), sleeves } as TrialSpec), /spec keys must be .* extra \(got /);
+  const { sleeves: _s, ...without } = h();
+  assert.throws(() => specHash(without as TrialSpec), /for family H sleeves/);
+  // The fixed fields.
+  for (const over of [{ panel: "P8" }, { h: 1 }, { event: "directional" }, { map: "linear" }, { costsBp: 10 }, { extra: { capMultiple: 3 } }]) assert.throws(() => specHash(h(over)), /amendment A34 \(c\)/, JSON.stringify(over));
+  assert.throws(() => specHash({ ...capped, extra: { capMultiple: 2 } }), /amendment A34 \(c\)/);
+  assert.throws(() => specHash(h({ signal: "mom_1_12" })), /signal must be combined_book or combined_book_capped/);
+  // The sleeves.
+  const bad: [unknown, RegExp][] = [
+    [[], /at least one sleeve/],
+    [[sleeves[1], sleeves[0]], /repeated or out of panel order/],
+    [[sleeves[0], sleeves[0]], /repeated or out of panel order/],
+    [[{ ...sleeves[0], costBp: 10 }], /P8's cost is 20 bp \(got 10\)/],
+    [[{ ...sleeves[0], entries: [] }], /no entries/],
+    [[{ ...sleeves[0], entries: ["entry 3"] }], /must be a spec hash/],
+    [[sleeves[0], { ...sleeves[1], entries: [e(3)] }], /is repeated/],
+    [[{ ...sleeves[0], share: 0.5 }], /keys must be panel, entries, costBp/],
+    [[{ ...sleeves[0], panel: "P99" }], /bad panel/],
+  ];
+  for (const [v, re] of bad) assert.throws(() => specHash(h({ sleeves: v })), re);
+  // A line: declared, then run; the grid must declare the same sleeves.
+  const root = mkdtempSync(path.join(tmpdir(), "v2-ledger-h-"));
+  const file = path.join(root, "trials.jsonl");
+  const grid = (sl: unknown) => writeFileSync(path.join(root, "grid-h.json"), JSON.stringify({ trials: [{ family: "H", panel: "P9", signal: "combined_book", event: "relative", h: 3, sleeves: sl }] }));
+  const none = { bss: null, logSkill: null, ic: null, brier: null, climBrier: null, rel: null, res: null, unc: null, nForecasts: 0, months: null, grossSharpe: 0.5, netSharpe: 0.4, turnover: 0.3, dsr: 0.9, nwT: 2 };
+  grid(sleeves.slice(0, 2));
+  assert.throws(() => appendTrial(input({ spec: h(), gridFile: "grid-h.json", metrics: null }), { file, root, now }), /does not declare/);
+  grid(sleeves);
+  appendTrial(input({ spec: h(), gridFile: "grid-h.json", metrics: null }), { file, root, now });
+  const t = appendTrial(input({ spec: h(), gridFile: "grid-h.json", metrics: none }), { file, root, now });
+  assert.deepEqual(readTrials(file)[1], t);
+  assert.deepEqual(t.spec.sleeves, sleeves);
+  assert.deepEqual(t.metrics, none);
+  // The digest: the panels' digests in panel order, joined by newlines.
+  assert.equal(combinedDigest(sleeves, { P13: D2, P8: D1, P9: D2 }), createHash("sha256").update(`${D1}\n${D2}\n${D2}`).digest("hex"));
+  assert.throws(() => combinedDigest(sleeves, { P8: D1, P9: D2 }), /P13 has no quarantine digest/);
+  // The real ledger: parseLedger re-hashes every spec, and no line outside family H has the key.
+  const real = readTrials(LEDGER_FILE);
+  assert.ok(real.length >= 125);
+  for (const x of real) assert.equal("sleeves" in x.spec, x.spec.family === "H");
 });

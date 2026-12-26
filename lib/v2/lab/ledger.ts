@@ -25,6 +25,9 @@
 //   result naming a gridFile must match a trial that grid declares.
 // - Exploration results never score a month before the time holdout
 //   (lib/v2/quarantine.ts TIME_HOLDOUT_BEFORE).
+// - Family H's trials (amendments A33 (f) and A34 (c)), the short list held as
+//   one book, span several panels: their specs carry one more key, sleeves,
+//   which no other family's may. A spec without it hashes as before.
 //
 // Single writer: one process appends at a time. Server and scripts only.
 
@@ -50,6 +53,15 @@ const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 
 export type Json = null | boolean | number | string | Json[] | { [k: string]: Json };
 
+/** The family of the combined book (amendment A33 (f)): its specs, and only its, name their sleeves. */
+export const COMBINED_FAMILY = "H";
+/** Family H's two trials (amendment A34 (c)): the book, and the variant whose member weights are capped at CAP_MULTIPLE times their sleeve's mean absolute weight. */
+export const COMBINED_SIGNALS = ["combined_book", "combined_book_capped"] as const;
+export const CAP_MULTIPLE = 3;
+
+/** One sleeve of family H's book (amendment A33 (f)): its panel, the spec hashes of the short-list entries it holds and the panel's cost in basis points. */
+export type Sleeve = { panel: PanelId; entries: string[]; costBp: number };
+
 export type TrialSpec = {
   /** Protocol family: "A" | "B" | "C" | "D". */
   family: string;
@@ -65,6 +77,8 @@ export type TrialSpec = {
   costsBp: number;
   /** Anything else that defines the trial (windows, parameters); null when nothing. */
   extra: { [k: string]: Json } | null;
+  /** Family H only (amendments A33 (f), A34 (c)): the book's sleeves in panel order; absent in every other spec. */
+  sleeves?: Sleeve[];
 };
 
 export type TrialMetrics = {
@@ -162,11 +176,46 @@ function fail(msg: string): never {
   throw new Error(`ledger: ${msg}`);
 }
 
-/** Throws unless the spec is well formed; returns it with exactly the spec's keys. */
+/** The sleeves of a family H spec, checked (amendment A34 (c)): distinct panels in panel order, each with at least one entry's spec hash, no entry twice, and the panel's protocol cost. */
+function validateSleeves(sleeves: unknown): Sleeve[] {
+  if (!Array.isArray(sleeves) || !sleeves.length) fail("sleeves must be a list of at least one sleeve");
+  const seen = new Set<string>();
+  let last = -1;
+  return sleeves.map((s: unknown, i): Sleeve => {
+    const at = `sleeve ${i + 1}`;
+    if (!s || typeof s !== "object" || Array.isArray(s)) fail(`${at}: not an object`);
+    const keys = Object.keys(s).sort().join(",");
+    if (keys !== "costBp,entries,panel") fail(`${at}: keys must be panel, entries, costBp (got ${keys})`);
+    const { panel, entries, costBp } = s as Sleeve;
+    const k = PANELS.indexOf(panel);
+    if (k < 0) fail(`${at}: bad panel ${JSON.stringify(panel)}`);
+    if (k <= last) fail(`${at}: ${panel} is repeated or out of panel order`);
+    last = k;
+    if (!Array.isArray(entries) || !entries.length) fail(`${at}: no entries`);
+    for (const e of entries) {
+      if (typeof e !== "string" || !HEX64.test(e)) fail(`${at}: an entry must be a spec hash (got ${JSON.stringify(e)})`);
+      if (seen.has(e)) fail(`${at}: entry ${e.slice(0, 12)} is repeated`);
+      seen.add(e);
+    }
+    if (costBp !== PROTOCOL_COST_BP[panel]) fail(`${at}: ${panel}'s cost is ${PROTOCOL_COST_BP[panel]} bp (got ${costBp})`);
+    return { panel, entries: [...entries], costBp };
+  });
+}
+
+/** Family H's fixed fields (amendment A34 (c)): a placeholder panel, no probability map, no cost of its own (the sleeves carry theirs), and the cap on the capped variant only. */
+function checkCombined(spec: TrialSpec): void {
+  if (!(COMBINED_SIGNALS as readonly string[]).includes(spec.signal)) fail(`family ${COMBINED_FAMILY}'s signal must be ${COMBINED_SIGNALS.join(" or ")} (got ${JSON.stringify(spec.signal)})`);
+  const want = { panel: "P9", event: "relative", h: 3, map: "none", costsBp: 0, extra: spec.signal === COMBINED_SIGNALS[1] ? { capMultiple: CAP_MULTIPLE } : null };
+  const got = { panel: spec.panel, event: spec.event, h: spec.h, map: spec.map, costsBp: spec.costsBp, extra: spec.extra };
+  if (canonicalJson(got) !== canonicalJson(want)) fail(`family ${COMBINED_FAMILY}'s ${spec.signal} spec must have ${canonicalJson(want)} (amendment A34 (c); got ${canonicalJson(got)})`);
+}
+
+/** Throws unless the spec is well formed; returns it with exactly the spec's keys (and, for family H only, sleeves). */
 export function validateSpec(spec: TrialSpec): TrialSpec {
   if (!spec || typeof spec !== "object") fail("spec missing");
+  const combined = spec.family === COMBINED_FAMILY;
   const keys = Object.keys(spec).sort().join(",");
-  if (keys !== "costsBp,event,extra,family,h,map,panel,signal") fail(`spec keys must be family, panel, signal, event, h, map, costsBp, extra (got ${keys})`);
+  if (keys !== `costsBp,event,extra,family,h,map,panel,signal${combined ? ",sleeves" : ""}`) fail(`spec keys must be family, panel, signal, event, h, map, costsBp, extra${combined ? `, and for family ${COMBINED_FAMILY} sleeves (amendment A33 (f))` : ""} (got ${keys})`);
   if (typeof spec.family !== "string" || !/^[A-Z]$/.test(spec.family)) fail(`bad family ${JSON.stringify(spec.family)}`);
   if (!PANELS.includes(spec.panel)) fail(`bad panel ${JSON.stringify(spec.panel)}`);
   if (typeof spec.signal !== "string" || !/^[a-z][a-z0-9_]*$/.test(spec.signal)) fail(`bad signal ${JSON.stringify(spec.signal)}`);
@@ -176,7 +225,22 @@ export function validateSpec(spec: TrialSpec): TrialSpec {
   if (typeof spec.costsBp !== "number" || !Number.isFinite(spec.costsBp) || spec.costsBp < 0) fail(`bad costsBp ${spec.costsBp}`);
   if (spec.extra !== null && (typeof spec.extra !== "object" || Array.isArray(spec.extra))) fail("extra must be an object or null");
   canonicalJson(spec.extra);
-  return { family: spec.family, panel: spec.panel, signal: spec.signal, event: spec.event, h: spec.h, map: spec.map, costsBp: spec.costsBp, extra: spec.extra };
+  if (combined) checkCombined(spec);
+  return { family: spec.family, panel: spec.panel, signal: spec.signal, event: spec.event, h: spec.h, map: spec.map, costsBp: spec.costsBp, extra: spec.extra, ...(combined ? { sleeves: validateSleeves(spec.sleeves) } : {}) };
+}
+
+/** A family H spec's quarantine digest (amendments A33 (f), A34 (c)): the SHA-256 of its sleeves' panels' digests, in the sleeves' (panel) order, joined by newlines. */
+export function combinedDigest(sleeves: readonly Pick<Sleeve, "panel">[], digests: Partial<Record<PanelId, string>>): string {
+  if (!sleeves.length) fail("combinedDigest: no sleeve");
+  return sha256(
+    sleeves
+      .map(({ panel }) => {
+        const d = digests[panel];
+        if (typeof d !== "string" || !HEX64.test(d)) fail(`combinedDigest: ${panel} has no quarantine digest`);
+        return d;
+      })
+      .join("\n"),
+  );
 }
 
 /** The metrics in the order a line stores them; the rest are numbers or null. */
@@ -334,7 +398,7 @@ export function checkAppendOnly(before: string, after: string): void {
 
 // ---------------------------------------------------------------- writing
 
-type GridTrial = { family: string; panel: string; signal: string; event: string; h: number };
+type GridTrial = { family: string; panel: string; signal: string; event: string; h: number; sleeves?: unknown };
 
 function gridDeclares(gridFile: string, spec: TrialSpec, root: string): void {
   if (path.isAbsolute(gridFile) || gridFile.split(/[\\/]/).includes("..")) fail(`gridFile must be repo-relative (got ${gridFile})`);
@@ -342,7 +406,7 @@ function gridDeclares(gridFile: string, spec: TrialSpec, root: string): void {
   if (!existsSync(file)) fail(`gridFile ${gridFile} not found`);
   const grid = JSON.parse(readFileSync(file, "utf8")) as { trials?: GridTrial[] };
   if (!Array.isArray(grid.trials)) fail(`gridFile ${gridFile} has no trials`);
-  const hit = grid.trials.some((g) => g.family === spec.family && g.panel === spec.panel && g.signal === spec.signal && g.event === spec.event && g.h === spec.h);
+  const hit = grid.trials.some((g) => g.family === spec.family && g.panel === spec.panel && g.signal === spec.signal && g.event === spec.event && g.h === spec.h && canonicalJson(g.sleeves ?? null) === canonicalJson(spec.sleeves ?? null));
   if (!hit) fail(`${gridFile} does not declare ${spec.family}/${spec.panel}/${spec.signal}/${spec.event}/h${spec.h}`);
 }
 

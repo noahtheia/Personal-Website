@@ -10,8 +10,9 @@
 // - its family's trials in trials.jsonl or lines in families.jsonl.
 // A step refuses once a later step shows (laterStepProblems), and its own script
 // refuses once the step itself shows: a33-diagnostics.ts (step 1),
-// family-calibrate.ts (step 2), explore.ts for family I's grid (step 3).
-// Steps 1 and 2 also refuse unless scripts/v2/launch.ts started them and found,
+// family-calibrate.ts (step 2), explore.ts for family I's grid (step 3),
+// combined-book.ts for family H's (step 5).
+// Steps 1, 2 and 5 also refuse unless scripts/v2/launch.ts started them and found,
 // before node loaded their code, the commit they start from (launchProblems).
 
 import { existsSync } from "node:fs";
@@ -33,13 +34,14 @@ export type A33Step = {
   families: readonly string[];
 };
 
-/** The steps of A33's order that the lab's scripts run, with what each leaves. Steps 4 (the owner's review) and 6 to 8 leave nothing these scripts read. */
+/** The steps of A33's order that the lab's scripts run, with what each leaves. Steps 4 (the owner's review, A34), 6 and 7 leave nothing these scripts read; step 8 leaves config-v2.json. */
 export const A33_STEPS: readonly A33Step[] = [
   { step: 1, name: "(e)'s diagnostics (A33 (e), step 1)", records: ["research/v2/a33-diagnostics.json"], dirs: ["a33"], families: [] },
   { step: 2, name: "B's calibration (A33 (b), step 2)", records: ["research/v2/b-calibration.json"], dirs: ["b-calibration"], families: [] },
   { step: 2, name: "F's calibration (A28, step 2)", records: ["research/v2/f-calibration.json"], dirs: ["f-calibration"], families: [] },
   { step: 3, name: "family I's grid (A33 (g), step 3)", records: ["research/v2/exploration-4.json"], dirs: ["grid-4"], families: ["I"] },
-  { step: 5, name: "family H's grid (A33 (f), step 5)", records: [], dirs: [], families: ["H"] },
+  { step: 5, name: "family H's grid (A33 (f), step 5)", records: ["research/v2/exploration-5.json"], dirs: ["grid-5"], families: ["H"] },
+  { step: 8, name: "the freeze (step 8)", records: ["research/v2/config-v2.json"], dirs: [], families: [] },
 ];
 
 /** Family I's grid (step 3): the one grid file it runs from, its working directory, the marks a real run leaves there, and the lock a run holds while it runs. */
@@ -48,6 +50,10 @@ export const GRID4_DIR = path.join(V2_CACHE, "grid-4");
 export const GRID4_STARTED = "started.json";
 export const GRID4_FINISHED = "finished.json";
 export const GRID4_RUNNING = "running.json";
+
+/** Family H's grid (step 5): the one grid file it runs from and its working directory. */
+export const GRID5_REL = "research/v2/grid-5.json";
+export const GRID5_DIR = path.join(V2_CACHE, "grid-5");
 
 const repoRel = (root: string, abs: string) => path.relative(root, abs).split(path.sep).join("/");
 
