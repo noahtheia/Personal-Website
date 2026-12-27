@@ -1,0 +1,68 @@
+{
+ "about": "Fifth trial grid of the Signals v2 lab (research/v2/PROTOCOL.md amendments A33 (f) and A34 (c)), declared before either of its trials runs. It runs once, in scripts/v2/combined-book.ts, from the raw files its entries ran on, after a dry run on synthetic panels (A30) and after the owner's section 6 review (A33's order of Stage 2, step 5; A34 (a): entry 4 removed, entries 1, 2, 3 and 5 kept). Family H is post hoc (A33): the book was designed after every exploration result of its entries had been seen. Its trials are the short list held as one book and a capped variant. The sleeves are, in panel order: P8, entry 3, family A's rev_12_60, relative, h = 3 (spec hash 688ed03bc820...), at 20 bp; P9, entry 1, family A's mom_1_12, relative, h = 3 (7495a0e05e7c...), and entry 5, family B's trend_12, directional, h = 1 (87e3580bad64...), at 10 bp; P13, entry 2, family F's carry, relative, h = 3 (37b330f3a0e3...), at 20 bp. Each sleeve is held at one third, never reallocated; the P9 sleeve is the mean of its two entries' held weights, rescaled to 10% on its own trailing returns; the book is not rescaled. The variant cuts each member's absolute weight to 3 times its sleeve's mean absolute weight over members with a nonzero weight, before the P9 sleeve's rescaling; the excess is dropped. panel P9 is a placeholder (A34 (c)); each trial's map is none and its own cost 0, the costs being the sleeves'. Family H is reported only: never short-listed, never in Holm, never a call. It gets no reality check and no family line.",
+ "trials": [
+  {
+   "family": "H",
+   "panel": "P9",
+   "signal": "combined_book",
+   "event": "relative",
+   "h": 3,
+   "sleeves": [
+    {
+     "panel": "P8",
+     "entries": [
+      "688ed03bc82029cabff96aefd00f0c3d849e0e37f8b6ee1ef86dc62e174cce10"
+     ],
+     "costBp": 20
+    },
+    {
+     "panel": "P9",
+     "entries": [
+      "7495a0e05e7cba705e68fb803153e9c777284e42af61619d1a4e1b30e5581565",
+      "87e3580bad64b00ddfa2912e48b5036de39a409b40ec2b0094099dfa66aacfad"
+     ],
+     "costBp": 10
+    },
+    {
+     "panel": "P13",
+     "entries": [
+      "37b330f3a0e3b363170aea1261726effa75ca8c0f3c5b7eeb6444a3a03928c16"
+     ],
+     "costBp": 20
+    }
+   ]
+  },
+  {
+   "family": "H",
+   "panel": "P9",
+   "signal": "combined_book_capped",
+   "event": "relative",
+   "h": 3,
+   "capMultiple": 3,
+   "sleeves": [
+    {
+     "panel": "P8",
+     "entries": [
+      "688ed03bc82029cabff96aefd00f0c3d849e0e37f8b6ee1ef86dc62e174cce10"
+     ],
+     "costBp": 20
+    },
+    {
+     "panel": "P9",
+     "entries": [
+      "7495a0e05e7cba705e68fb803153e9c777284e42af61619d1a4e1b30e5581565",
+      "87e3580bad64b00ddfa2912e48b5036de39a409b40ec2b0094099dfa66aacfad"
+     ],
+     "costBp": 10
+    },
+    {
+     "panel": "P13",
+     "entries": [
+      "37b330f3a0e3b363170aea1261726effa75ca8c0f3c5b7eeb6444a3a03928c16"
+     ],
+     "costBp": 20
+    }
+   ]
+  }
+ ]
+}

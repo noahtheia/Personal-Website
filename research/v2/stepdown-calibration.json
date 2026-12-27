@@ -1,0 +1,5599 @@
+{
+ "about": "The null-size calibration of amendment A21's studentised step-down, as corrected by A23 (research/v2/PROTOCOL.md section 10), computed once before the step-down was computed on family A's real trials. Each replicate replaces every family A panel's exploration-member excess returns with a log-return GARCH(1,1) Student-t(5) null with a common factor within each panel (scripts/v2/stepdown-calibrate.ts), keeps every other shape, scores the A21 family line's 110 trials, runs the section 4 reality check with every trial's BSS draws kept, and computes the step-down. result.level is α*, the critical level A21's rule applies to the adjusted p: the smaller of 0.10 and the k-th smallest replicate family p (k = 40 of 400), so that under the null model the real family p is at or below it with probability at most k/(R+1). panels summarises, per panel, its trials' observed studentised t across the replicates (mean t² is about 1 if the observed alignment is exchangeable with the draws). SYNTHETIC: no real excess return enters a replicate except through each member's sd and each panel's mean correlation; the real inputs (carry, value, and A19's gate, which uses spot volatility) and the missing months are kept. α* is calibrated for the family p under a complete null in this model only.",
+ "runAt": "2026-12-23T02:31:50.723Z",
+ "git": {
+  "head": "232e244560dada6f49c84575e045a607c3d245c2",
+  "clean": true
+ },
+ "protocolSha256": "a3089dc49c54cbb81752a0133d6820438641f3e7bd9d374d9a8cea7a3ada4621",
+ "config": {
+  "family": "A",
+  "replicates": 400,
+  "firstSeed": 1,
+  "stride": 1,
+  "alpha": 0.1,
+  "garch": {
+   "omega": 0.05,
+   "alpha": 0.05,
+   "beta": 0.9
+  },
+  "tDf": 5,
+  "minCommonMonths": 36,
+  "maxLoading2": 0.9
+ },
+ "familyLine": "e1eeab6af03c7f0370aca8461f127bf0fb20f92ebe39ad7094027398c9e900da",
+ "trials": 110,
+ "trialIds": [
+  "640617bb622746fb8e9fdeef59b9d417095c331c4a275699671a660137e09359",
+  "a4c7ae286af72faece98c22b9beb30bebcafb38a188b5f14138f49d39e80c52d",
+  "e53867073850845d3aee0057d85e62983b550010bb163b90d93ce5f3c7da1d93",
+  "779f80bb0764a38fc11edaebf0a23a808f27f4dafa9d2498da03e337918cb99f",
+  "59eb6409e8a23f0eb3aadf7ea56580e05ca99269db1f710115a9f4958b109f0c",
+  "522ac318d0b1b9ec3d64da8f6e74af359131fb29e09040df8fc28039b1662ae7",
+  "1708e2d59fd2108a1078d870d23c3fcdb14f2ddf1a2c4ee88b0f35d4a77d6361",
+  "1c5609083fb5a65f700c02d62756a639f6c3f6b49f6fbb76e543dc027da4e8b1",
+  "41070a435522429f6f8984458ad3d6faab39fb9745dee4a3678d89e04646663c",
+  "62557948824ae430d794202baa024bfb42a3567c5719ed237ca46163aa0a4489",
+  "942385a0a7d4cf2514490f88283254d8fd065615d80c9e547cbf250f94ed748c",
+  "ecf08f22c5b491c78550d0a5e0b0a8bd8052adbce0d86a9780c6cec226c6d1c9",
+  "ae09e21a5eb3b1784dc26a7363d157c2968e197e9522ca7dcaa0c2438424bb63",
+  "093b2830a8912c23b9f454443b810fbf39059a2c9626579168efb93817def975",
+  "0541ca13dd70414d670e00b16e9842c066f75a9bfa2812575673a71686e58211",
+  "b6fe107e336025d8672731557252c15325be378fe42a82662f01d97ce3de0832",
+  "60ce3be0c9cae2b075ad9557b01d95c2f94d046bb2bded8785c0827e8b6834a9",
+  "4f02bf8ff3bdbef079ccfe7f7fd5217d42e5e38880c997dffe1eedc4a31bb584",
+  "f947ac9f62222ac71eefab5015868038e851a32152341d671ff774254f47a95c",
+  "b773a53dde40e4a039126434020d2b5521271721c949252b37d2b87b866054d6",
+  "55706365d6f51fbd741b6fb0b83484b1f3d2e116e12803dd8beaf746e2191d32",
+  "400a4dd495b209bb80496042b732013b41d9b730bfb77383bf5735ed9393ceda",
+  "b2980359a14128dfbf536282e479d4e878b31d02d85bb813df94420bab5dd6b8",
+  "1acb10c4aedacc018893a5ed8b09f3a13a2d9b9bb79e672519beee3e691bed0f",
+  "291ba6e8f7a3082208156c760adc72f1348da49de7e5b249ffc96e8d3044dcf7",
+  "2f6098d091644fe00b6386fcd8ae2e35d5e56dfcc92be4d007dc5fc7ea14728f",
+  "b98d2b1c909cfca672fb06733340aa8b34f2fecbf54c0c48a96e9cb650b35c63",
+  "94e181e2463e52a5f4220fc1cc37d58f7d3788bc3a9e023d5f617edc93124789",
+  "00b16c03d3888225e800dee9bc78518b8394ce6ca9610187a93a67720124dc22",
+  "4ca9efa90c4295ff43d961d9f43d505019551a18331e067cf3d6f46b8cf62276",
+  "c1be4ab3795004d8cdd610882f4bfce9e5c12cc3f08301f73461c603b61d7d16",
+  "2422bf0cc795f4a498ad28383e9ce24a9fab02843cee385cf6d3f5f790431070",
+  "9109bd30f4286de8636212f8375785f6d10912a0a079817d92f76716c9c55340",
+  "6c6e847bb20ad5d1805f93dabd27eae08574b1afdfbcc655d3e748ee376d77b5",
+  "357298145802040ea866fdbe6fab8f250e630908e098ec6a966a12c863a6118d",
+  "2c002a161e60276fad131e74d14889500a12d1907d15b66f60709a919f3e7cf0",
+  "2da1c2f2287438f9458dd4d57a83e862782f0d79ee6f12c257261966a76ad080",
+  "0bf2429da2ca51f81000c9e6e8e3fe9b22543dd9b1f29a3fbac09d04d9deb9cb",
+  "d7cad808e407e8c7cfdddb037e6970eb67cdc5a80071c9df2d6887dc64970374",
+  "8f4badac002fbbcd36b91ac157bb0997d62a8b76ad66d5c4a55b81bdb37749e5",
+  "6ae0889fd02dcc55e909b843621c8e9dff165b9775f614537c943151bb16d2aa",
+  "14f3b7b6e1d74fa4c9921c6d41c1642094454fdc3f06a0877db1aa04dd11f9c5",
+  "184ce4e63f0440eb75849ee7d233a7c46654bd1e5a4ad8784294dae0bd5541b2",
+  "f1b1981e3fa6e73a2b42d9402e3c31d9ccd2cf74877a5c73f61e38ea285bfba8",
+  "397f89710cf6ef7a93d393485d613b4cf256cae4335f9c9035858739b6c46b95",
+  "92edb374714c67871642b7b4d4bcde835b442bbb079c60f96b61665ed86925ce",
+  "9bf10e03c08638cbe6cb18cf98f07ea78b0e840990d7122ffe6f3ad04e11b15f",
+  "0a4b2396f2ec82223055017cda97d655c37057a567466051e5c94f674061893b",
+  "392697b5c6ad52e8e24776f3c2dfb87ca872526a1d39d491c5f1a5547db30d65",
+  "e3b0cdb82b360164a866f114fe2e17d3b6fd908fcd892ee562f386860a653fb7",
+  "5e2a45c913d5bc97717b0ee059e232131ce3d9ab12fa4589ef4fc9e81da148e9",
+  "a2e4453cde4fae8a7e719e5f25870745d628a089df7a8e81cf256f2c00ceee17",
+  "5a152fda6fd3eb090a08718518b63d03ea8b979c4017f308752213de0dbe5c07",
+  "26ff6fc49641cf185d6058abc915b800ad516121d1380200fee810cc60242507",
+  "a0826c54881e1c62ee58eada2ac1f8a86eb055fe7981d5c5afae1c4058cfe5ac",
+  "0c8a525b079e395e91efb49a3343d349b56c19d34837f0ab497fcf835a79b87b",
+  "232d0ae37ddc06e04b6b34e19983aaa5b57bb15e0df036b0276fab20cac42efc",
+  "14458431bbdfd9aff27d650f7f8d391af67aa7d477c6488f3aa9f8fd5236ddd9",
+  "5609e71d1d8c9b9ef0e670b79573b26d90374aa83d8dcc5ba3c606d8d5a523c6",
+  "b14c9b30b43125885b1ef9c0836f3a546df435f708d12adc1a5d7febb4488690",
+  "ebeb586753a8dea2eb48078378ec9cd0f81e468fce68de4b43e7603b0abe0fd4",
+  "f70ef59394deec00aa615dd7e807e6846b93f653aca3d67be428672ffaf2f0ad",
+  "833beebd94dee1b92222ec1fba1efd4e27098a3d80235572e5be4912171fc6d2",
+  "2808267718779d0721e86ca101595018059766499621c7a2a434000454ca70ef",
+  "7d3f0c53b2e55b7f6222d199fd6423966bc3f54cb06fb42add10f77319b2a87a",
+  "3737494c1ff842f76b062bb924eb124349e415d71d6ac3330c6405fad513ea63",
+  "d7f1091e4881108980ac254c80fae5da3ea89104596706ba46fe4012e4f1d629",
+  "a655f1ed707dab4f669853868630572e274d19dc9b10d99af1d55913dd5303ce",
+  "3c159963834678d6d6e42d494ce00f3ec0541d85c1bcb506959b4d91443142f5",
+  "e730f73cdb39b26f667e454fc676f9f41511d672c625d84c914d79a16f39d279",
+  "b73c45b6bfaa22474621f4598f3a77242d51e7b32809bd7b34aa3c288eadf3f9",
+  "ebe98d6eb09a0d0f4c83318da505a2d6369a651b54eb6aa10abca53d3346e3b8",
+  "29a969f73219a77a9303b6f6e59cdaa0c03a804dca29c427680f02139653bb41",
+  "688ed03bc82029cabff96aefd00f0c3d849e0e37f8b6ee1ef86dc62e174cce10",
+  "4d615b102826c15bdb5911c3d3c724df4128531177ab137ae0d37c2218cd70e7",
+  "4c24a12274ba4ed05f082fbf9302ce17a344052b6ab14163da2d3cb9155c7e3a",
+  "5efbd7eb359002c62131013f3866a2bc58c453d386107f1818ca2f6ff65123f5",
+  "7495a0e05e7cba705e68fb803153e9c777284e42af61619d1a4e1b30e5581565",
+  "1296affc977a1940fd99ca59461b8cc531a7b04d1130769dae08877f66948a4b",
+  "6d492bd55b7de9474287136ed5cd46c5d4a849fa25475ad1578216cff5a31fef",
+  "3ada0ccfb704e6386d95feeeab0ae99d8d0c851ec296d9e8f6f8b5cc83df6f8a",
+  "74db4b2df637259b1800fb48e35b16955cce27e2b65dd8eceb46857001b2c399",
+  "6957f5745c23f875ead684676fef3f34839bc39340d441055c6d879d5f5fb56d",
+  "0945f46f0b9e8408b8e89cc61974176624a954494c5da4bb136f4b0594183cd1",
+  "c8b2659559b03bdf702488fb24a800b623797886a2f78ba799138d1bea156000",
+  "0e7072fc1cb22ea1392899ca9ee108831c371e343b65344c772a2ffbd8f421ba",
+  "7f231f82f570ca070ccfa73050fcd67d58bdf8e965483e0940f4854813054ef1",
+  "f3c7c6139bd09118d3beef66d1b29ef86dc878e4500131f0a9a259311fc73b0d",
+  "b9e87e4ffd9c46ad50d2415c354cac960c06d9aa2d0d544f8a1b106cc065b5dc",
+  "b9762faae0bc84e92430240e2076ba133fe8973a2e79dbbb25ba997abb17ce61",
+  "fc89a3ab7da4bdaab7dcd95230e4609f8c1a4603a778cbb875fe68535909ea06",
+  "1dbeb7d53d26ab7a27291e654b5808924702041d96dd2138a391c79ccec64391",
+  "e73256afd2ef7dc6e95870d55ef3614ef985b53210b56a5b2aa07b2b95b67c0c",
+  "53d99eaca4c903e0320cc14c746bfd121ab8383820034ef1fab7934efffc9515",
+  "fa130710f71d22b6d6fb5e031a4dca23c99b27c7ddb14f257473e9bfe7d74edb",
+  "6cd7681dfe6df9f309790ff6484300d517f6c960329fd788a16283f8e54d98db",
+  "ddf2193a54f7baa2344470e6ddf57f2c6389e39e18f2881ea2bc05bbb7d57534",
+  "b3b6f2896b5139cbc9d52288c8c5f3d8397627fcb082828e6ae1b05da4c65c65",
+  "a406f082a3f5e61a97d7e815d14e9642d335d19f1fe2138f8aee98d82d8a9249",
+  "375b75085771276270dbdc8e4e936adb3e949ac1104fd5fe9df349868223f7ad",
+  "750260983221b505e935095999f0cf8f88a4a8d4cdeee9403078ba76bb4e84f4",
+  "c77ad3426157add1d20582aada598c501d517241ee4d6a9d6298896cf44c1270",
+  "6589d2ce06428225f7e49d850defdbc2f6188fd7097c007120a8669a4002c11a",
+  "fdbd41c1c566c500a0eabf29adc44874533710a02813d6405d47290aa172ea05",
+  "514f4f955641bc50b92b1e1f5b9a3204579de36122e55de2c3dce204845dd0c3",
+  "5625e249f688c20210e3b1bd95a0f8fe054a104310287dce519f417a5085343d",
+  "5a0098a43f0b332781e94eb1d8e62802f8356778aeb9b2050bf812b9e50adfc6",
+  "312bfcd942ab67e744c3810def3fa3a622d2685b90229291632d3a495e0e4b9e",
+  "f6ee53263ade87421f2790eae5dfed23d9f25abe6c77f40aaa271ffda55735da",
+  "530826e8a346d2e9a0de23148fba45a84cd9f570f3871372583a37974dae1fe2"
+ ],
+ "manifest": [
+  {
+   "key": "bis/cbpol-m.csv",
+   "sha256": "4efa4148bd78a118370e875a1a0dd64908a5348ab38ee8e8ef780fb5dd9c2fad"
+  },
+  {
+   "key": "bis/eer-m-r-b.csv",
+   "sha256": "ab8dee3e69ad783f0b71bcb2e74059eac4abba3a9f0587e195ec3a40c4387849"
+  },
+  {
+   "key": "bis/eer-m-r-n.csv",
+   "sha256": "8feabbd3461c8bd524faa0c13bd19b810e076536275fb4ddbe020ebc80bc733f"
+  },
+  {
+   "key": "bis/xru-m-e.csv",
+   "sha256": "9c6c0687f443cc593e971aadf425fdbe3cd4f5d68acf6d68d9a0f44c39322bd4"
+  },
+  {
+   "key": "boe/gilt-10y-month-end.csv",
+   "sha256": "229118e3ee0d82e912d7b80e784f9c0ffecedede3dac92f264e11dbe89fc3ef4"
+  },
+  {
+   "key": "boe/sonia-monthly-average.csv",
+   "sha256": "9286eaa53734e80c54a73037d1d443d912448609226eb1f1ffa23cfb48ade536"
+  },
+  {
+   "key": "boe/tbill-3m-monthly-average.csv",
+   "sha256": "ae831070c7541e8d6cc477bbb60ce41205197c663898f1db64ba5957c6832867"
+  },
+  {
+   "key": "boj/fm02-call-rates.json",
+   "sha256": "0ec11bc3edab2c8728de266dab7cbc09f9e3fccd23b28e67372d72a5ada95776"
+  },
+  {
+   "key": "bundesbank/bbsis-10y-monthly.csv",
+   "sha256": "d18dc605c07e13677226675bfd60a279a2f7cf5265533f1f080feba39f1673e5"
+  },
+  {
+   "key": "fed/feds200628.csv",
+   "sha256": "cc9264cb2442fcfad2cce2dd17bc65e668c5a9374a0f9441e87e8e7236475253"
+  },
+  {
+   "key": "fed/h10-hist-dat89_ge.htm",
+   "sha256": "b126a7392820942d19eea79adb6afbd3773e4c029c6165eb2dcaecd17af87014"
+  },
+  {
+   "key": "fed/h10-hist-dat96_ge.htm",
+   "sha256": "76eaec29246c30b374459955fb8cd75850bf0c82a7fb9f1a6775d802b3cb54f4"
+  },
+  {
+   "key": "fed/h10.zip",
+   "sha256": "e7a5608c4c897921dad9f97d1cc4449d180f6853c986ee92ceb3a399696690de"
+  },
+  {
+   "key": "french/49_Industry_Portfolios_CSV.zip",
+   "sha256": "13935b0f6e099f8c37561e111a9c4c4e8658b9be53e52db540f96ff3c8c1522e"
+  },
+  {
+   "key": "french/F-F_International_Countries.zip",
+   "sha256": "6041ff104726d6aadfea76c4ef25af35594e799b90064b76b6bb83bd4acb0091"
+  },
+  {
+   "key": "french/F-F_Momentum_Factor_CSV.zip",
+   "sha256": "ea83a1f0152077a624330ebe273e38b7e2c817c51950acf5365fd299b25ac60b"
+  },
+  {
+   "key": "french/F-F_Research_Data_5_Factors_2x3_CSV.zip",
+   "sha256": "d261c5ca313a95388bd06ccbd619ab2ea89e903460542ae7b3afe1ee8e4a9422"
+  },
+  {
+   "key": "french/F-F_Research_Data_Factors_CSV.zip",
+   "sha256": "f1a8f8fbe751f733e5d4382744cbf0732160a288f10af8aba400867d8fa029ba"
+  },
+  {
+   "key": "mof-jp/jgbcme.csv",
+   "sha256": "68a7c2bebd03c351d5edee2120feef5662776945b28af64fe27d9da946b85e1d"
+  },
+  {
+   "key": "mof-jp/jgbcme_all.csv",
+   "sha256": "85710e5037db557a8e1a81455f477c0e07738e3b041c7dda6d7c8248eda15908"
+  },
+  {
+   "key": "oecd/finmark-ir3tib-irlt.csv",
+   "sha256": "e4906c4467638be43d3ae0611eeddfe629eb677d2848d83e77fadc06512019a8"
+  },
+  {
+   "key": "osap/PredictorLSretWide.parquet",
+   "sha256": "fc01df25d4383153cb3ae9e0dd730cc34b6d15a5207abeff09f34beda45bca58"
+  },
+  {
+   "key": "osap/SignalDoc.csv",
+   "sha256": "0ceb11020c2138c2477b732948beaac2e67ccaad8428753e3a79af2bb5ea0178"
+  },
+  {
+   "key": "rba/f02dhist.xls",
+   "sha256": "5cf24d18a93545b8873df925efa385cd7901eec591eb084d0ba19448de845e66"
+  },
+  {
+   "key": "rba/f02histhist.xls",
+   "sha256": "8732bf2560f9ebcfa3657ac1830748ceafba50f549d152d7d02fcc7b75e4bb2f"
+  },
+  {
+   "key": "rba/f2-data.csv",
+   "sha256": "e1a5df6b6a0d7ae3568aad96fd74fc42afb9e8134e058ce20b929d885470b499"
+  },
+  {
+   "key": "snb/rendoblim-10y.csv",
+   "sha256": "673560424efd8b6d721f08d629f7eee212458adf40a216a1ef3438aca9de3974"
+  },
+  {
+   "key": "snb/zimoma-3m.csv",
+   "sha256": "05ace89b0a01ade79e7d20e07793f878c7023264b221c143ff6dda78a5eca232"
+  },
+  {
+   "key": "worldbank/CMO-Historical-Data-Monthly.xlsx",
+   "sha256": "d7a0549513bec7dc4e3d86973f9ff723082cfd045b2c4a3283b6a4088ecc4e14"
+  }
+ ],
+ "loadings": {
+  "P1": {
+   "b": 0.6944878500988262,
+   "pairs": 45,
+   "meanCorrelation": 0.4823133739348897
+  },
+  "P2": {
+   "b": 0.7749074522075551,
+   "pairs": 276,
+   "meanCorrelation": 0.6004815594868043
+  },
+  "P3": {
+   "b": 0.7393110661927772,
+   "pairs": 10,
+   "meanCorrelation": 0.546580852595101
+  },
+  "P4": {
+   "b": 0.7076914841081177,
+   "pairs": 15,
+   "meanCorrelation": 0.5008272366791501
+  },
+  "P6": {
+   "b": 0.4844778414644204,
+   "pairs": 10,
+   "meanCorrelation": 0.2347187788700241
+  },
+  "P7": {
+   "b": 0,
+   "pairs": 15,
+   "meanCorrelation": -0.03141778248492279
+  },
+  "P8": {
+   "b": 0.3519243934747213,
+   "pairs": 325,
+   "meanCorrelation": 0.12385077872255047
+  },
+  "P9": {
+   "b": 0.1916299061284264,
+   "pairs": 5151,
+   "meanCorrelation": 0.03672202092278951
+  },
+  "P10": {
+   "b": 0.6929117589520325,
+   "pairs": 67,
+   "meanCorrelation": 0.4801267056939995
+  },
+  "P11": {
+   "b": 0.3866815407290311,
+   "pairs": 45,
+   "meanCorrelation": 0.14952261394057734
+  }
+ },
+ "result": {
+  "level": 0.1,
+  "nominal": 0.1,
+  "k": 40,
+  "familyRejectionAtNominal": 0.09,
+  "familyRejectionAtLevel": 0.09,
+  "sizeAtLevel": {
+   "unconditionalAtMost": 0.09975062344139651,
+   "conditionalIfOversized": {
+    "mean": 0.09975062344139651,
+    "sd": 0.014946041969643047
+   }
+  },
+  "sectionFourRejectionAtNominal": 0,
+  "draws": 683,
+  "seconds": 9676.966
+ },
+ "panels": {
+  "P1": {
+   "trials": 10,
+   "meanT2": 0.9689472236081627,
+   "p95T": 1.5884079996621618,
+   "maxT": 5.849617398519791,
+   "shareTop": 0.1175
+  },
+  "P10": {
+   "trials": 14,
+   "meanT2": 0.13117296378456025,
+   "p95T": 0.6833475759552278,
+   "maxT": 1.6947766841221814,
+   "shareTop": 0
+  },
+  "P11": {
+   "trials": 10,
+   "meanT2": 0.9812212583833333,
+   "p95T": 1.5466671561861094,
+   "maxT": 5.466905140436165,
+   "shareTop": 0.115
+  },
+  "P2": {
+   "trials": 10,
+   "meanT2": 1.098770844979025,
+   "p95T": 1.6343534359228475,
+   "maxT": 7.06399316663452,
+   "shareTop": 0.1025
+  },
+  "P3": {
+   "trials": 14,
+   "meanT2": 0.9457776644943274,
+   "p95T": 1.51027344945411,
+   "maxT": 6.9591454807852875,
+   "shareTop": 0.13
+  },
+  "P4": {
+   "trials": 12,
+   "meanT2": 0.9236297448000473,
+   "p95T": 1.4743222535126077,
+   "maxT": 5.502469776598844,
+   "shareTop": 0.1
+  },
+  "P6": {
+   "trials": 10,
+   "meanT2": 1.0285308134975448,
+   "p95T": 1.6152695832531918,
+   "maxT": 6.327042621141263,
+   "shareTop": 0.0975
+  },
+  "P7": {
+   "trials": 10,
+   "meanT2": 1.0682972630655228,
+   "p95T": 1.5906911791434242,
+   "maxT": 9.15962816596868,
+   "shareTop": 0.1
+  },
+  "P8": {
+   "trials": 10,
+   "meanT2": 1.1471886010297392,
+   "p95T": 1.8844934711465688,
+   "maxT": 5.693689545894831,
+   "shareTop": 0.165
+  },
+  "P9": {
+   "trials": 10,
+   "meanT2": 0.9619967412980184,
+   "p95T": 1.4745606814818772,
+   "maxT": 5.876593263816154,
+   "shareTop": 0.0725
+  }
+ },
+ "replicates": [
+  {
+   "seed": 1,
+   "familyP": 0.8920634920634921,
+   "sectionFourP": 0.97953216374269,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P2",
+    "signal": "rev_12_60",
+    "h": 1,
+    "t": 1.9170177592449957
+   }
+  },
+  {
+   "seed": 2,
+   "familyP": 0.4396825396825397,
+   "sectionFourP": 0.30701754385964913,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P6",
+    "signal": "combo",
+    "h": 3,
+    "t": 3.0704122670063323
+   }
+  },
+  {
+   "seed": 3,
+   "familyP": 0.8253968253968254,
+   "sectionFourP": 0.8084795321637427,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P8",
+    "signal": "combo",
+    "h": 3,
+    "t": 2.049151355525991
+   }
+  },
+  {
+   "seed": 4,
+   "familyP": 0.9507936507936507,
+   "sectionFourP": 0.8508771929824561,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P1",
+    "signal": "mom_1_6",
+    "h": 1,
+    "t": 1.6214773114043441
+   }
+  },
+  {
+   "seed": 5,
+   "familyP": 0.3523809523809524,
+   "sectionFourP": 0.6652046783625731,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P3",
+    "signal": "value",
+    "h": 3,
+    "t": 3.2338673188304154
+   }
+  },
+  {
+   "seed": 6,
+   "familyP": 0.9857142857142858,
+   "sectionFourP": 0.3815789473684211,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P6",
+    "signal": "rev_12_60",
+    "h": 1,
+    "t": 1.46025872426369
+   }
+  },
+  {
+   "seed": 7,
+   "familyP": 0.8555555555555555,
+   "sectionFourP": 0.9736842105263158,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P2",
+    "signal": "rev_12_60",
+    "h": 1,
+    "t": 2.155797659535185
+   }
+  },
+  {
+   "seed": 8,
+   "familyP": 0.9714285714285714,
+   "sectionFourP": 0.9649122807017544,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P2",
+    "signal": "mom_1_12",
+    "h": 3,
+    "t": 1.5346501127178152
+   }
+  },
+  {
+   "seed": 9,
+   "familyP": 0.353968253968254,
+   "sectionFourP": 0.8801169590643275,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P8",
+    "signal": "mom_0_12",
+    "h": 1,
+    "t": 3.406572435057521
+   }
+  },
+  {
+   "seed": 10,
+   "familyP": 0.6126984126984127,
+   "sectionFourP": 0.9590643274853801,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P2",
+    "signal": "mom_1_6",
+    "h": 1,
+    "t": 2.7079713260180855
+   }
+  },
+  {
+   "seed": 11,
+   "familyP": 0.19047619047619047,
+   "sectionFourP": 0.5,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P1",
+    "signal": "mom_1_12",
+    "h": 3,
+    "t": 3.932138879780163
+   }
+  },
+  {
+   "seed": 12,
+   "familyP": 0.04126984126984127,
+   "sectionFourP": 0.6491228070175439,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P11",
+    "signal": "mom_1_6",
+    "h": 1,
+    "t": 5.466905140436165
+   }
+  },
+  {
+   "seed": 13,
+   "familyP": 0.4777777777777778,
+   "sectionFourP": 0.5906432748538012,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P4",
+    "signal": "mom_0_3",
+    "h": 3,
+    "t": 3.118202016248404
+   }
+  },
+  {
+   "seed": 14,
+   "familyP": 0.4984126984126984,
+   "sectionFourP": 0.5380116959064327,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P2",
+    "signal": "mom_1_12",
+    "h": 3,
+    "t": 2.9869976122149327
+   }
+  },
+  {
+   "seed": 15,
+   "familyP": 0.5650793650793651,
+   "sectionFourP": 0.7821637426900585,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P11",
+    "signal": "mom_1_3",
+    "h": 1,
+    "t": 2.6947419175853238
+   }
+  },
+  {
+   "seed": 16,
+   "familyP": 0.5968253968253968,
+   "sectionFourP": 0.8011695906432749,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P3",
+    "signal": "carry",
+    "h": 1,
+    "t": 2.5985300671385367
+   }
+  },
+  {
+   "seed": 17,
+   "familyP": 0.6349206349206349,
+   "sectionFourP": 0.7631578947368421,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P1",
+    "signal": "mom_1_3",
+    "h": 3,
+    "t": 2.60215935475165
+   }
+  },
+  {
+   "seed": 18,
+   "familyP": 0.6936507936507936,
+   "sectionFourP": 0.9532163742690059,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P4",
+    "signal": "combo",
+    "h": 1,
+    "t": 2.540033086590106
+   }
+  },
+  {
+   "seed": 19,
+   "familyP": 0.7984126984126985,
+   "sectionFourP": 0.9751461988304093,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P2",
+    "signal": "rev_12_60",
+    "h": 1,
+    "t": 2.2885913435495615
+   }
+  },
+  {
+   "seed": 20,
+   "familyP": 0.20634920634920634,
+   "sectionFourP": 0.3611111111111111,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P11",
+    "signal": "mom_1_6",
+    "h": 3,
+    "t": 3.9255844160389755
+   }
+  },
+  {
+   "seed": 21,
+   "familyP": 0.6317460317460317,
+   "sectionFourP": 0.9415204678362573,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P8",
+    "signal": "rev_12_60",
+    "h": 1,
+    "t": 2.7367127813436407
+   }
+  },
+  {
+   "seed": 22,
+   "familyP": 0.1761904761904762,
+   "sectionFourP": 0.5935672514619883,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P9",
+    "signal": "rev_12_60",
+    "h": 3,
+    "t": 4.114701273919236
+   }
+  },
+  {
+   "seed": 23,
+   "familyP": 0.13333333333333333,
+   "sectionFourP": 0.7353801169590644,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P8",
+    "signal": "rev_12_60",
+    "h": 3,
+    "t": 4.198501908705853
+   }
+  },
+  {
+   "seed": 24,
+   "familyP": 0.2507936507936508,
+   "sectionFourP": 0.5453216374269005,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P3",
+    "signal": "carry",
+    "h": 1,
+    "t": 3.799601338118298
+   }
+  },
+  {
+   "seed": 25,
+   "familyP": 0.9698412698412698,
+   "sectionFourP": 0.7953216374269005,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P6",
+    "signal": "mom_0_12",
+    "h": 3,
+    "t": 1.5868621846647757
+   }
+  },
+  {
+   "seed": 26,
+   "familyP": 0.10476190476190476,
+   "sectionFourP": 0.2675438596491228,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P8",
+    "signal": "rev_12_60",
+    "h": 3,
+    "t": 4.517187170976212
+   }
+  },
+  {
+   "seed": 27,
+   "familyP": 0.03492063492063492,
+   "sectionFourP": 0.3567251461988304,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P9",
+    "signal": "rev_12_60",
+    "h": 1,
+    "t": 5.2134886073548845
+   }
+  },
+  {
+   "seed": 28,
+   "familyP": 0.9396825396825397,
+   "sectionFourP": 0.7807017543859649,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P4",
+    "signal": "carry",
+    "h": 3,
+    "t": 1.7517148598534578
+   }
+  },
+  {
+   "seed": 29,
+   "familyP": 0.2111111111111111,
+   "sectionFourP": 0.5190058479532164,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P6",
+    "signal": "rev_12_60",
+    "h": 3,
+    "t": 3.8381100474332874
+   }
+  },
+  {
+   "seed": 30,
+   "familyP": 0.8968253968253969,
+   "sectionFourP": 0.5190058479532164,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P1",
+    "signal": "rev_12_60",
+    "h": 3,
+    "t": 1.8970254187640114
+   }
+  },
+  {
+   "seed": 31,
+   "familyP": 0.8555555555555555,
+   "sectionFourP": 0.9985380116959064,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P9",
+    "signal": "mom_1_3",
+    "h": 3,
+    "t": 2.161391331808704
+   }
+  },
+  {
+   "seed": 32,
+   "familyP": 0.5,
+   "sectionFourP": 0.4853801169590643,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P3",
+    "signal": "mom_0_6",
+    "h": 3,
+    "t": 2.8771957656846108
+   }
+  },
+  {
+   "seed": 33,
+   "familyP": 0.20317460317460317,
+   "sectionFourP": 0.8581871345029239,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P8",
+    "signal": "mom_0_3",
+    "h": 1,
+    "t": 3.8656744319662506
+   }
+  },
+  {
+   "seed": 34,
+   "familyP": 0.6,
+   "sectionFourP": 0.783625730994152,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P11",
+    "signal": "rev_12_60",
+    "h": 3,
+    "t": 2.656298627914329
+   }
+  },
+  {
+   "seed": 35,
+   "familyP": 0.03333333333333333,
+   "sectionFourP": 0.945906432748538,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P9",
+    "signal": "combo",
+    "h": 1,
+    "t": 5.789828031725054
+   }
+  },
+  {
+   "seed": 36,
+   "familyP": 0.7873015873015873,
+   "sectionFourP": 0.9400584795321637,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P11",
+    "signal": "rev_12_60",
+    "h": 1,
+    "t": 2.26258512485433
+   }
+  },
+  {
+   "seed": 37,
+   "familyP": 0.4523809523809524,
+   "sectionFourP": 0.4926900584795322,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P1",
+    "signal": "rev_12_60",
+    "h": 1,
+    "t": 3.127805032421445
+   }
+  },
+  {
+   "seed": 38,
+   "familyP": 0.7158730158730159,
+   "sectionFourP": 0.6652046783625731,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P4",
+    "signal": "combo",
+    "h": 1,
+    "t": 2.439475533338707
+   }
+  },
+  {
+   "seed": 39,
+   "familyP": 0.6603174603174603,
+   "sectionFourP": 0.6301169590643275,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P11",
+    "signal": "mom_1_3",
+    "h": 3,
+    "t": 2.5608308907511668
+   }
+  },
+  {
+   "seed": 40,
+   "familyP": 0.5317460317460317,
+   "sectionFourP": 0.3815789473684211,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P3",
+    "signal": "mom_0_6",
+    "h": 3,
+    "t": 2.7945535553543195
+   }
+  },
+  {
+   "seed": 41,
+   "familyP": 0.8047619047619048,
+   "sectionFourP": 0.7441520467836257,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P1",
+    "signal": "rev_12_60",
+    "h": 3,
+    "t": 2.0638967028770567
+   }
+  },
+  {
+   "seed": 42,
+   "familyP": 0.28888888888888886,
+   "sectionFourP": 0.8216374269005848,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P1",
+    "signal": "mom_1_3",
+    "h": 1,
+    "t": 3.5809857939067156
+   }
+  },
+  {
+   "seed": 43,
+   "familyP": 0.8333333333333334,
+   "sectionFourP": 0.5584795321637427,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P8",
+    "signal": "rev_12_60",
+    "h": 1,
+    "t": 2.195036667497578
+   }
+  },
+  {
+   "seed": 44,
+   "familyP": 0.9793650793650793,
+   "sectionFourP": 0.7967836257309941,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P2",
+    "signal": "rev_12_60",
+    "h": 3,
+    "t": 1.6044451767218109
+   }
+  },
+  {
+   "seed": 45,
+   "familyP": 0.8428571428571429,
+   "sectionFourP": 0.9678362573099415,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P9",
+    "signal": "rev_12_60",
+    "h": 3,
+    "t": 2.0121895937488508
+   }
+  },
+  {
+   "seed": 46,
+   "familyP": 0.13333333333333333,
+   "sectionFourP": 0.8011695906432749,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P1",
+    "signal": "mom_1_3",
+    "h": 1,
+    "t": 4.3312648028723055
+   }
+  },
+  {
+   "seed": 47,
+   "familyP": 0.2857142857142857,
+   "sectionFourP": 0.21198830409356725,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P3",
+    "signal": "value",
+    "h": 3,
+    "t": 3.606985114780801
+   }
+  },
+  {
+   "seed": 48,
+   "familyP": 0.3349206349206349,
+   "sectionFourP": 0.489766081871345,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P1",
+    "signal": "rev_12_60",
+    "h": 3,
+    "t": 3.3955565909066387
+   }
+  },
+  {
+   "seed": 49,
+   "familyP": 0.20317460317460317,
+   "sectionFourP": 0.4853801169590643,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P1",
+    "signal": "mom_1_3",
+    "h": 3,
+    "t": 4.076833172476772
+   }
+  },
+  {
+   "seed": 50,
+   "familyP": 0.7031746031746032,
+   "sectionFourP": 0.8567251461988304,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P8",
+    "signal": "mom_0_12",
+    "h": 1,
+    "t": 2.420268274614657
+   }
+  },
+  {
+   "seed": 51,
+   "familyP": 0.2984126984126984,
+   "sectionFourP": 0.6929824561403509,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P2",
+    "signal": "rev_12_60",
+    "h": 1,
+    "t": 3.396450522720859
+   }
+  },
+  {
+   "seed": 52,
+   "familyP": 0.7428571428571429,
+   "sectionFourP": 0.9152046783625731,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P7",
+    "signal": "rev_12_60",
+    "h": 3,
+    "t": 2.3850770587103973
+   }
+  },
+  {
+   "seed": 53,
+   "familyP": 0.4587301587301587,
+   "sectionFourP": 0.7690058479532164,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P9",
+    "signal": "rev_12_60",
+    "h": 1,
+    "t": 2.9057186135712616
+   }
+  },
+  {
+   "seed": 54,
+   "familyP": 0.5444444444444444,
+   "sectionFourP": 0.6827485380116959,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P7",
+    "signal": "mom_1_6",
+    "h": 3,
+    "t": 2.809419239205967
+   }
+  },
+  {
+   "seed": 55,
+   "familyP": 0.8396825396825397,
+   "sectionFourP": 0.8947368421052632,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P9",
+    "signal": "mom_1_6",
+    "h": 1,
+    "t": 2.0122754580722857
+   }
+  },
+  {
+   "seed": 56,
+   "familyP": 0.39365079365079364,
+   "sectionFourP": 0.8786549707602339,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P8",
+    "signal": "mom_0_3",
+    "h": 1,
+    "t": 3.3158651792091383
+   }
+  },
+  {
+   "seed": 57,
+   "familyP": 0.05396825396825397,
+   "sectionFourP": 0.5950292397660819,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P9",
+    "signal": "mom_1_3",
+    "h": 3,
+    "t": 5.876593263816154
+   }
+  },
+  {
+   "seed": 58,
+   "familyP": 0.9968253968253968,
+   "sectionFourP": 0.8932748538011696,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P4",
+    "signal": "mom_0_6",
+    "h": 1,
+    "t": 1.109919920889502
+   }
+  },
+  {
+   "seed": 59,
+   "familyP": 0.326984126984127,
+   "sectionFourP": 0.7456140350877193,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P2",
+    "signal": "rev_12_60",
+    "h": 1,
+    "t": 3.3174460781782678
+   }
+  },
+  {
+   "seed": 60,
+   "familyP": 0.023809523809523808,
+   "sectionFourP": 0.17690058479532164,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P1",
+    "signal": "combo",
+    "h": 3,
+    "t": 5.849617398519791
+   }
+  },
+  {
+   "seed": 61,
+   "familyP": 0.7793650793650794,
+   "sectionFourP": 0.5233918128654971,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P4",
+    "signal": "mom_0_3",
+    "h": 1,
+    "t": 2.4058703019494416
+   }
+  },
+  {
+   "seed": 62,
+   "familyP": 0.9841269841269841,
+   "sectionFourP": 0.7178362573099415,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P3",
+    "signal": "carry",
+    "h": 3,
+    "t": 1.4183608839608735
+   }
+  },
+  {
+   "seed": 63,
+   "familyP": 0.3523809523809524,
+   "sectionFourP": 0.6535087719298246,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P6",
+    "signal": "rev_12_60",
+    "h": 1,
+    "t": 3.354306627936039
+   }
+  },
+  {
+   "seed": 64,
+   "familyP": 0.5,
+   "sectionFourP": 0.4780701754385965,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P3",
+    "signal": "carry",
+    "h": 1,
+    "t": 2.9056990591047205
+   }
+  },
+  {
+   "seed": 65,
+   "familyP": 0.726984126984127,
+   "sectionFourP": 0.577485380116959,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P8",
+    "signal": "mom_0_3",
+    "h": 1,
+    "t": 2.3903140423762927
+   }
+  },
+  {
+   "seed": 66,
+   "familyP": 0.6095238095238096,
+   "sectionFourP": 0.6140350877192983,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P1",
+    "signal": "mom_1_12",
+    "h": 3,
+    "t": 2.758638146557485
+   }
+  },
+  {
+   "seed": 67,
+   "familyP": 0.48253968253968255,
+   "sectionFourP": 0.3538011695906433,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P4",
+    "signal": "carry",
+    "h": 3,
+    "t": 3.159069624642856
+   }
+  },
+  {
+   "seed": 68,
+   "familyP": 0.4793650793650794,
+   "sectionFourP": 0.8859649122807017,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P6",
+    "signal": "rev_12_60",
+    "h": 1,
+    "t": 3.0322498000454607
+   }
+  },
+  {
+   "seed": 69,
+   "familyP": 0.8174603174603174,
+   "sectionFourP": 0.9824561403508771,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P1",
+    "signal": "mom_1_3",
+    "h": 1,
+    "t": 2.108242453928891
+   }
+  },
+  {
+   "seed": 70,
+   "familyP": 0.31587301587301586,
+   "sectionFourP": 0.8991228070175439,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P2",
+    "signal": "rev_12_60",
+    "h": 1,
+    "t": 3.5708052464662683
+   }
+  },
+  {
+   "seed": 71,
+   "familyP": 0.5015873015873016,
+   "sectionFourP": 0.9195906432748538,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P8",
+    "signal": "mom_0_6",
+    "h": 1,
+    "t": 2.7563987895665685
+   }
+  },
+  {
+   "seed": 72,
+   "familyP": 0.05396825396825397,
+   "sectionFourP": 0.2777777777777778,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P7",
+    "signal": "mom_1_6",
+    "h": 3,
+    "t": 4.806304671731255
+   }
+  },
+  {
+   "seed": 73,
+   "familyP": 0.4031746031746032,
+   "sectionFourP": 0.6067251461988304,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P3",
+    "signal": "rev_12_60",
+    "h": 1,
+    "t": 3.138663724478452
+   }
+  },
+  {
+   "seed": 74,
+   "familyP": 0.746031746031746,
+   "sectionFourP": 0.7426900584795322,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P4",
+    "signal": "carry",
+    "h": 3,
+    "t": 2.3471324664934943
+   }
+  },
+  {
+   "seed": 75,
+   "familyP": 0.2396825396825397,
+   "sectionFourP": 0.554093567251462,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P8",
+    "signal": "mom_0_6",
+    "h": 1,
+    "t": 3.6596860069366097
+   }
+  },
+  {
+   "seed": 76,
+   "familyP": 0.9079365079365079,
+   "sectionFourP": 0.9371345029239766,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P7",
+    "signal": "mom_1_12",
+    "h": 1,
+    "t": 1.9229242090832606
+   }
+  },
+  {
+   "seed": 77,
+   "familyP": 0.5793650793650794,
+   "sectionFourP": 0.7002923976608187,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P4",
+    "signal": "mom_0_3",
+    "h": 1,
+    "t": 2.5834457007072826
+   }
+  },
+  {
+   "seed": 78,
+   "familyP": 0.8968253968253969,
+   "sectionFourP": 0.8830409356725146,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P6",
+    "signal": "mom_0_6",
+    "h": 3,
+    "t": 1.8423357256015636
+   }
+  },
+  {
+   "seed": 79,
+   "familyP": 0.9904761904761905,
+   "sectionFourP": 0.9809941520467836,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P8",
+    "signal": "mom_0_3",
+    "h": 3,
+    "t": 1.5615039817408027
+   }
+  },
+  {
+   "seed": 80,
+   "familyP": 0.5174603174603175,
+   "sectionFourP": 0.8976608187134503,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P2",
+    "signal": "mom_1_12",
+    "h": 3,
+    "t": 2.7872245241948512
+   }
+  },
+  {
+   "seed": 81,
+   "familyP": 0.753968253968254,
+   "sectionFourP": 0.8377192982456141,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P4",
+    "signal": "combo",
+    "h": 1,
+    "t": 2.321175286117538
+   }
+  },
+  {
+   "seed": 82,
+   "familyP": 0.7492063492063492,
+   "sectionFourP": 0.9210526315789473,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P11",
+    "signal": "combo",
+    "h": 1,
+    "t": 2.281025651304169
+   }
+  },
+  {
+   "seed": 83,
+   "familyP": 0.7888888888888889,
+   "sectionFourP": 0.7646198830409356,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P3",
+    "signal": "mom_0_3",
+    "h": 3,
+    "t": 2.159023771524344
+   }
+  },
+  {
+   "seed": 84,
+   "familyP": 0.4587301587301587,
+   "sectionFourP": 0.30409356725146197,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P6",
+    "signal": "rev_12_60",
+    "h": 1,
+    "t": 3.0450824363554188
+   }
+  },
+  {
+   "seed": 85,
+   "familyP": 0.873015873015873,
+   "sectionFourP": 0.7339181286549707,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P6",
+    "signal": "combo",
+    "h": 1,
+    "t": 1.9465686181202568
+   }
+  },
+  {
+   "seed": 86,
+   "familyP": 0.9095238095238095,
+   "sectionFourP": 0.9298245614035088,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P7",
+    "signal": "mom_1_6",
+    "h": 1,
+    "t": 1.7737139591248878
+   }
+  },
+  {
+   "seed": 87,
+   "familyP": 0.9396825396825397,
+   "sectionFourP": 0.5160818713450293,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P6",
+    "signal": "mom_0_6",
+    "h": 1,
+    "t": 1.8784485251114191
+   }
+  },
+  {
+   "seed": 88,
+   "familyP": 0.19682539682539682,
+   "sectionFourP": 0.1652046783625731,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P3",
+    "signal": "rev_12_60",
+    "h": 1,
+    "t": 3.747651695990369
+   }
+  },
+  {
+   "seed": 89,
+   "familyP": 0.9666666666666667,
+   "sectionFourP": 0.8391812865497076,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P1",
+    "signal": "rev_12_60",
+    "h": 3,
+    "t": 1.6663494646863508
+   }
+  },
+  {
+   "seed": 90,
+   "familyP": 0.26031746031746034,
+   "sectionFourP": 0.3669590643274854,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P6",
+    "signal": "mom_0_12",
+    "h": 3,
+    "t": 3.561516320619839
+   }
+  },
+  {
+   "seed": 91,
+   "familyP": 0.2015873015873016,
+   "sectionFourP": 0.6271929824561403,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P7",
+    "signal": "combo",
+    "h": 1,
+    "t": 3.848994761893393
+   }
+  },
+  {
+   "seed": 92,
+   "familyP": 0.3825396825396825,
+   "sectionFourP": 0.7616959064327485,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P8",
+    "signal": "rev_12_60",
+    "h": 3,
+    "t": 3.2707773515675096
+   }
+  },
+  {
+   "seed": 93,
+   "familyP": 0.7603174603174603,
+   "sectionFourP": 0.5219298245614035,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P7",
+    "signal": "rev_12_60",
+    "h": 3,
+    "t": 2.2416964894726954
+   }
+  },
+  {
+   "seed": 94,
+   "familyP": 0.1873015873015873,
+   "sectionFourP": 0.6081871345029239,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P7",
+    "signal": "rev_12_60",
+    "h": 3,
+    "t": 3.948934300912919
+   }
+  },
+  {
+   "seed": 95,
+   "familyP": 0.6190476190476191,
+   "sectionFourP": 0.9181286549707602,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P8",
+    "signal": "mom_0_12",
+    "h": 1,
+    "t": 2.6439155067454068
+   }
+  },
+  {
+   "seed": 96,
+   "familyP": 0.13333333333333333,
+   "sectionFourP": 0.6038011695906432,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P1",
+    "signal": "combo",
+    "h": 1,
+    "t": 4.4797811243152115
+   }
+  },
+  {
+   "seed": 97,
+   "familyP": 0.2523809523809524,
+   "sectionFourP": 0.4444444444444444,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P2",
+    "signal": "mom_1_12",
+    "h": 1,
+    "t": 3.4329194450049654
+   }
+  },
+  {
+   "seed": 98,
+   "familyP": 0.4380952380952381,
+   "sectionFourP": 0.783625730994152,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P8",
+    "signal": "combo",
+    "h": 1,
+    "t": 3.08764626028821
+   }
+  },
+  {
+   "seed": 99,
+   "familyP": 0.7015873015873015,
+   "sectionFourP": 0.7821637426900585,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P11",
+    "signal": "combo",
+    "h": 3,
+    "t": 2.4651184163629627
+   }
+  },
+  {
+   "seed": 100,
+   "familyP": 0.6841269841269841,
+   "sectionFourP": 0.5219298245614035,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P6",
+    "signal": "mom_0_12",
+    "h": 3,
+    "t": 2.532610621624654
+   }
+  },
+  {
+   "seed": 101,
+   "familyP": 0.7952380952380952,
+   "sectionFourP": 0.7880116959064327,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P11",
+    "signal": "rev_12_60",
+    "h": 3,
+    "t": 2.2601726601243324
+   }
+  },
+  {
+   "seed": 102,
+   "familyP": 0.8507936507936508,
+   "sectionFourP": 0.9035087719298246,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P4",
+    "signal": "mom_0_3",
+    "h": 1,
+    "t": 2.015160905526005
+   }
+  },
+  {
+   "seed": 103,
+   "familyP": 0.044444444444444446,
+   "sectionFourP": 0.7280701754385965,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P9",
+    "signal": "mom_1_6",
+    "h": 1,
+    "t": 5.2285749265751456
+   }
+  },
+  {
+   "seed": 104,
+   "familyP": 0.3968253968253968,
+   "sectionFourP": 0.4283625730994152,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P11",
+    "signal": "rev_12_60",
+    "h": 3,
+    "t": 3.3490126256367563
+   }
+  },
+  {
+   "seed": 105,
+   "familyP": 0.4222222222222222,
+   "sectionFourP": 0.4195906432748538,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P2",
+    "signal": "mom_1_6",
+    "h": 1,
+    "t": 3.046522072653983
+   }
+  },
+  {
+   "seed": 106,
+   "familyP": 0.9857142857142858,
+   "sectionFourP": 0.5789473684210527,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P3",
+    "signal": "carry",
+    "h": 3,
+    "t": 1.5696924111736088
+   }
+  },
+  {
+   "seed": 107,
+   "familyP": 0.38571428571428573,
+   "sectionFourP": 0.7324561403508771,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P9",
+    "signal": "combo",
+    "h": 3,
+    "t": 3.18273014966104
+   }
+  },
+  {
+   "seed": 108,
+   "familyP": 0.16825396825396827,
+   "sectionFourP": 0.814327485380117,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P8",
+    "signal": "rev_12_60",
+    "h": 3,
+    "t": 3.911329289664214
+   }
+  },
+  {
+   "seed": 109,
+   "familyP": 0.3492063492063492,
+   "sectionFourP": 0.9078947368421053,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P2",
+    "signal": "rev_12_60",
+    "h": 1,
+    "t": 3.2164911258583477
+   }
+  },
+  {
+   "seed": 110,
+   "familyP": 0.04126984126984127,
+   "sectionFourP": 0.7353801169590644,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P8",
+    "signal": "mom_0_3",
+    "h": 1,
+    "t": 4.920468154499666
+   }
+  },
+  {
+   "seed": 111,
+   "familyP": 0.43492063492063493,
+   "sectionFourP": 0.44590643274853803,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P4",
+    "signal": "mom_0_12",
+    "h": 1,
+    "t": 2.951075116851938
+   }
+  },
+  {
+   "seed": 112,
+   "familyP": 0.36507936507936506,
+   "sectionFourP": 0.6418128654970761,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P6",
+    "signal": "mom_0_12",
+    "h": 3,
+    "t": 3.362974382996417
+   }
+  },
+  {
+   "seed": 113,
+   "familyP": 0.18571428571428572,
+   "sectionFourP": 0.3654970760233918,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P1",
+    "signal": "mom_1_3",
+    "h": 1,
+    "t": 3.7486851405635715
+   }
+  },
+  {
+   "seed": 114,
+   "familyP": 0.5031746031746032,
+   "sectionFourP": 0.7660818713450293,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P8",
+    "signal": "combo",
+    "h": 3,
+    "t": 3.001868041149114
+   }
+  },
+  {
+   "seed": 115,
+   "familyP": 0.719047619047619,
+   "sectionFourP": 0.6052631578947368,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P4",
+    "signal": "carry",
+    "h": 3,
+    "t": 2.48560932015374
+   }
+  },
+  {
+   "seed": 116,
+   "familyP": 0.5571428571428572,
+   "sectionFourP": 0.5423976608187134,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P1",
+    "signal": "rev_12_60",
+    "h": 1,
+    "t": 2.726296582442349
+   }
+  },
+  {
+   "seed": 117,
+   "familyP": 0.10952380952380952,
+   "sectionFourP": 0.9605263157894737,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P8",
+    "signal": "mom_0_12",
+    "h": 1,
+    "t": 4.378673883378451
+   }
+  },
+  {
+   "seed": 118,
+   "familyP": 0.0015873015873015873,
+   "sectionFourP": 0.46345029239766083,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P7",
+    "signal": "combo",
+    "h": 1,
+    "t": 9.15962816596868
+   }
+  },
+  {
+   "seed": 119,
+   "familyP": 0.03492063492063492,
+   "sectionFourP": 0.15350877192982457,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P3",
+    "signal": "value",
+    "h": 3,
+    "t": 5.477682818608446
+   }
+  },
+  {
+   "seed": 120,
+   "familyP": 0.09365079365079365,
+   "sectionFourP": 0.27046783625730997,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P3",
+    "signal": "combo",
+    "h": 1,
+    "t": 4.218488854444292
+   }
+  },
+  {
+   "seed": 121,
+   "familyP": 0.8587301587301587,
+   "sectionFourP": 0.8567251461988304,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P1",
+    "signal": "mom_1_3",
+    "h": 3,
+    "t": 1.9938885188755902
+   }
+  },
+  {
+   "seed": 122,
+   "familyP": 0.4095238095238095,
+   "sectionFourP": 0.5380116959064327,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P3",
+    "signal": "combo",
+    "h": 3,
+    "t": 3.186552392383442
+   }
+  },
+  {
+   "seed": 123,
+   "familyP": 0.2650793650793651,
+   "sectionFourP": 0.8494152046783626,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P2",
+    "signal": "mom_1_3",
+    "h": 1,
+    "t": 3.4383999417375186
+   }
+  },
+  {
+   "seed": 124,
+   "familyP": 0.8809523809523809,
+   "sectionFourP": 0.9897660818713451,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P8",
+    "signal": "mom_0_3",
+    "h": 3,
+    "t": 1.9251377259374738
+   }
+  },
+  {
+   "seed": 125,
+   "familyP": 0.0873015873015873,
+   "sectionFourP": 0.24561403508771928,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P6",
+    "signal": "mom_0_6",
+    "h": 3,
+    "t": 4.539719229539217
+   }
+  },
+  {
+   "seed": 126,
+   "familyP": 0.8015873015873016,
+   "sectionFourP": 0.39766081871345027,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P1",
+    "signal": "rev_12_60",
+    "h": 3,
+    "t": 2.1469696109155985
+   }
+  },
+  {
+   "seed": 127,
+   "familyP": 0.4936507936507937,
+   "sectionFourP": 0.7470760233918129,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P8",
+    "signal": "rev_12_60",
+    "h": 1,
+    "t": 3.0979603877922393
+   }
+  },
+  {
+   "seed": 128,
+   "familyP": 0.7793650793650794,
+   "sectionFourP": 0.5029239766081871,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P4",
+    "signal": "carry",
+    "h": 3,
+    "t": 2.2310794582283275
+   }
+  },
+  {
+   "seed": 129,
+   "familyP": 0.5476190476190477,
+   "sectionFourP": 0.9210526315789473,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P11",
+    "signal": "mom_1_12",
+    "h": 1,
+    "t": 2.8402641276672886
+   }
+  },
+  {
+   "seed": 130,
+   "familyP": 0.6412698412698413,
+   "sectionFourP": 0.6842105263157895,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P7",
+    "signal": "mom_1_3",
+    "h": 1,
+    "t": 2.696605415299946
+   }
+  },
+  {
+   "seed": 131,
+   "familyP": 0.6317460317460317,
+   "sectionFourP": 0.7821637426900585,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P9",
+    "signal": "mom_1_12",
+    "h": 3,
+    "t": 2.5991755855572065
+   }
+  },
+  {
+   "seed": 132,
+   "familyP": 0.007936507936507936,
+   "sectionFourP": 0.8771929824561403,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P2",
+    "signal": "mom_1_3",
+    "h": 1,
+    "t": 6.96084159261057
+   }
+  },
+  {
+   "seed": 133,
+   "familyP": 0.3142857142857143,
+   "sectionFourP": 0.44005847953216376,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P8",
+    "signal": "mom_0_3",
+    "h": 1,
+    "t": 3.504040018394082
+   }
+  },
+  {
+   "seed": 134,
+   "familyP": 0.8095238095238095,
+   "sectionFourP": 0.7470760233918129,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P6",
+    "signal": "mom_0_3",
+    "h": 3,
+    "t": 2.1468818411167443
+   }
+  },
+  {
+   "seed": 135,
+   "familyP": 0.5238095238095238,
+   "sectionFourP": 0.5570175438596491,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P6",
+    "signal": "combo",
+    "h": 3,
+    "t": 2.9272456822779014
+   }
+  },
+  {
+   "seed": 136,
+   "familyP": 0.5142857142857142,
+   "sectionFourP": 0.7251461988304093,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P3",
+    "signal": "mom_0_6",
+    "h": 1,
+    "t": 2.726151690426767
+   }
+  },
+  {
+   "seed": 137,
+   "familyP": 0.5301587301587302,
+   "sectionFourP": 0.5321637426900585,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P1",
+    "signal": "combo",
+    "h": 3,
+    "t": 2.918554583356897
+   }
+  },
+  {
+   "seed": 138,
+   "familyP": 0.4507936507936508,
+   "sectionFourP": 0.44590643274853803,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P4",
+    "signal": "mom_0_12",
+    "h": 3,
+    "t": 3.179303376001211
+   }
+  },
+  {
+   "seed": 139,
+   "familyP": 0.7634920634920634,
+   "sectionFourP": 0.6710526315789473,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P7",
+    "signal": "mom_1_6",
+    "h": 1,
+    "t": 2.3493605334720713
+   }
+  },
+  {
+   "seed": 140,
+   "familyP": 0.9333333333333333,
+   "sectionFourP": 0.7763157894736842,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P11",
+    "signal": "rev_12_60",
+    "h": 1,
+    "t": 1.698038116938297
+   }
+  },
+  {
+   "seed": 141,
+   "familyP": 0.8936507936507937,
+   "sectionFourP": 0.5409356725146199,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P8",
+    "signal": "mom_0_12",
+    "h": 1,
+    "t": 1.885509403206905
+   }
+  },
+  {
+   "seed": 142,
+   "familyP": 0.8825396825396825,
+   "sectionFourP": 0.7792397660818714,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P3",
+    "signal": "carry",
+    "h": 1,
+    "t": 2.1130353831964137
+   }
+  },
+  {
+   "seed": 143,
+   "familyP": 1,
+   "sectionFourP": 0.9210526315789473,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P7",
+    "signal": "rev_12_60",
+    "h": 1,
+    "t": 1.0954155675363795
+   }
+  },
+  {
+   "seed": 144,
+   "familyP": 0.044444444444444446,
+   "sectionFourP": 0.36257309941520466,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P8",
+    "signal": "mom_0_12",
+    "h": 3,
+    "t": 5.10445277953538
+   }
+  },
+  {
+   "seed": 145,
+   "familyP": 0.9968253968253968,
+   "sectionFourP": 0.9780701754385965,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P8",
+    "signal": "mom_0_3",
+    "h": 1,
+    "t": 1.2274749107167953
+   }
+  },
+  {
+   "seed": 146,
+   "familyP": 0.03650793650793651,
+   "sectionFourP": 0.38596491228070173,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P8",
+    "signal": "combo",
+    "h": 1,
+    "t": 4.952940629098883
+   }
+  },
+  {
+   "seed": 147,
+   "familyP": 0.28253968253968254,
+   "sectionFourP": 0.28654970760233917,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P3",
+    "signal": "rev_12_60",
+    "h": 1,
+    "t": 3.6100068058683563
+   }
+  },
+  {
+   "seed": 148,
+   "familyP": 0.03333333333333333,
+   "sectionFourP": 0.3538011695906433,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P4",
+    "signal": "combo",
+    "h": 3,
+    "t": 5.502469776598844
+   }
+  },
+  {
+   "seed": 149,
+   "familyP": 0.09841269841269841,
+   "sectionFourP": 0.25292397660818716,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P1",
+    "signal": "rev_12_60",
+    "h": 3,
+    "t": 4.838874639740449
+   }
+  },
+  {
+   "seed": 150,
+   "familyP": 0.8396825396825397,
+   "sectionFourP": 0.7982456140350878,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P2",
+    "signal": "rev_12_60",
+    "h": 1,
+    "t": 2.0677938664099234
+   }
+  },
+  {
+   "seed": 151,
+   "familyP": 0.8523809523809524,
+   "sectionFourP": 0.9283625730994152,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P3",
+    "signal": "rev_12_60",
+    "h": 1,
+    "t": 2.1324495438577746
+   }
+  },
+  {
+   "seed": 152,
+   "familyP": 0.49047619047619045,
+   "sectionFourP": 0.43567251461988304,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P8",
+    "signal": "rev_12_60",
+    "h": 1,
+    "t": 3.0241578281318593
+   }
+  },
+  {
+   "seed": 153,
+   "familyP": 0.9952380952380953,
+   "sectionFourP": 1,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P9",
+    "signal": "combo",
+    "h": 3,
+    "t": 1.3147765880604605
+   }
+  },
+  {
+   "seed": 154,
+   "familyP": 0.12698412698412698,
+   "sectionFourP": 0.7850877192982456,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P3",
+    "signal": "value",
+    "h": 1,
+    "t": 3.962051147156163
+   }
+  },
+  {
+   "seed": 155,
+   "familyP": 0.8952380952380953,
+   "sectionFourP": 0.8713450292397661,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P2",
+    "signal": "rev_12_60",
+    "h": 1,
+    "t": 2.075766619454729
+   }
+  },
+  {
+   "seed": 156,
+   "familyP": 0.40793650793650793,
+   "sectionFourP": 0.31140350877192985,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P4",
+    "signal": "carry",
+    "h": 3,
+    "t": 3.3938813356086355
+   }
+  },
+  {
+   "seed": 157,
+   "familyP": 0.23015873015873015,
+   "sectionFourP": 0.3260233918128655,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P6",
+    "signal": "mom_0_12",
+    "h": 1,
+    "t": 3.795840476020922
+   }
+  },
+  {
+   "seed": 158,
+   "familyP": 0.5619047619047619,
+   "sectionFourP": 0.7792397660818714,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P3",
+    "signal": "combo",
+    "h": 1,
+    "t": 3.0131237300510922
+   }
+  },
+  {
+   "seed": 159,
+   "familyP": 0.1111111111111111,
+   "sectionFourP": 0.8450292397660819,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P9",
+    "signal": "rev_12_60",
+    "h": 3,
+    "t": 4.493879691111727
+   }
+  },
+  {
+   "seed": 160,
+   "familyP": 0.29523809523809524,
+   "sectionFourP": 0.618421052631579,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P8",
+    "signal": "mom_0_12",
+    "h": 1,
+    "t": 3.268847189830318
+   }
+  },
+  {
+   "seed": 161,
+   "familyP": 0.40634920634920635,
+   "sectionFourP": 0.5160818713450293,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P8",
+    "signal": "mom_0_3",
+    "h": 3,
+    "t": 3.2555130165988753
+   }
+  },
+  {
+   "seed": 162,
+   "familyP": 0.5015873015873016,
+   "sectionFourP": 0.6798245614035088,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P7",
+    "signal": "mom_1_3",
+    "h": 1,
+    "t": 2.868874128582611
+   }
+  },
+  {
+   "seed": 163,
+   "familyP": 0.4507936507936508,
+   "sectionFourP": 0.6549707602339181,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P1",
+    "signal": "mom_1_12",
+    "h": 1,
+    "t": 3.0113719169144804
+   }
+  },
+  {
+   "seed": 164,
+   "familyP": 0.5476190476190477,
+   "sectionFourP": 0.7485380116959064,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P2",
+    "signal": "mom_1_3",
+    "h": 3,
+    "t": 2.6402513031373687
+   }
+  },
+  {
+   "seed": 165,
+   "familyP": 0.6285714285714286,
+   "sectionFourP": 0.8888888888888888,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P1",
+    "signal": "mom_1_3",
+    "h": 1,
+    "t": 2.5457528817790656
+   }
+  },
+  {
+   "seed": 166,
+   "familyP": 0.9634920634920635,
+   "sectionFourP": 0.8669590643274854,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P11",
+    "signal": "mom_1_12",
+    "h": 1,
+    "t": 1.479855717992992
+   }
+  },
+  {
+   "seed": 167,
+   "familyP": 0.11587301587301588,
+   "sectionFourP": 0.42105263157894735,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P1",
+    "signal": "mom_1_6",
+    "h": 3,
+    "t": 4.162780104139636
+   }
+  },
+  {
+   "seed": 168,
+   "familyP": 0.3142857142857143,
+   "sectionFourP": 0.27046783625730997,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P3",
+    "signal": "mom_0_6",
+    "h": 3,
+    "t": 3.5402112004618798
+   }
+  },
+  {
+   "seed": 169,
+   "familyP": 0.6523809523809524,
+   "sectionFourP": 0.5409356725146199,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P11",
+    "signal": "mom_1_12",
+    "h": 1,
+    "t": 2.61865203142051
+   }
+  },
+  {
+   "seed": 170,
+   "familyP": 0.8126984126984127,
+   "sectionFourP": 0.9970760233918129,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P8",
+    "signal": "mom_0_6",
+    "h": 3,
+    "t": 2.252029383034663
+   }
+  },
+  {
+   "seed": 171,
+   "familyP": 0.16031746031746033,
+   "sectionFourP": 0.6666666666666666,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P4",
+    "signal": "rev_12_60",
+    "h": 1,
+    "t": 3.97604390396194
+   }
+  },
+  {
+   "seed": 172,
+   "familyP": 0.6857142857142857,
+   "sectionFourP": 0.6008771929824561,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P11",
+    "signal": "mom_1_6",
+    "h": 3,
+    "t": 2.4393334067690438
+   }
+  },
+  {
+   "seed": 173,
+   "familyP": 0.6079365079365079,
+   "sectionFourP": 0.7456140350877193,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P6",
+    "signal": "rev_12_60",
+    "h": 1,
+    "t": 2.6867064843387753
+   }
+  },
+  {
+   "seed": 174,
+   "familyP": 0.6682539682539682,
+   "sectionFourP": 0.6081871345029239,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P6",
+    "signal": "rev_12_60",
+    "h": 1,
+    "t": 2.514725776376162
+   }
+  },
+  {
+   "seed": 175,
+   "familyP": 0.6285714285714286,
+   "sectionFourP": 0.8114035087719298,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P6",
+    "signal": "mom_0_3",
+    "h": 1,
+    "t": 2.661934660955171
+   }
+  },
+  {
+   "seed": 176,
+   "familyP": 0.8206349206349206,
+   "sectionFourP": 0.7719298245614035,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P3",
+    "signal": "mom_0_12",
+    "h": 1,
+    "t": 2.1615701044779154
+   }
+  },
+  {
+   "seed": 177,
+   "familyP": 0.4238095238095238,
+   "sectionFourP": 0.3991228070175439,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P3",
+    "signal": "value",
+    "h": 3,
+    "t": 3.1456416962149123
+   }
+  },
+  {
+   "seed": 178,
+   "familyP": 0.10634920634920635,
+   "sectionFourP": 0.3128654970760234,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P4",
+    "signal": "mom_0_3",
+    "h": 1,
+    "t": 4.290825380787439
+   }
+  },
+  {
+   "seed": 179,
+   "familyP": 0.526984126984127,
+   "sectionFourP": 0.8991228070175439,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P11",
+    "signal": "rev_12_60",
+    "h": 1,
+    "t": 2.7377573795263084
+   }
+  },
+  {
+   "seed": 180,
+   "familyP": 0.20317460317460317,
+   "sectionFourP": 0.4137426900584795,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P8",
+    "signal": "combo",
+    "h": 3,
+    "t": 3.6348043320148107
+   }
+  },
+  {
+   "seed": 181,
+   "familyP": 0.5761904761904761,
+   "sectionFourP": 0.4590643274853801,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P1",
+    "signal": "rev_12_60",
+    "h": 3,
+    "t": 2.79724053157036
+   }
+  },
+  {
+   "seed": 182,
+   "familyP": 0.7206349206349206,
+   "sectionFourP": 0.6769005847953217,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P7",
+    "signal": "rev_12_60",
+    "h": 1,
+    "t": 2.2681653807492577
+   }
+  },
+  {
+   "seed": 183,
+   "familyP": 0.45714285714285713,
+   "sectionFourP": 0.3172514619883041,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P6",
+    "signal": "mom_0_12",
+    "h": 3,
+    "t": 2.9486774806753115
+   }
+  },
+  {
+   "seed": 184,
+   "familyP": 0.7063492063492064,
+   "sectionFourP": 0.8099415204678363,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P6",
+    "signal": "mom_0_6",
+    "h": 1,
+    "t": 2.409986172119853
+   }
+  },
+  {
+   "seed": 185,
+   "familyP": 0.22698412698412698,
+   "sectionFourP": 0.6111111111111112,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P4",
+    "signal": "combo",
+    "h": 1,
+    "t": 3.8058086846017813
+   }
+  },
+  {
+   "seed": 186,
+   "familyP": 0.4746031746031746,
+   "sectionFourP": 0.685672514619883,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P3",
+    "signal": "mom_0_3",
+    "h": 1,
+    "t": 3.0866600517018687
+   }
+  },
+  {
+   "seed": 187,
+   "familyP": 0.8095238095238095,
+   "sectionFourP": 0.5497076023391813,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P11",
+    "signal": "mom_1_12",
+    "h": 3,
+    "t": 2.112852070539871
+   }
+  },
+  {
+   "seed": 188,
+   "familyP": 0.18253968253968253,
+   "sectionFourP": 0.6125730994152047,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P7",
+    "signal": "mom_1_3",
+    "h": 3,
+    "t": 3.9598578534494533
+   }
+  },
+  {
+   "seed": 189,
+   "familyP": 0.7238095238095238,
+   "sectionFourP": 0.9751461988304093,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P9",
+    "signal": "mom_1_3",
+    "h": 1,
+    "t": 2.396181968477856
+   }
+  },
+  {
+   "seed": 190,
+   "familyP": 0.36984126984126986,
+   "sectionFourP": 0.3830409356725146,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P3",
+    "signal": "combo",
+    "h": 3,
+    "t": 3.3796950531744803
+   }
+  },
+  {
+   "seed": 191,
+   "familyP": 0.011111111111111112,
+   "sectionFourP": 0.8596491228070176,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P2",
+    "signal": "mom_1_12",
+    "h": 1,
+    "t": 6.339489759986397
+   }
+  },
+  {
+   "seed": 192,
+   "familyP": 0.3380952380952381,
+   "sectionFourP": 0.6564327485380117,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P3",
+    "signal": "value",
+    "h": 1,
+    "t": 3.3125267604903845
+   }
+  },
+  {
+   "seed": 193,
+   "familyP": 0.5857142857142857,
+   "sectionFourP": 0.5935672514619883,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P7",
+    "signal": "rev_12_60",
+    "h": 3,
+    "t": 2.643712146145171
+   }
+  },
+  {
+   "seed": 194,
+   "familyP": 0.046031746031746035,
+   "sectionFourP": 0.3216374269005848,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P11",
+    "signal": "rev_12_60",
+    "h": 1,
+    "t": 5.272268325149133
+   }
+  },
+  {
+   "seed": 195,
+   "familyP": 0.8063492063492064,
+   "sectionFourP": 0.9766081871345029,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P1",
+    "signal": "rev_12_60",
+    "h": 1,
+    "t": 2.3755957842993465
+   }
+  },
+  {
+   "seed": 196,
+   "familyP": 0.0031746031746031746,
+   "sectionFourP": 0.6198830409356725,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P2",
+    "signal": "mom_1_12",
+    "h": 3,
+    "t": 7.06399316663452
+   }
+  },
+  {
+   "seed": 197,
+   "familyP": 0.08412698412698413,
+   "sectionFourP": 0.14619883040935672,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P2",
+    "signal": "mom_1_12",
+    "h": 3,
+    "t": 4.613663583866989
+   }
+  },
+  {
+   "seed": 198,
+   "familyP": 0.14126984126984127,
+   "sectionFourP": 0.706140350877193,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P8",
+    "signal": "mom_0_6",
+    "h": 3,
+    "t": 4.081305011695849
+   }
+  },
+  {
+   "seed": 199,
+   "familyP": 0.8968253968253969,
+   "sectionFourP": 0.6491228070175439,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P9",
+    "signal": "mom_1_3",
+    "h": 3,
+    "t": 1.7885014816224423
+   }
+  },
+  {
+   "seed": 200,
+   "familyP": 0.2777777777777778,
+   "sectionFourP": 0.52046783625731,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P1",
+    "signal": "mom_1_6",
+    "h": 1,
+    "t": 3.5455939680201647
+   }
+  },
+  {
+   "seed": 201,
+   "familyP": 0.19682539682539682,
+   "sectionFourP": 0.7894736842105263,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P8",
+    "signal": "rev_12_60",
+    "h": 1,
+    "t": 3.8343142286058014
+   }
+  },
+  {
+   "seed": 202,
+   "familyP": 0.19523809523809524,
+   "sectionFourP": 0.28362573099415206,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P8",
+    "signal": "mom_0_3",
+    "h": 1,
+    "t": 3.857686079256329
+   }
+  },
+  {
+   "seed": 203,
+   "familyP": 0.13174603174603175,
+   "sectionFourP": 0.30701754385964913,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P3",
+    "signal": "mom_0_3",
+    "h": 3,
+    "t": 4.362061253055278
+   }
+  },
+  {
+   "seed": 204,
+   "familyP": 0.44126984126984126,
+   "sectionFourP": 0.5365497076023392,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P11",
+    "signal": "rev_12_60",
+    "h": 3,
+    "t": 3.1599580127866918
+   }
+  },
+  {
+   "seed": 205,
+   "familyP": 0.6492063492063492,
+   "sectionFourP": 0.8216374269005848,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P3",
+    "signal": "combo",
+    "h": 1,
+    "t": 2.7125711862024535
+   }
+  },
+  {
+   "seed": 206,
+   "familyP": 0.9365079365079365,
+   "sectionFourP": 0.9941520467836257,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P8",
+    "signal": "combo",
+    "h": 3,
+    "t": 1.740220946480412
+   }
+  },
+  {
+   "seed": 207,
+   "familyP": 0.24603174603174602,
+   "sectionFourP": 0.5087719298245614,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P8",
+    "signal": "mom_0_3",
+    "h": 3,
+    "t": 3.681037479894444
+   }
+  },
+  {
+   "seed": 208,
+   "familyP": 0.7904761904761904,
+   "sectionFourP": 0.6622807017543859,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P11",
+    "signal": "mom_1_3",
+    "h": 1,
+    "t": 2.096829034259645
+   }
+  },
+  {
+   "seed": 209,
+   "familyP": 0.1380952380952381,
+   "sectionFourP": 0.1827485380116959,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P6",
+    "signal": "combo",
+    "h": 3,
+    "t": 4.061613940923645
+   }
+  },
+  {
+   "seed": 210,
+   "familyP": 0.2523809523809524,
+   "sectionFourP": 0.22953216374269006,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P3",
+    "signal": "mom_0_6",
+    "h": 3,
+    "t": 3.595867981385373
+   }
+  },
+  {
+   "seed": 211,
+   "familyP": 0.4301587301587302,
+   "sectionFourP": 0.4137426900584795,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P8",
+    "signal": "rev_12_60",
+    "h": 1,
+    "t": 3.0658408958393
+   }
+  },
+  {
+   "seed": 212,
+   "familyP": 0.32063492063492066,
+   "sectionFourP": 0.7733918128654971,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P7",
+    "signal": "mom_1_12",
+    "h": 1,
+    "t": 3.3600539296980925
+   }
+  },
+  {
+   "seed": 213,
+   "familyP": 0.24444444444444444,
+   "sectionFourP": 0.43128654970760233,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P4",
+    "signal": "rev_12_60",
+    "h": 3,
+    "t": 3.937667310212397
+   }
+  },
+  {
+   "seed": 214,
+   "familyP": 0.5888888888888889,
+   "sectionFourP": 0.9254385964912281,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P1",
+    "signal": "mom_1_3",
+    "h": 1,
+    "t": 2.6778745539279387
+   }
+  },
+  {
+   "seed": 215,
+   "familyP": 0.19047619047619047,
+   "sectionFourP": 0.38742690058479534,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P11",
+    "signal": "mom_1_12",
+    "h": 3,
+    "t": 4.133136666681828
+   }
+  },
+  {
+   "seed": 216,
+   "familyP": 0.19206349206349208,
+   "sectionFourP": 0.3304093567251462,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P4",
+    "signal": "mom_0_6",
+    "h": 3,
+    "t": 3.984730662618771
+   }
+  },
+  {
+   "seed": 217,
+   "familyP": 0.2714285714285714,
+   "sectionFourP": 0.6710526315789473,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P7",
+    "signal": "rev_12_60",
+    "h": 1,
+    "t": 3.58387258453242
+   }
+  },
+  {
+   "seed": 218,
+   "familyP": 0.5984126984126984,
+   "sectionFourP": 0.7032163742690059,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P11",
+    "signal": "mom_1_6",
+    "h": 1,
+    "t": 2.5748339481514186
+   }
+  },
+  {
+   "seed": 219,
+   "familyP": 0.6603174603174603,
+   "sectionFourP": 0.8216374269005848,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P3",
+    "signal": "rev_12_60",
+    "h": 1,
+    "t": 2.5755649957872966
+   }
+  },
+  {
+   "seed": 220,
+   "familyP": 0.050793650793650794,
+   "sectionFourP": 0.7953216374269005,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P8",
+    "signal": "mom_0_6",
+    "h": 3,
+    "t": 5.068492667261617
+   }
+  },
+  {
+   "seed": 221,
+   "familyP": 0.8888888888888888,
+   "sectionFourP": 0.8918128654970761,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P11",
+    "signal": "mom_1_6",
+    "h": 1,
+    "t": 1.9169263094660547
+   }
+  },
+  {
+   "seed": 222,
+   "familyP": 0.9317460317460318,
+   "sectionFourP": 0.9649122807017544,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P11",
+    "signal": "mom_1_12",
+    "h": 1,
+    "t": 1.7235080776209826
+   }
+  },
+  {
+   "seed": 223,
+   "familyP": 0.5634920634920635,
+   "sectionFourP": 0.6988304093567251,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P8",
+    "signal": "rev_12_60",
+    "h": 3,
+    "t": 2.710101827729172
+   }
+  },
+  {
+   "seed": 224,
+   "familyP": 0.2015873015873016,
+   "sectionFourP": 0.16812865497076024,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P4",
+    "signal": "carry",
+    "h": 1,
+    "t": 4.052899616412462
+   }
+  },
+  {
+   "seed": 225,
+   "familyP": 0.692063492063492,
+   "sectionFourP": 0.7967836257309941,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P7",
+    "signal": "mom_1_6",
+    "h": 3,
+    "t": 2.4280869002682928
+   }
+  },
+  {
+   "seed": 226,
+   "familyP": 0.11587301587301588,
+   "sectionFourP": 0.8011695906432749,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P9",
+    "signal": "mom_1_3",
+    "h": 1,
+    "t": 4.068448403766502
+   }
+  },
+  {
+   "seed": 227,
+   "familyP": 0.18253968253968253,
+   "sectionFourP": 0.5365497076023392,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P11",
+    "signal": "mom_1_3",
+    "h": 1,
+    "t": 4.003088533399853
+   }
+  },
+  {
+   "seed": 228,
+   "familyP": 0.32222222222222224,
+   "sectionFourP": 0.7134502923976608,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P2",
+    "signal": "mom_1_12",
+    "h": 1,
+    "t": 3.463959669665006
+   }
+  },
+  {
+   "seed": 229,
+   "familyP": 0.27936507936507937,
+   "sectionFourP": 0.5672514619883041,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P7",
+    "signal": "mom_1_6",
+    "h": 3,
+    "t": 3.611197567351092
+   }
+  },
+  {
+   "seed": 230,
+   "familyP": 0.42857142857142855,
+   "sectionFourP": 0.4517543859649123,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P3",
+    "signal": "value",
+    "h": 1,
+    "t": 3.090663174702618
+   }
+  },
+  {
+   "seed": 231,
+   "familyP": 0.5492063492063493,
+   "sectionFourP": 0.881578947368421,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P11",
+    "signal": "mom_1_3",
+    "h": 1,
+    "t": 2.9227206531447587
+   }
+  },
+  {
+   "seed": 232,
+   "familyP": 0.28888888888888886,
+   "sectionFourP": 0.4371345029239766,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P2",
+    "signal": "mom_1_6",
+    "h": 1,
+    "t": 3.420235245062014
+   }
+  },
+  {
+   "seed": 233,
+   "familyP": 0.6206349206349207,
+   "sectionFourP": 0.9049707602339181,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P11",
+    "signal": "mom_1_3",
+    "h": 1,
+    "t": 2.56791291234876
+   }
+  },
+  {
+   "seed": 234,
+   "familyP": 0.5174603174603175,
+   "sectionFourP": 0.9415204678362573,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P4",
+    "signal": "carry",
+    "h": 1,
+    "t": 2.8667019089674746
+   }
+  },
+  {
+   "seed": 235,
+   "familyP": 0.2746031746031746,
+   "sectionFourP": 0.6564327485380117,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P6",
+    "signal": "mom_0_3",
+    "h": 1,
+    "t": 3.3076909679177935
+   }
+  },
+  {
+   "seed": 236,
+   "familyP": 0.09841269841269841,
+   "sectionFourP": 0.3742690058479532,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P8",
+    "signal": "rev_12_60",
+    "h": 3,
+    "t": 4.894883294999919
+   }
+  },
+  {
+   "seed": 237,
+   "familyP": 0.047619047619047616,
+   "sectionFourP": 0.8523391812865497,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P8",
+    "signal": "mom_0_6",
+    "h": 3,
+    "t": 5.452968950142486
+   }
+  },
+  {
+   "seed": 238,
+   "familyP": 0.653968253968254,
+   "sectionFourP": 0.6929824561403509,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P11",
+    "signal": "mom_1_3",
+    "h": 3,
+    "t": 2.524068443298694
+   }
+  },
+  {
+   "seed": 239,
+   "familyP": 0.753968253968254,
+   "sectionFourP": 0.6198830409356725,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P4",
+    "signal": "mom_0_12",
+    "h": 3,
+    "t": 2.490888579881396
+   }
+  },
+  {
+   "seed": 240,
+   "familyP": 0.4174603174603175,
+   "sectionFourP": 0.6505847953216374,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P4",
+    "signal": "mom_0_3",
+    "h": 3,
+    "t": 3.0591060823519722
+   }
+  },
+  {
+   "seed": 241,
+   "familyP": 0.42857142857142855,
+   "sectionFourP": 0.32456140350877194,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P6",
+    "signal": "combo",
+    "h": 1,
+    "t": 3.1601986851664203
+   }
+  },
+  {
+   "seed": 242,
+   "familyP": 0.2650793650793651,
+   "sectionFourP": 0.3230994152046784,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P3",
+    "signal": "mom_0_6",
+    "h": 3,
+    "t": 3.5991483463827514
+   }
+  },
+  {
+   "seed": 243,
+   "familyP": 0.2920634920634921,
+   "sectionFourP": 0.4868421052631579,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P8",
+    "signal": "rev_12_60",
+    "h": 3,
+    "t": 3.3497359745578783
+   }
+  },
+  {
+   "seed": 244,
+   "familyP": 0.9793650793650793,
+   "sectionFourP": 0.8230994152046783,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P3",
+    "signal": "rev_12_60",
+    "h": 1,
+    "t": 1.5939202803395325
+   }
+  },
+  {
+   "seed": 245,
+   "familyP": 0.5619047619047619,
+   "sectionFourP": 0.9342105263157895,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P7",
+    "signal": "combo",
+    "h": 1,
+    "t": 2.6444445729225086
+   }
+  },
+  {
+   "seed": 246,
+   "familyP": 0.8158730158730159,
+   "sectionFourP": 0.6374269005847953,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P6",
+    "signal": "rev_12_60",
+    "h": 1,
+    "t": 2.2362883680189776
+   }
+  },
+  {
+   "seed": 247,
+   "familyP": 0.9904761904761905,
+   "sectionFourP": 0.9692982456140351,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P1",
+    "signal": "mom_1_3",
+    "h": 3,
+    "t": 1.4515584441653802
+   }
+  },
+  {
+   "seed": 248,
+   "familyP": 0.819047619047619,
+   "sectionFourP": 0.9809941520467836,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P2",
+    "signal": "rev_12_60",
+    "h": 3,
+    "t": 2.048843133022676
+   }
+  },
+  {
+   "seed": 249,
+   "familyP": 0.946031746031746,
+   "sectionFourP": 0.6988304093567251,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P7",
+    "signal": "combo",
+    "h": 3,
+    "t": 1.6813310272395645
+   }
+  },
+  {
+   "seed": 250,
+   "familyP": 0.9079365079365079,
+   "sectionFourP": 0.868421052631579,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P1",
+    "signal": "mom_1_6",
+    "h": 3,
+    "t": 1.9850572638447486
+   }
+  },
+  {
+   "seed": 251,
+   "familyP": 0.4,
+   "sectionFourP": 0.19298245614035087,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P7",
+    "signal": "rev_12_60",
+    "h": 3,
+    "t": 3.2978197720576077
+   }
+  },
+  {
+   "seed": 252,
+   "familyP": 0.42063492063492064,
+   "sectionFourP": 0.31432748538011696,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P3",
+    "signal": "mom_0_12",
+    "h": 3,
+    "t": 3.099424663479737
+   }
+  },
+  {
+   "seed": 253,
+   "familyP": 0.6396825396825396,
+   "sectionFourP": 0.9210526315789473,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P2",
+    "signal": "mom_1_3",
+    "h": 1,
+    "t": 2.546917553578673
+   }
+  },
+  {
+   "seed": 254,
+   "familyP": 0.8984126984126984,
+   "sectionFourP": 0.9839181286549707,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P1",
+    "signal": "mom_1_12",
+    "h": 1,
+    "t": 1.8174014958337725
+   }
+  },
+  {
+   "seed": 255,
+   "familyP": 0.626984126984127,
+   "sectionFourP": 0.706140350877193,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P3",
+    "signal": "mom_0_3",
+    "h": 1,
+    "t": 2.6148278763280217
+   }
+  },
+  {
+   "seed": 256,
+   "familyP": 0.28253968253968254,
+   "sectionFourP": 0.4283625730994152,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P2",
+    "signal": "mom_1_3",
+    "h": 3,
+    "t": 3.4196007594702897
+   }
+  },
+  {
+   "seed": 257,
+   "familyP": 0.9333333333333333,
+   "sectionFourP": 0.9415204678362573,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P2",
+    "signal": "rev_12_60",
+    "h": 3,
+    "t": 1.9330496732145925
+   }
+  },
+  {
+   "seed": 258,
+   "familyP": 0.7841269841269841,
+   "sectionFourP": 0.8640350877192983,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P9",
+    "signal": "mom_1_6",
+    "h": 3,
+    "t": 2.1820722681607383
+   }
+  },
+  {
+   "seed": 259,
+   "familyP": 0.012698412698412698,
+   "sectionFourP": 0.1739766081871345,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P6",
+    "signal": "mom_0_6",
+    "h": 1,
+    "t": 6.327042621141263
+   }
+  },
+  {
+   "seed": 260,
+   "familyP": 0.8380952380952381,
+   "sectionFourP": 0.9078947368421053,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P1",
+    "signal": "mom_1_12",
+    "h": 1,
+    "t": 2.210402851580487
+   }
+  },
+  {
+   "seed": 261,
+   "familyP": 0.753968253968254,
+   "sectionFourP": 0.4195906432748538,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P3",
+    "signal": "mom_0_6",
+    "h": 1,
+    "t": 2.1865770994644715
+   }
+  },
+  {
+   "seed": 262,
+   "familyP": 0.5825396825396826,
+   "sectionFourP": 0.9766081871345029,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P8",
+    "signal": "combo",
+    "h": 1,
+    "t": 2.633320631842406
+   }
+  },
+  {
+   "seed": 263,
+   "familyP": 0.9047619047619048,
+   "sectionFourP": 0.8114035087719298,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P6",
+    "signal": "mom_0_3",
+    "h": 3,
+    "t": 1.849844005568746
+   }
+  },
+  {
+   "seed": 264,
+   "familyP": 0.4222222222222222,
+   "sectionFourP": 0.9590643274853801,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P2",
+    "signal": "rev_12_60",
+    "h": 3,
+    "t": 3.149441918784035
+   }
+  },
+  {
+   "seed": 265,
+   "familyP": 0.9698412698412698,
+   "sectionFourP": 0.7923976608187134,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P1",
+    "signal": "rev_12_60",
+    "h": 3,
+    "t": 1.7177280062700209
+   }
+  },
+  {
+   "seed": 266,
+   "familyP": 0.27936507936507937,
+   "sectionFourP": 0.35964912280701755,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P8",
+    "signal": "rev_12_60",
+    "h": 1,
+    "t": 3.352659228274502
+   }
+  },
+  {
+   "seed": 267,
+   "familyP": 0.37777777777777777,
+   "sectionFourP": 0.9239766081871345,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P9",
+    "signal": "mom_1_6",
+    "h": 3,
+    "t": 3.2147413134150233
+   }
+  },
+  {
+   "seed": 268,
+   "familyP": 0.2761904761904762,
+   "sectionFourP": 0.5745614035087719,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P4",
+    "signal": "mom_0_3",
+    "h": 1,
+    "t": 3.6210692222523844
+   }
+  },
+  {
+   "seed": 269,
+   "familyP": 0.5666666666666667,
+   "sectionFourP": 0.9108187134502924,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P1",
+    "signal": "rev_12_60",
+    "h": 1,
+    "t": 2.5116613579579634
+   }
+  },
+  {
+   "seed": 270,
+   "familyP": 0.2777777777777778,
+   "sectionFourP": 0.4605263157894737,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P1",
+    "signal": "rev_12_60",
+    "h": 3,
+    "t": 3.3899672762410726
+   }
+  },
+  {
+   "seed": 271,
+   "familyP": 0.23809523809523808,
+   "sectionFourP": 0.6271929824561403,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P1",
+    "signal": "mom_1_6",
+    "h": 3,
+    "t": 3.3696751284967936
+   }
+  },
+  {
+   "seed": 272,
+   "familyP": 0.973015873015873,
+   "sectionFourP": 0.9312865497076024,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P1",
+    "signal": "rev_12_60",
+    "h": 1,
+    "t": 1.5590391919331064
+   }
+  },
+  {
+   "seed": 273,
+   "familyP": 0.03968253968253968,
+   "sectionFourP": 0.6739766081871345,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P8",
+    "signal": "mom_0_12",
+    "h": 3,
+    "t": 5.062798647857562
+   }
+  },
+  {
+   "seed": 274,
+   "familyP": 0.14603174603174604,
+   "sectionFourP": 0.5292397660818714,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P11",
+    "signal": "mom_1_3",
+    "h": 1,
+    "t": 4.106090675959075
+   }
+  },
+  {
+   "seed": 275,
+   "familyP": 0.2841269841269841,
+   "sectionFourP": 0.7383040935672515,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P4",
+    "signal": "mom_0_6",
+    "h": 1,
+    "t": 3.531094372904852
+   }
+  },
+  {
+   "seed": 276,
+   "familyP": 0.7285714285714285,
+   "sectionFourP": 0.7236842105263158,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P4",
+    "signal": "mom_0_6",
+    "h": 3,
+    "t": 2.226266080791095
+   }
+  },
+  {
+   "seed": 277,
+   "familyP": 0.48253968253968255,
+   "sectionFourP": 0.2719298245614035,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P4",
+    "signal": "mom_0_12",
+    "h": 1,
+    "t": 2.932620263592479
+   }
+  },
+  {
+   "seed": 278,
+   "familyP": 0.7111111111111111,
+   "sectionFourP": 0.9634502923976608,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P8",
+    "signal": "combo",
+    "h": 3,
+    "t": 2.2853977553257327
+   }
+  },
+  {
+   "seed": 279,
+   "familyP": 0.7111111111111111,
+   "sectionFourP": 0.8991228070175439,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P2",
+    "signal": "mom_1_6",
+    "h": 1,
+    "t": 2.256512978618549
+   }
+  },
+  {
+   "seed": 280,
+   "familyP": 0.9857142857142858,
+   "sectionFourP": 0.9868421052631579,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P2",
+    "signal": "mom_1_3",
+    "h": 3,
+    "t": 1.4146322562256182
+   }
+  },
+  {
+   "seed": 281,
+   "familyP": 0.20476190476190476,
+   "sectionFourP": 0.4137426900584795,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P8",
+    "signal": "mom_0_12",
+    "h": 3,
+    "t": 3.858155531433797
+   }
+  },
+  {
+   "seed": 282,
+   "familyP": 0.3904761904761905,
+   "sectionFourP": 0.7236842105263158,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P6",
+    "signal": "mom_0_6",
+    "h": 1,
+    "t": 3.332130572638089
+   }
+  },
+  {
+   "seed": 283,
+   "familyP": 0.8365079365079365,
+   "sectionFourP": 0.9809941520467836,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P11",
+    "signal": "mom_1_6",
+    "h": 1,
+    "t": 2.2055763272931386
+   }
+  },
+  {
+   "seed": 284,
+   "familyP": 0.7603174603174603,
+   "sectionFourP": 0.8289473684210527,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P9",
+    "signal": "mom_1_3",
+    "h": 1,
+    "t": 2.329298679288167
+   }
+  },
+  {
+   "seed": 285,
+   "familyP": 0.6301587301587301,
+   "sectionFourP": 0.8728070175438597,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P11",
+    "signal": "mom_1_3",
+    "h": 1,
+    "t": 2.6233304696376205
+   }
+  },
+  {
+   "seed": 286,
+   "familyP": 0.3349206349206349,
+   "sectionFourP": 0.6403508771929824,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P1",
+    "signal": "rev_12_60",
+    "h": 3,
+    "t": 3.524642405451886
+   }
+  },
+  {
+   "seed": 287,
+   "familyP": 0.753968253968254,
+   "sectionFourP": 0.5818713450292398,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P6",
+    "signal": "rev_12_60",
+    "h": 3,
+    "t": 2.2471030138419996
+   }
+  },
+  {
+   "seed": 288,
+   "familyP": 0.9825396825396825,
+   "sectionFourP": 0.9532163742690059,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P3",
+    "signal": "mom_0_3",
+    "h": 1,
+    "t": 1.510820598704154
+   }
+  },
+  {
+   "seed": 289,
+   "familyP": 0.8095238095238095,
+   "sectionFourP": 0.7748538011695907,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P6",
+    "signal": "mom_0_3",
+    "h": 3,
+    "t": 2.0791322407495736
+   }
+  },
+  {
+   "seed": 290,
+   "familyP": 0.2222222222222222,
+   "sectionFourP": 0.35964912280701755,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P7",
+    "signal": "mom_1_6",
+    "h": 1,
+    "t": 3.88781780719762
+   }
+  },
+  {
+   "seed": 291,
+   "familyP": 0.2365079365079365,
+   "sectionFourP": 0.7222222222222222,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P7",
+    "signal": "mom_1_3",
+    "h": 1,
+    "t": 3.7953079666843723
+   }
+  },
+  {
+   "seed": 292,
+   "familyP": 0.2396825396825397,
+   "sectionFourP": 0.28654970760233917,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P7",
+    "signal": "rev_12_60",
+    "h": 3,
+    "t": 3.8095908494782975
+   }
+  },
+  {
+   "seed": 293,
+   "familyP": 0.6825396825396826,
+   "sectionFourP": 0.9956140350877193,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P8",
+    "signal": "rev_12_60",
+    "h": 1,
+    "t": 2.4969366639783375
+   }
+  },
+  {
+   "seed": 294,
+   "familyP": 0.33174603174603173,
+   "sectionFourP": 0.6871345029239766,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P3",
+    "signal": "mom_0_3",
+    "h": 1,
+    "t": 3.2599701276955697
+   }
+  },
+  {
+   "seed": 295,
+   "familyP": 0.734920634920635,
+   "sectionFourP": 0.8026315789473685,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P3",
+    "signal": "carry",
+    "h": 1,
+    "t": 2.429113089440281
+   }
+  },
+  {
+   "seed": 296,
+   "familyP": 0.807936507936508,
+   "sectionFourP": 0.8011695906432749,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P6",
+    "signal": "mom_0_3",
+    "h": 3,
+    "t": 2.1330802493395673
+   }
+  },
+  {
+   "seed": 297,
+   "familyP": 0.6698412698412698,
+   "sectionFourP": 0.6111111111111112,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P11",
+    "signal": "mom_1_6",
+    "h": 3,
+    "t": 2.509466780035659
+   }
+  },
+  {
+   "seed": 298,
+   "familyP": 0.6492063492063492,
+   "sectionFourP": 0.9400584795321637,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P8",
+    "signal": "mom_0_3",
+    "h": 1,
+    "t": 2.7125115205061743
+   }
+  },
+  {
+   "seed": 299,
+   "familyP": 0.9492063492063492,
+   "sectionFourP": 0.9239766081871345,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P6",
+    "signal": "mom_0_3",
+    "h": 1,
+    "t": 1.6897365238115067
+   }
+  },
+  {
+   "seed": 300,
+   "familyP": 0.2365079365079365,
+   "sectionFourP": 0.2953216374269006,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P7",
+    "signal": "mom_1_12",
+    "h": 1,
+    "t": 3.581003098147985
+   }
+  },
+  {
+   "seed": 301,
+   "familyP": 0.0015873015873015873,
+   "sectionFourP": 0.33187134502923976,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P3",
+    "signal": "mom_0_12",
+    "h": 1,
+    "t": 6.9591454807852875
+   }
+  },
+  {
+   "seed": 302,
+   "familyP": 0.42063492063492064,
+   "sectionFourP": 0.72953216374269,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P3",
+    "signal": "mom_0_12",
+    "h": 1,
+    "t": 3.168629084628528
+   }
+  },
+  {
+   "seed": 303,
+   "familyP": 0.3761904761904762,
+   "sectionFourP": 0.6345029239766082,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P1",
+    "signal": "mom_1_12",
+    "h": 3,
+    "t": 3.2071758910191406
+   }
+  },
+  {
+   "seed": 304,
+   "familyP": 0.946031746031746,
+   "sectionFourP": 0.956140350877193,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P7",
+    "signal": "combo",
+    "h": 3,
+    "t": 1.7483558235300067
+   }
+  },
+  {
+   "seed": 305,
+   "familyP": 0.8857142857142857,
+   "sectionFourP": 0.97953216374269,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P8",
+    "signal": "rev_12_60",
+    "h": 1,
+    "t": 1.9157375631177183
+   }
+  },
+  {
+   "seed": 306,
+   "familyP": 0.22698412698412698,
+   "sectionFourP": 0.17251461988304093,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P6",
+    "signal": "combo",
+    "h": 3,
+    "t": 3.867480391085868
+   }
+  },
+  {
+   "seed": 307,
+   "familyP": 0.9714285714285714,
+   "sectionFourP": 0.8318713450292398,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P6",
+    "signal": "mom_0_6",
+    "h": 3,
+    "t": 1.5839169683202896
+   }
+  },
+  {
+   "seed": 308,
+   "familyP": 0.10793650793650794,
+   "sectionFourP": 0.3654970760233918,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P7",
+    "signal": "rev_12_60",
+    "h": 1,
+    "t": 4.444580231978963
+   }
+  },
+  {
+   "seed": 309,
+   "familyP": 0.8904761904761904,
+   "sectionFourP": 0.8801169590643275,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P2",
+    "signal": "mom_1_6",
+    "h": 1,
+    "t": 2.00136301340833
+   }
+  },
+  {
+   "seed": 310,
+   "familyP": 0.3984126984126984,
+   "sectionFourP": 0.44005847953216376,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P11",
+    "signal": "mom_1_12",
+    "h": 3,
+    "t": 3.208979035038954
+   }
+  },
+  {
+   "seed": 311,
+   "familyP": 0.8031746031746032,
+   "sectionFourP": 0.9576023391812866,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P9",
+    "signal": "combo",
+    "h": 1,
+    "t": 2.1505880816150253
+   }
+  },
+  {
+   "seed": 312,
+   "familyP": 0.2857142857142857,
+   "sectionFourP": 0.45321637426900585,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P4",
+    "signal": "mom_0_12",
+    "h": 3,
+    "t": 3.486621019590719
+   }
+  },
+  {
+   "seed": 313,
+   "familyP": 0.3396825396825397,
+   "sectionFourP": 0.8538011695906432,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P11",
+    "signal": "rev_12_60",
+    "h": 1,
+    "t": 3.3241314659035455
+   }
+  },
+  {
+   "seed": 314,
+   "familyP": 0.6698412698412698,
+   "sectionFourP": 0.97953216374269,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P9",
+    "signal": "mom_1_3",
+    "h": 1,
+    "t": 2.499653906789174
+   }
+  },
+  {
+   "seed": 315,
+   "familyP": 0.38571428571428573,
+   "sectionFourP": 0.8845029239766082,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P8",
+    "signal": "rev_12_60",
+    "h": 1,
+    "t": 3.193479804310491
+   }
+  },
+  {
+   "seed": 316,
+   "familyP": 0.26031746031746034,
+   "sectionFourP": 0.5730994152046783,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P4",
+    "signal": "combo",
+    "h": 1,
+    "t": 3.829807608206294
+   }
+  },
+  {
+   "seed": 317,
+   "familyP": 0.8,
+   "sectionFourP": 0.49415204678362573,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P11",
+    "signal": "mom_1_3",
+    "h": 1,
+    "t": 2.280781236508788
+   }
+  },
+  {
+   "seed": 318,
+   "familyP": 0.8222222222222222,
+   "sectionFourP": 0.8801169590643275,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P9",
+    "signal": "mom_1_6",
+    "h": 3,
+    "t": 2.167671519662452
+   }
+  },
+  {
+   "seed": 319,
+   "familyP": 0.8444444444444444,
+   "sectionFourP": 0.7236842105263158,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P2",
+    "signal": "rev_12_60",
+    "h": 1,
+    "t": 2.071045726137965
+   }
+  },
+  {
+   "seed": 320,
+   "familyP": 0.1,
+   "sectionFourP": 0.6169590643274854,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P8",
+    "signal": "rev_12_60",
+    "h": 1,
+    "t": 4.623239564221555
+   }
+  },
+  {
+   "seed": 321,
+   "familyP": 0.6015873015873016,
+   "sectionFourP": 0.7485380116959064,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P7",
+    "signal": "mom_1_6",
+    "h": 3,
+    "t": 2.59134003148123
+   }
+  },
+  {
+   "seed": 322,
+   "familyP": 0.023809523809523808,
+   "sectionFourP": 0.8011695906432749,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P8",
+    "signal": "mom_0_12",
+    "h": 3,
+    "t": 5.693689545894831
+   }
+  },
+  {
+   "seed": 323,
+   "familyP": 0.4365079365079365,
+   "sectionFourP": 0.9385964912280702,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P9",
+    "signal": "mom_1_12",
+    "h": 1,
+    "t": 3.1142501589487774
+   }
+  },
+  {
+   "seed": 324,
+   "familyP": 0.3126984126984127,
+   "sectionFourP": 0.5423976608187134,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P8",
+    "signal": "combo",
+    "h": 3,
+    "t": 3.7137167108483444
+   }
+  },
+  {
+   "seed": 325,
+   "familyP": 0.11428571428571428,
+   "sectionFourP": 0.3201754385964912,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P6",
+    "signal": "combo",
+    "h": 3,
+    "t": 4.496757595186593
+   }
+  },
+  {
+   "seed": 326,
+   "familyP": 0.8444444444444444,
+   "sectionFourP": 0.8435672514619883,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P7",
+    "signal": "mom_1_6",
+    "h": 3,
+    "t": 2.242733621488687
+   }
+  },
+  {
+   "seed": 327,
+   "familyP": 0.946031746031746,
+   "sectionFourP": 0.5921052631578947,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P1",
+    "signal": "rev_12_60",
+    "h": 1,
+    "t": 1.598164530133814
+   }
+  },
+  {
+   "seed": 328,
+   "familyP": 0.8714285714285714,
+   "sectionFourP": 0.6008771929824561,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P9",
+    "signal": "mom_1_12",
+    "h": 1,
+    "t": 1.9263940190375692
+   }
+  },
+  {
+   "seed": 329,
+   "familyP": 0.2841269841269841,
+   "sectionFourP": 0.5497076023391813,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P1",
+    "signal": "rev_12_60",
+    "h": 3,
+    "t": 3.408468535452782
+   }
+  },
+  {
+   "seed": 330,
+   "familyP": 0.7603174603174603,
+   "sectionFourP": 0.9576023391812866,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P8",
+    "signal": "mom_0_6",
+    "h": 3,
+    "t": 2.380375385204675
+   }
+  },
+  {
+   "seed": 331,
+   "familyP": 0.37142857142857144,
+   "sectionFourP": 0.8172514619883041,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P2",
+    "signal": "rev_12_60",
+    "h": 3,
+    "t": 3.3380940787382696
+   }
+  },
+  {
+   "seed": 332,
+   "familyP": 0.43492063492063493,
+   "sectionFourP": 0.6652046783625731,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P7",
+    "signal": "mom_1_6",
+    "h": 1,
+    "t": 3.1890786429153226
+   }
+  },
+  {
+   "seed": 333,
+   "familyP": 0.5158730158730159,
+   "sectionFourP": 0.6169590643274854,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P7",
+    "signal": "mom_1_6",
+    "h": 3,
+    "t": 2.8119695460338625
+   }
+  },
+  {
+   "seed": 334,
+   "familyP": 0.9984126984126984,
+   "sectionFourP": 0.9985380116959064,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P11",
+    "signal": "mom_1_6",
+    "h": 1,
+    "t": 1.1265085248916313
+   }
+  },
+  {
+   "seed": 335,
+   "familyP": 0.707936507936508,
+   "sectionFourP": 0.8011695906432749,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P3",
+    "signal": "rev_12_60",
+    "h": 1,
+    "t": 2.445591993964097
+   }
+  },
+  {
+   "seed": 336,
+   "familyP": 0.5761904761904761,
+   "sectionFourP": 0.7748538011695907,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P3",
+    "signal": "mom_0_3",
+    "h": 1,
+    "t": 2.7304507441952732
+   }
+  },
+  {
+   "seed": 337,
+   "familyP": 0.9174603174603174,
+   "sectionFourP": 0.966374269005848,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P3",
+    "signal": "value",
+    "h": 1,
+    "t": 1.6982952081890388
+   }
+  },
+  {
+   "seed": 338,
+   "familyP": 0.39365079365079364,
+   "sectionFourP": 0.4137426900584795,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P3",
+    "signal": "rev_12_60",
+    "h": 3,
+    "t": 3.189620072413931
+   }
+  },
+  {
+   "seed": 339,
+   "familyP": 0.8952380952380953,
+   "sectionFourP": 0.8888888888888888,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P11",
+    "signal": "mom_1_6",
+    "h": 3,
+    "t": 1.8636638058811865
+   }
+  },
+  {
+   "seed": 340,
+   "familyP": 0.38412698412698415,
+   "sectionFourP": 0.533625730994152,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P2",
+    "signal": "rev_12_60",
+    "h": 3,
+    "t": 3.0560321125574714
+   }
+  },
+  {
+   "seed": 341,
+   "familyP": 0.9444444444444444,
+   "sectionFourP": 0.945906432748538,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P7",
+    "signal": "rev_12_60",
+    "h": 3,
+    "t": 1.6803197509500556
+   }
+  },
+  {
+   "seed": 342,
+   "familyP": 0.6746031746031746,
+   "sectionFourP": 0.8932748538011696,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P8",
+    "signal": "mom_0_12",
+    "h": 1,
+    "t": 2.410197059605284
+   }
+  },
+  {
+   "seed": 343,
+   "familyP": 0.9873015873015873,
+   "sectionFourP": 0.9985380116959064,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P8",
+    "signal": "mom_0_12",
+    "h": 1,
+    "t": 1.307534048525767
+   }
+  },
+  {
+   "seed": 344,
+   "familyP": 0.773015873015873,
+   "sectionFourP": 0.9619883040935673,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P11",
+    "signal": "rev_12_60",
+    "h": 3,
+    "t": 2.2353634712536494
+   }
+  },
+  {
+   "seed": 345,
+   "familyP": 0.047619047619047616,
+   "sectionFourP": 0.22660818713450293,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P7",
+    "signal": "mom_1_12",
+    "h": 3,
+    "t": 4.914548568764633
+   }
+  },
+  {
+   "seed": 346,
+   "familyP": 0.7015873015873015,
+   "sectionFourP": 0.8464912280701754,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P9",
+    "signal": "rev_12_60",
+    "h": 1,
+    "t": 2.5960748649709013
+   }
+  },
+  {
+   "seed": 347,
+   "familyP": 0.7555555555555555,
+   "sectionFourP": 0.8698830409356725,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P11",
+    "signal": "mom_1_6",
+    "h": 1,
+    "t": 2.2667357637387795
+   }
+  },
+  {
+   "seed": 348,
+   "familyP": 0.24444444444444444,
+   "sectionFourP": 0.5847953216374269,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P8",
+    "signal": "mom_0_6",
+    "h": 3,
+    "t": 3.7058603198449327
+   }
+  },
+  {
+   "seed": 349,
+   "familyP": 0.35555555555555557,
+   "sectionFourP": 0.2309941520467836,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P3",
+    "signal": "carry",
+    "h": 3,
+    "t": 3.3710715569978125
+   }
+  },
+  {
+   "seed": 350,
+   "familyP": 0.06190476190476191,
+   "sectionFourP": 0.6652046783625731,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P7",
+    "signal": "rev_12_60",
+    "h": 1,
+    "t": 4.692425622373557
+   }
+  },
+  {
+   "seed": 351,
+   "familyP": 0.5619047619047619,
+   "sectionFourP": 0.9809941520467836,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P9",
+    "signal": "mom_1_12",
+    "h": 1,
+    "t": 2.778949853289856
+   }
+  },
+  {
+   "seed": 352,
+   "familyP": 0.7904761904761904,
+   "sectionFourP": 0.6681286549707602,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P7",
+    "signal": "mom_1_12",
+    "h": 3,
+    "t": 2.2076366130204947
+   }
+  },
+  {
+   "seed": 353,
+   "familyP": 0.5253968253968254,
+   "sectionFourP": 0.5058479532163743,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P1",
+    "signal": "mom_1_3",
+    "h": 1,
+    "t": 2.7567594200764027
+   }
+  },
+  {
+   "seed": 354,
+   "familyP": 0.5936507936507937,
+   "sectionFourP": 0.631578947368421,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P4",
+    "signal": "mom_0_6",
+    "h": 1,
+    "t": 2.73477783887019
+   }
+  },
+  {
+   "seed": 355,
+   "familyP": 0.04126984126984127,
+   "sectionFourP": 0.2324561403508772,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P8",
+    "signal": "mom_0_6",
+    "h": 3,
+    "t": 4.929437473321816
+   }
+  },
+  {
+   "seed": 356,
+   "familyP": 0.2968253968253968,
+   "sectionFourP": 0.5263157894736842,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P2",
+    "signal": "rev_12_60",
+    "h": 1,
+    "t": 3.4220821603046305
+   }
+  },
+  {
+   "seed": 357,
+   "familyP": 0.3126984126984127,
+   "sectionFourP": 0.9502923976608187,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P2",
+    "signal": "mom_1_12",
+    "h": 3,
+    "t": 3.3273389764610894
+   }
+  },
+  {
+   "seed": 358,
+   "familyP": 0.28253968253968254,
+   "sectionFourP": 0.9239766081871345,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P8",
+    "signal": "combo",
+    "h": 1,
+    "t": 3.5532439140644314
+   }
+  },
+  {
+   "seed": 359,
+   "familyP": 0.23809523809523808,
+   "sectionFourP": 0.6491228070175439,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P11",
+    "signal": "combo",
+    "h": 1,
+    "t": 3.663038257697739
+   }
+  },
+  {
+   "seed": 360,
+   "familyP": 0.4142857142857143,
+   "sectionFourP": 0.5628654970760234,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P8",
+    "signal": "mom_0_3",
+    "h": 3,
+    "t": 3.066563803272446
+   }
+  },
+  {
+   "seed": 361,
+   "familyP": 0.8063492063492064,
+   "sectionFourP": 0.8742690058479532,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P11",
+    "signal": "mom_1_12",
+    "h": 3,
+    "t": 2.127138561841609
+   }
+  },
+  {
+   "seed": 362,
+   "familyP": 0.4936507936507937,
+   "sectionFourP": 0.4269005847953216,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P6",
+    "signal": "combo",
+    "h": 3,
+    "t": 2.8595239775446535
+   }
+  },
+  {
+   "seed": 363,
+   "familyP": 0.5095238095238095,
+   "sectionFourP": 0.631578947368421,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P11",
+    "signal": "mom_1_6",
+    "h": 3,
+    "t": 3.0860144656065187
+   }
+  },
+  {
+   "seed": 364,
+   "familyP": 0.42698412698412697,
+   "sectionFourP": 0.7616959064327485,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P2",
+    "signal": "mom_1_3",
+    "h": 1,
+    "t": 2.983072881691909
+   }
+  },
+  {
+   "seed": 365,
+   "familyP": 0.33650793650793653,
+   "sectionFourP": 0.3845029239766082,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P3",
+    "signal": "mom_0_12",
+    "h": 3,
+    "t": 3.318785582170137
+   }
+  },
+  {
+   "seed": 366,
+   "familyP": 0.9968253968253968,
+   "sectionFourP": 0.8874269005847953,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P7",
+    "signal": "mom_1_6",
+    "h": 1,
+    "t": 0.98447126465217
+   }
+  },
+  {
+   "seed": 367,
+   "familyP": 0.35555555555555557,
+   "sectionFourP": 0.7017543859649122,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P8",
+    "signal": "mom_0_3",
+    "h": 1,
+    "t": 3.4460753551334222
+   }
+  },
+  {
+   "seed": 368,
+   "familyP": 0.11428571428571428,
+   "sectionFourP": 0.25,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P6",
+    "signal": "rev_12_60",
+    "h": 3,
+    "t": 4.510220731456508
+   }
+  },
+  {
+   "seed": 369,
+   "familyP": 0.8174603174603174,
+   "sectionFourP": 0.8991228070175439,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P4",
+    "signal": "carry",
+    "h": 1,
+    "t": 2.1786890838813466
+   }
+  },
+  {
+   "seed": 370,
+   "familyP": 0.7158730158730159,
+   "sectionFourP": 0.827485380116959,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P11",
+    "signal": "rev_12_60",
+    "h": 3,
+    "t": 2.304073301171021
+   }
+  },
+  {
+   "seed": 371,
+   "familyP": 0.9428571428571428,
+   "sectionFourP": 0.7149122807017544,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P2",
+    "signal": "mom_1_6",
+    "h": 1,
+    "t": 1.68384836690657
+   }
+  },
+  {
+   "seed": 372,
+   "familyP": 0.6555555555555556,
+   "sectionFourP": 0.8508771929824561,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P9",
+    "signal": "mom_1_3",
+    "h": 3,
+    "t": 2.649898058887516
+   }
+  },
+  {
+   "seed": 373,
+   "familyP": 0.05714285714285714,
+   "sectionFourP": 0.5584795321637427,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P4",
+    "signal": "mom_0_12",
+    "h": 1,
+    "t": 5.0510044015026265
+   }
+  },
+  {
+   "seed": 374,
+   "familyP": 0.31587301587301586,
+   "sectionFourP": 0.3567251461988304,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P2",
+    "signal": "mom_1_12",
+    "h": 3,
+    "t": 3.3276740577319193
+   }
+  },
+  {
+   "seed": 375,
+   "familyP": 0.792063492063492,
+   "sectionFourP": 0.9283625730994152,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P8",
+    "signal": "mom_0_3",
+    "h": 3,
+    "t": 2.2778208851884445
+   }
+  },
+  {
+   "seed": 376,
+   "familyP": 0.7333333333333333,
+   "sectionFourP": 0.6228070175438597,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P8",
+    "signal": "rev_12_60",
+    "h": 3,
+    "t": 2.5156705673794026
+   }
+  },
+  {
+   "seed": 377,
+   "familyP": 0.6206349206349207,
+   "sectionFourP": 0.8830409356725146,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P4",
+    "signal": "carry",
+    "h": 1,
+    "t": 2.5330656493025017
+   }
+  },
+  {
+   "seed": 378,
+   "familyP": 0.18888888888888888,
+   "sectionFourP": 0.5672514619883041,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P8",
+    "signal": "rev_12_60",
+    "h": 1,
+    "t": 4.0118367691943
+   }
+  },
+  {
+   "seed": 379,
+   "familyP": 0.9142857142857143,
+   "sectionFourP": 0.956140350877193,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P4",
+    "signal": "mom_0_12",
+    "h": 1,
+    "t": 1.7164748400936818
+   }
+  },
+  {
+   "seed": 380,
+   "familyP": 0.7174603174603175,
+   "sectionFourP": 0.5730994152046783,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P6",
+    "signal": "mom_0_12",
+    "h": 1,
+    "t": 2.3016052271217338
+   }
+  },
+  {
+   "seed": 381,
+   "familyP": 0.07142857142857142,
+   "sectionFourP": 0.9415204678362573,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P9",
+    "signal": "mom_1_12",
+    "h": 3,
+    "t": 5.199540412165938
+   }
+  },
+  {
+   "seed": 382,
+   "familyP": 0.3380952380952381,
+   "sectionFourP": 0.7178362573099415,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P1",
+    "signal": "mom_1_3",
+    "h": 3,
+    "t": 3.276664458885246
+   }
+  },
+  {
+   "seed": 383,
+   "familyP": 0.9333333333333333,
+   "sectionFourP": 0.72953216374269,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P11",
+    "signal": "combo",
+    "h": 3,
+    "t": 1.7055651613700984
+   }
+  },
+  {
+   "seed": 384,
+   "familyP": 0.7777777777777778,
+   "sectionFourP": 0.8070175438596491,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P11",
+    "signal": "rev_12_60",
+    "h": 1,
+    "t": 2.404324824758368
+   }
+  },
+  {
+   "seed": 385,
+   "familyP": 0.9079365079365079,
+   "sectionFourP": 0.7397660818713451,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P3",
+    "signal": "rev_12_60",
+    "h": 3,
+    "t": 1.747829233833446
+   }
+  },
+  {
+   "seed": 386,
+   "familyP": 0.01904761904761905,
+   "sectionFourP": 0.2646198830409357,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P1",
+    "signal": "combo",
+    "h": 3,
+    "t": 5.7849328242459155
+   }
+  },
+  {
+   "seed": 387,
+   "familyP": 0.8666666666666667,
+   "sectionFourP": 0.7953216374269005,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P3",
+    "signal": "mom_0_6",
+    "h": 3,
+    "t": 2.063907497386639
+   }
+  },
+  {
+   "seed": 388,
+   "familyP": 0.6714285714285714,
+   "sectionFourP": 0.868421052631579,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P4",
+    "signal": "mom_0_6",
+    "h": 1,
+    "t": 2.4114091113920817
+   }
+  },
+  {
+   "seed": 389,
+   "familyP": 0.834920634920635,
+   "sectionFourP": 0.9590643274853801,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P1",
+    "signal": "mom_1_3",
+    "h": 1,
+    "t": 2.0643101857070603
+   }
+  },
+  {
+   "seed": 390,
+   "familyP": 0.6492063492063492,
+   "sectionFourP": 0.8801169590643275,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P9",
+    "signal": "mom_1_3",
+    "h": 1,
+    "t": 2.6143095198515516
+   }
+  },
+  {
+   "seed": 391,
+   "familyP": 0.7015873015873015,
+   "sectionFourP": 0.30409356725146197,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P4",
+    "signal": "rev_12_60",
+    "h": 3,
+    "t": 2.4006298201281404
+   }
+  },
+  {
+   "seed": 392,
+   "familyP": 0.011111111111111112,
+   "sectionFourP": 0.3157894736842105,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P1",
+    "signal": "rev_12_60",
+    "h": 3,
+    "t": 5.739747765586156
+   }
+  },
+  {
+   "seed": 393,
+   "familyP": 0.3,
+   "sectionFourP": 0.5599415204678363,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P7",
+    "signal": "mom_1_3",
+    "h": 3,
+    "t": 3.5832233005293257
+   }
+  },
+  {
+   "seed": 394,
+   "familyP": 0.10476190476190476,
+   "sectionFourP": 0.12573099415204678,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P3",
+    "signal": "mom_0_12",
+    "h": 3,
+    "t": 4.33662193848593
+   }
+  },
+  {
+   "seed": 395,
+   "familyP": 0.8285714285714286,
+   "sectionFourP": 0.7134502923976608,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P1",
+    "signal": "mom_1_6",
+    "h": 1,
+    "t": 2.1185867832965246
+   }
+  },
+  {
+   "seed": 396,
+   "familyP": 0.7507936507936508,
+   "sectionFourP": 0.8845029239766082,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P2",
+    "signal": "mom_1_3",
+    "h": 1,
+    "t": 2.3950348062287086
+   }
+  },
+  {
+   "seed": 397,
+   "familyP": 0.2619047619047619,
+   "sectionFourP": 0.5233918128654971,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P11",
+    "signal": "mom_1_6",
+    "h": 3,
+    "t": 3.578291783157313
+   }
+  },
+  {
+   "seed": 398,
+   "familyP": 0.4222222222222222,
+   "sectionFourP": 0.7222222222222222,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P3",
+    "signal": "mom_0_12",
+    "h": 1,
+    "t": 3.3071015094506744
+   }
+  },
+  {
+   "seed": 399,
+   "familyP": 0.8206349206349206,
+   "sectionFourP": 0.4649122807017544,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P4",
+    "signal": "combo",
+    "h": 3,
+    "t": 2.1175784838422667
+   }
+  },
+  {
+   "seed": 400,
+   "familyP": 0.21587301587301588,
+   "sectionFourP": 0.4766081871345029,
+   "draws": 683,
+   "tested": 110,
+   "top": {
+    "panel": "P7",
+    "signal": "mom_1_6",
+    "h": 3,
+    "t": 3.797988981749325
+   }
+  }
+ ]
+}

@@ -1,0 +1,17 @@
+This file was created using the 200108 CRSP database.
+The 1-month TBill rate data in this fixture are synthetic. Starting from 200106, the layout is unchanged.
+The annual TBill return is compounded from the monthly T-bill rates from January to December.
+
+,Mkt-RF,SMB,HML,RMW,CMA,RF
+200103,    0.50,    1.00,   -1.00,    0.20,   -0.20,    0.12
+200104,    3.26,   -0.30,    0.40,   -0.10,    0.30,    0.13
+200105,   -1.10,    0.70,    0.00,    0.50,    0.10,    0.14
+200106,    0.00,   -0.20,    0.90,   -0.60,    0.20,    0.15
+200107,    2.20,    0.10,   -0.30,    0.40,   -0.50,    0.16
+200108,   -0.40,    0.60,    0.80,    0.00,    0.40,    0.17
+
+ Annual Factors: January-December
+,Mkt-RF,SMB,HML,RMW,CMA,RF
+2001,    4.46,    1.90,    0.80,    0.40,    0.30,    0.87
+
+Copyright 2001 Eugene F. Fama and Kenneth R. French

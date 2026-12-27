@@ -1,0 +1,179 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Synthetic test data in the layout of the Federal Reserve Board's H.10 release XML (FRB_h10_xml.zip, H10_data.xml). Not Federal Reserve data. -->
+<message:MessageGroup xmlns:message="http://www.SDMX.org/resources/SDMXML/schemas/v1_0/message" xmlns:common="http://www.SDMX.org/resources/SDMXML/schemas/v1_0/common" xmlns:frb="http://www.federalreserve.gov/structure/compact/common">
+  <message:Header>
+    <message:ID>H10</message:ID>
+    <message:Test>true</message:Test>
+    <message:Name>Synthetic H.10 fixture</message:Name>
+  </message:Header>
+  <frb:DataSet id="H10" xmlns:kf="http://www.federalreserve.gov/structure/compact/H10_H10">
+    <kf:Series CURRENCY="AUD" FREQ="129" FX="AUD" SERIES_NAME="RXI$US_N.M.AL" UNIT="Currency" UNIT_MULT="1">
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="9.9999" TIME_PERIOD="1971-01-31" />
+    </kf:Series>
+    <kf:Series CURRENCY="AUD" FREQ="9" FX="AUD" SERIES_NAME="RXI$US_N.B.AL" UNIT="Currency" UNIT_MULT="1">
+      <frb:Annotations>
+        <common:Annotation>
+          <common:AnnotationType>Short Description</common:AnnotationType>
+          <common:AnnotationText>Australia Dollar (USD per AUD)</common:AnnotationText>
+        </common:Annotation>
+      </frb:Annotations>
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="0.5000" TIME_PERIOD="1971-01-04" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="1.0000" TIME_PERIOD="1971-01-29" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="0.8000" TIME_PERIOD="1971-02-25" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="0.4000" TIME_PERIOD="1971-02-26" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="0.6250" TIME_PERIOD="1998-12-31" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="0.2500" TIME_PERIOD="1999-01-04" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="2.0000" TIME_PERIOD="1999-01-29" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="1.2500" TIME_PERIOD="1999-02-26" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="5.0000" TIME_PERIOD="1999-03-12" />
+    </kf:Series>
+    <kf:Series CURRENCY="CAD" FREQ="9" FX="CAD" SERIES_NAME="RXI_N.B.CA" UNIT="Currency" UNIT_MULT="1">
+      <frb:Annotations>
+        <common:Annotation>
+          <common:AnnotationType>Short Description</common:AnnotationType>
+          <common:AnnotationText>Canada Dollar (CAD per USD)</common:AnnotationText>
+        </common:Annotation>
+      </frb:Annotations>
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="1.2500" TIME_PERIOD="1971-01-04" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="2.5000" TIME_PERIOD="1971-01-29" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="2.0000" TIME_PERIOD="1971-02-25" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="1.0000" TIME_PERIOD="1971-02-26" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="1.5625" TIME_PERIOD="1998-12-31" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="0.6250" TIME_PERIOD="1999-01-04" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="5.0000" TIME_PERIOD="1999-01-29" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="3.1250" TIME_PERIOD="1999-02-26" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="12.5000" TIME_PERIOD="1999-03-12" />
+    </kf:Series>
+    <kf:Series CURRENCY="CHF" FREQ="9" FX="CHF" SERIES_NAME="RXI_N.B.SZ" UNIT="Currency" UNIT_MULT="1">
+      <frb:Annotations>
+        <common:Annotation>
+          <common:AnnotationType>Short Description</common:AnnotationType>
+          <common:AnnotationText>Switzerland Franc (CHF per USD)</common:AnnotationText>
+        </common:Annotation>
+      </frb:Annotations>
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="2.0000" TIME_PERIOD="1971-01-04" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="4.0000" TIME_PERIOD="1971-01-29" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="3.2000" TIME_PERIOD="1971-02-25" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="1.6000" TIME_PERIOD="1971-02-26" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="2.5000" TIME_PERIOD="1998-12-31" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="1.0000" TIME_PERIOD="1999-01-04" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="8.0000" TIME_PERIOD="1999-01-29" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="5.0000" TIME_PERIOD="1999-02-26" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="20.0000" TIME_PERIOD="1999-03-12" />
+    </kf:Series>
+    <kf:Series CURRENCY="DKK" FREQ="9" FX="DKK" SERIES_NAME="RXI_N.B.DN" UNIT="Currency" UNIT_MULT="1">
+      <frb:Annotations>
+        <common:Annotation>
+          <common:AnnotationType>Short Description</common:AnnotationType>
+          <common:AnnotationText>Denmark Krone (DKK per USD)</common:AnnotationText>
+        </common:Annotation>
+      </frb:Annotations>
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="8.0000" TIME_PERIOD="1971-01-04" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="16.0000" TIME_PERIOD="1971-01-29" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="12.8000" TIME_PERIOD="1971-02-25" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="6.4000" TIME_PERIOD="1971-02-26" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="10.0000" TIME_PERIOD="1998-12-31" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="4.0000" TIME_PERIOD="1999-01-04" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="32.0000" TIME_PERIOD="1999-01-29" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="20.0000" TIME_PERIOD="1999-02-26" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="80.0000" TIME_PERIOD="1999-03-12" />
+    </kf:Series>
+    <kf:Series CURRENCY="EUR" FREQ="9" FX="EUR" SERIES_NAME="RXI$US_N.B.EU" UNIT="Currency" UNIT_MULT="1">
+      <frb:Annotations>
+        <common:Annotation>
+          <common:AnnotationType>Short Description</common:AnnotationType>
+          <common:AnnotationText>Euro Area Euro (USD per EUR)</common:AnnotationText>
+        </common:Annotation>
+      </frb:Annotations>
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="0.6000" TIME_PERIOD="1999-01-04" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="4.8000" TIME_PERIOD="1999-01-29" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="3.0000" TIME_PERIOD="1999-02-26" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="12.0000" TIME_PERIOD="1999-03-12" />
+    </kf:Series>
+    <kf:Series CURRENCY="GBP" FREQ="9" FX="GBP" SERIES_NAME="RXI$US_N.B.UK" UNIT="Currency" UNIT_MULT="1">
+      <frb:Annotations>
+        <common:Annotation>
+          <common:AnnotationType>Short Description</common:AnnotationType>
+          <common:AnnotationText>United Kingdom Pound (USD per GBP)</common:AnnotationText>
+        </common:Annotation>
+      </frb:Annotations>
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="2.0000" TIME_PERIOD="1971-01-04" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="4.0000" TIME_PERIOD="1971-01-29" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="3.2000" TIME_PERIOD="1971-02-25" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="1.6000" TIME_PERIOD="1971-02-26" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="2.5000" TIME_PERIOD="1998-12-31" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="1.0000" TIME_PERIOD="1999-01-04" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="8.0000" TIME_PERIOD="1999-01-29" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="5.0000" TIME_PERIOD="1999-02-26" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="20.0000" TIME_PERIOD="1999-03-12" />
+    </kf:Series>
+    <kf:Series CURRENCY="JPY" FREQ="9" FX="JPY" SERIES_NAME="RXI_N.B.JA" UNIT="Currency" UNIT_MULT="1">
+      <frb:Annotations>
+        <common:Annotation>
+          <common:AnnotationType>Short Description</common:AnnotationType>
+          <common:AnnotationText>Japan Yen (JPY per USD)</common:AnnotationText>
+        </common:Annotation>
+      </frb:Annotations>
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="250.0000" TIME_PERIOD="1971-01-04" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="500.0000" TIME_PERIOD="1971-01-29" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="400.0000" TIME_PERIOD="1971-02-25" />
+      <frb:Obs OBS_STATUS="ND" OBS_VALUE="-9999" TIME_PERIOD="1971-02-26" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="312.5000" TIME_PERIOD="1998-12-31" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="125.0000" TIME_PERIOD="1999-01-04" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="1000.0000" TIME_PERIOD="1999-01-29" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="625.0000" TIME_PERIOD="1999-02-26" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="2500.0000" TIME_PERIOD="1999-03-12" />
+    </kf:Series>
+    <kf:Series CURRENCY="NOK" FREQ="9" FX="NOK" SERIES_NAME="RXI_N.B.NO" UNIT="Currency" UNIT_MULT="1">
+      <frb:Annotations>
+        <common:Annotation>
+          <common:AnnotationType>Short Description</common:AnnotationType>
+          <common:AnnotationText>Norway Krone (NOK per USD)</common:AnnotationText>
+        </common:Annotation>
+      </frb:Annotations>
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="5.0000" TIME_PERIOD="1971-01-04" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="10.0000" TIME_PERIOD="1971-01-29" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="8.0000" TIME_PERIOD="1971-02-25" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="4.0000" TIME_PERIOD="1971-02-26" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="6.2500" TIME_PERIOD="1998-12-31" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="2.5000" TIME_PERIOD="1999-01-04" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="20.0000" TIME_PERIOD="1999-01-29" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="12.5000" TIME_PERIOD="1999-02-26" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="50.0000" TIME_PERIOD="1999-03-12" />
+    </kf:Series>
+    <kf:Series CURRENCY="NZD" FREQ="9" FX="NZD" SERIES_NAME="RXI$US_N.B.NZ" UNIT="Currency" UNIT_MULT="1">
+      <frb:Annotations>
+        <common:Annotation>
+          <common:AnnotationType>Short Description</common:AnnotationType>
+          <common:AnnotationText>New Zealand Dollar (USD per NZD)</common:AnnotationText>
+        </common:Annotation>
+      </frb:Annotations>
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="0.8000" TIME_PERIOD="1971-01-04" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="1.6000" TIME_PERIOD="1971-01-29" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="1.2800" TIME_PERIOD="1971-02-25" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="0.6400" TIME_PERIOD="1971-02-26" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="1.0000" TIME_PERIOD="1998-12-31" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="0.4000" TIME_PERIOD="1999-01-04" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="3.2000" TIME_PERIOD="1999-01-29" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="2.0000" TIME_PERIOD="1999-02-26" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="8.0000" TIME_PERIOD="1999-03-12" />
+    </kf:Series>
+    <kf:Series CURRENCY="SEK" FREQ="9" FX="SEK" SERIES_NAME="RXI_N.B.SD" UNIT="Currency" UNIT_MULT="1">
+      <frb:Annotations>
+        <common:Annotation>
+          <common:AnnotationType>Short Description</common:AnnotationType>
+          <common:AnnotationText>Sweden Krona (SEK per USD)</common:AnnotationText>
+        </common:Annotation>
+      </frb:Annotations>
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="4.0000" TIME_PERIOD="1971-01-04" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="8.0000" TIME_PERIOD="1971-01-29" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="6.4000" TIME_PERIOD="1971-02-25" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="3.2000" TIME_PERIOD="1971-02-26" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="5.0000" TIME_PERIOD="1998-12-31" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="2.0000" TIME_PERIOD="1999-01-04" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="16.0000" TIME_PERIOD="1999-01-29" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="10.0000" TIME_PERIOD="1999-02-26" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="40.0000" TIME_PERIOD="1999-03-12" />
+    </kf:Series>
+  </frb:DataSet>
+</message:MessageGroup>

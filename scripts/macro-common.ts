@@ -158,6 +158,18 @@ export function unzip(buf: Buffer): Map<string, Buffer> {
   return out;
 }
 
+/** A zip archive's files by name, each inflated only when asked for (so a part that is never asked for is never decompressed). Stored and deflated entries only. */
+function zipReader(buf: Buffer): (name: string) => Buffer | undefined {
+  const entries = new Map(zipEntries(buf).map((e) => [e.name, e] as const));
+  return (name) => {
+    const e = entries.get(name);
+    if (!e) return undefined;
+    if (e.method === 0) return e.data;
+    if (e.method === 8) return inflateRawSync(e.data);
+    return undefined;
+  };
+}
+
 /** One zip entry's bytes in chunks, inflated as they are read, for entries too large to hold at once. */
 async function* zipEntryChunks(e: ZipEntry): AsyncGenerator<Buffer> {
   if (e.method === 0) {
@@ -186,10 +198,28 @@ function colIndex(ref: string): number {
   return n - 1;
 }
 
-/** Each sheet of a workbook as rows of cells (numbers stay numbers; dates are Excel serial numbers). */
-export function readXlsx(buf: Buffer): Map<string, Cell[][]> {
-  const files = unzip(buf);
-  const text = (name: string) => files.get(name)?.toString("utf8") ?? "";
+/** A workbook's sheet names, in order, from xl/workbook.xml only: no worksheet part is decoded. */
+/** Whether a workbook uses the 1904 date system (workbookPr date1904), in which a date's serial counts from 1904-01-01. */
+export function xlsxDate1904(buf: Buffer): boolean {
+  const xml = zipReader(buf)("xl/workbook.xml")?.toString("utf8") ?? "";
+  const pr = /<workbookPr\b[^>]*>/.exec(xml)?.[0] ?? "";
+  return /\bdate1904="(1|true)"/.test(pr);
+}
+
+export function xlsxSheetNames(buf: Buffer): string[] {
+  const xml = zipReader(buf)("xl/workbook.xml")?.toString("utf8") ?? "";
+  return [...xml.matchAll(/<sheet\b[^>]*>/g)].map((m) => decodeXml(/name="([^"]+)"/.exec(m[0])?.[1] ?? ""));
+}
+
+/**
+ * Each sheet of a workbook as rows of cells (numbers stay numbers; dates are
+ * Excel serial numbers). With opts.sheets, only those sheets are decoded (the
+ * others' worksheet parts are never read); a named sheet the workbook lacks is
+ * left out of the result.
+ */
+export function readXlsx(buf: Buffer, opts: { sheets?: readonly string[] } = {}): Map<string, Cell[][]> {
+  const file = zipReader(buf);
+  const text = (name: string) => file(name)?.toString("utf8") ?? "";
   const shared: string[] = [];
   for (const si of text("xl/sharedStrings.xml").match(/<si>[\s\S]*?<\/si>/g) ?? []) {
     shared.push(decodeXml([...si.matchAll(/<t[^>]*>([^<]*)<\/t>/g)].map((m) => m[1]).join("")));
@@ -203,6 +233,7 @@ export function readXlsx(buf: Buffer): Map<string, Cell[][]> {
   const sheets = new Map<string, Cell[][]>();
   for (const m of text("xl/workbook.xml").matchAll(/<sheet\b[^>]*>/g)) {
     const name = decodeXml(/name="([^"]+)"/.exec(m[0])?.[1] ?? "");
+    if (opts.sheets && !opts.sheets.includes(name)) continue;
     const rid = /r:id="([^"]+)"/.exec(m[0])?.[1] ?? "";
     const xml = text(`xl/${rels.get(rid) ?? ""}`);
     const rows: Cell[][] = [];

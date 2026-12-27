@@ -1,0 +1,61 @@
+{
+ "STATUS": 200,
+ "MESSAGEID": "M181000I",
+ "MESSAGE": "Successfully completed",
+ "DATE": "2026-12-22T14:07:00.000+09:00",
+ "PARAMETER": {
+  "FORMAT": "JSON",
+  "LANG": "EN",
+  "DB": "FM02",
+  "STARTDATE": "196001",
+  "ENDDATE": "",
+  "STARTPOSITION": ""
+ },
+ "NEXTPOSITION": null,
+ "RESULTSET": [
+  {
+   "SERIES_CODE": "STRACLUC3M",
+   "NAME_OF_TIME_SERIES": "Call Rate, Uncollateralized 3 Months/Average",
+   "UNIT": "percent per annum",
+   "FREQUENCY": "MONTHLY",
+   "CATEGORY": "Call Rates",
+   "LAST_UPDATE": 20261201,
+   "VALUES": {
+    "SURVEY_DATES": [
+     198901,
+     198902,
+     200203,
+     200204
+    ],
+    "VALUES": [
+     4.5,
+     null,
+     0.05,
+     0.06
+    ]
+   }
+  },
+  {
+   "SERIES_CODE": "STRACLCOON",
+   "NAME_OF_TIME_SERIES": "Call Rate, Collateralized Overnight (a)/Average(b)",
+   "UNIT": "percent per annum",
+   "FREQUENCY": "MONTHLY",
+   "CATEGORY": "Call Rates",
+   "LAST_UPDATE": 20261201,
+   "VALUES": {
+    "SURVEY_DATES": [
+     196001,
+     198812,
+     198901,
+     198902
+    ],
+    "VALUES": [
+     8.25,
+     4.0,
+     4.1,
+     4.2
+    ]
+   }
+  }
+ ]
+}

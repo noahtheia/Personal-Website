@@ -1,0 +1,341 @@
+{
+ "about": "Second trial grid of the Signals v2 lab (research/v2/PROTOCOL.md amendment A20), declared before any return of panels P8\u2013P11 or the value input was read. Signals as in grid-1.json; value: the member's value input at t (amendment A18: minus the 5-year change in the BIS real effective exchange rate, lagged one month). combo: equal-weight average of the panel's other family-A signals in this grid after standardising each across members (P3's combo stays grid-1's). Families A and B are re-checked over every trial the ledger holds for them, grid-1's included.",
+ "trials": [
+  {
+   "family": "A",
+   "panel": "P3",
+   "signal": "value",
+   "event": "relative",
+   "h": 1
+  },
+  {
+   "family": "A",
+   "panel": "P3",
+   "signal": "value",
+   "event": "relative",
+   "h": 3
+  },
+  {
+   "family": "A",
+   "panel": "P8",
+   "signal": "mom_0_12",
+   "event": "relative",
+   "h": 1
+  },
+  {
+   "family": "A",
+   "panel": "P8",
+   "signal": "mom_0_12",
+   "event": "relative",
+   "h": 3
+  },
+  {
+   "family": "A",
+   "panel": "P8",
+   "signal": "mom_0_6",
+   "event": "relative",
+   "h": 1
+  },
+  {
+   "family": "A",
+   "panel": "P8",
+   "signal": "mom_0_6",
+   "event": "relative",
+   "h": 3
+  },
+  {
+   "family": "A",
+   "panel": "P8",
+   "signal": "mom_0_3",
+   "event": "relative",
+   "h": 1
+  },
+  {
+   "family": "A",
+   "panel": "P8",
+   "signal": "mom_0_3",
+   "event": "relative",
+   "h": 3
+  },
+  {
+   "family": "A",
+   "panel": "P8",
+   "signal": "rev_12_60",
+   "event": "relative",
+   "h": 1
+  },
+  {
+   "family": "A",
+   "panel": "P8",
+   "signal": "rev_12_60",
+   "event": "relative",
+   "h": 3
+  },
+  {
+   "family": "A",
+   "panel": "P8",
+   "signal": "combo",
+   "event": "relative",
+   "h": 1
+  },
+  {
+   "family": "A",
+   "panel": "P8",
+   "signal": "combo",
+   "event": "relative",
+   "h": 3
+  },
+  {
+   "family": "A",
+   "panel": "P9",
+   "signal": "mom_1_12",
+   "event": "relative",
+   "h": 1
+  },
+  {
+   "family": "A",
+   "panel": "P9",
+   "signal": "mom_1_12",
+   "event": "relative",
+   "h": 3
+  },
+  {
+   "family": "A",
+   "panel": "P9",
+   "signal": "mom_1_6",
+   "event": "relative",
+   "h": 1
+  },
+  {
+   "family": "A",
+   "panel": "P9",
+   "signal": "mom_1_6",
+   "event": "relative",
+   "h": 3
+  },
+  {
+   "family": "A",
+   "panel": "P9",
+   "signal": "mom_1_3",
+   "event": "relative",
+   "h": 1
+  },
+  {
+   "family": "A",
+   "panel": "P9",
+   "signal": "mom_1_3",
+   "event": "relative",
+   "h": 3
+  },
+  {
+   "family": "A",
+   "panel": "P9",
+   "signal": "rev_12_60",
+   "event": "relative",
+   "h": 1
+  },
+  {
+   "family": "A",
+   "panel": "P9",
+   "signal": "rev_12_60",
+   "event": "relative",
+   "h": 3
+  },
+  {
+   "family": "A",
+   "panel": "P9",
+   "signal": "combo",
+   "event": "relative",
+   "h": 1
+  },
+  {
+   "family": "A",
+   "panel": "P9",
+   "signal": "combo",
+   "event": "relative",
+   "h": 3
+  },
+  {
+   "family": "A",
+   "panel": "P10",
+   "signal": "mom_0_12",
+   "event": "relative",
+   "h": 1
+  },
+  {
+   "family": "A",
+   "panel": "P10",
+   "signal": "mom_0_12",
+   "event": "relative",
+   "h": 3
+  },
+  {
+   "family": "A",
+   "panel": "P10",
+   "signal": "mom_0_6",
+   "event": "relative",
+   "h": 1
+  },
+  {
+   "family": "A",
+   "panel": "P10",
+   "signal": "mom_0_6",
+   "event": "relative",
+   "h": 3
+  },
+  {
+   "family": "A",
+   "panel": "P10",
+   "signal": "mom_0_3",
+   "event": "relative",
+   "h": 1
+  },
+  {
+   "family": "A",
+   "panel": "P10",
+   "signal": "mom_0_3",
+   "event": "relative",
+   "h": 3
+  },
+  {
+   "family": "A",
+   "panel": "P10",
+   "signal": "rev_12_60",
+   "event": "relative",
+   "h": 1
+  },
+  {
+   "family": "A",
+   "panel": "P10",
+   "signal": "rev_12_60",
+   "event": "relative",
+   "h": 3
+  },
+  {
+   "family": "A",
+   "panel": "P10",
+   "signal": "carry",
+   "event": "relative",
+   "h": 1
+  },
+  {
+   "family": "A",
+   "panel": "P10",
+   "signal": "carry",
+   "event": "relative",
+   "h": 3
+  },
+  {
+   "family": "A",
+   "panel": "P10",
+   "signal": "value",
+   "event": "relative",
+   "h": 1
+  },
+  {
+   "family": "A",
+   "panel": "P10",
+   "signal": "value",
+   "event": "relative",
+   "h": 3
+  },
+  {
+   "family": "A",
+   "panel": "P10",
+   "signal": "combo",
+   "event": "relative",
+   "h": 1
+  },
+  {
+   "family": "A",
+   "panel": "P10",
+   "signal": "combo",
+   "event": "relative",
+   "h": 3
+  },
+  {
+   "family": "A",
+   "panel": "P11",
+   "signal": "mom_1_12",
+   "event": "relative",
+   "h": 1
+  },
+  {
+   "family": "A",
+   "panel": "P11",
+   "signal": "mom_1_12",
+   "event": "relative",
+   "h": 3
+  },
+  {
+   "family": "A",
+   "panel": "P11",
+   "signal": "mom_1_6",
+   "event": "relative",
+   "h": 1
+  },
+  {
+   "family": "A",
+   "panel": "P11",
+   "signal": "mom_1_6",
+   "event": "relative",
+   "h": 3
+  },
+  {
+   "family": "A",
+   "panel": "P11",
+   "signal": "mom_1_3",
+   "event": "relative",
+   "h": 1
+  },
+  {
+   "family": "A",
+   "panel": "P11",
+   "signal": "mom_1_3",
+   "event": "relative",
+   "h": 3
+  },
+  {
+   "family": "A",
+   "panel": "P11",
+   "signal": "rev_12_60",
+   "event": "relative",
+   "h": 1
+  },
+  {
+   "family": "A",
+   "panel": "P11",
+   "signal": "rev_12_60",
+   "event": "relative",
+   "h": 3
+  },
+  {
+   "family": "A",
+   "panel": "P11",
+   "signal": "combo",
+   "event": "relative",
+   "h": 1
+  },
+  {
+   "family": "A",
+   "panel": "P11",
+   "signal": "combo",
+   "event": "relative",
+   "h": 3
+  },
+  {
+   "family": "B",
+   "panel": "P9",
+   "signal": "trend_12",
+   "event": "directional",
+   "h": 1
+  },
+  {
+   "family": "B",
+   "panel": "P9",
+   "signal": "trend_12",
+   "event": "directional",
+   "h": 3
+  }
+ ]
+}

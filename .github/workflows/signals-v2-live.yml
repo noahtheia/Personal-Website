@@ -1,0 +1,88 @@
+name: Signals v2 live log
+
+# Makes the live forecasts of Signals v2 and logs them (scripts/v2/live.ts;
+# research/v2/PROTOCOL.md, amendments A33 (i), A35, A41 and A42): commodity reversal
+# once a month from February 2027, bond carry on the last days of each month from
+# March 2027. On a day with no attempt due it only asks the storage bucket for
+# its settings, which keeps a free Supabase project from being paused, and
+# commits nothing.
+#
+# An attempt commits its line in research/v2/live-log.jsonl, the fetched files'
+# hashes in research/v2/manifest.json and the Signals pages' summary,
+# data/signals-v2.json. The files themselves go to the private bucket.
+#
+# Repository secrets: SUPABASE_URL (https://<ref>.supabase.co),
+# SUPABASE_SECRET_KEY and FRED_API_KEY. When an attempt is due and one it needs
+# is missing, the run fails and names it. It also fails, after committing the
+# line, when a request failed or a month's last day passed without a forecast.
+#
+# 18:37 UTC is well after the daily data job (update-inflation.yml, 13:15) and
+# before 23:00, when the last day's attempts close. GitHub can start a scheduled
+# run late; the script checks the time itself.
+
+on:
+  schedule:
+    - cron: "37 18 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: signals-v2-live
+  cancel-in-progress: false
+
+jobs:
+  live:
+    # The log lives on main only.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out repo
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Test the live log
+        run: npm run v2:live:test
+
+      - name: Make the attempts that are due
+        id: attempt
+        continue-on-error: true
+        # Under the job's limit, so that a line already written is still committed.
+        timeout-minutes: 25
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+        run: npm run v2:live -- --daily
+
+      # Also when one entry's attempt failed: the other's line stands.
+      - name: Commit the log
+        run: |
+          if git diff --quiet -- research/v2/live-log.jsonl; then
+            echo "No new line."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add research/v2/live-log.jsonl research/v2/manifest.json data/signals-v2.json
+          git commit -m "Signals v2 live log: $(date -u +%F)"
+          for i in 1 2 3 4; do
+            if git push; then exit 0; fi
+            sleep $((i * 5))
+            git pull --rebase
+          done
+          exit 1
+
+      - name: Fail the run if an attempt failed
+        if: steps.attempt.outcome == 'failure'
+        run: exit 1

@@ -1126,7 +1126,16 @@ export default function TechnicalMethodPage() {
           The repository is public. Raw data from Ken French, AQR, Goyal (Ibbotson/CRSP-derived), Shiller, Moody&apos;s (via FRED), ICE (the dollar
           index), the Bank of England and Yahoo are cached for the build and never committed. Only derived statistics are published: z-scores to 2
           decimals, scores to 0.1, probabilities, spell aggregates over at least 3 months rounded to 0.5 pp, histograms and test statistics. A
-          no-leak check compares every published monthly series with the cached returns. AQR and ICE terms are to be checked before launch.
+          no-leak check compares every published monthly series with the cached returns. The site&apos;s owner reports that AQR and the Federal
+          Reserve Bank of St. Louis (FRED) have consented to this use (December 2026), and has directed the use of every AQR dataset, including
+          publishing derived statistics, and of FRED&apos;s datasets. FRED&apos;s consent is read as covering FRED&apos;s own content: it cannot license
+          series FRED redistributes for other owners, such as Moody&apos;s yields, which are used on the owner&apos;s decision
+          rather than under their owners&apos; licence. The OECD series v2 reads through FRED are used under the OECD&apos;s terms. Where the
+          OECD attributes an interest rate to a benchmark whose administrator restricts reuse (such as EURIBOR or LIBOR), the rate is used on
+          the owner&apos;s decision, not under its administrator&apos;s licence, and only derived statistics are published.
+        </p>
+        <p className="mt-2 text-[13px] leading-relaxed text-fg-soft">
+          This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis.
         </p>
       </Block>
 
