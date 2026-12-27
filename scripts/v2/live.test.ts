@@ -244,7 +244,7 @@ test("the log fills in as A41 says, from the first attempt to scored forecasts, 
   // 4 February: January is there, gold's price is not, and French's file fails. The run stands without it.
   w.at("2027-02-04T18:37:00Z");
   w.set({ workbook: () => workbook("2027-01", ["gold"]), french: fail("HTTP 503") });
-  assert.equal(await daily(w), 0);
+  assert.equal(await daily(w), 1, "a failed request ends the job as failed, with the line kept (A42 (a))");
   const jan = attempts(w)[1];
   assert.ok(jan.run?.forecast);
   assert.deepEqual([jan.formation, jan.commit, jan.run.state, jan.run.without], ["2027-01", "c0ffee", "tilt", ["gold"]]);
@@ -268,10 +268,10 @@ test("the log fills in as A41 says, from the first attempt to scored forecasts, 
   const broken = P13_LIVE_SERIES[7];
   w.set({ fred: (id, v) => (id === broken ? fail("HTTP 500")() : fred(id, v, "2027-01")) });
   w.at("2027-03-29T18:37:00Z");
-  assert.equal(await daily(w), 0);
+  assert.equal(await daily(w), 1);
   assert.deepEqual([attempts(w).at(-1)!.entry, attempts(w).at(-1)!.run, attempts(w).at(-1)!.files.length], [2, null, 39]);
   w.at("2027-03-31T18:37:00Z");
-  assert.equal(await daily(w), 0);
+  assert.equal(await daily(w), 1);
   const bonds = attempts(w).at(-1)!;
   assert.ok(bonds.run?.forecast);
   assert.deepEqual([bonds.entry, bonds.formation, bonds.run.state, bonds.run.fullPanel], [2, "2027-01", "not confirmed at Stage 3", null]);
@@ -362,6 +362,97 @@ test("a recorded file with other bytes, here or in the bucket, stops the run", a
   writeFileSync(archivePath(recorded[1], w.cacheDir), "not the file");
   await assert.rejects(daily(w), /hashes to/);
   assert.equal(w.requests.length, 0);
+});
+
+test("a source that keeps failing fails the job every day, and so does a month that ends without a forecast (A42 (a))", async () => {
+  // The World Bank's page is refused on two days: each attempt is logged and each job fails.
+  const w = world();
+  const refused: LiveDeps = { fetcher: async () => fail("HTTP 403")() };
+  for (const d of ["2027-02-10", "2027-02-11"]) {
+    w.at(`${d}T18:37:00Z`);
+    assert.equal(await daily(w, refused), 1);
+  }
+  assert.deepEqual(attempts(w).map((a) => [a.run, a.problems]), [[null, ["HTTP 403"]], [null, ["HTTP 403"]]]);
+  // A workbook that is only late does not fail the job, except on the month's last day.
+  w.at("2027-02-27T18:37:00Z");
+  assert.equal(await daily(w), 0);
+  w.at("2027-02-28T18:37:00Z");
+  assert.equal(await daily(w), 1);
+  assert.match(w.lines.join("\n"), /NO FORECAST for 2027-01/);
+
+  // Every FRED series fails on the last day: the line is the run, without a forecast, and the job fails.
+  const b = world();
+  b.set({ workbook: () => workbook("2027-02"), french: () => french("2027-01"), fred: fail("HTTP 400") });
+  b.at("2027-03-31T18:37:00Z");
+  assert.equal(await daily(b), 1);
+  const last = attempts(b).at(-1)!;
+  assert.deepEqual([last.entry, last.files.length, last.run!.forecast], [2, 0, null]);
+  assert.ok(P13_LIVE_SERIES.every((id) => last.problems.includes(`${id}: HTTP 400`)));
+  assert.match(b.lines.join("\n"), /NO FORECAST for 2027-01/);
+});
+
+test("a rate that an earlier attempt's file carried counts on the last day, when its own request fails (A42 (d))", async () => {
+  const w = world();
+  w.set({ workbook: () => workbook("2027-02"), french: () => french("2027-01") });
+  w.at("2027-03-10T18:37:00Z");
+  assert.equal(await daily(w), 0);
+  const us = P13_LIVE_SERIES.filter((id) => fredSeriesRole(id).member.cc === "US");
+  assert.equal(us.length, 2);
+  // The 29th has the US series and lacks another; the 31st lacks a US one.
+  w.set({ fred: (id, v) => (id === P13_LIVE_SERIES.find((x) => !us.includes(x)) ? fail("HTTP 500")() : fred(id, v, "2027-01")) });
+  w.at("2027-03-29T18:37:00Z");
+  assert.equal(await daily(w), 1);
+  w.set({ fred: (id, v) => (id === us[0] ? fail("HTTP 500")() : fred(id, v, "2027-01")) });
+  w.at("2027-03-31T18:37:00Z");
+  assert.equal(await daily(w), 1);
+  const run = attempts(w).at(-1)!.run!;
+  assert.ok(run.forecast!.p.US > 0);
+  assert.ok(!run.without.includes("US"));
+});
+
+test("a slow day: no attempt starts from 23:00 on the last day, and FRED is not asked for more after 10 minutes (A42 (c))", async () => {
+  // Entry 3's requests take from 22:50 to 23:05, so entry 2's attempt does not start.
+  const w = world();
+  w.set({ workbook: () => workbook("2027-02"), french: () => french("2027-01") });
+  w.at("2027-03-31T22:50:00Z");
+  const { fetcher, fredFetcher } = w.deps;
+  assert.equal(await daily(w, { fetcher: async (url) => { if (url === frenchUrl("ff3")) w.at("2027-03-31T23:05:00Z"); return fetcher!(url); } }), 1);
+  assert.deepEqual(attempts(w).map((a) => a.entry), [3]);
+  assert.match(w.lines.join("\n"), /no attempt for entry 2, formation 2027-01.*too late/);
+
+  // Each FRED series takes a minute: ten are asked for, and the rest are named as missing.
+  const s = world();
+  s.set({ workbook: () => workbook("2027-02"), french: () => french("2027-01") });
+  s.at("2027-03-31T18:37:00Z");
+  let asked = 0;
+  assert.equal(await daily(s, { fredFetcher: async (url) => { s.at(new Date(Date.parse("2027-03-31T18:37:00Z") + ++asked * 60000).toISOString()); return fredFetcher!(url); } }), 1);
+  assert.equal(asked, 10);
+  assert.equal(attempts(s).at(-1)!.files.length, 10);
+  assert.equal(attempts(s).at(-1)!.problems.filter((p) => /not asked for, the attempt had lasted 10 minutes/.test(p)).length, 30);
+});
+
+test("a bucket request that fails twice is tried a third time, for a restore as for the settings; a fourth is not made (A42 (b))", async () => {
+  const flaky = (w: World, times: number, on: (url: string) => boolean): StoreFetch => {
+    const seen = new Map<string, number>();
+    return async (url, init) => {
+      const n = (seen.get(url) ?? 0) + 1;
+      seen.set(url, n);
+      return on(url) && n <= times ? new Response("bad gateway", { status: 502 }) : w.deps.storeFetch!(url, init);
+    };
+  };
+  const w = world();
+  w.at("2027-02-01T18:37:00Z");
+  assert.equal(await daily(w, { storeFetch: flaky(w, 2, () => true) }), 0);
+  assert.equal(attempts(w).length, 1);
+  // An upload that arrives although its answer is lost counts once the bucket gives the file back.
+  const u = world();
+  u.at("2027-02-01T18:37:00Z");
+  assert.equal(await daily(u, { storeFetch: async (url, init) => { const r = await u.deps.storeFetch!(url, init); return init.method === "POST" ? new Response("gateway timeout", { status: 504 }) : r; } }), 0);
+  assert.equal(attempts(u).length, 1);
+  const x = world();
+  x.at("2027-02-01T18:37:00Z");
+  await assert.rejects(daily(x, { storeFetch: flaky(x, 3, (u) => u.endsWith(objectPath(recorded[0]))) }));
+  assert.equal(attempts(x).length, 0);
 });
 
 test("only the flags it knows are taken", async () => {

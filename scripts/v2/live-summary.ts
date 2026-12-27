@@ -13,6 +13,7 @@ import { LIVE_ENTRIES, stateAfter, type LiveEntryId } from "../../lib/v2/live/ru
 import { NO_RECORD, type SignalsV2, type V2Entry, type V2EntryId, type V2Live } from "../../lib/v2/live/view.ts";
 import type { Month } from "../../lib/v2/types.ts";
 import { ROOT } from "../macro-common.ts";
+import { POST_HOC_A33_LABEL } from "./explore.ts";
 
 const V2 = path.join(ROOT, "research", "v2");
 
@@ -77,6 +78,7 @@ export function summaryOf(lines: readonly LogLine[], report: Report = readJson("
   const runs = attemptsOf(lines).filter((l) => l.run);
   return {
     about: "Signals v2 for the Signals pages: derived statistics from research/v2/stage3.json, config-v2.json and live-log.jsonl. Written by scripts/v2/live-summary.ts; do not edit.",
+    label: `${POST_HOC_A33_LABEL}: each live entry's state and its rule, predicted, combined, and the held-out sets of entries 1, 3 and 5`,
     testedOn: report.runAt.slice(0, 10),
     trials: score("entry-3").deflation.trials,
     entries,

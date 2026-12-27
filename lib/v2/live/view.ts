@@ -58,6 +58,8 @@ export type V2Entry = {
 
 export type SignalsV2 = {
   about: string;
+  /** "post hoc (A33)", the label A33 requires, and what it covers (A42 (e)). */
+  label: string;
   /** The day the held-out test ran, UTC. */
   testedOn: string;
   trials: number;

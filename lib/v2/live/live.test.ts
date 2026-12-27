@@ -13,7 +13,7 @@ import { isHeldOut } from "../quarantine.ts";
 import type { Month } from "../types.ts";
 import { NO_RECORD, commodityLabel, covers, firstIssue, forecastStatus, type V2Live } from "./view.ts";
 import { P8_MEMBER_LABELS } from "./labels.ts";
-import { ABOUT, appendLine, attemptsOf, parseLog, type AttemptLine } from "./log.ts";
+import { ABOUT, ABOUT_LABEL, appendLine, attemptsOf, newLog, parseLog, type AttemptLine } from "./log.ts";
 import { FIRST_LIVE, LIVE_ENTRIES, deadlineMonth, dueAttempt, dueAttempts, outcomeMonths, stateAfter, type AttemptRecord } from "./rules.ts";
 import { P13_LIVE_SERIES, fullPanel, mainPanel, p13Store, p8Store, withoutPrice } from "./store.ts";
 
@@ -105,12 +105,16 @@ test("the log chains its lines, and an edit, a cut, a reorder or a torn line is 
   assert.throws(() => parseLog(text.slice(0, -1)), /not complete/);
   assert.throws(() => parseLog(text.replace('"kind":"about"', '"kind": "about"')), /canonical/);
   assert.throws(() => appendLine("", line(1)), /wrong kind/);
+  // A second opening line can follow the first (A42 (e)), but none comes after an attempt.
+  const about = { kind: "about" as const, at: "2026-12-28T00:00:00.000Z", text: ["more"] };
+  assert.equal(parseLog(appendLine(newLog("2026-12-28T00:00:00.000Z"), line(1))).length, 3);
+  assert.throws(() => appendLine(text, about), /line 5 is of the wrong kind/);
 });
 
 test("the committed log is whole", () => {
   const lines = parseLog(readFileSync(path.join(ROOT, "research", "v2", "live-log.jsonl"), "utf8"));
-  assert.equal(lines[0].kind, "about");
-  assert.deepEqual(lines[0].kind === "about" && lines[0].text, [...ABOUT]);
+  assert.deepEqual(lines.slice(0, 2).map((l) => l.kind === "about" && l.text), [[...ABOUT], [...ABOUT_LABEL]]);
+  assert.ok(ABOUT_LABEL[0].includes('"post hoc (A33)"'));
 });
 
 // ---------------------------------------------------------------- the stores

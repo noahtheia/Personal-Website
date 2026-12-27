@@ -927,6 +927,11 @@ export default function MethodPage() {
             {fmtMonth(firstIssue(2))} but can never become a call in v2.
           </li>
           <li>
+            <span className="font-medium text-fg">Some rules came after exploration.</span> The rule for calls and withdrawal, the forecasts of live
+            results, the four-signal portfolio and which held-out assets three of the signals were tested on were fixed once the exploration results
+            were known, but before this test. The protocol labels them &ldquo;post hoc (A33)&rdquo;.
+          </li>
+          <li>
             <span className="font-medium text-fg">Expect less live.</span> All four together had a Sharpe ratio of{" "}
             {num(SIGNALS_V2.combined.heldOutNetSharpe, 2)} in the test. The forecast written down before it, for live months, is{" "}
             {num(SIGNALS_V2.combined.predictedLiveNetSharpe[0], 1)} to {num(SIGNALS_V2.combined.predictedLiveNetSharpe[1], 1)}.
