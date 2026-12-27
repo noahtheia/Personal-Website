@@ -1092,3 +1092,13 @@ Made by the lead after A36, before the freeze and before any held-out return is 
     - Stage 3 does not load the tool. It still reads the archive on the machine and refuses unless every file there has its recorded SHA-256 (A35 (e), A36).
   - **(d) Live fetches.** A35 (f)'s condition is met once the check in (c) has passed for all 79 files. No live fetch runs before the freeze all the same. The code of the live log (A35 (g)) must also put each run's raw files in the bucket.
   - **(e) The freeze.** The owner's answer does not approve it. It still needs the owner's own approval, as does the Stage 3 run.
+
+## 18. The owner's approval of the freeze (2026-12-27)
+
+Recorded by the lead before `config-v2.json` is written and before any held-out return is read.
+
+- **A38. The freeze (step 8 of A33's order).**
+  - **(a) The approval.** After A37's files were stored and checked, the lead asked: "Do you want me to freeze the signals method now with signals 1, 2, 3 and 5? I would stop again for your approval before running the final test." The owner answered on 2026-12-27 (UTC): "yes, freeze the method with signals 1, 2, 3 and 5".
+  - **(b) What it covers.** Writing `config-v2.json` once, as A36 (h) defines it, for entries 1, 2, 3 and 5, and committing it. It does not cover the Stage 3 run, which needs the owner's own approval, recorded here before the run (A36 (j)).
+  - **(c) A rehearsal.** The freeze is first tried in a throwaway copy of the repository, to see that the tests and Stage 3's checks still pass once the file exists. The copy is then deleted. It reads no held-out return and does not run Stage 3.
+  - **(d) The first live month.** The method is frozen in December 2026, so the first live formation month is 2027-01 (A33 (i), A35 (a)).
