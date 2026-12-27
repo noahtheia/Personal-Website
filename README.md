@@ -162,7 +162,8 @@ The exploration runs are written up in `research/v2/EXPLORATION.md` (the first, 
 - **Stage 2, steps 1 to 3** (amendment A33, run on 2026-12-25; results and the owner's review in `research/v2/REVIEW-STAGE2-RESULTS.md`): on 400 simulated markets with no real effect each, the tests of families B and F pass no more often than their stated levels, so the trend and bond carry entries stay. The fourth grid (`research/v2/grid-4.json`, 3 reported-only trials) repeats the three anomaly entries on months after each paper's publication: net Sharpe falls from 0.63 to 0.29 (momentum), from 0.45 to 0.24 (1-month trend) and from 0.40 to about zero (3-month trend).
 - **The owner's review** (amendment A34, 2026-12-25 UTC): entry 4, the 3-month trend, is removed. Four entries remain: anomaly momentum (1), bond carry (2), single-commodity reversal (3) and the 1-month anomaly trend (5).
 - **The combined book** (family H, amendment A34, `research/v2/grid-5.json`, 2 reported-only trials): the four entries' books in three equal sleeves, commodities, anomalies and bonds. Net Sharpe is 0.79 over 1978-08 to 2026-11, and 0.96 in a variant that cuts any member's weight above three times its sleeve's average. Both are in-sample figures of entries chosen on the same data, so they overstate what to expect. The protocol's written forecast is 0.3 to 0.6 on held-out data.
-- **Stage 3's code** (amendment A36) is written and tested on random returns only. Before the one run can start, `v2:freeze` must write `config-v2.json`. The freeze and the run each need the owner's approval. Stage 3 reads the raw files the exploration runs recorded, which `npm run v2:archive-check` looks for in the git-ignored `.cache/v2`. A private copy of those 79 files is in the owner's Supabase project (amendment A37); `npm run v2:raw-store -- --restore` puts them back on a new machine.
+- **The method is frozen** (amendment A38, 2026-12-27) in `research/v2/config-v2.json`: the four entries, their tests and bars, 53 code files, 79 raw files and the protocol so far, each by SHA-256. A change to any of those code files makes Stage 3 refuse to run; the protocol may only grow at its end.
+- **Stage 3, the one run on held-out data,** (amendment A36) is ready and has not been run. It needs the owner's own approval, recorded in the protocol first. Stage 3 reads the raw files the exploration runs recorded, which `npm run v2:archive-check` looks for in the git-ignored `.cache/v2`. A private copy of those 79 files is in the owner's Supabase project (amendment A37); `npm run v2:raw-store -- --restore` puts them back on a new machine.
 
 Nothing is confirmed until the Stage 3 run on held-out data.
 
@@ -211,7 +212,7 @@ Nothing is confirmed until the Stage 3 run on held-out data.
 - **Holdouts:**
   - Held-out members of P1, P2, P3 and P8–P13 (SHA-256 rule; the lists are in `research/v2/holdout.json`; P8–P11's were recorded by `v2:fetch` the first time their member ids were read, P12's and P13's before any of their data was fetched) and every return before 1964-01 are never read in exploration. Some exploration data still echo held-out members of other panels. P6's group indices average P8's members, P1's US-dollar returns contain currency returns held out in P3 or P10, Deutsche Mark-bloc currencies moved together, P2's mining and oil industries move with P8's commodities, and a real effective exchange rate (FX value) averages rates against held-out trading partners. The protocol (amendments A17 and A18) lists the known cases, and the Stage 3 report states, beside each result, which of the held-out members it rests on have such counterparts.
   - `lib/v2/quarantine.ts` enforces this. The lab's loader (`loadExplorePanels` in `lib/v2/panels/index.ts`) also applies each panel's exploration window.
-  - Confirm mode is refused until a frozen `config-v2.json` exists.
+  - Confirm mode needs the SHA-256 of the frozen `config-v2.json`, which only the Stage 3 run gives it.
 - **Search accounting:**
   - Every evaluated trial is appended to `research/v2/trials.jsonl`, an append-only, hash-chained ledger, before the next one runs.
   - Each family's reality check (White 2000, forward circular-shift draws) goes to `research/v2/families.jsonl`.
@@ -229,13 +230,13 @@ npm run v2:raw-store                     # whether the private Supabase bucket h
 npm run v2:raw-store -- --restore        # put any of them this machine lacks back from the bucket; -- --push uploads what the bucket lacks
 npm run v2:stage3:check                  # whether the short list reproduces its ledger lines, and what a real Stage 3 run would refuse on; reads exploration data only
 npm run v2:stage3:dry-run                # all of Stage 3 on random returns (about 2 minutes)
-npm run v2:freeze                        # preview of config-v2.json; -- --write freezes the method and needs the owner's approval
+npm run v2:freeze                        # preview of config-v2.json; the method is frozen, so it now refuses to write
 npm run v2:stage3 -- --config-hash <h>   # the one confirmatory run; needs the owner's approval
 ```
 
 `NODE_USE_ENV_PROXY=1` is needed only behind a proxy. `v2:explore` refuses to run unless the protocol, the grid, the quarantine rule, the holdout record and the lab's code are committed and unchanged from `HEAD`. It also refuses if the working ledger is not the committed one with lines appended, or if any grid trial is already in the ledger. `--resume` continues after a crash; `--rerun "<reason>"` repeats a run, and the reason is recorded.
 
-**All v2 results are exploratory** until the short list is frozen (Stage 2) and confirmed once on the holdouts (Stage 3).
+**All v2 results are exploratory** until the frozen short list is confirmed once on the holdouts (Stage 3).
 
 ## Gold reserves snapshot
 
