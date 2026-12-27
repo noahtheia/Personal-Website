@@ -1175,3 +1175,12 @@ Made by the lead after an independent review of the code of A41, and before the 
   - **(e) The label.** A33 requires "post hoc (A33)" on every report of what it adds or governs. For the live log this is the rule for calls and withdrawal, the predictions beside the record, the held-out sets of entries 1, 3 and 5, and the combined book. The log gets a second opening line that says so, appended before any attempt, and the pages' summary file and the Method & record page carry the label.
   - **(f) The daily data job** (`update-inflation.yml`) pushes to the same branch. It now rebases and tries again when its push is refused, as the live job does, so that neither loses the other's commit.
   - **What A42 does not change.** Everything A33, A35 and A41 set, the frozen method, Stage 3's result and every ledger.
+
+## 23. Amendment on the live job's schedule (2026-12-27)
+
+Made by the lead just after the pull request was merged, and before any attempt. The first one can be on 2027-02-01.
+
+- **A43. The live job runs every three hours (changes A41 (j)).**
+  - **Why.** GitHub starts scheduled jobs late. The repository's daily data job is set for 13:15 UTC, and its 20 scheduled runs from 2026-12-08 to 2026-12-26 started between about 4 and 17 hours after that. A single run set for 18:37 would often start after 23:00, so entry 2 would miss the window that A35 (c) sets, 12:00 to 23:00 UTC on the last three days of the month.
+  - **What changes.** The job is scheduled every three hours, at 37 minutes past. If every run is late by about the same time, at least three still start inside that window on each of those days.
+  - **What does not.** The script still makes at most one logged attempt a UTC day for each entry, still checks the time itself, and still makes no request to a data source when nothing is due. An attempt that wrote no line because the bucket failed counts as not made (A41 (i)), so a later run on the same day can make it.
