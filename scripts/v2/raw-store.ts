@@ -5,6 +5,9 @@
 //   npm run v2:raw-store -- --push       upload what the bucket lacks, then compare
 //   npm run v2:raw-store -- --restore    put what the archive on this machine lacks back into it
 //
+// With --results it does the same for the 17 files the Stage 3 run left in
+// .cache/v2/stage3, under the hashes research/v2/stage3.json records (A40).
+//
 // SUPABASE_URL names the project (https://<ref>.supabase.co). The project's
 // secret key comes from SUPABASE_SECRET_KEY or, where that is not set, from the
 // environment's network secret for that host, which its proxy adds to each
@@ -20,6 +23,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { stage3Files } from "./archive-check.ts";
+import { ROOT } from "../macro-common.ts";
 import { V2_CACHE } from "./fetch-common.ts";
 import { archivePath, requireArchived, type RecordedFile } from "./recorded.ts";
 
@@ -27,7 +31,7 @@ export const BUCKET = "signals-v2-raw";
 const AT_ONCE = 6;
 
 export type StoreFetch = (url: string, init: { method: string; headers: Record<string, string>; body?: Uint8Array | string }) => Promise<Response>;
-export type StoreDeps = { url?: string; key?: string; fetchImpl?: StoreFetch; cacheDir?: string; files?: readonly RecordedFile[]; log?: (line: string) => void };
+export type StoreDeps = { url?: string; key?: string; fetchImpl?: StoreFetch; cacheDir?: string; files?: readonly RecordedFile[]; results?: StoreSet; log?: (line: string) => void };
 
 const sha256 = (b: Uint8Array) => createHash("sha256").update(b).digest("hex");
 export const objectPath = (f: RecordedFile): string => `${f.source}/${f.sha256}${path.extname(f.name)}`;
@@ -117,6 +121,34 @@ export const compareStore = (store: RawStore, files: readonly RecordedFile[]): P
     return { file, status: got === null ? "missing" : sha256(got) === file.sha256 ? "same" : "other bytes", bytes: got?.length ?? 0 };
   });
 
+/** A set of files the bucket keeps: which, where this machine has each, and what must hold before an upload. */
+export type StoreSet = { files: readonly RecordedFile[]; local: (f: RecordedFile) => string; ready: () => void };
+
+/** A37's set: the raw files Stage 3 reads, in the archive. */
+export const rawSet = (files: readonly RecordedFile[], cacheDir: string): StoreSet => ({
+  files,
+  local: (f) => archivePath(f, cacheDir),
+  ready: () => requireArchived(files, cacheDir, "raw store: nothing is uploaded"),
+});
+
+/** A40's set: what the Stage 3 run left in its directory, as its report lists it. */
+export function resultSet(reportFile: string, dir: string): StoreSet {
+  const report = JSON.parse(readFileSync(reportFile, "utf8")) as { cache: { files: { file: string; sha256: string }[] } };
+  const files = report.cache.files.map((f) => {
+    if (path.basename(f.file) !== f.file || !/^[0-9a-f]{64}$/.test(f.sha256)) throw new Error(`raw store: ${reportFile} lists ${JSON.stringify(f.file)}, which is not a plain file name with a SHA-256`);
+    return { source: "stage3", name: f.file, sha256: f.sha256 };
+  });
+  const local = (f: RecordedFile) => path.join(dir, f.name);
+  return {
+    files,
+    local,
+    ready: () => {
+      const bad = files.filter((f) => !existsSync(local(f)) || sha256(readFileSync(local(f))) !== f.sha256);
+      if (bad.length) throw new Error(`raw store: nothing is uploaded: ${bad.map(label).join(", ")} is missing here or has other bytes`);
+    },
+  };
+}
+
 /** Why the bucket cannot be used, or null. */
 export function bucketProblem(b: { public: boolean } | null): string | null {
   if (!b) return `the bucket ${BUCKET} does not exist (--push creates it, private)`;
@@ -124,15 +156,18 @@ export function bucketProblem(b: { public: boolean } | null): string | null {
 }
 
 export async function rawStoreMain(argv: readonly string[], deps: StoreDeps = {}): Promise<number> {
-  const mode = argv.length === 0 ? "check" : argv.length === 1 && (argv[0] === "--push" || argv[0] === "--restore") ? argv[0].slice(2) : null;
-  if (!mode) throw new Error("raw store: it takes nothing, --push or --restore");
+  const results = argv.includes("--results");
+  const rest = argv.filter((a) => a !== "--results");
+  const mode = rest.length === 0 ? "check" : rest.length === 1 && (rest[0] === "--push" || rest[0] === "--restore") ? rest[0].slice(2) : null;
+  if (!mode || argv.length - rest.length > 1) throw new Error("raw store: it takes nothing, --push or --restore, and --results with any of them");
   const log = deps.log ?? ((l: string) => console.log(l));
-  const files = deps.files ?? stage3Files();
   const cacheDir = deps.cacheDir ?? V2_CACHE;
+  const set = results ? (deps.results ?? resultSet(path.join(ROOT, "research", "v2", "stage3.json"), path.join(cacheDir, "stage3"))) : rawSet(deps.files ?? stage3Files(), cacheDir);
+  const { files, local } = set;
   const store = rawStore({ url: projectUrl(deps.url ?? process.env.SUPABASE_URL), key: deps.key ?? process.env.SUPABASE_SECRET_KEY, fetchImpl: deps.fetchImpl ?? ((u, init) => fetch(u, init as RequestInit)) });
 
   if (mode === "push") {
-    requireArchived(files, cacheDir, "raw store: nothing is uploaded");
+    set.ready();
     if ((await store.bucket()) === null) {
       await store.createBucket();
       log(`created the bucket ${BUCKET}`);
@@ -143,11 +178,11 @@ export async function rawStoreMain(argv: readonly string[], deps: StoreDeps = {}
   log(`the bucket ${BUCKET} is private`);
 
   if (mode === "restore") {
-    const lacking = files.filter((f) => !existsSync(archivePath(f, cacheDir)));
+    const lacking = files.filter((f) => !existsSync(local(f)));
     const restored = await each(lacking, async (f) => {
       const got = await store.get(f);
       if (!got || sha256(got) !== f.sha256) return `  PROBLEM ${label(f)}: ${got ? "the bucket's copy has other bytes" : "the bucket has no copy"}`;
-      const file = archivePath(f, cacheDir);
+      const file = local(f);
       mkdirSync(path.dirname(file), { recursive: true });
       const tmp = `${file}.tmp-${process.pid}`;
       writeFileSync(tmp, got);
@@ -156,14 +191,14 @@ export async function rawStoreMain(argv: readonly string[], deps: StoreDeps = {}
     });
     for (const l of restored) if (l) log(l);
     const bad = restored.filter(Boolean).length;
-    log(`${files.length - lacking.length} of ${files.length} files were in the archive already, ${lacking.length - bad} restored, ${bad} not restored; npm run v2:archive-check checks them all`);
+    log(`${files.length - lacking.length} of ${files.length} files were ${results ? "here" : "in the archive"} already, ${lacking.length - bad} restored, ${bad} not restored${results ? "" : "; npm run v2:archive-check checks them all"}`);
     return bad ? 1 : 0;
   }
 
   let rows = await compareStore(store, files);
   if (mode === "push") {
     const missing = rows.filter((r) => r.status === "missing").map((r) => r.file);
-    await each(missing, (f) => store.put(f, readFileSync(archivePath(f, cacheDir))));
+    await each(missing, (f) => store.put(f, readFileSync(local(f))));
     log(`${missing.length} uploaded, ${rows.length - missing.length} there already`);
     // Downloaded again, so what is compared is what the bucket now gives.
     if (missing.length) rows = await compareStore(store, files);

@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { archivePath, type RecordedFile } from "./recorded.ts";
-import { BUCKET, keyHeaders, objectPath, projectUrl, rawStoreMain, type StoreFetch } from "./raw-store.ts";
+import { BUCKET, keyHeaders, objectPath, projectUrl, rawStoreMain, resultSet, type StoreFetch } from "./raw-store.ts";
 
 const URL_ = "https://abcd1234.supabase.co";
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
@@ -118,6 +118,27 @@ test("a restore fills an empty archive, replaces nothing, and refuses bytes that
   assert.equal(bad.status, 1);
   assert.match(bad.text, /PROBLEM osap\/b\.parquet: the bucket's copy has other bytes[\s\S]*9 restored, 2 not restored/);
   assert.equal(existsSync(archivePath(FILES[1], empty)), false);
+});
+
+test("--results keeps the Stage 3 run's files under the hashes its report records, and refuses a report or a file that does not fit", async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), "v2-res-"));
+  const report = path.join(dir, "stage3.json");
+  const names = ["entry-1.json", "entry-1.score.json"];
+  writeFileSync(report, JSON.stringify({ cache: { files: names.map((n) => ({ file: n, sha256: sha(n) })) } }));
+  const here = path.join(dir, "here");
+  mkdirSync(here);
+  for (const n of names) writeFileSync(path.join(here, n), n);
+  const a = api();
+  const go = (argv: string[], at: string) => rawStoreMain(argv, { url: URL_, fetchImpl: a.fetchImpl, results: resultSet(report, at), log: () => {} });
+  assert.equal(await go(["--push", "--results"], here), 0);
+  assert.deepEqual([...a.state.objects.keys()].sort(), names.map((n) => `stage3/${sha(n)}.json`).sort());
+  const elsewhere = path.join(dir, "elsewhere");
+  assert.equal(await go(["--restore", "--results"], elsewhere), 0);
+  assert.deepEqual(names.map((n) => readFileSync(path.join(elsewhere, n), "utf8")), names);
+  writeFileSync(path.join(here, names[1]), "changed");
+  await assert.rejects(go(["--results", "--push"], here), /nothing is uploaded: stage3\/entry-1\.score\.json is missing here or has other bytes/);
+  writeFileSync(report, JSON.stringify({ cache: { files: [{ file: "../x.json", sha256: sha("x") }] } }));
+  assert.throws(() => resultSet(report, here), /not a plain file name/);
 });
 
 test("the address and the key: only a project's address is accepted; the key goes in its header, and is left to the proxy when there is none", async () => {
