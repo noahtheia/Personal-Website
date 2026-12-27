@@ -1,0 +1,191 @@
+{
+ "about": "Signals v2 for the Signals pages: derived statistics from research/v2/stage3.json, config-v2.json and live-log.jsonl. Written by scripts/v2/live-summary.ts; do not edit.",
+ "testedOn": "2026-12-27",
+ "trials": 110,
+ "entries": [
+  {
+   "entry": 1,
+   "explored": {
+    "bss": 0.010660057584843119,
+    "netSharpe": 0.6274342963828163
+   },
+   "heldOut": {
+    "bss": 0.011678361663325476,
+    "netSharpe": 0.8451087737227709,
+    "confirmed": true,
+    "members": 104,
+    "months": [
+     "1937-04",
+     "2025-09"
+    ],
+    "p": 0.005067567567567568,
+    "bar": 0.0125,
+    "netMaxDrawdown": 0.31982285437037505,
+    "deflatedSharpe": 0.9539447040846862
+   },
+   "predicted": {
+    "bss": [
+     0.0062,
+     0.0015
+    ],
+    "netSharpe": [
+     0.49,
+     0.29
+    ]
+   },
+   "sincePublication": {
+    "bss": -0.002639197163056606,
+    "netSharpe": 0.2653587051317366,
+    "p": 0.918200408997955
+   },
+   "live": null
+  },
+  {
+   "entry": 2,
+   "explored": {
+    "bss": 0.00807859593081306,
+    "netSharpe": 0.3069747674703038
+   },
+   "heldOut": {
+    "bss": 0.01811871220275918,
+    "netSharpe": 0.6831346526493004,
+    "confirmed": false,
+    "members": 16,
+    "months": [
+     "1994-07",
+     "2026-05"
+    ],
+    "p": 0.08267716535433071,
+    "bar": 0.05,
+    "netMaxDrawdown": 0.2598083796183508,
+    "deflatedSharpe": 0.9999579254176678
+   },
+   "predicted": {
+    "bss": [
+     0.0046,
+     0.0008
+    ],
+    "netSharpe": [
+     0.22,
+     0.09
+    ]
+   },
+   "sincePublication": null,
+   "live": {
+    "state": "not confirmed at Stage 3",
+    "latest": null,
+    "record": {
+     "liveMonths": 0,
+     "scoredMonths": 0,
+     "forecasts": 0,
+     "brier": null,
+     "climBrier": null,
+     "bss": null,
+     "bookMonths": 0,
+     "netSharpe": null
+    },
+    "fullPanel": null
+   }
+  },
+  {
+   "entry": 3,
+   "explored": {
+    "bss": 0.006429764533831039,
+    "netSharpe": 0.48192484225552307
+   },
+   "heldOut": {
+    "bss": 0.008622554859079923,
+    "netSharpe": 0.49709441508003044,
+    "confirmed": true,
+    "members": 14,
+    "months": [
+     "1975-04",
+     "2026-06"
+    ],
+    "p": 0.005420054200542005,
+    "bar": 0.016666666666666666,
+    "netMaxDrawdown": 0.7907736392663475,
+    "deflatedSharpe": 0.14552846590645738
+   },
+   "predicted": {
+    "bss": [
+     0.0035,
+     0.0004
+    ],
+    "netSharpe": [
+     0.37,
+     0.21
+    ]
+   },
+   "sincePublication": null,
+   "live": {
+    "state": "tilt",
+    "latest": null,
+    "record": {
+     "liveMonths": 0,
+     "scoredMonths": 0,
+     "forecasts": 0,
+     "brier": null,
+     "climBrier": null,
+     "bss": null,
+     "bookMonths": 0,
+     "netSharpe": null
+    },
+    "fullPanel": {
+     "liveMonths": 0,
+     "scoredMonths": 0,
+     "forecasts": 0,
+     "brier": null,
+     "climBrier": null,
+     "bss": null,
+     "bookMonths": 0,
+     "netSharpe": null
+    }
+   }
+  },
+  {
+   "entry": 5,
+   "explored": {
+    "bss": 0.0035686834131342104,
+    "netSharpe": 0.4530897677964649
+   },
+   "heldOut": {
+    "bss": 0.000875532852471328,
+    "netSharpe": -0.08621046520609216,
+    "confirmed": false,
+    "members": 129,
+    "months": [
+     "1939-11",
+     "1963-11"
+    ],
+    "p": 0.07882882882882883,
+    "bar": 0.025,
+    "netMaxDrawdown": 0.7703219861019563,
+    "deflatedSharpe": 0.1057238366349643
+   },
+   "predicted": {
+    "bss": [
+     0.0017,
+     -0.0003
+    ],
+    "netSharpe": [
+     0.34,
+     0.18
+    ]
+   },
+   "sincePublication": null,
+   "live": null
+  }
+ ],
+ "combined": {
+  "heldOutNetSharpe": 0.80140988811469,
+  "predictedLiveNetSharpe": [
+   0.2,
+   0.4
+  ],
+  "live": {
+   "bookMonths": 0,
+   "netSharpe": null
+  }
+ }
+}

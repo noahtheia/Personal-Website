@@ -99,8 +99,8 @@ export function rawStore(o: { url: string; key?: string; fetchImpl: StoreFetch }
   };
 }
 
-/** fn over the items, a few at a time, in order. */
-async function each<T, R>(items: readonly T[], fn: (x: T) => Promise<R>): Promise<R[]> {
+/** fn over the items, a few at a time; the results in the items' order. */
+export async function each<T, R>(items: readonly T[], fn: (x: T) => Promise<R>): Promise<R[]> {
   const out = new Array<R>(items.length);
   let next = 0;
   await Promise.all(Array.from({ length: Math.min(AT_ONCE, items.length) }, async () => {
