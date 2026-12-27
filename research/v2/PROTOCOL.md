@@ -1077,3 +1077,18 @@ Made by the lead at step 7 of A33's order of Stage 2, after family H's run and A
     - **Echoes and caveats.** The report states every one that A17, A23, A26, A28, A31 row 4 and A33 (k) ask for, P13's limit on tradability (A26) included. The further cases that A17 and A26 ask for were found from the ids in `holdout.json` alone, not from any return. `scripts/v2/stage3-text.ts` lists them, and the freeze fixes that file.
     - **The checks before the run** may copy a recorded raw file into the archive, as (e) of A35 has it, and then say so.
   - **What A36 does not change.** Every level, set, test, bar, holdout, caps rule, recorded result and ledger line, and A28's lock.
+
+## 17. Amendment on where the raw files are kept (2026-12-27)
+
+Made by the lead after A36, before the freeze and before any held-out return is read. It records the owner's answer to what A35 (f) left open. It changes where a copy of the raw bytes is kept, and nothing about how a signal is chosen, scored or tested.
+
+- **A37. A private copy of the raw files in the owner's Supabase project.**
+  - **(a) The owner's answer.** The lead asked whether to keep the 79 raw files that Stage 3 reads in a private GitHub repository. On 2026-12-27 (UTC) the owner answered "the data should all be embedded within the website", then, before anything was committed under that answer, "can't I put them into a supabase?". Told that the website's repository is public and that a private Supabase bucket would keep the files without publishing them, the owner gave the address of their project and saved its key. So the files go there, and none goes into this repository.
+  - **(b) What is kept.** A bucket named `signals-v2-raw`, which must be private, holds each of the 79 files of A35 (e) under `<source>/<SHA-256><extension>`. The copy is private storage by the owner for this research. It is not publication, so A25's R5 and A32 (5) stand as written: v2 publishes derived statistics only and keeps raw files out of the repository. A37 does not settle the licence questions that A32 leaves with the owner.
+  - **(c) The tool,** `scripts/v2/raw-store.ts` (`npm run v2:raw-store`), handles bytes, names and hashes only, and parses no file.
+    - By default it downloads every file from the bucket and compares its SHA-256 with the recorded one.
+    - `--push` uploads what the bucket lacks from the archive of A35 (e), after checking the archive, then downloads each upload and compares it. It refuses if the bucket is public. It never overwrites or deletes an object: one with other bytes is reported as a problem.
+    - `--restore` puts a file that the archive lacks back into it, only if its bytes have the recorded SHA-256. It never replaces an archived copy.
+    - Stage 3 does not load the tool. It still reads the archive on the machine and refuses unless every file there has its recorded SHA-256 (A35 (e), A36).
+  - **(d) Live fetches.** A35 (f)'s condition is met once the check in (c) has passed for all 79 files. No live fetch runs before the freeze all the same. The code of the live log (A35 (g)) must also put each run's raw files in the bucket.
+  - **(e) The freeze.** The owner's answer does not approve it. It still needs the owner's own approval, as does the Stage 3 run.
