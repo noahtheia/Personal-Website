@@ -1111,3 +1111,12 @@ Recorded by the lead after the freeze (9a2e5e7), before the run starts and befor
   - **(a) The approval.** The lead asked: "Do you want me to run the final test (Stage 3) once now, on the held-out data, with the frozen signals 1, 2, 3 and 5, and commit the result to the pull request whatever it shows?" The owner had been told that the run cannot be repeated, that the odds written down in advance of at least one pass are 40% or 15%, and that the bond carry result would be published while its licence question is open. The owner answered on 2026-12-27 (UTC): "yes, run the final test once and commit the result".
   - **(b) What it covers.** One run of Stage 3 with the frozen `config-v2.json`, SHA-256 `d586628e08e3e6cd270ed4f496fe6bd6826991ab7c3edf18b351236d75e6a9e4`, and committing `research/v2/stage3.json` whatever it says. It does not cover a second run, which A36 (g) governs, a change to the site, or the merge of the pull request.
   - **(c) If this amendment exists and `research/v2/stage3.json` does not,** the run may have started, and A36 (g) and (j) apply.
+
+## 20. Amendment on Stage 3's result files (2026-12-27)
+
+Made by the lead after Stage 3 ran (0198673). It changes where a copy is kept and no result.
+
+- **A40. A private copy of the run's result files.**
+  - **(a) The owner's approval.** The run left 17 result files in the git-ignored `.cache/v2/stage3`, the monthly series of the books among them. Their SHA-256 are in `stage3.json`, and the run cannot be repeated to make them again. The lead asked to copy them to the owner's private Supabase bucket and then to build the live log and entry 3's tilt display, without merging the pull request. The owner answered on 2026-12-27 (UTC): "yes, back up the result files and build the live log".
+  - **(b) What is kept.** The bucket of A37 also holds those 17 files, each under `stage3/<SHA-256><extension>`, with the hashes that `stage3.json` records. The rules of A37 (c) apply: nothing is overwritten or deleted, and the bucket must be private. The series stay unpublished (owner's answer 4 to A33).
+  - **(c) The tool.** `npm run v2:raw-store -- --results` checks them, `--push --results` uploads what is missing, and `--restore --results` puts back what the machine lacks in `.cache/v2/stage3`. The default set stays A37's 79 files.
