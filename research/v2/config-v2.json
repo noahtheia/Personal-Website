@@ -1,0 +1,1038 @@
+{
+ "about": "Signals v2, frozen (research/v2/PROTOCOL.md, step 8 of A33's order; A36 (h)): the short list the owner reviewed, how Stage 3 scores each entry, the raw files it reads and the code it runs. Exploration figures are in-sample. Stage 3 rebuilds this file from the committed records and refuses on any difference.",
+ "frozenAt": "2026-12-27T15:14:17.707Z",
+ "commit": "d1e7be6d9f348774d9c09b44a02fce2018a8faa2",
+ "code": {
+  "lib/data-status.ts": "e79c214a6c1be96a29f9def4b8e38b88ce19362da5d33d6ffe50e6fd035fad69",
+  "lib/regime/config.ts": "61b23188857132c7513f3b1f28238cdf89101a1212a85d85596d1494b0b73c49",
+  "lib/regime/hash.ts": "67bcf587f5b33ea73e880187d1470e0b78bd374b9780718356fb1f19ca895e8a",
+  "lib/regime/linalg.ts": "299a2087b95bc91a17159dbf26b5a292ed7c209b3d39531f1aaa057452efcc7b",
+  "lib/regime/months.ts": "29d3c8805667000c5d9ff3404a0be29369d105b993f48e3efe5d34d863bf320b",
+  "lib/regime/placebo.ts": "1648bd09abf2b68451a06611602e20de9e66308c502a4b7ec832e3e2e9549c7f",
+  "lib/v2/lab/combined.ts": "e8688229725da0234688cf532a9ab1ccf73942fcdd7c64208ebd413e4dd5f99f",
+  "lib/v2/lab/confirm.ts": "bdfd4dded1e7c08dc6732e28e2b1179154be865bb95abb7fe938ce94bb00da77",
+  "lib/v2/lab/diagnostics.ts": "bbeedd7e8c9b2bcdf7d31ca52c36d61e712f7a3412286b64ce4155b0e1747ef7",
+  "lib/v2/lab/forecast.ts": "4aecce1386a09a7b08c4a41bfd7b17963211f0c79aa4307ec48df3789c64ec13",
+  "lib/v2/lab/ledger.ts": "c53a5c47196314b54134f12c066bfc5fb03c82c3ef045cdc2cae02fa3fa6ecba",
+  "lib/v2/lab/metrics.ts": "4e695db055b193f0e9044045e7061f3e17e69b73782940406ff2aba5c41fe882",
+  "lib/v2/lab/portfolio.ts": "c379979f21523e4b3637018c771ba2e25623c10b7ce732223c50b7c351356b96",
+  "lib/v2/lab/reality-check.ts": "3e538cc8abcacfa9948d7853f760f14192d6cb0566f01db3e726bde2dda0d3a7",
+  "lib/v2/lab/signals.ts": "ca763f8d1bedbb455ffd0d26026990b11940b2e97675e7d3eac994681a14878e",
+  "lib/v2/panels/a24-holdouts.ts": "c035323d8b38688fe35ece156df1404cbb567f993ed968ef5041e9fb152a1f64",
+  "lib/v2/panels/a24-members.ts": "5bbe3220e8b9a22f33f790dcb49e6f5e1868824b4b1c8b4a21b39dc83be711b9",
+  "lib/v2/panels/anomalies.ts": "d888c2ee0a85b1d564aba7f459b87e7a28419851eec1de7f6c1073a1877c07a5",
+  "lib/v2/panels/aqrfactors.ts": "8548f9ab0fcc4874f53bc5b15c47e84b40414b2c297ac2d972b0a44a195154e9",
+  "lib/v2/panels/bond-math.ts": "c31c4904953abfdcbb8e4f4ea8e989a0ec60afcb174341e97516284ca7f00384",
+  "lib/v2/panels/commodities.ts": "cebcc71082c284dd1ff2d8bb3d9aa996a59ddbfeaaea4d79c87fdd72e0abf7a8",
+  "lib/v2/panels/curve.ts": "ee1544260ad06e70e348e25591d4c152295d919569d836d9985ee31f52c7efb6",
+  "lib/v2/panels/emfx.ts": "3a0b0f277896c18e3bc30610ab3e1dc9d4d03591f862d5c2318534b3183437e1",
+  "lib/v2/panels/french.ts": "103fc7e4ebbe9a34e053225e58ebf4ad413ca18b3b83501c660081d280385f78",
+  "lib/v2/panels/index.ts": "38f3abe97bbc02be11bfbe43e2d7a3141f53802f98ab977c5e57cdbd093416b5",
+  "lib/v2/panels/oecdbonds.ts": "7016b44f116afabe91505d2d1fca00fa1bb09fbb4ce3002b102e26cefa3485aa",
+  "lib/v2/quarantine.ts": "84d6b137d3ea825d725ed20894e278e63cf07cff91524be9fd39cf5a30d506f5",
+  "package-lock.json": "8d20e3c1d127263fa3452f865569b966f46903d47f40a78e22f2da77cca3b243",
+  "scripts/macro-common.ts": "f83b5a7f7d0185c6e3cd8511a95bbfc63adc91320b3166df6d72dfb25246e099",
+  "scripts/nav-common.ts": "2cb37037dcb0cd82f67d0fdab544f3e2f0aadf9a2569f690e981da6a03ecf9e7",
+  "scripts/v2/a21.ts": "469dde9776d09f96398bb07440625df560271e3d23d445122aa3ff89719a3a56",
+  "scripts/v2/a33-diagnostics.ts": "aaffa1dc69e27e68fd7d00493b98be34b28d2d8629a537f6fb277451d00dcd7f",
+  "scripts/v2/a33-order.ts": "669fd91c98a190a3c51b5602638ffb9f15c58173ea7cb49ee134ce46fc2b9a52",
+  "scripts/v2/archive-check.ts": "4dd9e313e77e6e7ac6fe0c3049f3cc90997ef543466fa4b3d1ea47925c9e28f0",
+  "scripts/v2/combined-book.ts": "f028c0431055d7fc49b05e3f10db92563e4c629ae63fffd4a8d6d8a52940bba4",
+  "scripts/v2/explore.ts": "7584dd8fd58a0843039a5fa94b56f24314f69a920da2363457b9560bdb495d0a",
+  "scripts/v2/fetch-common.ts": "3098da92770f245f424fa9e49146349b03f0d668b85d11388d139f80807f8862",
+  "scripts/v2/launch.ts": "d4aa127ba760527e72198abb2f7ab9e39d45ff5329db32ae8120cfb684b35bc3",
+  "scripts/v2/recorded.ts": "c2d530612efff222dac2d34f3b47116f06ca2650f7b381c842c4a1d306ef1fc2",
+  "scripts/v2/sources/aqr.ts": "c8fd765ba96a3fa21daeddd2eef80f1fd64eb8656379df63fbbd3f4d129400cc",
+  "scripts/v2/sources/bis.ts": "0337ff0720713d5cee08b0c9680d85b77e4170fa55dafc2a88eef64bb16ab516",
+  "scripts/v2/sources/fed.ts": "e71da4ecf2c2f1c83e5c9b9397314fbbbf922afb4ebf5dbfa3e16072fe67cae3",
+  "scripts/v2/sources/fred.ts": "3d0ada3a82a89921588328c67052398e1aefbd9c19aafeef0e3563b184222ec5",
+  "scripts/v2/sources/french.ts": "4d96e4b636f168f1b34d4aa57b45689d4e242d1055a681db0c774c60567742ac",
+  "scripts/v2/sources/osap.ts": "6e422e94859142b3f6a5819304c9a12dcaa7c214bd8d5eeb85079e6a8b957819",
+  "scripts/v2/sources/rates.ts": "d331dea1f6947d56ccf685e0cc5b6be9e41e5a4c1a4e48b18c7401ff68437f7b",
+  "scripts/v2/sources/worldbank.ts": "4f1c1cd83a81c5eb0f12082b697e2eff050b6093a8869f9da020fa300ddaee14",
+  "scripts/v2/stage3-config.ts": "7c52838a4581c66c1accee941bd6404891e1215e5320074f438c5c3fd70bc525",
+  "scripts/v2/stage3-inputs.ts": "67f8552cae4a0cd885c47a7f2657211c972e910a0302c3abfdfb84a2a09d6903",
+  "scripts/v2/stage3-score.ts": "7302f50f4d698100c1a788a379ae51ce735e55148ebca3cbe4a05689ed5eea6b",
+  "scripts/v2/stage3-sets.ts": "a0c4b139ddc58f000d7cc9873b0d89be2e0c572682fda327562d94b13495e956",
+  "scripts/v2/stage3-text.ts": "98db280817667749c9a748d4704651579a4358498c866a4c0e913a8c5b88a127",
+  "scripts/v2/stage3.ts": "a0f94dc48a59a6cdff3b15931c374139de622356b9aa10b1af252de166b9fb1e"
+ },
+ "protocol": {
+  "file": "research/v2/PROTOCOL.md",
+  "bytes": 238964,
+  "sha256": "c7d040464b58b31cf789c4346b0cb36b76e90c2083027b121649b88d6709c1d8"
+ },
+ "rawFiles": [
+  {
+   "source": "worldbank",
+   "name": "CMO-Historical-Data-Monthly.xlsx",
+   "sha256": "d7a0549513bec7dc4e3d86973f9ff723082cfd045b2c4a3283b6a4088ecc4e14"
+  },
+  {
+   "source": "french",
+   "name": "F-F_Research_Data_Factors_CSV.zip",
+   "sha256": "f1a8f8fbe751f733e5d4382744cbf0732160a288f10af8aba400867d8fa029ba"
+  },
+  {
+   "source": "osap",
+   "name": "PredictorLSretWide.parquet",
+   "sha256": "fc01df25d4383153cb3ae9e0dd730cc34b6d15a5207abeff09f34beda45bca58"
+  },
+  {
+   "source": "osap",
+   "name": "SignalDoc.csv",
+   "sha256": "0ceb11020c2138c2477b732948beaac2e67ccaad8428753e3a79af2bb5ea0178"
+  },
+  {
+   "source": "aqr",
+   "name": "Century-of-Factor-Premia-Monthly.xlsx",
+   "sha256": "0bf8ba978e64964282ead98a6a25691218d4517d07c98c89e2716706f6f0a127"
+  },
+  {
+   "source": "fred",
+   "name": "COLIR3TIB01STM.v20261222.json",
+   "sha256": "fa9f57103155b00ce708b520b942a445b0765f30020a99addafdc28826810858"
+  },
+  {
+   "source": "fred",
+   "name": "COLIRLTLT01STM.v20261222.json",
+   "sha256": "432575a2bc285d4fcf46db17ee985832ce66c23ba611536b006b7614f8947566"
+  },
+  {
+   "source": "fred",
+   "name": "CRIIR3TIB01STM.v20261222.json",
+   "sha256": "b8deae3066371eefbee4948d4ac6b436c1690c8ab984c0dc3e651142dd53a6fd"
+  },
+  {
+   "source": "fred",
+   "name": "CRIIRLTLT01STM.v20261222.json",
+   "sha256": "2b176b5b4a7cc8de68addac554262cdf4951ea78dbcb33d67435ba177af0ba55"
+  },
+  {
+   "source": "fred",
+   "name": "INDIR3TIB01STM.v20261222.json",
+   "sha256": "a3479ba66303c22b3587de9b8abd2306fc2861d53cb7d35879b18fbd644ec452"
+  },
+  {
+   "source": "fred",
+   "name": "INDIRLTLT01STM.v20261222.json",
+   "sha256": "91c4052e59b77976f3502c07d60075e6bde4befd1037a685e0ad5f096a4ccaa1"
+  },
+  {
+   "source": "fred",
+   "name": "IR3TIB01ATM156N.v20261222.json",
+   "sha256": "3cf1bdf372fc2845a850c697509374f8801d5cc03c4f1740fd112fbc3ec73fb7"
+  },
+  {
+   "source": "fred",
+   "name": "IR3TIB01AUM156N.v20261222.json",
+   "sha256": "afe8a2699d164fe82ff3be11dd7c7df92d3d39e31e4e4e86644993871b52da0d"
+  },
+  {
+   "source": "fred",
+   "name": "IR3TIB01BEM156N.v20261222.json",
+   "sha256": "8fd44f8550876367b01fc2f22e38b40875e896e5a0c16a4cb6ce6f120a0cc5bb"
+  },
+  {
+   "source": "fred",
+   "name": "IR3TIB01CHM156N.v20261222.json",
+   "sha256": "457d8bbbffc19c92ff914fbd3dd5285397dfb637d92cbd61883ae2c460ee7db6"
+  },
+  {
+   "source": "fred",
+   "name": "IR3TIB01CLM156N.v20261222.json",
+   "sha256": "75a2e9b1d58db798947ef3131780d367ea6644a29e94a13209dfe986286892be"
+  },
+  {
+   "source": "fred",
+   "name": "IR3TIB01CZM156N.v20261222.json",
+   "sha256": "6317324da5c695bfb8c32dde9aa67ca78be600c20529ecd668fe664739e78fd6"
+  },
+  {
+   "source": "fred",
+   "name": "IR3TIB01DEM156N.v20261222.json",
+   "sha256": "caaa55dc99cf9d23dbc31191375741d1e2a2e4a01fa0903c0f27b35f93a73df3"
+  },
+  {
+   "source": "fred",
+   "name": "IR3TIB01DKM156N.v20261222.json",
+   "sha256": "6c3fada25791b4c4ad6f503108fee47a6246589182834b684ad1aa4ff8527cc5"
+  },
+  {
+   "source": "fred",
+   "name": "IR3TIB01ESM156N.v20261222.json",
+   "sha256": "bbabe4de018e13614cc581ff8c02d058afd5b1b15057f84296466ef631d48d5c"
+  },
+  {
+   "source": "fred",
+   "name": "IR3TIB01FIM156N.v20261222.json",
+   "sha256": "fc345faf4c70dbaf9d3b4c1647bdd4f80fd2746a3273845df9df892a74aeaf15"
+  },
+  {
+   "source": "fred",
+   "name": "IR3TIB01FRM156N.v20261222.json",
+   "sha256": "e954fea116cc53e3eb94bcb26d0e0966b44b1997bf9cbcfd1909a8587f5cece2"
+  },
+  {
+   "source": "fred",
+   "name": "IR3TIB01GBM156N.v20261222.json",
+   "sha256": "4b6607abe1f35773ff7f54ad7158d752e2dcf8ca926b3b22938bac1ee0a5b821"
+  },
+  {
+   "source": "fred",
+   "name": "IR3TIB01GRM156N.v20261222.json",
+   "sha256": "fae4a5334d88d385310925bf6311e5574af87ae4494c6a6f7d208193a70cfd30"
+  },
+  {
+   "source": "fred",
+   "name": "IR3TIB01HUM156N.v20261222.json",
+   "sha256": "b5d0c34a7ac94120f7bd6c11f3f720b93d6dd6cd11358a9e45b8cac61a224c0e"
+  },
+  {
+   "source": "fred",
+   "name": "IR3TIB01IEM156N.v20261222.json",
+   "sha256": "a84ebcd15a89d7428688f4d2c9f84afff0f5abd313dcd16d4755cdb8a60ecb0f"
+  },
+  {
+   "source": "fred",
+   "name": "IR3TIB01ILM156N.v20261222.json",
+   "sha256": "7a961e48d0ed181a8b9ee293d034809ef29330882810a4835e070ece35b21d39"
+  },
+  {
+   "source": "fred",
+   "name": "IR3TIB01ISM156N.v20261222.json",
+   "sha256": "6a8873abd00b6b0b17eafb05361ffc7fd3d534c423f3c0a4c73015c44d5c6747"
+  },
+  {
+   "source": "fred",
+   "name": "IR3TIB01ITM156N.v20261222.json",
+   "sha256": "86e3bf92e0d24f356f6d4ce728945d1f06445a685ca55aaec401d7494a45ca34"
+  },
+  {
+   "source": "fred",
+   "name": "IR3TIB01JPM156N.v20261222.json",
+   "sha256": "fe3f7f94182d65a2f2526304a4b86a385112af40dbd2a3e6df4e258303c0fe77"
+  },
+  {
+   "source": "fred",
+   "name": "IR3TIB01KRM156N.v20261222.json",
+   "sha256": "834c1a13d43884832caa76e5bed113a638d801035afc3d35b34288362ce7ffe7"
+  },
+  {
+   "source": "fred",
+   "name": "IR3TIB01LUM156N.v20261222.json",
+   "sha256": "b8e77b12b4b7621972a529db124f838087a017a503d8e856eacc9e678e9aa4c0"
+  },
+  {
+   "source": "fred",
+   "name": "IR3TIB01MXM156N.v20261222.json",
+   "sha256": "bcc58d0197e895ba335f74cecce7e1d013193d3412f99975a08573473b61eebb"
+  },
+  {
+   "source": "fred",
+   "name": "IR3TIB01NLM156N.v20261222.json",
+   "sha256": "0273221a34e168d7b78124b777a49c6117d43a96ea4ea8e839bf978730f56dcf"
+  },
+  {
+   "source": "fred",
+   "name": "IR3TIB01NOM156N.v20261222.json",
+   "sha256": "da8cb5bc9f31139b279dee1ccba32036fb6464552cceed48fdd31f9a691fd0f3"
+  },
+  {
+   "source": "fred",
+   "name": "IR3TIB01NZM156N.v20261222.json",
+   "sha256": "558f8a70e3e7db82dd31498270dc07ac986e571dbbc622ae0b33d22ab13f5083"
+  },
+  {
+   "source": "fred",
+   "name": "IR3TIB01PLM156N.v20261222.json",
+   "sha256": "8be4d6e16c150c306253aa74f17ac12bcc29564d6a0177a844e9302a0bb9f871"
+  },
+  {
+   "source": "fred",
+   "name": "IR3TIB01PTM156N.v20261222.json",
+   "sha256": "1883388f47e6ff1d7f78e69b1686a1b1081413bd74c4f11e3dd7b703ec2e4291"
+  },
+  {
+   "source": "fred",
+   "name": "IR3TIB01SEM156N.v20261222.json",
+   "sha256": "fb672154ab41931460e2d93e73ff0654abebe44934f9c1b098bd4622ffe78543"
+  },
+  {
+   "source": "fred",
+   "name": "IR3TIB01SIM156N.v20261222.json",
+   "sha256": "e35a8e3feb6c2403a3058c4e7d9f70cf9e96086e84fbeed1d8182b875e97dbb6"
+  },
+  {
+   "source": "fred",
+   "name": "IR3TIB01SKM156N.v20261222.json",
+   "sha256": "27448ff93c90a70c6c9a956662ab3e5f924a6ba19adb4e69d11c76f791a8c82b"
+  },
+  {
+   "source": "fred",
+   "name": "IR3TIB01USM156N.v20261222.json",
+   "sha256": "e9760ebb7b243132850527b25e3610f9f1bef40adfed67706896080b3b386f28"
+  },
+  {
+   "source": "fred",
+   "name": "IR3TIB01ZAM156N.v20261222.json",
+   "sha256": "78128b1027a22db25a01c1847d50bbf014420bb29becba76ad50490a98b7d557"
+  },
+  {
+   "source": "fred",
+   "name": "IRLTLT01ATM156N.v20261222.json",
+   "sha256": "aef6531e2c7749ea3bd1bbf4ac46591d47d9afba8b58ff0bbb42eaf2e7ac0b13"
+  },
+  {
+   "source": "fred",
+   "name": "IRLTLT01AUM156N.v20261222.json",
+   "sha256": "4c32b5be1b0a894b352eb091708ae5860a5deac6a2a046ba66e3f3227e12f499"
+  },
+  {
+   "source": "fred",
+   "name": "IRLTLT01BEM156N.v20261222.json",
+   "sha256": "f34bf36b350e210eb88eca1e6d9dbff924ed14a9b4d97ec3492ad814c3e6134b"
+  },
+  {
+   "source": "fred",
+   "name": "IRLTLT01CHM156N.v20261222.json",
+   "sha256": "967d9d00e6d0ea77f4d21bff1481fe562885acea0407f74ddf3d1921e2130d81"
+  },
+  {
+   "source": "fred",
+   "name": "IRLTLT01CLM156N.v20261222.json",
+   "sha256": "a5809752ded81f33cb2e2a320177a11bc73e36df474c131462271debf21dc9c8"
+  },
+  {
+   "source": "fred",
+   "name": "IRLTLT01CZM156N.v20261222.json",
+   "sha256": "620eaa0ced2309317a8943b7d4a778d1796b6f5284338574b2b60e2096fc709f"
+  },
+  {
+   "source": "fred",
+   "name": "IRLTLT01DEM156N.v20261222.json",
+   "sha256": "3305489341c4bc175bcea46e1b0fae8ab3393e42d2f19e209944e871fc6a6a43"
+  },
+  {
+   "source": "fred",
+   "name": "IRLTLT01DKM156N.v20261222.json",
+   "sha256": "e70133e7045816be5c45022175d9a2dcb8e2a7e5da868d9a00195c4b3e16b407"
+  },
+  {
+   "source": "fred",
+   "name": "IRLTLT01ESM156N.v20261222.json",
+   "sha256": "66b570e534d28b869112980991bfd53d41a14185ffd676b14aa9343239fcc171"
+  },
+  {
+   "source": "fred",
+   "name": "IRLTLT01FIM156N.v20261222.json",
+   "sha256": "4e477cf8e9e942a59ccf5ebc1992aff9d29b9a64b1f63c513acd685664705a9f"
+  },
+  {
+   "source": "fred",
+   "name": "IRLTLT01FRM156N.v20261222.json",
+   "sha256": "17ec73a83135673c8c942e2e80eb58f6d58329b7679033ccea16bc6ef986fe72"
+  },
+  {
+   "source": "fred",
+   "name": "IRLTLT01GBM156N.v20261222.json",
+   "sha256": "d07115941285c132ac81c0ba7ca80618b1783f872b8e3479743cfaf5355d64c7"
+  },
+  {
+   "source": "fred",
+   "name": "IRLTLT01GRM156N.v20261222.json",
+   "sha256": "854138b35094b7a7d54ae9e9c1ee6fe66b98c47d9827d063bf5860994fe26020"
+  },
+  {
+   "source": "fred",
+   "name": "IRLTLT01HUM156N.v20261222.json",
+   "sha256": "78a8acbfecc47f297835e12e3b848bdf93c49f5995128aa05f11328da3801a3c"
+  },
+  {
+   "source": "fred",
+   "name": "IRLTLT01IEM156N.v20261222.json",
+   "sha256": "3cd4a4abc437c69927065bf7658cf08d247be4146daeef0de6fe60996ea4e481"
+  },
+  {
+   "source": "fred",
+   "name": "IRLTLT01ILM156N.v20261222.json",
+   "sha256": "ba781c108a002d094fd4b42ef8e0156fc763d7ea2232f92ad6bad14e7b23c948"
+  },
+  {
+   "source": "fred",
+   "name": "IRLTLT01ISM156N.v20261222.json",
+   "sha256": "e491df21c2ae0ed9a79ca32ddbe7a008abf40a086df0ac9f706c4193ddd6cc1b"
+  },
+  {
+   "source": "fred",
+   "name": "IRLTLT01ITM156N.v20261222.json",
+   "sha256": "9fbfeafeaa322f4ba7ce881f23ed270c36e023a92466686df6b90cbd01ce6ee7"
+  },
+  {
+   "source": "fred",
+   "name": "IRLTLT01JPM156N.v20261222.json",
+   "sha256": "8404ca56d4f38e6bdcf3349e031b792b5141c37a93c8e1827e61edbf4e9f1dcb"
+  },
+  {
+   "source": "fred",
+   "name": "IRLTLT01KRM156N.v20261222.json",
+   "sha256": "674069b5592bbe7b285355114a9103f17faa4627f9048fe9b508a04db1dc4d80"
+  },
+  {
+   "source": "fred",
+   "name": "IRLTLT01LUM156N.v20261222.json",
+   "sha256": "bf25fa9692330e057d69ae1374fc3e4fa891736e67399384b3437106c74416af"
+  },
+  {
+   "source": "fred",
+   "name": "IRLTLT01MXM156N.v20261222.json",
+   "sha256": "58045fd791787cd492f1e6e18fd28cf0ff0fabe2437a4628329ba0d31d9315e7"
+  },
+  {
+   "source": "fred",
+   "name": "IRLTLT01NLM156N.v20261222.json",
+   "sha256": "5759da237c21f79824e14d0200b0e52ffb3e6a8b03e6fe39006f4b418e13ffee"
+  },
+  {
+   "source": "fred",
+   "name": "IRLTLT01NOM156N.v20261222.json",
+   "sha256": "90b94041f96297c7bfc27202a722f21e0ceb564b959805f297820151933ebc87"
+  },
+  {
+   "source": "fred",
+   "name": "IRLTLT01NZM156N.v20261222.json",
+   "sha256": "a0014925345b721ad92eaf1662391ae5ed5f435f0a96b7036d33363d3f27336b"
+  },
+  {
+   "source": "fred",
+   "name": "IRLTLT01PLM156N.v20261222.json",
+   "sha256": "e7b31b23a272d46600cba9e774cc016de6bd507fe39c7b18ebcb0ddd7c36d05b"
+  },
+  {
+   "source": "fred",
+   "name": "IRLTLT01PTM156N.v20261222.json",
+   "sha256": "a12d08a547bb0b986aa09aa4807a089cd7fe1b4eba3ae1bdfde1dbb8887a1ae0"
+  },
+  {
+   "source": "fred",
+   "name": "IRLTLT01SEM156N.v20261222.json",
+   "sha256": "56f951d369193ee27897bfa88a36ab00c2f41224d1e992afeb6c0195604448bc"
+  },
+  {
+   "source": "fred",
+   "name": "IRLTLT01SIM156N.v20261222.json",
+   "sha256": "f1997a3935fc800857cc27be58f1f16a4ebb5b477b87dfd616471feb61554844"
+  },
+  {
+   "source": "fred",
+   "name": "IRLTLT01SKM156N.v20261222.json",
+   "sha256": "c61dd9a0b352aec7600edcd9eadfdf7dc809dfbaba945a28855446477fa380b0"
+  },
+  {
+   "source": "fred",
+   "name": "IRLTLT01USM156N.v20261222.json",
+   "sha256": "c5d26361df0e30cb91911223121955f220df8e28f98efa5b64a2b5c803461870"
+  },
+  {
+   "source": "fred",
+   "name": "IRLTLT01ZAM156N.v20261222.json",
+   "sha256": "7744366e297d12b0ce595289e334e7d4d3c556f17824dc2754e4294e793e68a6"
+  },
+  {
+   "source": "fred",
+   "name": "LTUIR3TIB01STM.v20261222.json",
+   "sha256": "c07f2d912b4d8f7a1d3f738594f7895ab39a5d42a9f7b283c24fca9a68210bf3"
+  },
+  {
+   "source": "fred",
+   "name": "LTUIRLTLT01STM.v20261222.json",
+   "sha256": "6b8ae687f1c4acb3efe1d095ab039a08150123cc088ebae1e3731d959b2551f5"
+  },
+  {
+   "source": "fred",
+   "name": "LVAIR3TIB01STM.v20261222.json",
+   "sha256": "7348ab9f4751204daf5bf5a5656a713875ef4080c52973c8b691aa3eb9717c02"
+  },
+  {
+   "source": "fred",
+   "name": "LVAIRLTLT01STM.v20261222.json",
+   "sha256": "0a15945f48e2e5642b4ef7a753876d8a4ce70380ac4f068cb8bbbf2d6d45326c"
+  }
+ ],
+ "holm": {
+  "level": 0.05,
+  "m": 4,
+  "bars": [
+   0.0125,
+   0.016666666666666666,
+   0.025,
+   0.05
+  ]
+ },
+ "entries": [
+  {
+   "entry": 1,
+   "specHash": "7495a0e05e7cba705e68fb803153e9c777284e42af61619d1a4e1b30e5581565",
+   "spec": {
+    "family": "A",
+    "panel": "P9",
+    "signal": "mom_1_12",
+    "event": "relative",
+    "h": 3,
+    "map": "linear",
+    "costsBp": 10,
+    "extra": {
+     "crossSectional": true
+    }
+   },
+   "label": "post hoc (A21); post hoc (A33)",
+   "selection": {
+    "basis": "A21's calibrated step-down over family A (adjusted p)",
+    "p": 0.0761904761904762,
+    "level": 0.1,
+    "source": "research/v2/stepdown-2.json"
+   },
+   "exploration": {
+    "gridFile": "research/v2/grid-2.json",
+    "metrics": {
+     "bss": 0.010660057584843119,
+     "logSkill": 0.007009896535549398,
+     "ic": 0.12432810538880076,
+     "brier": 0.24633669363794156,
+     "climBrier": 0.24899095151924155,
+     "rel": 0.0011337825845523304,
+     "res": 0.0031368295698357466,
+     "unc": 0.24897272241299692,
+     "nForecasts": 57923,
+     "months": [
+      "1975-03",
+      "2025-09"
+     ],
+     "grossSharpe": 0.6788558086627143,
+     "netSharpe": 0.6274342963828163,
+     "turnover": 0.5327972618807615,
+     "dsr": 0.7287556704859316,
+     "nwT": 4.407529097514288
+    },
+    "slope": {
+     "month": "2025-12",
+     "b": 0.05310544502009185
+    },
+    "deflation": {
+     "trials": 110,
+     "sharpeVariance": 0.07619519082908745
+    }
+   },
+   "stage3": {
+    "decides": "held-out",
+    "reported": [],
+    "multiplier": 2,
+    "sameSignDecides": true
+   },
+   "variant": {
+    "specHash": "dd3e06d1f351f05203caa92caf90f5f83ad6f448960654c661be3d2463dcd848",
+    "spec": {
+     "family": "I",
+     "panel": "P9",
+     "signal": "mom_1_12",
+     "event": "relative",
+     "h": 3,
+     "map": "linear",
+     "costsBp": 10,
+     "extra": {
+      "crossSectional": true,
+      "blankBefore": "publication-year"
+     }
+    },
+    "metrics": {
+     "bss": 0.0005525962032668641,
+     "logSkill": 0.0003398331317470138,
+     "ic": 0.07616749577098823,
+     "brier": 0.24887875960456726,
+     "climBrier": 0.2490163651024742,
+     "rel": 0.0006602903973971354,
+     "res": 0.00109727445158359,
+     "unc": 0.24896654921681935,
+     "nForecasts": 23159,
+     "months": [
+      "1990-03",
+      "2025-09"
+     ],
+     "grossSharpe": 0.3348988671719986,
+     "netSharpe": 0.28880516812106244,
+     "turnover": 0.5587401105267438,
+     "dsr": 0.973612904338372,
+     "nwT": 1.7601459364796699
+    },
+    "memberMonths": 23159,
+    "deflation": {
+     "trials": 3,
+     "sharpeVariance": 0.02689608884124172
+    }
+   }
+  },
+  {
+   "entry": 2,
+   "specHash": "37b330f3a0e3b363170aea1261726effa75ca8c0f3c5b7eeb6444a3a03928c16",
+   "spec": {
+    "family": "F",
+    "panel": "P13",
+    "signal": "carry",
+    "event": "relative",
+    "h": 3,
+    "map": "linear",
+    "costsBp": 20,
+    "extra": {
+     "crossSectional": true,
+     "gap": 3
+    }
+   },
+   "label": "post hoc family (A24); provisional (A28) until its Stage 2 calibration, which kept it: binding since A34",
+   "selection": {
+    "basis": "family F's reality check at its calibrated level (family p)",
+    "p": 0.02557200538358008,
+    "level": 0.05,
+    "source": "research/v2/f-calibration.json"
+   },
+   "exploration": {
+    "gridFile": "research/v2/grid-3.json",
+    "metrics": {
+     "bss": 0.00807859593081306,
+     "logSkill": 0.005802807420220324,
+     "ic": 0.10885372367404843,
+     "brier": 0.24782645954834956,
+     "climBrier": 0.24984485517873103,
+     "rel": 0.0005202142540608486,
+     "res": 0.0020252119985377116,
+     "unc": 0.249653789665955,
+     "nForecasts": 6718,
+     "months": [
+      "1974-12",
+      "2026-05"
+     ],
+     "grossSharpe": 0.4350775018584251,
+     "netSharpe": 0.3069747674703038,
+     "turnover": 0.594221489985622,
+     "dsr": 0.9971684361555648,
+     "nwT": 2.536948293341479
+    },
+    "slope": {
+     "month": "2026-11",
+     "b": 0.05003094342786895
+    },
+    "deflation": {
+     "trials": 2,
+     "sharpeVariance": 0.00022386435598126698
+    }
+   },
+   "stage3": {
+    "decides": "held-out",
+    "reported": [],
+    "multiplier": 2,
+    "sameSignDecides": false
+   },
+   "variant": null
+  },
+  {
+   "entry": 3,
+   "specHash": "688ed03bc82029cabff96aefd00f0c3d849e0e37f8b6ee1ef86dc62e174cce10",
+   "spec": {
+    "family": "A",
+    "panel": "P8",
+    "signal": "rev_12_60",
+    "event": "relative",
+    "h": 3,
+    "map": "linear",
+    "costsBp": 20,
+    "extra": {
+     "crossSectional": true,
+     "gap": 1
+    }
+   },
+   "label": "post hoc (A21); post hoc (A33)",
+   "selection": {
+    "basis": "A21's calibrated step-down over family A (adjusted p)",
+    "p": 0.08412698412698413,
+    "level": 0.1,
+    "source": "research/v2/stepdown-2.json"
+   },
+   "exploration": {
+    "gridFile": "research/v2/grid-2.json",
+    "metrics": {
+     "bss": 0.006429764533831039,
+     "logSkill": 0.004667230953286028,
+     "ic": 0.08709218377382176,
+     "brier": 0.24729867827965146,
+     "climBrier": 0.2488990405027808,
+     "rel": 0.00003650670781636531,
+     "res": 0.0012272516265723426,
+     "unc": 0.2488386427001617,
+     "nForecasts": 13953,
+     "months": [
+      "1980-03",
+      "2026-06"
+     ],
+     "grossSharpe": 0.541646751331966,
+     "netSharpe": 0.48192484225552307,
+     "turnover": 0.45701345065674764,
+     "dsr": 0.5409384577951164,
+     "nwT": 3.2263234697974976
+    },
+    "slope": {
+     "month": "2026-10",
+     "b": 0.040386392617421024
+    },
+    "deflation": {
+     "trials": 110,
+     "sharpeVariance": 0.07619519082908745
+    }
+   },
+   "stage3": {
+    "decides": "held-out",
+    "reported": [],
+    "multiplier": 2,
+    "sameSignDecides": true
+   },
+   "variant": null
+  },
+  {
+   "entry": 5,
+   "specHash": "87e3580bad64b00ddfa2912e48b5036de39a409b40ec2b0094099dfa66aacfad",
+   "spec": {
+    "family": "B",
+    "panel": "P9",
+    "signal": "trend_12",
+    "event": "directional",
+    "h": 1,
+    "map": "linear",
+    "costsBp": 10,
+    "extra": {
+     "crossSectional": false,
+     "zStandardise": "own-expanding-36"
+    }
+   },
+   "label": "post hoc (A33)",
+   "selection": {
+    "basis": "family B's reality check at its calibrated level (family p)",
+    "p": 0.041891891891891894,
+    "level": 0.1,
+    "source": "research/v2/b-calibration.json"
+   },
+   "exploration": {
+    "gridFile": "research/v2/grid-2.json",
+    "metrics": {
+     "bss": 0.0035686834131342104,
+     "logSkill": 0.0021843507071072077,
+     "ic": 0.07829423198316347,
+     "brier": 0.24376231971186085,
+     "climBrier": 0.24463534581272908,
+     "rel": 0.000672688791833344,
+     "res": 0.001163423501652006,
+     "unc": 0.24457435707411154,
+     "nForecasts": 54827,
+     "months": [
+      "1977-11",
+      "2025-11"
+     ],
+     "grossSharpe": 0.54175042625978,
+     "netSharpe": 0.4530897677964649,
+     "turnover": 0.9307024297217332,
+     "dsr": 0.9792156530090824,
+     "nwT": 3.1344686945492866,
+     "bhNetSharpe": 2.583009054043166
+    },
+    "slope": {
+     "month": "2025-12",
+     "b": 0.02899458009006032
+    },
+    "deflation": {
+     "trials": 6,
+     "sharpeVariance": 0.04974150606844814
+    }
+   },
+   "stage3": {
+    "decides": "pre-1964",
+    "reported": [
+     "broad"
+    ],
+    "multiplier": 1,
+    "sameSignDecides": true
+   },
+   "variant": {
+    "specHash": "fa3cc04f6dc39ec7d1abd9a8a63d7aad4ab8dfe333e84691d547611af0f68b4b",
+    "spec": {
+     "family": "I",
+     "panel": "P9",
+     "signal": "trend_12",
+     "event": "directional",
+     "h": 1,
+     "map": "linear",
+     "costsBp": 10,
+     "extra": {
+      "crossSectional": false,
+      "zStandardise": "own-expanding-36",
+      "blankBefore": "publication-year"
+     }
+    },
+    "metrics": {
+     "bss": 0.0008344079790990611,
+     "logSkill": 0.00047794425912051075,
+     "ic": 0.024074972206657826,
+     "brier": 0.2483508519055046,
+     "climBrier": 0.2485582508933209,
+     "rel": 0.0004956338521453175,
+     "res": 0.0001477134969682322,
+     "unc": 0.2484547936691946,
+     "nForecasts": 20148,
+     "months": [
+      "1986-11",
+      "2025-11"
+     ],
+     "grossSharpe": 0.30803252004797177,
+     "netSharpe": 0.24341102891672836,
+     "turnover": 0.8259185501268623,
+     "dsr": 0.8630782899224001,
+     "nwT": 1.5960808652166714,
+     "bhNetSharpe": 1.7088739657578866
+    },
+    "memberMonths": 20148,
+    "deflation": {
+     "trials": 3,
+     "sharpeVariance": 0.02689608884124172
+    }
+   }
+  }
+ ],
+ "removed": [
+  {
+   "entry": 4,
+   "specHash": "8383b86cd46dca26d9a1f6d9c7e644905ede832234c84726f47694a168beac9b",
+   "by": "the owner, at the section 6 review (A34 (a))",
+   "on": "2026-12-25 (UTC)",
+   "answer": "yes, remove entry 4 and keep going"
+  }
+ ],
+ "combinedBook": {
+  "label": "post hoc (A33)",
+  "specs": [
+   {
+    "specHash": "f8dd60b0952aa45cc83dc0f7e6d6a64760fd3c6f734a7ef0a31cf9a698e13475",
+    "spec": {
+     "family": "H",
+     "panel": "P9",
+     "signal": "combined_book",
+     "event": "relative",
+     "h": 3,
+     "map": "none",
+     "costsBp": 0,
+     "extra": null,
+     "sleeves": [
+      {
+       "panel": "P8",
+       "entries": [
+        "688ed03bc82029cabff96aefd00f0c3d849e0e37f8b6ee1ef86dc62e174cce10"
+       ],
+       "costBp": 20
+      },
+      {
+       "panel": "P9",
+       "entries": [
+        "7495a0e05e7cba705e68fb803153e9c777284e42af61619d1a4e1b30e5581565",
+        "87e3580bad64b00ddfa2912e48b5036de39a409b40ec2b0094099dfa66aacfad"
+       ],
+       "costBp": 10
+      },
+      {
+       "panel": "P13",
+       "entries": [
+        "37b330f3a0e3b363170aea1261726effa75ca8c0f3c5b7eeb6444a3a03928c16"
+       ],
+       "costBp": 20
+      }
+     ]
+    },
+    "exploration": {
+     "bss": null,
+     "logSkill": null,
+     "ic": null,
+     "brier": null,
+     "climBrier": null,
+     "rel": null,
+     "res": null,
+     "unc": null,
+     "nForecasts": 0,
+     "months": null,
+     "grossSharpe": 0.9216502400234694,
+     "netSharpe": 0.7880006879062817,
+     "turnover": 0.5544796983968512,
+     "dsr": 0.9999999998774042,
+     "nwT": 5.183539579771705
+    }
+   },
+   {
+    "specHash": "062e46191779a85072e907bae19b4a42889c328b7fba641f6fefcb74293fdd59",
+    "spec": {
+     "family": "H",
+     "panel": "P9",
+     "signal": "combined_book_capped",
+     "event": "relative",
+     "h": 3,
+     "map": "none",
+     "costsBp": 0,
+     "extra": {
+      "capMultiple": 3
+     },
+     "sleeves": [
+      {
+       "panel": "P8",
+       "entries": [
+        "688ed03bc82029cabff96aefd00f0c3d849e0e37f8b6ee1ef86dc62e174cce10"
+       ],
+       "costBp": 20
+      },
+      {
+       "panel": "P9",
+       "entries": [
+        "7495a0e05e7cba705e68fb803153e9c777284e42af61619d1a4e1b30e5581565",
+        "87e3580bad64b00ddfa2912e48b5036de39a409b40ec2b0094099dfa66aacfad"
+       ],
+       "costBp": 10
+      },
+      {
+       "panel": "P13",
+       "entries": [
+        "37b330f3a0e3b363170aea1261726effa75ca8c0f3c5b7eeb6444a3a03928c16"
+       ],
+       "costBp": 20
+      }
+     ]
+    },
+    "exploration": {
+     "bss": null,
+     "logSkill": null,
+     "ic": null,
+     "brier": null,
+     "climBrier": null,
+     "rel": null,
+     "res": null,
+     "unc": null,
+     "nForecasts": 0,
+     "months": null,
+     "grossSharpe": 1.1190997538293348,
+     "netSharpe": 0.9603665639954666,
+     "turnover": 0.5093456134436639,
+     "dsr": 0.9999999999999567,
+     "nwT": 6.382591541159522
+    }
+   }
+  ]
+ },
+ "predictions": {
+  "basis": "[theory] A33 (j), written before Stage 3. The first of each pair assumes that 80% of the exploration effect survives on held-out data, the second 50%. The Holm odds are before the same-sign rule and without echoes, at five entries. A33 (j) says why these predictions lean optimistic.",
+  "entries": [
+   {
+    "entry": 1,
+    "holmPass": [
+     0.24,
+     0.07
+    ],
+    "bss": [
+     0.0062,
+     0.0015
+    ],
+    "netSharpe": [
+     0.49,
+     0.29
+    ]
+   },
+   {
+    "entry": 2,
+    "holmPass": [
+     0.04,
+     0.02
+    ],
+    "bss": [
+     0.0046,
+     0.0008
+    ],
+    "netSharpe": [
+     0.22,
+     0.09
+    ]
+   },
+   {
+    "entry": 3,
+    "holmPass": [
+     0.11,
+     0.03
+    ],
+    "bss": [
+     0.0035,
+     0.0004
+    ],
+    "netSharpe": [
+     0.37,
+     0.21
+    ]
+   },
+   {
+    "entry": 4,
+    "holmPass": [
+     0.05,
+     0.02
+    ],
+    "bss": [
+     0.0018,
+     -0.0003
+    ],
+    "netSharpe": [
+     0.31,
+     0.17
+    ]
+   },
+   {
+    "entry": 5,
+    "holmPass": [
+     0.05,
+     0.02
+    ],
+    "bss": [
+     0.0017,
+     -0.0003
+    ],
+    "netSharpe": [
+     0.34,
+     0.18
+    ]
+   }
+  ],
+  "removed": {
+   "entry": 4,
+   "note": "entry 4 was removed at the owner's section 6 review (A34 (a)); no result stands beside its row"
+  },
+  "atLeastOne": {
+   "five": [
+    0.37,
+    0.14
+   ],
+   "four": [
+    0.4,
+    0.15
+   ]
+  },
+  "combinedNetSharpe": {
+   "heldOut": [
+    0.3,
+    0.6
+   ],
+   "live": [
+    0.2,
+    0.4
+   ]
+  },
+  "entry2": {
+   "windowStart": "1984-02",
+   "firstForecast": "1994-07"
+  }
+ }
+}
