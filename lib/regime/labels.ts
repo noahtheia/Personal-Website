@@ -1192,6 +1192,7 @@ export const SIGNALS_ANCHORS = {
   methodFamilies: `${SIGNALS_ROUTES.methodTechnical}#families`,
   methodCalibration: `${SIGNALS_ROUTES.methodTechnical}#calibration`,
   methodLoneAsset: `${SIGNALS_ROUTES.methodTechnical}#lone-asset`,
+  methodV2: `${SIGNALS_ROUTES.method}#v2`,
 } as const;
 
 /**

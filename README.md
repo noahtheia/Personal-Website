@@ -99,11 +99,11 @@ The growth page's nowcast figures come from `lib/nowcast.ts`: the latest estimat
 
 The Signals pages are the front end of a pre-registered regime engine (`lib/regime/`; the design, every choice where the specification is silent and the lead's decisions are in `lib/regime/ENGINE.md`). The rules are frozen in `lib/regime/config-v1.json` and hashed byte for byte; every output carries the hash, and the build refuses to run if the file was edited.
 
-- `/analytics/macro/signals`: the takeaways (the verdict, at most a few asset calls, the Watch list, and what changed since last month).
+- `/analytics/macro/signals`: the takeaways (the verdict, at most a few asset calls, the Watch list, and what changed since last month), and the commodity tilt, the one v2 signal with a live forecast (`data/signals-v2.json`).
 - `/analytics/macro/signals/regime`: the current state (14 coordinates in six blocks), the eight named regimes as calibrated probabilities, the closest past states and the recession and inflation odds.
 - `/analytics/macro/signals/pricing`: markets vs data, three readouts (growth, inflation, policy) of what market prices add to a data-only forecast. A badge only, never an input to the asset scores.
 - `/analytics/macro/signals/assets` and `/analytics/macro/signals/assets/<asset>`: each asset's score, grade and evidence (out-of-sample tests, placebo distribution, past spells, how its return series is built, and its live record).
-- `/analytics/macro/signals/method` (Method & record): whether the system is getting more accurate across versions, answered first (too early to tell until two versions share a like-for-like record). What each version has been scored on so far (a Brier score, a Sharpe ratio or another test, where it has one) and its live record, from the board before v1 to v2 in research; what changed in each version (the variant log); the live log with each asset's live statistics; and how a new version has to prove itself.
+- `/analytics/macro/signals/method` (Method & record): whether the system is getting more accurate across versions, answered first (too early to tell until two versions share a like-for-like record). What each version has been scored on so far (a Brier score, a Sharpe ratio or another test, where it has one) and its live record, from the board before v1 to v2; what changed in each version (the variant log); v2's four signals and their held-out test; v1's live log with each asset's live statistics; and how a new version has to prove itself.
 - `/analytics/macro/signals/method/technical`: the technical method: the configuration in plain English, the specification-search penalty, the test families and bars, the placebo, the null-size calibration, power, data depth, splices, licensing, the cross-file checks and the known limits.
 
 The old pages redirect: `/analytics/macro/markets` to `/signals/pricing`, `/analytics/macro/track-record` to `/signals/assets` and `/analytics/macro/analogs` to `/signals/regime`.
@@ -167,7 +167,12 @@ The exploration runs are written up in `research/v2/EXPLORATION.md` (the first, 
   - **Confirmed:** anomaly momentum (1), with Brier skill +1.17% and net Sharpe 0.85, and commodity reversal (3), with +0.86% and 0.50.
   - **Not confirmed:** bond carry (2) and the 1-month anomaly trend (5).
   - **Limits:** counting only the months after each paper's publication, anomaly momentum has no Brier skill (−0.26%), and its data end in 2025, so it has no live forecast. Commodity reversal's book once fell 79%.
-- **The raw files.** Stage 3 read the raw files the exploration runs recorded, which `npm run v2:archive-check` looks for in the git-ignored `.cache/v2`. A private copy of those 79 files is in the owner's Supabase project (amendment A37); `npm run v2:raw-store -- --restore` puts them back on a new machine.
+- **The raw files.** Stage 3 read the raw files the exploration runs recorded, which `npm run v2:archive-check` looks for in the git-ignored `.cache/v2`. A private copy of those 79 files is in the owner's Supabase project (amendment A37); `npm run v2:raw-store -- --restore` puts them back on a new machine. With `--results` the same tool checks, uploads or restores the 17 files the Stage 3 run left (amendment A40).
+- **The live log** (amendments A33 (i), A35 and A41) is `research/v2/live-log.jsonl`, append-only, each line carrying the SHA-256 of the one before.
+  - **What it logs:** commodity reversal once a month, first in February 2027, and bond carry on the last days of each month, first in March 2027. Bond carry is labelled "not confirmed at Stage 3" and is not shown as a tilt.
+  - **How:** `.github/workflows/signals-v2-live.yml` runs `npm run v2:live -- --daily` at 18:37 UTC. When an attempt is due, the script replays the whole log from the recorded files, fetches the new files, puts them in the private bucket and reads them back, then appends its line and rewrites `data/signals-v2.json`. If the replay differs from what was logged, it issues nothing.
+  - **Repository secrets it needs:** `SUPABASE_URL`, `SUPABASE_SECRET_KEY` and `FRED_API_KEY`. GitHub runs scheduled workflows only from the default branch.
+  - **What it publishes:** probabilities, outcomes as 0 or 1, and statistics. Raw values, the books' monthly returns and their weights stay out of the repository.
 
 Stage 3 is not repeated. A confirmed signal starts as a tilt and can become a call only after 36 live months with positive Brier skill and net Sharpe.
 
@@ -232,6 +237,9 @@ npm run v2:explore                       # the exploration run (once per grid, b
 npm run v2:archive-check                 # whether the archive holds the 79 raw files Stage 3 reads
 npm run v2:raw-store                     # whether the private Supabase bucket holds them too; needs SUPABASE_URL and the project's secret key (SUPABASE_SECRET_KEY, or a network secret for its host)
 npm run v2:raw-store -- --restore        # put any of them this machine lacks back from the bucket; -- --push uploads what the bucket lacks
+npm run v2:live                          # replay the live log from this machine's archive and say what is due; -- --restore gets missing files from the bucket first
+npm run v2:live:test                     # the live log's tests, on synthetic data
+npm run v2:live-summary                  # rewrite data/signals-v2.json from the committed log and results
 npm run v2:stage3:check                  # whether the short list reproduces its ledger lines, and what a real Stage 3 run would refuse on; reads exploration data only
 npm run v2:stage3:dry-run                # all of Stage 3 on random returns (about 2 minutes)
 npm run v2:freeze                        # preview of config-v2.json; the method is frozen, so it now refuses to write

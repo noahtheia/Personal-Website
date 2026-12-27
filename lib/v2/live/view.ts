@@ -83,4 +83,14 @@ export const firstIssue = (id: LiveEntryId): Month => addMonths(FIRST_LIVE, LIVE
 /** The months a live entry's newest forecast is about. */
 export const covers = (id: LiveEntryId, formation: Month): [Month, Month] => outcomeMonths(LIVE_ENTRIES[id], formation);
 
+/**
+ * What a page can say of an entry's newest forecast in a given month: none
+ * issued yet; current; or ended, when the months it is about are over (runs
+ * were missed) and it may no longer be shown as a view.
+ */
+export function forecastStatus(id: LiveEntryId, live: V2Live, month: Month): "none" | "current" | "ended" {
+  if (!live.latest) return "none";
+  return covers(id, live.latest.formation)[1] < month ? "ended" : "current";
+}
+
 export { CALL_MONTHS };

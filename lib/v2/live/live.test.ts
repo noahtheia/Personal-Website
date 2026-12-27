@@ -11,7 +11,7 @@ import { addMonths, monthDiff, monthRange } from "../../regime/months.ts";
 import { P8_MEMBERS, singleCommodityPanelFrom } from "../panels/commodities.ts";
 import { isHeldOut } from "../quarantine.ts";
 import type { Month } from "../types.ts";
-import { NO_RECORD, commodityLabel, covers, firstIssue } from "./view.ts";
+import { NO_RECORD, commodityLabel, covers, firstIssue, forecastStatus, type V2Live } from "./view.ts";
 import { P8_MEMBER_LABELS } from "./labels.ts";
 import { ABOUT, appendLine, attemptsOf, parseLog, type AttemptLine } from "./log.ts";
 import { FIRST_LIVE, LIVE_ENTRIES, deadlineMonth, dueAttempt, dueAttempts, outcomeMonths, stateAfter, type AttemptRecord } from "./rules.ts";
@@ -202,4 +202,11 @@ test("every commodity has a name for the page", () => {
   assert.deepEqual(Object.keys(P8_MEMBER_LABELS).sort(), P8_MEMBERS.map((m) => m.id).sort());
   assert.equal(commodityLabel("maize"), "Corn");
   assert.equal(addMonths(FIRST_LIVE, 1), firstIssue(3));
+});
+
+test("a forecast is shown as current until the months it is about are over", () => {
+  const live: V2Live = { state: "tilt", latest: null, record: NO_RECORD, fullPanel: NO_RECORD };
+  assert.equal(forecastStatus(3, live, "2027-02"), "none");
+  const issued: V2Live = { ...live, latest: { formation: "2027-01", issuedAt: "2027-02-04T18:37:00.000Z", clim: 0.48, members: [], without: [] } };
+  assert.deepEqual(["2027-02", "2027-05", "2027-06"].map((m) => forecastStatus(3, issued, m)), ["current", "current", "ended"]);
 });

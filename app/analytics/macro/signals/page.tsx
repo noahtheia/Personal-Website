@@ -4,6 +4,7 @@ import { AnalogStrip } from "@/components/macro/regime/AnalogStrip";
 import { CallCard } from "@/components/macro/regime/CallCard";
 import { ChipRow } from "@/components/macro/regime/ChipRow";
 import { ClickInTiles, type ClickInTile } from "@/components/macro/regime/ClickInTiles";
+import { CommodityTilt } from "@/components/macro/regime/CommodityTilt";
 import { HonestyFooter } from "@/components/macro/regime/HonestyFooter";
 import { MacroContextLines, MacroOutcomeCards } from "@/components/macro/regime/MacroOutcomeCards";
 import { NoCallCard } from "@/components/macro/regime/NoCallCard";
@@ -55,6 +56,8 @@ import {
   verdictFacts,
 } from "@/lib/regime/view";
 import type { TargetId } from "@/lib/regime/types";
+import { SIGNALS_V2 } from "@/lib/v2/live/data";
+import { entryOf } from "@/lib/v2/live/view";
 
 export const metadata: Metadata = {
   title: "Signals · Macro · Analytics",
@@ -122,6 +125,7 @@ export default function SignalsPage() {
   const lone = loneAssetFloor(record, now.meta.decisionMonth);
   const walkSince = (mainDraws(record)?.window[0] ?? "1972-01").slice(0, 4);
   const qByTarget = Object.fromEntries((record?.targets ?? []).map((t) => [t.id, t.h1.q])) as Partial<Record<TargetId, number>>;
+  const commodity = entryOf(SIGNALS_V2, 3);
   const newWatch = now.watch.filter((c) => c.status.kind === "new").map((c) => c.target);
   const fine = { growth: pricingFine(history, now, "growth"), inflation: pricingFine(history, now, "inflation"), policy: pricingFine(history, now, "policy") };
 
@@ -240,6 +244,15 @@ export default function SignalsPage() {
             <WatchList watch={now.watch} onMain={false} expected={chance.watchExpected} oversizeRates={oversizeRates} />
           </div>
         )
+      ) : null}
+
+      {commodity.live ? (
+        <section id="commodity-tilt" aria-labelledby="commodity-tilt-title" className="mt-10 scroll-mt-16">
+          <SectionHead id="commodity-tilt-title" title="Commodity tilt" meta="Signals v2 · separate from the calls above" />
+          <div className="mt-3">
+            <CommodityTilt entry={commodity} live={commodity.live} month={new Date().toISOString().slice(0, 7)} methodHref={SIGNALS_ANCHORS.methodV2} />
+          </div>
+        </section>
       ) : null}
 
       <section id="pricing" aria-labelledby="pricing-title" className="mt-10 scroll-mt-16">

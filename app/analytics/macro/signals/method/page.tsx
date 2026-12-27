@@ -30,10 +30,13 @@ import {
   fmtYears,
   joinAnd,
   num,
+  signed,
   tidy,
 } from "@/lib/regime/labels";
 import type { RegimeLogEntry, RegimeRecord } from "@/lib/regime/schema";
 import type { MacroOutcomeId, NameId } from "@/lib/regime/types";
+import { SIGNALS_V2 } from "@/lib/v2/live/data";
+import { CALL_MONTHS, firstIssue, V2_NAME, type V2Entry } from "@/lib/v2/live/view";
 import { asOfItems, calibrationOversize, getLog, getNow, getRecord, mainDraws, regimeFileState, regimeProblems, regimeSource, variantVersions, verdictFacts } from "@/lib/regime/view";
 
 export const metadata: Metadata = {
@@ -88,6 +91,9 @@ const VERSION_NOTES: Record<string, { summary: string; neverRun?: true }> = {
  * claimed to share them.
  */
 const SAME_NON_RETURN_TESTS = new Set(["1.0.0", "1.1.0", "1.2.0"]);
+
+/** 4 → "four"; digits from ten. */
+const numberWord = (n: number) => ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"][n] ?? String(n);
 
 /** "price trend" → "Price trend". */
 const cap = (s: string) => (s ? `${s[0].toUpperCase()}${s.slice(1)}` : s);
@@ -216,6 +222,86 @@ function VersionCell({ name, when, tag }: { name: string; when: string; tag: { t
 
 type ScoreRow = { key: string; version: ReactNode; brier: ReactNode; sharpe: ReactNode; other: ReactNode; live: ReactNode };
 
+// ---------------------------------------------------------------- v2
+
+const V2_CONFIRMED = SIGNALS_V2.entries.filter((e) => e.heldOut.confirmed);
+const V2_REST = SIGNALS_V2.entries.filter((e) => !e.heldOut.confirmed);
+const V2_TESTED = fmtDayYear(SIGNALS_V2.testedOn);
+const V2_TAG = `${V2_CONFIRMED.length} of ${SIGNALS_V2.entries.length} signals confirmed`;
+/** v2's live record is the confirmed live entry's: commodity reversal. */
+const V2_LIVE = V2_CONFIRMED.find((e) => e.live)?.live ?? null;
+const lower = (e: V2Entry) => V2_NAME[e.entry].toLowerCase();
+/** A Brier skill, signed: "+0.86%". */
+const skillText = (x: number) => `${signed(x * 100, 2)}%`;
+
+/** What each v2 signal is, in a few words. */
+const V2_WHAT: Record<V2Entry["entry"], string> = {
+  1: "US stock-anomaly portfolios that did well over the past year, 3 months ahead",
+  2: "Government bonds with a high 10-year yield over the 3-month rate, 3 months ahead",
+  3: "Commodities that lagged over the four years that ended a year ago, 3 months ahead",
+  5: "Each stock-anomaly portfolio's own past-year direction, 1 month ahead",
+};
+
+function v2LiveCell(e: V2Entry): ReactNode {
+  if (!e.live) return <Reason>None: its data end in December 2025</Reason>;
+  const r = e.live.record;
+  if (!r.liveMonths) return <Reason>None yet; first forecast due {fmtMonth(firstIssue(e.entry as 2 | 3))}</Reason>;
+  return (
+    <Lines
+      items={[
+        <span key="n" className="text-fg">
+          {r.liveMonths} {r.liveMonths === 1 ? "month" : "months"}, {r.scoredMonths} scored
+        </span>,
+        ...(r.bss === null ? [] : [`Brier skill ${skillText(r.bss)}${r.netSharpe === null ? "" : `, Sharpe ratio ${num(r.netSharpe, 2)}`}`]),
+        ...(e.live.state === "withdrawn" ? ["Withdrawn"] : []),
+      ]}
+    />
+  );
+}
+
+/** A held-out number, with the one the signal was chosen on under it. */
+function HeldOut({ value, chosen }: { value: string; chosen: string }) {
+  return (
+    <span className="block tabular-nums">
+      <span className="text-fg">{value}</span>
+      <span className="block text-[11px] text-muted">{chosen} when chosen</span>
+    </span>
+  );
+}
+
+const V2_COLS: Column<V2Entry>[] = [
+  {
+    key: "signal",
+    label: "Signal",
+    phone: "title",
+    className: "w-[16rem] text-fg",
+    render: (e) => (
+      <span className="block">
+        <span className="font-semibold text-fg">{V2_NAME[e.entry]}</span>
+        <span className="block text-[11px] font-normal text-muted">{V2_WHAT[e.entry]}</span>
+      </span>
+    ),
+  },
+  {
+    key: "verdict",
+    label: "Verdict",
+    render: (e) => (e.heldOut.confirmed ? <Tag kind="tested">Confirmed</Tag> : <Tag kind="context">Not confirmed</Tag>),
+  },
+  { key: "bss", label: "Brier skill", render: (e) => <HeldOut value={skillText(e.heldOut.bss)} chosen={skillText(e.explored.bss)} /> },
+  { key: "sharpe", label: "Sharpe ratio", render: (e) => <HeldOut value={num(e.heldOut.netSharpe, 2)} chosen={num(e.explored.netSharpe, 2)} /> },
+  {
+    key: "p",
+    label: "Chance result (p)",
+    render: (e) => (
+      <span className="block tabular-nums">
+        {e.heldOut.p.toFixed(3)}
+        <span className="block text-[11px] text-muted">bar {e.heldOut.bar.toFixed(3)}</span>
+      </span>
+    ),
+  },
+  { key: "live", label: "Live record", phone: "full", render: v2LiveCell },
+];
+
 type LiveTarget = RegimeRecord["targets"][number];
 
 const linkClass = "!text-fg-soft underline decoration-dotted underline-offset-2 hover:!text-fg";
@@ -301,7 +387,7 @@ export default function MethodPage() {
 
   // ------------------------------------------------------------ the direct answer
   const answerHead = `${accuracyAnswer(logFailed ? null : logged)}.`;
-  const sharpeSentence = "No version has a Sharpe ratio yet: v1 runs no portfolio, and v2 is still in research.";
+  const sharpeSentence = `v1 runs no portfolio, so it has no Sharpe ratio. v2's first ones come from its held-out test: ${joinAnd(V2_CONFIRMED.map((e) => `${num(e.heldOut.netSharpe, 2)} for ${lower(e)}`))}, after trading costs. v2 forecasts other assets than v1, so the two cannot be compared yet.`;
   const brierSentence =
     record && record.macro.length
       ? `v${record.meta.version}'s only Brier scores are for the ${joinAnd(record.macro.map((m) => MACRO_SHORT[m.id]))} odds${sharesNonReturnTests(v1) ? ", a test that is the same in every v1 version" : ""}: in the ${macroYears ? `${macroYears} ` : ""}backtest ${brierResult(record.macro)}.`
@@ -452,11 +538,53 @@ export default function MethodPage() {
   const scoreRows: ScoreRow[] = [
     {
       key: "v2",
-      version: <VersionCell name="v2" when="In research, not live" tag={{ text: "In research", kind: "context" }} />,
-      brier: <Reason>Against the base rate, after its held-out test</Reason>,
-      sharpe: <Reason>Portfolio after trading costs, after its held-out test</Reason>,
-      other: <Reason>After its held-out test</Reason>,
-      live: <Reason>Not live yet</Reason>,
+      version: <VersionCell name="v2" when={`Tested ${V2_TESTED}`} tag={{ text: V2_TAG, kind: "status" }} />,
+      brier: (
+        <Lines
+          items={[
+            ...V2_CONFIRMED.map((e) => (
+              <span key={e.entry}>
+                <span className="text-fg">{V2_NAME[e.entry]}</span>: {num(e.heldOut.bss * 100, 2)}% {e.heldOut.bss > 0 ? "better" : "worse"} than the base rate
+              </span>
+            )),
+            <Yard key="yard">On held-out assets</Yard>,
+          ]}
+        />
+      ),
+      sharpe: (
+        <Lines
+          items={[
+            ...V2_CONFIRMED.map((e) => (
+              <span key={e.entry}>
+                <span className="text-fg">{V2_NAME[e.entry]}</span>: {num(e.heldOut.netSharpe, 2)}
+              </span>
+            )),
+            <Yard key="yard">After trading costs, on held-out assets</Yard>,
+          ]}
+        />
+      ),
+      other: (
+        <Lines
+          items={[
+            `${cap(joinAnd(V2_REST.map(lower)))}: not confirmed`,
+            <a key="more" href="#v2" className={linkClass}>
+              All {SIGNALS_V2.entries.length} signals
+            </a>,
+          ]}
+        />
+      ),
+      live: V2_LIVE?.record.liveMonths ? (
+        <Lines
+          items={[
+            <span key="n" className="text-fg">
+              {V2_LIVE.record.liveMonths} {V2_LIVE.record.liveMonths === 1 ? "month" : "months"}
+            </span>,
+            <Yard key="y">commodity reversal; {V2_LIVE.record.scoredMonths} scored</Yard>,
+          ]}
+        />
+      ) : (
+        <Reason>None yet: commodity reversal&apos;s first forecast is due {fmtMonth(firstIssue(3))}</Reason>
+      ),
     },
     ...v1.filter((v) => v.status !== "blind").map(v1Row),
     ...(blindRow ? [blindRow] : []),
@@ -563,7 +691,8 @@ export default function MethodPage() {
           { id: "progress", label: "Is it more accurate?" },
           { id: "scorecard", label: "Accuracy by version" },
           { id: "versions", label: "What changed" },
-          { id: "live-log", label: "Live record" },
+          { id: "v2", label: "The v2 test" },
+          { id: "live-log", label: "v1's live record" },
           { id: "rules", label: "How a version proves itself" },
         ]}
       />
@@ -619,7 +748,7 @@ export default function MethodPage() {
             {ran.length
               ? `v${ran[0].version}'s backtests reuse history the design had already seen${scored ? `, and the live record has ${scored} scored ${scored === 1 ? "month" : "months"} so far (below)` : ""}. `
               : ""}
-            The board before v1 measured neither a Brier score nor a Sharpe ratio, and v2 has no scores until its held-out test.
+            The board before v1 measured neither a Brier score nor a Sharpe ratio, and v2&apos;s held-out test is on other assets than v1&apos;s.
           </p>
           <p>
             <span className="font-medium text-fg">What has improved: how honestly signals are tested. </span>
@@ -645,7 +774,7 @@ export default function MethodPage() {
           <p>
             <span className="font-medium text-fg">What comes next. </span>
             {logFailed ? "The live log could not be read for this build. " : ""}
-            This page fills in as live months arrive. v2 goes live only after one held-out test, published whatever it shows.
+            This page fills in as live months arrive, for v1 and for v2&apos;s commodity reversal, whose first forecast is due {fmtMonth(firstIssue(3))}.
           </p>
         </div>
       </Block>
@@ -662,8 +791,8 @@ export default function MethodPage() {
               portfolio&apos;s return per unit of risk. IC: the correlation between a forecast and the return that followed.
             </p>
             <p>
-              Backtests reuse history the design had already seen, so only live months are a clean test, and a version can be compared with another
-              only on the same yardstick.
+              v1&apos;s backtests reuse history the design had already seen, so only its live months are a clean test. v2&apos;s scores are from assets it had not
+              seen. Versions can be compared only on the same yardstick.
             </p>
           </>
         }
@@ -690,13 +819,14 @@ export default function MethodPage() {
             <span aria-hidden className="absolute -left-[1.3rem] top-1.5 h-2 w-2 rounded-full border border-rule-strong bg-surface sm:-left-[1.55rem]" />
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
               <h3 className="text-[14px] font-semibold text-fg">v2</h3>
-              <span className="text-[12px] text-muted">In research, not live</span>
-              <Tag kind="context">In research</Tag>
+              <span className="text-[12px] tabular-nums text-muted">Tested {V2_TESTED}</span>
+              <Tag kind="status">{V2_TAG}</Tag>
             </div>
             <p className="mt-1 max-w-[48rem] text-[13px] leading-relaxed text-fg-soft">
               Each signal becomes a probability, scored by Brier score against the base rate and by the Sharpe ratio of a portfolio after trading
               costs, across a wider set of assets (equities, bonds, currencies, commodities and long-short factor portfolios), with every trial
-              recorded, kept or not.
+              recorded, kept or not. {SIGNALS_V2.trials} trials led to {numberWord(SIGNALS_V2.entries.length)} signals, frozen and tested once on assets and years kept
+              aside: {joinAnd(V2_CONFIRMED.map(lower))} held up.
             </p>
           </li>
           {v1.map((v, i) => {
@@ -757,8 +887,56 @@ export default function MethodPage() {
       </Block>
 
       <Block
+        id="v2"
+        title="The v2 test"
+        meta={`Run once, ${V2_TESTED}`}
+        caption={
+          <>
+            <p>
+              Each number is from the held-out test, on assets or years kept aside while the signals were chosen. Brier skill: how much smaller the squared
+              error of a signal&apos;s probabilities is than that of always giving the base rate. Sharpe ratio: after trading costs. p: how often a signal with nothing to find would score as well, doubled for the
+              three signals let in after their first results were seen; it has to be below the bar beside it (Holm&apos;s correction for testing{" "}
+              {numberWord(SIGNALS_V2.entries.length)} at once).
+            </p>
+            <p>
+              Data: OECD interest rates via FRED, World Bank commodity prices, Open Source Asset Pricing and the Kenneth R. French Data Library. This
+              product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis.
+            </p>
+          </>
+        }
+      >
+        <ResponsiveTable columns={V2_COLS} rows={SIGNALS_V2.entries} rowKey={(e) => String(e.entry)} caption="v2 signals and their held-out test" breakpoint="lg" />
+        <ul className="mt-4 list-disc space-y-1.5 border-t border-rule pl-5 pt-4 text-[13px] leading-relaxed text-fg-soft">
+          {SIGNALS_V2.entries.flatMap((e) =>
+            e.sincePublication
+              ? [
+                  <li key={e.entry}>
+                    <span className="font-medium text-fg">{V2_NAME[e.entry]} has shown no skill since its portfolios were published.</span> Counted only
+                    from the year each paper came out, its Brier skill is {skillText(e.sincePublication.bss)} and its Sharpe ratio{" "}
+                    {num(e.sincePublication.netSharpe, 2)}. Its data also end in December 2025, so it makes no live forecast.
+                  </li>,
+                ]
+              : [],
+          )}
+          <li>
+            <span className="font-medium text-fg">Commodity reversal is the one signal shown as a tilt.</span> It becomes a call only after {CALL_MONTHS}{" "}
+            live months with its Brier skill and Sharpe ratio both above zero, and is withdrawn if both are at or below zero by then.
+          </li>
+          <li>
+            <span className="font-medium text-fg">Bond carry scored highest and still missed its bar.</span> It is logged live from{" "}
+            {fmtMonth(firstIssue(2))} but can never become a call in v2.
+          </li>
+          <li>
+            <span className="font-medium text-fg">Expect less live.</span> All four together had a Sharpe ratio of{" "}
+            {num(SIGNALS_V2.combined.heldOutNetSharpe, 2)} in the test. The forecast written down before it, for live months, is{" "}
+            {num(SIGNALS_V2.combined.predictedLiveNetSharpe[0], 1)} to {num(SIGNALS_V2.combined.predictedLiveNetSharpe[1], 1)}.
+          </li>
+        </ul>
+      </Block>
+
+      <Block
         id="live-log"
-        title="The live record"
+        title="v1's live record"
         meta={log ? `${log.entries.length} ${log.entries.length === 1 ? "month" : "months"}` : logFailed ? "Not readable" : "0 months"}
         caption={
           <p>
@@ -802,8 +980,8 @@ export default function MethodPage() {
             {KSPEC} for the design search before any correction for testing several things at once.
           </li>
           <li>
-            <span className="font-medium text-fg">v2 has to pass a held-out test first.</span> Part of its data is set aside for one confirmatory
-            test; the result is published whatever it shows, and only then can v2 go live.
+            <span className="font-medium text-fg">A v2 signal has to pass a held-out test first.</span> Part of its data is set aside for one test, run
+            once and published whatever it shows. A signal that passes is a tilt, and only live months can make it a call.
           </li>
         </ul>
         <p className="mt-4 border-t border-rule pt-3 text-[13px]">

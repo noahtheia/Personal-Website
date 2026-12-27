@@ -69,3 +69,4 @@ The forecast for live months stays at 0.2 to 0.4 (A33 (j)). Live, the anomaly sl
 - **Entry 1** has no live forecast in v2. If a later release extends its data, those forecasts go in a separate log labelled "delayed issue, not live" and never count toward a call.
 - **Entry 2** stays in the live log, labelled as not confirmed. **Entry 5** has the same data limit as entry 1.
 - **Nothing on the site changes** with this file. The live log's code is not written yet (A35 (g)).
+  - *Later on 2026-12-27:* it now is (amendment A41; `scripts/v2/live.ts`), and the Signals page shows entry 3 as a tilt. No live forecast has been made.
