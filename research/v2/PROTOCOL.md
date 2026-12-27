@@ -1120,3 +1120,40 @@ Made by the lead after Stage 3 ran (0198673). It changes where a copy is kept an
   - **(a) The owner's approval.** The run left 17 result files in the git-ignored `.cache/v2/stage3`, the monthly series of the books among them. Their SHA-256 are in `stage3.json`, and the run cannot be repeated to make them again. The lead asked to copy them to the owner's private Supabase bucket and then to build the live log and entry 3's tilt display, without merging the pull request. The owner answered on 2026-12-27 (UTC): "yes, back up the result files and build the live log".
   - **(b) What is kept.** The bucket of A37 also holds those 17 files, each under `stage3/<SHA-256><extension>`, with the hashes that `stage3.json` records. The rules of A37 (c) apply: nothing is overwritten or deleted, and the bucket must be private. The series stay unpublished (owner's answer 4 to A33).
   - **(c) The tool.** `npm run v2:raw-store -- --results` checks them, `--push --results` uploads what is missing, and `--restore --results` puts back what the machine lacks in `.cache/v2/stage3`. The default set stays A37's 79 files.
+
+## 21. Amendment on the live log's details (2026-12-27)
+
+Made by the lead after Stage 3's result was published and before any code of the live log exists. A35 (g) lets the live log's code fix details that A33 and A35 leave open, without changing what they set. These are those details. No live fetch has been made, and the first one can be on 2027-02-01.
+
+- **A41. What the live log's code does where A33 (i) and A35 leave a choice.**
+  - **(a) The log is a replay.**
+    - `research/v2/live-log.jsonl` is the live log. It is append-only: each line carries the SHA-256 of the line before it. Its first line states what the log is and where it differs from exploration.
+    - An *attempt* is one day's requests for one entry. Every attempt gets a line, whether or not it became the month's run, with its time, the source, name and SHA-256 of every file it read, and what failed. A line with a run also has the run's forecasts, the outcomes it fixed and the record to date.
+    - At each run the code rebuilds everything from the recorded files and from the files of every line so far, in the order of the lines. It must reproduce each logged forecast to within 1e-9. If it does not, or if a file is missing or has other bytes, it issues nothing.
+    - So "the first fetch that carries it" covers the files of every attempt, including those of attempts that did not become a run.
+  - **(b) Which attempt is the run.**
+    - Entry 3 follows A35 (b). If the French file cannot be fetched, the run stands without it, the log says so, and no second request is made that month.
+    - Entry 2's "third attempt" is the attempt on the last day of the month. It is the run even if earlier attempts were not made. If none is made that day and no earlier one got every file, the entry has no forecast for t.
+    - No attempt starts at or after 23:00 UTC on the last day of an entry's deadline month, and the job that makes it stops after 30 minutes. A line it pushes is therefore pushed before the deadline.
+  - **(c) What is fixed, and when.** Every number a later run could otherwise restate is fixed once, as A35 (d) does for outcomes and book returns:
+    - a formation month's z and asset volatilities, at the first run for that month or a later one;
+    - the outcomes of every formation after the exploration calendar, live or not, by A35 (d)'s rule. The map reads these fixed outcomes. For P8 it therefore learns from an outcome one or two months later than in exploration, when RF is published.
+    - A month without a run (a missed month, or one before 2027-01) has its z, probabilities and outcomes computed at the next run as exploration would. They feed the map and the history behind the scale. They are not forecasts and are never scored.
+    - In a P8 run, a member without a price for t is left out before the scores for t are standardised, so the z of the members that get a forecast are relative to each other.
+  - **(d) The live book.**
+    - It starts with the trade that adds the third live formation month, counting only months with a forecast.
+    - A trade month without a run still trades, with what earlier runs had fixed. A missing formation's sleeve is in cash (A35 (d)).
+    - The scale's window is `tiltBook`'s 60 months to the month A35 (d) names. A month with no fixed return is left out of the window and is not replaced by an older one. The returns in it are the live book's own from its first month, and before that the exploration book's, run on over the store with every formation.
+  - **(e) The full-panel log of P8** is in the same lines, under its own heading. Every member's months before the exploration window (1965-01) are blanked as they are for the explored members, so no month that A33 (k) reserves is read.
+  - **(f) The combined book** holds entries 2 and 3 at a third each and a third in cash for P9. A month counts once every sleeve that was running in it has its return fixed. Only its net Sharpe and number of months are reported. The capped variant is not kept live.
+  - **(g) Labels.** The state of an entry is worked out at each run and holds until the next:
+    - entry 3 is a tilt, a call (section 6) or withdrawn (A33 (j));
+    - entry 2 is "not confirmed at Stage 3" or withdrawn.
+    - "36 live months" counts live months as A33 (i) defines them. A Brier skill or net Sharpe that does not exist yet meets neither rule.
+  - **(h) What is published.** The log has the probabilities, the clipped climatology, the outcomes as 0 or 1, and statistics. The books' monthly returns, their weights and every raw value stay out of the repository (A25 R5, owner's answer 4). They can be rebuilt from the files in the bucket.
+  - **(i) The bucket.** Each attempt's files go into the bucket of A37, under `<source>/<SHA-256><extension>`, and are downloaded again and compared before the line is written. If that fails, no line is written and the attempt counts as not made. The recorded files a run needs are restored from the bucket, and each must have its recorded SHA-256.
+    - Of P13's recorded files, a run reads only those of the 20 explored members.
+  - **(j) The schedule.** A GitHub Actions job runs once a day at 18:37 UTC. It first works out from the log and the date whether an attempt is due, and makes no request to a data source when none is. It asks the bucket for its settings every day, because a free Supabase project can be paused when nothing uses it. It needs `SUPABASE_URL`, `SUPABASE_SECRET_KEY` and the FRED key as repository secrets. If an attempt is due and a secret is missing, the job fails and says which.
+    - GitHub runs scheduled jobs only from the default branch, so nothing runs before the owner merges the pull request.
+  - **(k) Not built.** The "delayed issue, not live" log for entries 1 and 5 (A33 (i)). There is no later OSAP release to put in it.
+  - **What A41 does not change.** Everything A33 and A35 set, the frozen method, Stage 3's result and every ledger.
