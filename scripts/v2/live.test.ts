@@ -10,6 +10,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { crc32, deflateRawSync } from "node:zlib";
 import { appendLine, attemptsOf, parseLog, type AttemptLine, type LogLine } from "../../lib/v2/live/log.ts";
+import { dueAttempts } from "../../lib/v2/live/rules.ts";
 import { P13_LIVE_SERIES } from "../../lib/v2/live/store.ts";
 import { P13_MEMBERS } from "../../lib/v2/panels/a24-members.ts";
 import { P8_MEMBERS } from "../../lib/v2/panels/commodities.ts";
@@ -453,6 +454,17 @@ test("a bucket request that fails twice is tried a third time, for a restore as 
   x.at("2027-02-01T18:37:00Z");
   await assert.rejects(daily(x, { storeFetch: flaky(x, 3, (u) => u.endsWith(objectPath(recorded[0]))) }));
   assert.equal(attempts(x).length, 0);
+});
+
+test("however late GitHub starts the job, by the same time each run, three runs a day fall in entry 2's window (A43)", () => {
+  const cron = readFileSync(path.join(ROOT, ".github", "workflows", "signals-v2-live.yml"), "utf8").match(/cron: "(\d+) \*\/(\d+) \* \* \*"/)!;
+  const [minute, every] = cron.slice(1).map(Number);
+  for (let late = 0; late < 24 * 60; late += 5) {
+    for (const day of ["2027-03-29", "2027-03-30", "2027-03-31", "2028-02-27", "2028-02-29"]) {
+      const starts = Array.from({ length: 48 / every }, (_, i) => new Date(Date.parse(`${day}T00:00:00Z`) + ((i * every - 24) * 60 + minute + late) * 60000));
+      assert.ok(starts.filter((at) => at.toISOString().startsWith(day) && dueAttempts(at, []).some((a) => a.entry === 2)).length >= 3, `${day}, ${late} minutes late`);
+    }
+  }
 });
 
 test("only the flags it knows are taken", async () => {
