@@ -1157,3 +1157,21 @@ Made by the lead after Stage 3's result was published and before any code of the
     - GitHub runs scheduled jobs only from the default branch, so nothing runs before the owner merges the pull request.
   - **(k) Not built.** The "delayed issue, not live" log for entries 1 and 5 (A33 (i)). There is no later OSAP release to put in it.
   - **What A41 does not change.** Everything A33 and A35 set, the frozen method, Stage 3's result and every ledger.
+
+## 22. Amendment after a review of the live log's code (2026-12-27)
+
+Made by the lead after an independent review of the code of A41, and before the changes it describes are made. The review found no wrong number: a separate calculation of the forecasts, outcomes and record gave the same results on synthetic data. It found ways in which a failing source could lose a month unnoticed, and one rule that could be read two ways. No live fetch has been made, and the first one can be on 2027-02-01.
+
+- **A42. Failures, times, one clarification and a label.**
+  - **(a) A failure is made visible.** An attempt keeps its line as A41 (a) sets, but the job also ends as failed when:
+    - a request of the attempt failed, or gave something the code could not read. A workbook that does not have month t yet is not a failure;
+    - the last day of an entry's deadline month passes without a forecast for t.
+  - **(b) Retries.** A request to the bucket is tried three times before it counts as failed, for restoring files as for storing them, and each has a time limit of 60 seconds. A file that the bucket says it does not have is not asked for again.
+  - **(c) Times.**
+    - The time is checked again just before each entry's attempt starts, not only when the job starts, so that no attempt starts at or after 23:00 UTC on the last day (A41 (b)).
+    - Entry 2 asks FRED for no further series once its attempt has lasted 10 minutes. The remaining series count as missing, and the log says so.
+    - The step that makes the attempts stops after 25 of the job's 30 minutes, so that a line already written is still committed.
+  - **(d) Which files count for entry 2 (A35 (c)).** "A member missing either of its files" on the last attempt means a member without both rates for month t in the store. A rate that an earlier attempt's file carried is in the store (A35 (c), values; A41 (a)), so that member has a forecast even if its request failed on the last day. The code already did this.
+  - **(e) The label.** A33 requires "post hoc (A33)" on every report of what it adds or governs. For the live log this is the rule for calls and withdrawal, the predictions beside the record, the held-out sets of entries 1, 3 and 5, and the combined book. The log gets a second opening line that says so, appended before any attempt, and the pages' summary file and the Method & record page carry the label.
+  - **(f) The daily data job** (`update-inflation.yml`) pushes to the same branch. It now rebases and tries again when its push is refused, as the live job does, so that neither loses the other's commit.
+  - **What A42 does not change.** Everything A33, A35 and A41 set, the frozen method, Stage 3's result and every ledger.
