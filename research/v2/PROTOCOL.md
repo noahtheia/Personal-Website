@@ -1102,3 +1102,12 @@ Recorded by the lead before `config-v2.json` is written and before any held-out 
   - **(b) What it covers.** Writing `config-v2.json` once, as A36 (h) defines it, for entries 1, 2, 3 and 5, and committing it. It does not cover the Stage 3 run, which needs the owner's own approval, recorded here before the run (A36 (j)).
   - **(c) A rehearsal.** The freeze is first tried in a throwaway copy of the repository, to see that the tests and Stage 3's checks still pass once the file exists. The copy is then deleted. It reads no held-out return and does not run Stage 3.
   - **(d) The first live month.** The method is frozen in December 2026, so the first live formation month is 2027-01 (A33 (i), A35 (a)).
+
+## 19. The owner's approval of the Stage 3 run (2026-12-27)
+
+Recorded by the lead after the freeze (9a2e5e7), before the run starts and before any held-out return is read, as A36 (j) requires.
+
+- **A39. The one Stage 3 run.**
+  - **(a) The approval.** The lead asked: "Do you want me to run the final test (Stage 3) once now, on the held-out data, with the frozen signals 1, 2, 3 and 5, and commit the result to the pull request whatever it shows?" The owner had been told that the run cannot be repeated, that the odds written down in advance of at least one pass are 40% or 15%, and that the bond carry result would be published while its licence question is open. The owner answered on 2026-12-27 (UTC): "yes, run the final test once and commit the result".
+  - **(b) What it covers.** One run of Stage 3 with the frozen `config-v2.json`, SHA-256 `d586628e08e3e6cd270ed4f496fe6bd6826991ab7c3edf18b351236d75e6a9e4`, and committing `research/v2/stage3.json` whatever it says. It does not cover a second run, which A36 (g) governs, a change to the site, or the merge of the pull request.
+  - **(c) If this amendment exists and `research/v2/stage3.json` does not,** the run may have started, and A36 (g) and (j) apply.
