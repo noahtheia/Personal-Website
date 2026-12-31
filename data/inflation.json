@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-30T20:18:29.989Z",
+  "generatedAt": "2026-12-31T20:36:12.113Z",
   "markets": [
     {
       "id": "us",
@@ -20431,7 +20431,7 @@
     "source": "FRED",
     "sourceDetail": "Daily T5YIE (5-year breakeven), T10YIE (10-year breakeven), and T5YIFR (5-year, 5-year forward). Keyless CSV when it responds; FRED_API_KEY uses the FRED API instead.",
     "sourceUrl": "https://fred.stlouisfed.org/series/T5YIE",
-    "retrievedAt": "2026-12-30T20:17:48.036Z",
+    "retrievedAt": "2026-12-31T20:35:28.137Z",
     "series": [
       {
         "id": "T5YIE",
@@ -24424,6 +24424,10 @@
           {
             "date": "2026-12-29",
             "value": 2.16
+          },
+          {
+            "date": "2026-12-30",
+            "value": 2.15
           }
         ]
       },
@@ -28418,6 +28422,10 @@
           {
             "date": "2026-12-29",
             "value": 2.18
+          },
+          {
+            "date": "2026-12-30",
+            "value": 2.16
           }
         ]
       },
@@ -32412,6 +32420,10 @@
           {
             "date": "2026-12-29",
             "value": 2.2
+          },
+          {
+            "date": "2026-12-30",
+            "value": 2.17
           }
         ]
       }
@@ -69290,7 +69302,7 @@
     "source": "OECD / national statistics",
     "sourceDetail": "Harmonised unemployment (OECD IALFS) where available; China surveyed urban (NBS); Taiwan DGBAS; gaps may be carried forward.",
     "sourceUrl": "https://data-explorer.oecd.org/",
-    "retrievedAt": "2026-12-30T20:18:29.981Z",
+    "retrievedAt": "2026-12-31T20:36:12.102Z",
     "markets": [
       {
         "id": "us",
@@ -69299,7 +69311,7 @@
         "source": "OECD",
         "sourceDetail": "Harmonised monthly unemployment rate (IALFS UNE_LF_M), 15+, seasonally adjusted.",
         "sourceUrl": "https://data-explorer.oecd.org/",
-        "retrievedAt": "2026-12-30T20:17:53.430Z",
+        "retrievedAt": "2026-12-31T20:35:34.328Z",
         "notes": "",
         "zHistory": "monthly",
         "latest": "2026-11",
@@ -70268,7 +70280,7 @@
         "source": "Office for National Statistics",
         "sourceDetail": "Unemployment rate (16+, SA, three-month average), CDID MGSX.",
         "sourceUrl": "https://www.ons.gov.uk/employmentandlabourmarket/peoplenotinwork/unemployment/timeseries/mgsx/lms",
-        "retrievedAt": "2026-12-30T20:17:53.457Z",
+        "retrievedAt": "2026-12-31T20:35:34.422Z",
         "notes": "",
         "zHistory": "monthly",
         "latest": "2026-09",
@@ -71229,7 +71241,7 @@
         "source": "OECD",
         "sourceDetail": "Harmonised monthly unemployment rate (IALFS UNE_LF_M), 15+, seasonally adjusted.",
         "sourceUrl": "https://data-explorer.oecd.org/",
-        "retrievedAt": "2026-12-30T20:17:57.735Z",
+        "retrievedAt": "2026-12-31T20:35:38.450Z",
         "notes": "",
         "zHistory": "monthly",
         "latest": "2026-10",
@@ -72198,7 +72210,7 @@
         "source": "OECD",
         "sourceDetail": "Harmonised monthly unemployment rate (IALFS UNE_LF_M), 15+, seasonally adjusted.",
         "sourceUrl": "https://data-explorer.oecd.org/",
-        "retrievedAt": "2026-12-30T20:18:02.101Z",
+        "retrievedAt": "2026-12-31T20:35:42.421Z",
         "notes": "",
         "zHistory": "monthly",
         "latest": "2026-10",
@@ -73167,7 +73179,7 @@
         "source": "OECD",
         "sourceDetail": "Harmonised monthly unemployment rate (IALFS UNE_LF_M), 15+, seasonally adjusted.",
         "sourceUrl": "https://data-explorer.oecd.org/",
-        "retrievedAt": "2026-12-30T20:18:06.394Z",
+        "retrievedAt": "2026-12-31T20:35:46.333Z",
         "notes": "",
         "zHistory": "monthly",
         "latest": "2026-11",
@@ -74140,7 +74152,7 @@
         "source": "NBS via DBnomics and NBS releases",
         "sourceDetail": "Surveyed urban unemployment rate (全国城镇调查失业率), monthly: NBS's series through DBnomics, with months DBnomics does not have yet read from NBS's monthly National Economy releases.",
         "sourceUrl": "https://www.stats.gov.cn/english/PressRelease/",
-        "retrievedAt": "2026-12-30T20:18:12.695Z",
+        "retrievedAt": "2026-12-31T20:35:51.860Z",
         "notes": "",
         "zHistory": "monthly",
         "latest": "2026-11",
@@ -74277,7 +74289,7 @@
         "source": "MOSPI PLFS",
         "sourceDetail": "Monthly PLFS unemployment rate (All India, 15+, rural+urban) via api.mospi.gov.in.",
         "sourceUrl": "https://api.mospi.gov.in/api/plfs/getData",
-        "retrievedAt": "2026-12-30T20:18:14.267Z",
+        "retrievedAt": "2026-12-31T20:35:53.892Z",
         "notes": "",
         "zHistory": "monthly",
         "latest": "2026-12",
@@ -74409,7 +74421,7 @@
         "source": "OECD",
         "sourceDetail": "Harmonised monthly unemployment rate (IALFS UNE_LF_M), 15+, seasonally adjusted.",
         "sourceUrl": "https://data-explorer.oecd.org/",
-        "retrievedAt": "2026-12-30T20:18:18.513Z",
+        "retrievedAt": "2026-12-31T20:35:57.957Z",
         "notes": "",
         "zHistory": "monthly",
         "latest": "2026-11",
@@ -75382,7 +75394,7 @@
         "source": "DGBAS",
         "sourceDetail": "Unemployment rate (失業率), both sexes, from DGBAS's labour force table (A040107010) through its SDMX query.",
         "sourceUrl": "https://nstatdb.dgbas.gov.tw/dgbasAll/webMain.aspx?sys=210&funid=A040107010",
-        "retrievedAt": "2026-12-30T20:18:18.994Z",
+        "retrievedAt": "2026-12-31T20:35:59.259Z",
         "notes": "",
         "zHistory": "monthly",
         "latest": "2026-12",
@@ -78538,7 +78550,7 @@
         "source": "DOSM via data.gov.my",
         "sourceDetail": "Monthly unemployment rate (u_rate) from lfs_month open-data catalogue.",
         "sourceUrl": "https://api.data.gov.my/data-catalogue/?id=lfs_month",
-        "retrievedAt": "2026-12-30T20:18:21.233Z",
+        "retrievedAt": "2026-12-31T20:36:02.574Z",
         "notes": "Malaysia/Thailand: no OECD IALFS monthly row yet; national source TBD.",
         "zHistory": "monthly",
         "latest": "2026-10",
@@ -79507,7 +79519,7 @@
         "source": "IBGE SIDRA",
         "sourceDetail": "PNAD Contínua unemployment rate (table 4099, variable 4099), quarterly official prints expanded to months.",
         "sourceUrl": "https://apisidra.ibge.gov.br/",
-        "retrievedAt": "2026-12-30T20:18:21.561Z",
+        "retrievedAt": "2026-12-31T20:36:03.314Z",
         "notes": "Quarterly PNADC; non-release months reuse the quarter’s rate (marked cf).",
         "zHistory": "monthly",
         "latest": "2026-09",
@@ -80764,7 +80776,7 @@
         "source": "OECD",
         "sourceDetail": "Harmonised monthly unemployment rate (IALFS UNE_LF_M), 15+, seasonally adjusted.",
         "sourceUrl": "https://data-explorer.oecd.org/",
-        "retrievedAt": "2026-12-30T20:18:25.891Z",
+        "retrievedAt": "2026-12-31T20:36:08.006Z",
         "notes": "",
         "zHistory": "monthly",
         "latest": "2026-10",
@@ -81733,7 +81745,7 @@
         "source": "OECD",
         "sourceDetail": "Harmonised monthly unemployment rate (IALFS UNE_LF_M), 15+, seasonally adjusted.",
         "sourceUrl": "https://data-explorer.oecd.org/",
-        "retrievedAt": "2026-12-30T20:18:29.980Z",
+        "retrievedAt": "2026-12-31T20:36:12.100Z",
         "notes": "",
         "zHistory": "monthly",
         "latest": "2026-10",
@@ -82700,7 +82712,7 @@
   "failures": [
     {
       "id": "abs",
-      "message": "503 /rest/data/ABS,CPI,2.0.0/1.10001.10.50.Q: <!DOCTYPE html> <html lang=\"en\" dir=\"ltr\"> <head> <meta charset=\"utf-8\" /> <meta name=\"MobileOptimized\" content=\"width\" /> <meta name=\"HandheldFrie",
+      "message": "503 /rest/data/ABS,CPI,2.0.0/1.10001.10.50.M: <!DOCTYPE html> <html lang=\"en\" dir=\"ltr\"> <head> <meta charset=\"utf-8\" /> <meta name=\"MobileOptimized\" content=\"width\" /> <meta name=\"HandheldFrie",
       "since": "2026-12-23T19:38:35.248Z"
     },
     {
