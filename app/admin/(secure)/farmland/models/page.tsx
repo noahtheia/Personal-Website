@@ -1,13 +1,21 @@
 import { pct } from "@/lib/farmland/format";
-import { loadDb } from "@/lib/farmland/store";
+import { loadDbForPage } from "@/lib/farmland/load-page";
+import { ErrorBanner } from "../ErrorBanner";
 
 export const dynamic = "force-dynamic";
 
-export default async function ModelsPage() {
-  const db = await loadDb();
+export default async function ModelsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string }>;
+}) {
+  const { error } = await searchParams;
+  const loaded = await loadDbForPage();
+  const db = loaded.db;
   const versions = db.modelVersions.slice().sort((a, b) => b.version - a.version);
   return (
     <div>
+      <ErrorBanner error={error ?? loaded.error ?? undefined} />
       <p className="text-sm text-muted">Every assumption or method change creates a version. Challengers are backtested on the same sales as the champion.</p>
       <form action="/api/admin/farmland/refit" method="post" className="mt-3">
         <button className="rounded-sm border border-rule px-3 py-1.5 font-sans text-xs" type="submit">Refit calibrated parameters as a challenger</button>

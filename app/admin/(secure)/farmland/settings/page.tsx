@@ -1,14 +1,22 @@
-import { loadDb } from "@/lib/farmland/store";
+import { loadDbForPage } from "@/lib/farmland/load-page";
 import { DEFAULT_ASSUMPTIONS } from "@/lib/farmland/assumptions";
+import { ErrorBanner } from "../ErrorBanner";
 
 export const dynamic = "force-dynamic";
 
-export default async function SettingsPage() {
-  const db = await loadDb();
+export default async function SettingsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string }>;
+}) {
+  const { error } = await searchParams;
+  const loaded = await loadDbForPage();
+  const db = loaded.db;
   const champion = db.modelVersions.find((m) => m.role === "champion");
   const a = champion?.assumptions ?? DEFAULT_ASSUMPTIONS;
   return (
     <div className="max-w-2xl">
+      <ErrorBanner error={error ?? loaded.error ?? undefined} />
       <p className="text-sm text-muted">
         Saving creates a new challenger. The champion stays in place until you promote the challenger on the Models page.
       </p>

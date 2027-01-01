@@ -1,11 +1,21 @@
 export const dynamic = "force-dynamic";
 
-export default function ImportPage() {
+export default async function ImportPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string }>;
+}) {
+  const { error } = await searchParams;
   return (
     <div className="max-w-2xl space-y-6">
       <p className="text-sm text-muted">
         Seed files stay off the public site. Upload them here after signing in. CSV import, screen JSON, and rent notes are all admin-only.
       </p>
+      {error ? (
+        <p className="rounded-sm border border-[var(--negative)] bg-[#fdecea] px-3 py-2 font-sans text-xs text-[var(--negative)]">
+          {error}
+        </p>
+      ) : null}
       <form action="/api/admin/farmland/import" method="post" encType="multipart/form-data" className="space-y-3 font-sans text-xs">
         <label className="block">Auction results CSV
           <input type="file" name="comps" accept=".csv,text/csv" className="mt-1 block" />

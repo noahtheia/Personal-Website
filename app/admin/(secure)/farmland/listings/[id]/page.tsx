@@ -1,13 +1,25 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { money, num, pct } from "@/lib/farmland/format";
-import { loadDb } from "@/lib/farmland/store";
+import { loadDbForPage } from "@/lib/farmland/load-page";
+import { ErrorBanner } from "../../ErrorBanner";
 
 export const dynamic = "force-dynamic";
 
-export default async function ListingDetailPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function ListingDetailPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ error?: string }>;
+}) {
   const { id } = await params;
-  const db = await loadDb();
+  const { error } = await searchParams;
+  const loaded = await loadDbForPage();
+  const db = loaded.db;
+  if (loaded.error) {
+    return <ErrorBanner error={loaded.error} />;
+  }
   const listing = db.listings.find((l) => l.id === id);
   if (!listing) notFound();
   const champion = db.modelVersions.find((m) => m.role === "champion");
@@ -17,6 +29,7 @@ export default async function ListingDetailPage({ params }: { params: Promise<{ 
   return (
     <div className="grid gap-8 lg:grid-cols-[1.2fr_0.8fr]">
       <section>
+        <ErrorBanner error={error} />
         <p className="text-xs text-muted"><Link href="/admin/farmland">Listings</Link> / {listing.id}</p>
         <h2 className="mt-1 font-display text-xl font-semibold">{listing.name}</h2>
         <p className="mt-1 text-sm text-muted">

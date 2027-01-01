@@ -14,6 +14,8 @@ npm run lint
 
 The live site is served by Vercel. `tradernoah.com` redirects to `https://www.tradernoah.com`, and both that host and `personal-website-theta-gold-22.vercel.app` serve this Next.js app.
 
+After the migration, expose the `farmland` schema in Supabase Data API settings. `/admin/farmland/health` reports whether the named env vars are set, whether the schema is exposed, and whether `store_snapshot` is readable and writable. Production never writes the local file store.
+
 Setup, env vars, Supabase, GitHub OAuth, and the daily cron are in the pull request for this feature.
 
 `npm run lint` is ESLint 9 with Next.js's core-web-vitals and TypeScript rules (`eslint.config.mjs`); `next lint` is deprecated in Next 15.5 and asks to be set up interactively.

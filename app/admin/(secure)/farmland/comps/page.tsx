@@ -1,5 +1,6 @@
 import { money, num } from "@/lib/farmland/format";
-import { loadDb } from "@/lib/farmland/store";
+import { loadDbForPage } from "@/lib/farmland/load-page";
+import { ErrorBanner } from "../ErrorBanner";
 
 export const dynamic = "force-dynamic";
 
@@ -9,7 +10,7 @@ export default async function CompsPage({
   searchParams: Promise<{ county?: string; source?: string }>;
 }) {
   const q = await searchParams;
-  const db = await loadDb();
+  const { db, error } = await loadDbForPage();
   let rows = db.comps.slice().sort((a, b) => b.saleDate.localeCompare(a.saleDate));
   if (q.county) rows = rows.filter((c) => c.county === q.county);
   if (q.source) rows = rows.filter((c) => c.source === q.source);
@@ -17,6 +18,7 @@ export default async function CompsPage({
 
   return (
     <div>
+      <ErrorBanner error={error ?? undefined} />
       <p className="text-sm text-muted">{rows.length} comparable sales</p>
       <form className="mt-3 flex gap-2 font-sans text-xs">
         <select name="county" defaultValue={q.county ?? ""} className="rounded-sm border border-rule px-2 py-1">

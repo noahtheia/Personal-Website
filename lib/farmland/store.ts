@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { emptyDb } from "./empty-db.ts";
+import { FarmlandStoreError, classifySupabaseFailure, isProductionRuntime } from "./errors.ts";
 import type { FarmlandDb } from "./types.ts";
 
 const LOCAL_PATH = path.join(process.cwd(), ".cache", "farmland", "db.json");
@@ -9,53 +10,73 @@ export function localStorePath(): string {
   return process.env.FARMLAND_STORE_PATH || LOCAL_PATH;
 }
 
-export function supabaseConfigured(): boolean {
-  return Boolean(process.env.SUPABASE_URL && (process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY));
+export function supabaseUrl(): string | null {
+  const url = process.env.SUPABASE_URL?.trim();
+  return url ? url.replace(/\/$/, "") : null;
 }
 
-function supabaseKey(): string {
-  return process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || "";
+export function supabaseKey(): string {
+  return (process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || "").trim();
+}
+
+export function supabaseConfigured(): boolean {
+  return Boolean(supabaseUrl() && supabaseKey());
+}
+
+/** Secret keys are not JWTs. Send them on apikey only; legacy JWT keys also go on Authorization. */
+export function supabaseKeyHeaders(key: string): Record<string, string> {
+  const headers: Record<string, string> = { apikey: key };
+  if (key.startsWith("eyJ")) headers.Authorization = `Bearer ${key}`;
+  return headers;
+}
+
+export function keyKind(key: string): "missing" | "secret" | "legacy_jwt" | "publishable" | "unknown" {
+  if (!key) return "missing";
+  if (key.startsWith("sb_secret_")) return "secret";
+  if (key.startsWith("sb_publishable_")) return "publishable";
+  if (key.startsWith("eyJ")) return "legacy_jwt";
+  return "unknown";
 }
 
 async function supabaseFetch(pathname: string, init: RequestInit = {}): Promise<Response> {
-  const url = `${process.env.SUPABASE_URL!.replace(/\/$/, "")}/rest/v1/${pathname}`;
+  const url = supabaseUrl();
   const key = supabaseKey();
+  if (!url || !key) {
+    throw new FarmlandStoreError(
+      "Supabase is not configured. Set SUPABASE_URL and SUPABASE_SECRET_KEY.",
+      "missing supabase env",
+    );
+  }
   const headers = new Headers(init.headers);
-  headers.set("apikey", key);
-  headers.set("Authorization", `Bearer ${key}`);
+  for (const [name, value] of Object.entries(supabaseKeyHeaders(key))) headers.set(name, value);
   headers.set("Accept-Profile", "farmland");
   headers.set("Content-Profile", "farmland");
   if (init.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
-  return fetch(url, { ...init, headers, cache: "no-store" });
+  return fetch(`${url}/rest/v1/${pathname}`, { ...init, headers, cache: "no-store" });
 }
 
-async function readTable<T>(table: string): Promise<T[]> {
-  const res = await supabaseFetch(`${table}?select=*`);
-  if (!res.ok) throw new Error(`Supabase read ${table}: ${res.status} ${await res.text()}`);
-  return (await res.json()) as T[];
+async function readSupabaseResponse(res: Response, action: string): Promise<string> {
+  const text = await res.text();
+  if (!res.ok) throw classifySupabaseFailure(res.status, text || action);
+  return text;
 }
 
-async function replaceTable(table: string, rows: unknown[]): Promise<void> {
-  const del = await supabaseFetch(`${table}?id=not.is.null`, { method: "DELETE" });
-  if (!del.ok && del.status !== 404) {
-    // some tables use other keys; fall through to upsert after a filter delete
-  }
-  if (rows.length === 0) return;
-  const res = await supabaseFetch(table, {
-    method: "POST",
-    headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
-    body: JSON.stringify(rows),
-  });
-  if (!res.ok) throw new Error(`Supabase write ${table}: ${res.status} ${await res.text()}`);
+function refuseLocalInProduction(action: string): never {
+  throw new FarmlandStoreError(
+    "Production cannot use the local farmland file store. Set SUPABASE_URL and SUPABASE_SECRET_KEY, expose the farmland schema, and retry.",
+    `${action} refused: local filesystem store is disabled in production`,
+  );
 }
 
 function readLocal(): FarmlandDb {
+  if (isProductionRuntime()) refuseLocalInProduction("read");
   const file = localStorePath();
   if (!fs.existsSync(file)) return emptyDb();
   return JSON.parse(fs.readFileSync(file, "utf8")) as FarmlandDb;
 }
 
 function writeLocal(db: FarmlandDb): void {
+  if (isProductionRuntime()) refuseLocalInProduction("write");
   const file = localStorePath();
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const tmp = `${file}.tmp`;
@@ -67,13 +88,8 @@ type SnapshotRow = { id: string; payload: FarmlandDb; updated_at: string };
 
 async function readSupabase(): Promise<FarmlandDb> {
   const res = await supabaseFetch("store_snapshot?id=eq.current&select=*");
-  if (res.status === 404 || res.status === 406) {
-    throw new Error(
-      "Supabase farmland schema is not available. Apply supabase/migrations/20270101120000_farmland.sql and expose the farmland schema to the service role.",
-    );
-  }
-  if (!res.ok) throw new Error(`Supabase snapshot read: ${res.status} ${await res.text()}`);
-  const rows = (await res.json()) as SnapshotRow[];
+  const text = await readSupabaseResponse(res, "snapshot read");
+  const rows = JSON.parse(text) as SnapshotRow[];
   if (rows.length === 0) return emptyDb();
   return rows[0].payload;
 }
@@ -84,18 +100,12 @@ async function writeSupabase(db: FarmlandDb): Promise<void> {
     headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
     body: JSON.stringify({ id: "current", payload: db, updated_at: new Date().toISOString() }),
   });
-  if (!res.ok) throw new Error(`Supabase snapshot write: ${res.status} ${await res.text()}`);
+  await readSupabaseResponse(res, "snapshot write");
 }
 
 export async function loadDb(): Promise<FarmlandDb> {
-  if (supabaseConfigured()) {
-    try {
-      return await readSupabase();
-    } catch (err) {
-      if (process.env.FARMLAND_ALLOW_LOCAL_FALLBACK === "1") return readLocal();
-      throw err;
-    }
-  }
+  if (supabaseConfigured()) return readSupabase();
+  if (isProductionRuntime()) refuseLocalInProduction("read");
   return readLocal();
 }
 
@@ -104,6 +114,7 @@ export async function saveDb(db: FarmlandDb): Promise<void> {
     await writeSupabase(db);
     return;
   }
+  if (isProductionRuntime()) refuseLocalInProduction("write");
   writeLocal(db);
 }
 
@@ -114,9 +125,107 @@ export async function updateDb(mutator: (db: FarmlandDb) => void | Promise<void>
   return db;
 }
 
-export function storeMode(): "supabase" | "local" {
-  return supabaseConfigured() ? "supabase" : "local";
+export function storeMode(): "supabase" | "local" | "unconfigured" {
+  if (supabaseConfigured()) return "supabase";
+  if (isProductionRuntime()) return "unconfigured";
+  return "local";
 }
 
-// Kept for the migration path that writes relational tables later.
-export const relationalHelpers = { readTable, replaceTable };
+export type HealthReport = {
+  production: boolean;
+  storeMode: ReturnType<typeof storeMode>;
+  env: Record<string, boolean>;
+  keyKind: ReturnType<typeof keyKind>;
+  supabaseReachable: boolean;
+  schemaExposed: boolean | null;
+  tableReadable: boolean | null;
+  tableWritable: boolean | null;
+  notes: string[];
+};
+
+const HEALTH_ENV = [
+  "ADMIN_SESSION_SECRET",
+  "ADMIN_PASSWORD",
+  "GITHUB_OAUTH_CLIENT_ID",
+  "GITHUB_OAUTH_CLIENT_SECRET",
+  "ADMIN_GITHUB_LOGIN",
+  "SUPABASE_URL",
+  "SUPABASE_SECRET_KEY",
+  "SUPABASE_SERVICE_ROLE_KEY",
+  "CRON_SECRET",
+  "NEXT_PUBLIC_SITE_URL",
+] as const;
+
+export async function checkFarmlandHealth(): Promise<HealthReport> {
+  const key = supabaseKey();
+  const report: HealthReport = {
+    production: isProductionRuntime(),
+    storeMode: storeMode(),
+    env: Object.fromEntries(HEALTH_ENV.map((name) => [name, Boolean(process.env[name]?.trim())])),
+    keyKind: keyKind(key),
+    supabaseReachable: false,
+    schemaExposed: null,
+    tableReadable: null,
+    tableWritable: null,
+    notes: [],
+  };
+
+  if (report.keyKind === "publishable") {
+    report.notes.push("SUPABASE_SECRET_KEY looks like a publishable key. Use the secret key instead.");
+  }
+  if (!supabaseConfigured()) {
+    report.notes.push(
+      report.production
+        ? "Supabase env is missing, and production will not fall back to the local file store."
+        : "Supabase env is missing, so local development is using the file store.",
+    );
+    return report;
+  }
+
+  try {
+    const ping = await fetch(`${supabaseUrl()}/rest/v1/`, {
+      headers: supabaseKeyHeaders(key),
+      cache: "no-store",
+    });
+    report.supabaseReachable = ping.status !== 0 && ping.status < 500;
+    if (ping.status === 401) {
+      report.notes.push("Supabase rejected the secret key.");
+    }
+  } catch (err) {
+    report.notes.push(`Could not reach Supabase: ${err instanceof Error ? err.message : String(err)}`);
+    return report;
+  }
+
+  try {
+    const read = await supabaseFetch("store_snapshot?id=eq.current&select=id");
+    const text = await read.text();
+    if (read.ok) {
+      report.schemaExposed = true;
+      report.tableReadable = true;
+    } else {
+      const classified = classifySupabaseFailure(read.status, text);
+      report.notes.push(classified.userMessage);
+      report.schemaExposed = classified.userMessage.includes("not exposed") ? false : report.schemaExposed;
+      report.tableReadable = false;
+    }
+  } catch (err) {
+    report.notes.push(err instanceof Error ? err.message : String(err));
+    report.tableReadable = false;
+  }
+
+  if (report.tableReadable) {
+    try {
+      const current = await readSupabase();
+      await writeSupabase(current);
+      report.tableWritable = true;
+    } catch (err) {
+      report.tableWritable = false;
+      report.notes.push(err instanceof Error ? err.message : String(err));
+    }
+  }
+
+  if (report.schemaExposed && report.tableReadable && report.tableWritable) {
+    report.notes.push("Supabase farmland store is reachable and writable.");
+  }
+  return report;
+}
