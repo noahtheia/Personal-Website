@@ -8,6 +8,14 @@ npm test
 npm run lint
 ```
 
+## Private farmland screen
+
+`/admin/farmland` is an admin-only Illinois farmland valuation and deal screen. It is not linked from the public site. Unauthenticated requests to `/admin` and `/api/admin` are rejected. Seed listings, comps, and rents are imported after sign-in; they are not committed to this public repository.
+
+The live site is served by Vercel. `tradernoah.com` redirects to `https://www.tradernoah.com`, and both that host and `personal-website-theta-gold-22.vercel.app` serve this Next.js app.
+
+Setup, env vars, Supabase, GitHub OAuth, and the daily cron are in the pull request for this feature.
+
 `npm run lint` is ESLint 9 with Next.js's core-web-vitals and TypeScript rules (`eslint.config.mjs`); `next lint` is deprecated in Next 15.5 and asks to be set up interactively.
 
 ## Inflation snapshot

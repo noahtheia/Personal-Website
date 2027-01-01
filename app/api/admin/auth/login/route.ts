@@ -18,10 +18,13 @@ function siteUrl(req: NextRequest): string {
 
 export async function POST(req: NextRequest) {
   let password = "";
+  let nextPath = "";
   try {
     const form = await req.formData();
     const v = form.get("password");
     if (typeof v === "string") password = v;
+    const n = form.get("next");
+    if (typeof n === "string") nextPath = n;
   } catch {
     // ignore — falls through to invalid
   }
@@ -36,6 +39,7 @@ export async function POST(req: NextRequest) {
     cookieValue = serializeSession({
       authed: true,
       exp: Math.floor(Date.now() / 1000) + SESSION_TTL_SECONDS,
+      method: "password",
     });
   } catch (err) {
     const msg = err instanceof Error ? err.message : "session error";
@@ -45,7 +49,8 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const res = NextResponse.redirect(`${base}/admin`, 303);
+  const dest = nextPath.startsWith("/admin") ? nextPath : "/admin/farmland";
+  const res = NextResponse.redirect(`${base}${dest}`, 303);
   res.cookies.set(SESSION_COOKIE, cookieValue, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
