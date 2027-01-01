@@ -3,7 +3,7 @@
     "version": "1.2.0",
     "configSha256": "c4563f9c2b1f836e0f5f7fc78e4e02da9a10d9effdb0fff62944d8004ffcb03f",
     "codeRev": "d48a71448cb9",
-    "generatedAt": "2026-12-31T20:38:49.671Z",
+    "generatedAt": "2027-01-01T20:56:08.566Z",
     "decisionMonth": "2026-11",
     "obsMonths": {
       "g_lvl": [
@@ -54,9 +54,65 @@
       ]
     },
     "marketsAsOf": "2026-11-30",
-    "officialHeld": false,
-    "staleInputs": [],
-    "nextOfficialUpdate": "2027-01-01",
+    "officialHeld": true,
+    "staleInputs": [
+      {
+        "id": "FEDFUNDS",
+        "expected": "2026-12",
+        "last": "2026-11"
+      },
+      {
+        "id": "ONE_YEAR",
+        "expected": "2026-12",
+        "last": "2026-11"
+      },
+      {
+        "id": "BAA10YM",
+        "expected": "2026-12",
+        "last": "2026-11"
+      },
+      {
+        "id": "GS10",
+        "expected": "2026-12",
+        "last": "2026-11"
+      },
+      {
+        "id": "TB3MS",
+        "expected": "2026-12",
+        "last": "2026-11"
+      },
+      {
+        "id": "BAA",
+        "expected": "2026-12",
+        "last": "2026-11"
+      },
+      {
+        "id": "AAA",
+        "expected": "2026-12",
+        "last": "2026-11"
+      },
+      {
+        "id": "DGS2",
+        "expected": "2026-12",
+        "last": "2026-11"
+      },
+      {
+        "id": "DUR return",
+        "expected": "2026-12",
+        "last": "2026-11"
+      },
+      {
+        "id": "IG return",
+        "expected": "2026-12",
+        "last": "2026-11"
+      },
+      {
+        "id": "HY return",
+        "expected": "2026-12",
+        "last": "2026-11"
+      }
+    ],
+    "nextOfficialUpdate": "2027-01-02",
     "statisticsExamined": 1458
   },
   "verdict": {
