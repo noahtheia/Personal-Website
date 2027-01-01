@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { championOf } from "@/lib/farmland/engine";
 import { money, pct } from "@/lib/farmland/format";
-import { loadDb } from "@/lib/farmland/store";
+import { loadDbForPage } from "@/lib/farmland/load-page";
+import { ErrorBanner } from "./ErrorBanner";
 
 export const dynamic = "force-dynamic";
 
@@ -11,7 +12,7 @@ export default async function FarmlandListingsPage({
   searchParams: Promise<{ county?: string; seller?: string; pass?: string; sort?: string }>;
 }) {
   const q = await searchParams;
-  const db = await loadDb();
+  const { db, error } = await loadDbForPage();
   const champion = db.modelVersions.find((m) => m.role === "champion") ?? (db.listings.length ? championOf(db) : null);
   const valuations = new Map(
     db.valuations.filter((v) => !champion || v.modelVersionId === champion.id).map((v) => [v.listingId, v]),
@@ -37,6 +38,7 @@ export default async function FarmlandListingsPage({
 
   return (
     <div>
+      <ErrorBanner error={error ?? undefined} />
       <p className="text-sm text-muted">
         {db.listings.length} listings · {db.comps.length} comps · champion {champion ? `v${champion.version}` : "none"} · store {process.env.SUPABASE_URL ? "Supabase" : "local"}
       </p>

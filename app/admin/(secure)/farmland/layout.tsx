@@ -7,6 +7,7 @@ const LINKS = [
   { href: "/admin/farmland/models", label: "Models" },
   { href: "/admin/farmland/settings", label: "Settings" },
   { href: "/admin/farmland/import", label: "Import" },
+  { href: "/admin/farmland/health", label: "Health" },
 ];
 
 export default function FarmlandLayout({ children }: { children: React.ReactNode }) {

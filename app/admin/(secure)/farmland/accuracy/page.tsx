@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { errorHistogram } from "@/lib/farmland/metrics";
 import { money, pct } from "@/lib/farmland/format";
-import { loadDb } from "@/lib/farmland/store";
+import { loadDbForPage } from "@/lib/farmland/load-page";
+import { ErrorBanner } from "../ErrorBanner";
 import { summarizeErrors } from "@/lib/farmland/metrics";
 
 export const dynamic = "force-dynamic";
 
 export default async function AccuracyPage() {
-  const db = await loadDb();
+  const { db, error } = await loadDbForPage();
   const champion = db.modelVersions.find((m) => m.role === "champion");
   const bt = champion ? db.backtests.filter((b) => b.modelVersionId === champion.id).at(-1) : null;
   const wf = bt?.walkForward;
@@ -27,6 +28,7 @@ export default async function AccuracyPage() {
 
   return (
     <div className="space-y-8">
+      <ErrorBanner error={error ?? undefined} />
       <section className="rounded-sm border border-[var(--accent-warm)] bg-[#fff8e1] p-4">
         <h2 className="font-display text-lg font-semibold">Live forward record</h2>
         <p className="mt-1 text-xs text-muted">Predictions frozen before the sale. This is the out-of-sample score.</p>

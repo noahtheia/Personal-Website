@@ -1,13 +1,16 @@
-import { NextResponse, type NextRequest } from "next/server";
-import { requireAdminSession } from "@/lib/require-admin";
+import { type NextRequest } from "next/server";
+import { redirectOk, redirectWithError, requireAdminOr401 } from "@/lib/farmland/admin-action";
 import { revalueAndPersist } from "@/lib/farmland/engine";
 
+export const maxDuration = 60;
+
 export async function POST(req: NextRequest) {
+  const denied = await requireAdminOr401();
+  if (denied) return denied;
   try {
-    await requireAdminSession();
-  } catch {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    await revalueAndPersist();
+    return redirectOk(req, "/admin/farmland");
+  } catch (err) {
+    return redirectWithError(req, "/admin/farmland/settings", err);
   }
-  await revalueAndPersist();
-  return NextResponse.redirect(new URL("/admin/farmland", req.url), 303);
 }
