@@ -1,0 +1,8 @@
+{
+  "crons": [
+    {
+      "path": "/api/cron/farmland",
+      "schedule": "0 11 * * *"
+    }
+  ]
+}

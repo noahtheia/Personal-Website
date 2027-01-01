@@ -5,7 +5,13 @@ import { NewPostForm } from "@/app/admin/NewPostForm";
 export const dynamic = "force-dynamic";
 
 export default async function AdminPostsPage() {
-  const posts = await listPostsAction();
+  let posts: Awaited<ReturnType<typeof listPostsAction>> = [];
+  let loadError: string | null = null;
+  try {
+    posts = await listPostsAction();
+  } catch (err) {
+    loadError = err instanceof Error ? err.message : "Could not load posts.";
+  }
 
   return (
     <div className="grid gap-8 lg:grid-cols-[1fr_320px]">
@@ -15,6 +21,11 @@ export default async function AdminPostsPage() {
           Saves write straight to <code>content/posts/*.mdx</code> — on the live site that&rsquo;s a
           GitHub commit on <code>main</code>; in <code>npm run dev</code> it&rsquo;s a local file write.
         </p>
+        {loadError ? (
+          <p className="mt-3 rounded-sm border border-[var(--negative)] bg-[#fdecea] px-3 py-2 text-xs text-[var(--negative)]">
+            {loadError} Farmland screening is still available under Farmland.
+          </p>
+        ) : null}
         <ul className="mt-5 divide-y divide-rule border-y border-rule">
           {posts.length === 0 ? (
             <li className="py-6 text-sm text-muted">No posts yet. Create one →</li>

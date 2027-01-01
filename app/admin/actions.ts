@@ -33,6 +33,12 @@ async function requireAdminToken(): Promise<string> {
   return getGithubToken();
 }
 
+async function requireSignedIn(): Promise<void> {
+  const cookieStore = await cookies();
+  const session = verifySessionCookie(cookieStore.get(SESSION_COOKIE)?.value);
+  if (!session) throw new Error("Not signed in.");
+}
+
 function repoPath(slug: string): string {
   if (!SLUG_RE.test(slug)) throw new Error(`Invalid slug: ${slug}`);
   return `${POSTS_DIR_REL}/${slug}.mdx`;
@@ -55,6 +61,7 @@ export type AdminPostSummary = {
 };
 
 export async function listPostsAction(): Promise<AdminPostSummary[]> {
+  await requireSignedIn();
   if (isDev()) {
     if (!fs.existsSync(POSTS_DIR_ABS)) return [];
     const files = fs.readdirSync(POSTS_DIR_ABS).filter((f) => f.endsWith(".mdx"));
@@ -110,6 +117,7 @@ export type AdminPostFile = {
 };
 
 export async function loadPostAction(slug: string): Promise<AdminPostFile | null> {
+  await requireSignedIn();
   if (isDev()) {
     const file = fsPath(slug);
     if (!fs.existsSync(file)) return null;
@@ -176,6 +184,11 @@ export async function savePostAction(
   frontmatter: PostFrontmatter,
   body: string,
 ): Promise<SaveResult> {
+  try {
+    await requireSignedIn();
+  } catch {
+    return { ok: false, error: "Not signed in." };
+  }
   if (!frontmatter.title?.trim()) return { ok: false, error: "Title is required." };
   if (!frontmatter.date?.trim()) return { ok: false, error: "Date is required." };
   if (!/^\d{4}-\d{2}-\d{2}$/.test(frontmatter.date)) {
@@ -231,6 +244,11 @@ export async function createPostAction(
   slug: string,
   title: string,
 ): Promise<CreateResult> {
+  try {
+    await requireSignedIn();
+  } catch {
+    return { ok: false, error: "Not signed in." };
+  }
   if (!SLUG_RE.test(slug)) {
     return { ok: false, error: "Slug must be lowercase letters, digits, and hyphens." };
   }
