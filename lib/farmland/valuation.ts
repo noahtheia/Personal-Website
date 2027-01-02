@@ -24,6 +24,7 @@ import type {
   PiTierValue,
   ValuationResult,
 } from "./types.ts";
+import { valueListingV2 } from "./valuation-v2.ts";
 
 export type ValuationContext = {
   comps: Comp[];
@@ -112,23 +113,8 @@ function calibratedPpi(
   return { value: null, source: "no PI comps", used: [] };
 }
 
-export function expectedRentPerAcre(
-  listing: Pick<Listing, "county" | "pi">,
-  county: CountyRef | undefined,
-  assumptions: ModelAssumptions,
-): { rent: number | null; source: string } {
-  const base = county?.usdaCashRent2026 ?? null;
-  if (base == null) return { rent: null, source: "no USDA county cash rent" };
-  if (listing.pi == null || county?.typicalPi == null || !(county.typicalPi > 0)) {
-    return { rent: base, source: "USDA 2026 county cash rent" };
-  }
-  const ratio = listing.pi / county.typicalPi;
-  const rent = base * ratio ** assumptions.piRentElasticity;
-  return {
-    rent,
-    source: `USDA 2026 county rent × (PI / typical PI)^${assumptions.piRentElasticity.toFixed(2)}`,
-  };
-}
+import { expectedRentPerAcre } from "./rent.ts";
+export { expectedRentPerAcre };
 
 function confidenceBand(
   fair: number,
@@ -155,6 +141,13 @@ function confidenceBand(
 }
 
 export function valueListing(listing: Listing, ctx: ValuationContext): ValuationResult {
+  if (ctx.model.method === "v2-tillable" || ctx.model.method.startsWith("v2")) {
+    return valueListingV2(listing, ctx);
+  }
+  return valueListingV1(listing, ctx);
+}
+
+export function valueListingV1(listing: Listing, ctx: ValuationContext): ValuationResult {
   const assumptions = mergeAssumptions(ctx.model.assumptions);
   const countyName = normalizeCounty(listing.county);
   const county = lookupCounty(ctx.counties, countyName);
@@ -363,7 +356,7 @@ export function listingFromComp(comp: Comp): Listing {
     county: comp.county,
     township: null,
     acres: comp.acres,
-    tillableAcres: null,
+    tillableAcres: comp.tillableAcres ?? null,
     pi: comp.pi,
     csr: null,
     saleType: "auction",

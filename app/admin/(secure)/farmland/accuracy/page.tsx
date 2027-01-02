@@ -4,13 +4,22 @@ import { money, pct } from "@/lib/farmland/format";
 import { loadDbForPage } from "@/lib/farmland/load-page";
 import { ErrorBanner } from "../ErrorBanner";
 import { summarizeErrors } from "@/lib/farmland/metrics";
+import type { BacktestReport, FarmlandDb, MetricSummary } from "@/lib/farmland/types";
 
 export const dynamic = "force-dynamic";
 
-export default async function AccuracyPage() {
+export default async function AccuracyPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string }>;
+}) {
+  const { error: actionError } = await searchParams;
   const { db, error } = await loadDbForPage();
   const champion = db.modelVersions.find((m) => m.role === "champion");
-  const bt = champion ? db.backtests.filter((b) => b.modelVersionId === champion.id).at(-1) : null;
+  const challenger = db.modelVersions.find((m) => m.method === "v2-tillable" && m.role === "challenger")
+    ?? db.modelVersions.find((m) => m.role === "challenger");
+  const bt = champion ? latest(db, champion.id) : null;
+  const challBt = challenger ? latest(db, challenger.id) : null;
   const wf = bt?.walkForward;
   const live = db.forwardPredictions.filter((p) => p.actualPricePerAcre != null);
   const liveMetrics = summarizeErrors(
@@ -28,7 +37,14 @@ export default async function AccuracyPage() {
 
   return (
     <div className="space-y-8">
-      <ErrorBanner error={error ?? undefined} />
+      <ErrorBanner error={actionError ?? error ?? undefined} />
+      <form action="/api/admin/farmland/backtest" method="post">
+        <button className="rounded-sm border border-[var(--accent-warm)] bg-[var(--accent-warm)] px-3 py-1.5 font-sans text-xs font-semibold" type="submit">
+          Run backtest
+        </button>
+        <span className="ml-2 font-sans text-xs text-muted">Re-runs v1 and v2 on the comps already stored. Does not re-import.</span>
+      </form>
+
       <section className="rounded-sm border border-[var(--accent-warm)] bg-[#fff8e1] p-4">
         <h2 className="font-display text-lg font-semibold">Live forward record</h2>
         <p className="mt-1 text-xs text-muted">Predictions frozen before the sale. This is the out-of-sample score.</p>
@@ -41,18 +57,20 @@ export default async function AccuracyPage() {
       </section>
 
       <section>
+        <h2 className="font-display text-lg font-semibold">Champion vs challenger</h2>
+        <p className="mt-1 text-xs text-muted">Same sales, walk-forward. Promote only if the challenger wins MdAPE without worse coverage calibration.</p>
+        <CompareTable
+          leftLabel={champion ? `v${champion.version} champion` : "Champion"}
+          rightLabel={challenger ? `v${challenger.version} challenger` : "Challenger"}
+          left={wf}
+          right={challBt?.walkForward}
+        />
+      </section>
+
+      <section>
         <h2 className="font-display text-lg font-semibold">Walk-forward backtest {champion ? `· v${champion.version}` : ""}</h2>
         <p className="mt-1 text-xs text-muted">Each sale is valued with only earlier comps. Leave-one-out MdAPE: {pct(bt?.leaveOneOut.metrics.mdape)}.</p>
-        <div className="mt-3 grid grid-cols-2 gap-3 font-sans text-xs sm:grid-cols-4">
-          <Stat label="Sales scored" value={String(wf?.metrics.n ?? 0)} />
-          <Stat label="MdAPE" value={pct(wf?.metrics.mdape)} />
-          <Stat label="Bias" value={pct(wf?.metrics.bias)} />
-          <Stat label="Within 10%" value={pct(wf?.metrics.within10)} />
-          <Stat label="Within 5%" value={pct(wf?.metrics.within5)} />
-          <Stat label="Within 15%" value={pct(wf?.metrics.within15)} />
-          <Stat label="Interval coverage" value={pct(wf?.metrics.intervalCoverage)} />
-          <Stat label="Claimed coverage" value={pct(wf?.metrics.claimedCoverage)} />
-        </div>
+        <MetricGrid metrics={wf?.metrics} loo={bt?.leaveOneOut.metrics.mdape} />
         {wf?.rentMetrics ? (
           <p className="mt-3 text-xs">Rent MdAPE {pct(wf.rentMetrics.mdape)} on {wf.rentMetrics.n} known rents.</p>
         ) : (
@@ -74,21 +92,7 @@ export default async function AccuracyPage() {
 
       <section>
         <h2 className="font-display text-lg font-semibold">Segments</h2>
-        <table className="mt-2 w-full text-left font-sans text-xs">
-          <thead><tr className="border-b border-rule text-muted"><th className="py-1">Dimension</th><th>Segment</th><th>n</th><th>MdAPE</th><th>Bias</th><th>Within 10%</th></tr></thead>
-          <tbody>
-            {(wf?.segments ?? []).map((s) => (
-              <tr key={`${s.dimension}-${s.segment}`} className="border-b border-rule">
-                <td className="py-1">{s.dimension}</td>
-                <td>{s.segment}</td>
-                <td>{s.n}</td>
-                <td>{pct(s.mdape)}</td>
-                <td>{pct(s.bias)}</td>
-                <td>{pct(s.within10)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <SegmentCompare left={wf} right={challBt?.walkForward} />
       </section>
 
       <section>
@@ -120,6 +124,97 @@ export default async function AccuracyPage() {
           </tbody>
         </table>
       </section>
+    </div>
+  );
+}
+
+function latest(db: FarmlandDb, modelVersionId: string) {
+  return db.backtests.filter((b) => b.modelVersionId === modelVersionId).at(-1) ?? null;
+}
+
+function CompareTable({
+  leftLabel,
+  rightLabel,
+  left,
+  right,
+}: {
+  leftLabel: string;
+  rightLabel: string;
+  left?: BacktestReport;
+  right?: BacktestReport;
+}) {
+  const rows: Array<[string, string, string]> = [
+    ["n", String(left?.metrics.n ?? "—"), String(right?.metrics.n ?? "—")],
+    ["MdAPE", pct(left?.metrics.mdape), pct(right?.metrics.mdape)],
+    ["MAPE", pct(left?.metrics.mape), pct(right?.metrics.mape)],
+    ["Bias", pct(left?.metrics.bias), pct(right?.metrics.bias)],
+    ["Within 10%", pct(left?.metrics.within10), pct(right?.metrics.within10)],
+    ["Coverage", pct(left?.metrics.intervalCoverage), pct(right?.metrics.intervalCoverage)],
+    ["Claimed", pct(left?.metrics.claimedCoverage), pct(right?.metrics.claimedCoverage)],
+  ];
+  return (
+    <table className="mt-2 w-full text-left font-sans text-xs">
+      <thead><tr className="border-b border-rule text-muted"><th className="py-1">Metric</th><th>{leftLabel}</th><th>{rightLabel}</th></tr></thead>
+      <tbody>
+        {rows.map(([label, a, b]) => (
+          <tr key={label} className="border-b border-rule"><td className="py-1">{label}</td><td>{a}</td><td>{b}</td></tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+function SegmentCompare({ left, right }: { left?: BacktestReport; right?: BacktestReport }) {
+  const dims = new Set(["landUse", "piTier", "size"]);
+  const keys = new Map<string, { dimension: string; segment: string }>();
+  for (const report of [left, right]) {
+    for (const row of report?.segments ?? []) {
+      if (!dims.has(row.dimension)) continue;
+      keys.set(`${row.dimension}|${row.segment}`, { dimension: row.dimension, segment: row.segment });
+    }
+  }
+  const find = (report: BacktestReport | undefined, dimension: string, segment: string) =>
+    report?.segments.find((s) => s.dimension === dimension && s.segment === segment);
+  return (
+    <table className="mt-2 w-full text-left font-sans text-xs">
+      <thead>
+        <tr className="border-b border-rule text-muted">
+          <th className="py-1">Dimension</th><th>Segment</th><th>v1 n</th><th>v1 MdAPE</th><th>v1 bias</th><th>v2 n</th><th>v2 MdAPE</th><th>v2 bias</th>
+        </tr>
+      </thead>
+      <tbody>
+        {[...keys.values()].map(({ dimension, segment }) => {
+          const a = find(left, dimension, segment);
+          const b = find(right, dimension, segment);
+          return (
+            <tr key={`${dimension}-${segment}`} className="border-b border-rule">
+              <td className="py-1">{dimension}</td>
+              <td>{segment}</td>
+              <td>{a?.n ?? "—"}</td>
+              <td>{pct(a?.mdape)}</td>
+              <td>{pct(a?.bias)}</td>
+              <td>{b?.n ?? "—"}</td>
+              <td>{pct(b?.mdape)}</td>
+              <td>{pct(b?.bias)}</td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  );
+}
+
+function MetricGrid({ metrics, loo }: { metrics?: MetricSummary; loo?: number | null }) {
+  return (
+    <div className="mt-3 grid grid-cols-2 gap-3 font-sans text-xs sm:grid-cols-4">
+      <Stat label="Sales scored" value={String(metrics?.n ?? 0)} />
+      <Stat label="MdAPE" value={pct(metrics?.mdape)} />
+      <Stat label="Bias" value={pct(metrics?.bias)} />
+      <Stat label="Within 10%" value={pct(metrics?.within10)} />
+      <Stat label="Within 5%" value={pct(metrics?.within5)} />
+      <Stat label="Within 15%" value={pct(metrics?.within15)} />
+      <Stat label="Interval coverage" value={pct(metrics?.intervalCoverage)} />
+      <Stat label="LOO MdAPE" value={pct(loo)} />
     </div>
   );
 }

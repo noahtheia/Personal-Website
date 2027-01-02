@@ -83,6 +83,7 @@ export function parseAuctionCsv(text: string): Comp[] {
       countyMedian: num(row.cmed),
       url: row.url || null,
       actualRentPerAcre: num(row.rent),
+      tillableAcres: num(row.tillableAcres || row.till || row.tillable),
     } satisfies Comp;
   }).filter((c) => c.pricePerAcre > 0 && c.saleDate);
 }

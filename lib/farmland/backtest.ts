@@ -1,5 +1,7 @@
 import { piTier, regionForCounty, sizeBucket } from "./counties.ts";
 import { absPctError, pctError, summarizeErrors } from "./metrics.ts";
+import { calibratedInterval, type Residual } from "./intervals.ts";
+import { isV2Model } from "./valuation-v2.ts";
 import { expectedRentPerAcre, listingFromComp, valueListing, type ValuationContext } from "./valuation.ts";
 import type {
   BacktestPoint,
@@ -117,6 +119,7 @@ function runMethod(
 ): BacktestReport {
   const ordered = comps.slice().sort((a, b) => a.saleDate.localeCompare(b.saleDate) || a.id.localeCompare(b.id));
   const points: BacktestPoint[] = [];
+  const residuals: Residual[] = isV2Model(model) ? walkForwardResiduals(ordered, counties, piTierValues, model) : [];
   for (const sale of ordered) {
     const ctx: ValuationContext = {
       comps: ordered,
@@ -134,15 +137,22 @@ function runMethod(
       listing.auctionDate = null;
     }
     const valuation = valueListing(listing, ctx);
-    points.push(
-      pointFrom(
-        sale,
+    let low = valuation.fairValueLow;
+    let high = valuation.fairValueHigh;
+    if (isV2Model(model) && valuation.fairValuePerAcre != null) {
+      const band = calibratedInterval(
         valuation.fairValuePerAcre,
-        valuation.fairValueLow,
-        valuation.fairValueHigh,
+        sale.landUse,
         valuation.compsUsed.length,
-      ),
-    );
+        residuals,
+        sale.saleDate,
+      );
+      if (band) {
+        low = band.low;
+        high = band.high;
+      }
+    }
+    points.push(pointFrom(sale, valuation.fairValuePerAcre, low, high, valuation.compsUsed.length));
   }
   const scored = method === "walk_forward" ? points.filter((p) => p.nCompsUsed > 0 || p.predicted != null) : points;
   const misses = scored
@@ -160,6 +170,29 @@ function runMethod(
     points: scored,
     trend: trend(scored),
   };
+}
+
+function walkForwardResiduals(
+  ordered: Comp[],
+  counties: CountyRef[],
+  piTierValues: PiTierValue[],
+  model: ModelVersion,
+): Residual[] {
+  const residuals: Residual[] = [];
+  for (const sale of ordered) {
+    const listing = listingFromComp(sale);
+    listing.status = "sold";
+    listing.auctionDate = sale.saleDate;
+    const valuation = valueListing(listing, { comps: ordered, counties, piTierValues, model });
+    if (valuation.fairValuePerAcre == null) continue;
+    residuals.push({
+      saleDate: sale.saleDate,
+      landUse: sale.landUse,
+      nCompsUsed: valuation.compsUsed.length,
+      pctError: (sale.pricePerAcre - valuation.fairValuePerAcre) / valuation.fairValuePerAcre,
+    });
+  }
+  return residuals;
 }
 
 export function runBacktests(
