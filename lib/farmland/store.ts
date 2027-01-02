@@ -38,7 +38,7 @@ export function keyKind(key: string): "missing" | "secret" | "legacy_jwt" | "pub
   return "unknown";
 }
 
-async function supabaseFetch(pathname: string, init: RequestInit = {}): Promise<Response> {
+export async function supabaseFetch(pathname: string, init: RequestInit = {}): Promise<Response> {
   const url = supabaseUrl();
   const key = supabaseKey();
   if (!url || !key) {
@@ -95,10 +95,12 @@ async function readSupabase(): Promise<FarmlandDb> {
 }
 
 async function writeSupabase(db: FarmlandDb): Promise<void> {
+  const { compactBacktests } = await import("./backtest-store.ts");
+  const payload = compactBacktests(db);
   const res = await supabaseFetch("store_snapshot", {
     method: "POST",
     headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
-    body: JSON.stringify({ id: "current", payload: db, updated_at: new Date().toISOString() }),
+    body: JSON.stringify({ id: "current", payload, updated_at: new Date().toISOString() }),
   });
   await readSupabaseResponse(res, "snapshot write");
 }

@@ -71,4 +71,14 @@ describe("walk-forward backtest", () => {
     assert.equal(leaveOneOut.points.length, 4);
     assert.ok((leaveOneOut.metrics.n ?? 0) >= 3);
   });
+
+  it("caps neighbour pools instead of scanning every comp", async () => {
+    const { neighbourPool } = await import("./backtest.ts");
+    const many = Array.from({ length: 250 }, (_, i) => comp(`n${i}`, `2026-01-${String((i % 27) + 1).padStart(2, "0")}`, 12000));
+    const byCounty = new Map([["McLean", many]]);
+    const byRegion = new Map([["Central", many]]);
+    const pool = neighbourPool(many[0], byCounty, byRegion, many);
+    assert.equal(pool.length, 200);
+    assert.ok(pool.length < many.length);
+  });
 });
