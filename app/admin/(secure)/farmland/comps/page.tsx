@@ -45,6 +45,7 @@ export default async function CompsPage({
               <th className="py-2 pr-3">$/PI</th>
               <th className="py-2 pr-3">Seller</th>
               <th className="py-2 pr-3">Use</th>
+              <th className="py-2 pr-3">Energy lease</th>
             </tr>
           </thead>
           <tbody>
@@ -59,6 +60,7 @@ export default async function CompsPage({
                 <td className="py-2 pr-3">{c.pi ? num(c.pricePerAcre / c.pi, 1) : "—"}</td>
                 <td className="py-2 pr-3">{c.sellerType}</td>
                 <td className="py-2 pr-3">{c.landUse}</td>
+                <td className="py-2 pr-3">{c.energyLease == null ? "—" : c.energyLease ? "yes" : "no"}</td>
               </tr>
             ))}
           </tbody>

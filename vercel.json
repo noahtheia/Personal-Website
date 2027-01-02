@@ -3,6 +3,10 @@
     {
       "path": "/api/cron/farmland",
       "schedule": "0 11 * * *"
+    },
+    {
+      "path": "/api/cron/farmland-sourcing",
+      "schedule": "0 12 * * *"
     }
   ]
 }

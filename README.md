@@ -18,6 +18,10 @@ After the migration, expose the `farmland` schema in Supabase Data API settings.
 
 v2 is a challenger that prices tillable and non-tillable acres separately and calibrates intervals from earlier walk-forward residuals. After deploy, open `/admin/farmland/accuracy` and click **Run backtest**. That registers v2 if needed and re-scores the comps already in the store. Promote stays manual and is refused unless v2 beats the champion on walk-forward MdAPE without worse coverage calibration.
 
+`/admin/farmland/sourcing` lists newly found Illinois opportunities. Run `supabase/migrations/20270102190000_sourcing.sql` after the original farmland migration. Vercel Hobby can call `/api/cron/farmland-sourcing` once a day. `.github/workflows/farmland-sourcing.yml` calls the same `CRON_SECRET` endpoint twice a day when repository secrets `CRON_SECRET` and `FARMLAND_CRON_URL` are set. Set `FARMLAND_ALERT_EMAIL` only if Resend should email a digest of newly flagged deals.
+
+Power proximity uses a committed lookup in `data/farmland/power-lookup.json`, built from HIFLD substations and transmission lines plus Census 2024 county internal points. Distances are from the county centroid unless a parcel coordinate is known. Near-power is an option-value flag, not part of fair value. Energy-lease and upgrade scenarios sit beside the base IRR and do not change champion model math.
+
 Setup, env vars, Supabase, GitHub OAuth, and the daily cron are in the pull request for this feature.
 
 `npm run lint` is ESLint 9 with Next.js's core-web-vitals and TypeScript rules (`eslint.config.mjs`); `next lint` is deprecated in Next 15.5 and asks to be set up interactively.
