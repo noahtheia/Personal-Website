@@ -3,6 +3,8 @@ import { errorHistogram } from "@/lib/farmland/metrics";
 import { money, pct } from "@/lib/farmland/format";
 import { loadDbForPage } from "@/lib/farmland/load-page";
 import { ErrorBanner } from "../ErrorBanner";
+import { JobProgress } from "../JobProgress";
+import { listBacktestRuns, loadBacktestPoints } from "@/lib/farmland/backtest-store";
 import { summarizeErrors } from "@/lib/farmland/metrics";
 import type { BacktestReport, FarmlandDb, MetricSummary } from "@/lib/farmland/types";
 
@@ -11,15 +13,22 @@ export const dynamic = "force-dynamic";
 export default async function AccuracyPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; job?: string }>;
 }) {
-  const { error: actionError } = await searchParams;
+  const { error: actionError, job } = await searchParams;
   const { db, error } = await loadDbForPage();
   const champion = db.modelVersions.find((m) => m.role === "champion");
   const challenger = db.modelVersions.find((m) => m.method === "v2-tillable" && m.role === "challenger")
     ?? db.modelVersions.find((m) => m.role === "challenger");
   const bt = champion ? latest(db, champion.id) : null;
   const challBt = challenger ? latest(db, challenger.id) : null;
+  if (bt && bt.walkForward.points.length === 0) {
+    bt.walkForward.points = await loadBacktestPoints(bt.id, "walk_forward");
+  }
+  if (challBt && challBt.walkForward.points.length === 0) {
+    challBt.walkForward.points = await loadBacktestPoints(challBt.id, "walk_forward");
+  }
+  const history = await listBacktestRuns(12);
   const wf = bt?.walkForward;
   const live = db.forwardPredictions.filter((p) => p.actualPricePerAcre != null);
   const liveMetrics = summarizeErrors(
@@ -38,6 +47,7 @@ export default async function AccuracyPage({
   return (
     <div className="space-y-8">
       <ErrorBanner error={actionError ?? error ?? undefined} />
+      <JobProgress jobId={job} />
       <form action="/api/admin/farmland/backtest" method="post">
         <button className="rounded-sm border border-[var(--accent-warm)] bg-[var(--accent-warm)] px-3 py-1.5 font-sans text-xs font-semibold" type="submit">
           Run backtest
@@ -76,6 +86,21 @@ export default async function AccuracyPage({
         ) : (
           <p className="mt-3 text-xs text-muted">No listing-level actual rents are in the current dataset, so the rent backtest is waiting on known leases.</p>
         )}
+      </section>
+
+      <section>
+        <h2 className="font-display text-lg font-semibold">Backtest history</h2>
+        <ul className="mt-2 font-sans text-xs">
+          {(history.length ? history : db.backtests.slice().reverse().slice(0, 12).map((run) => ({
+            id: run.id,
+            modelVersionId: run.modelVersionId,
+            ranAt: run.ranAt,
+            walkMdape: run.walkForward.metrics.mdape,
+            looMdape: run.leaveOneOut.metrics.mdape,
+          }))).map((run) => (
+            <li key={run.id}>{run.ranAt.slice(0, 16)} · {run.modelVersionId} · walk-forward {run.walkMdape == null ? "—" : `${(run.walkMdape * 100).toFixed(1)}%`} · leave-one-out {run.looMdape == null ? "—" : `${(run.looMdape * 100).toFixed(1)}%`}</li>
+          ))}
+        </ul>
       </section>
 
       <section>

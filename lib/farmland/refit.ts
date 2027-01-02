@@ -72,7 +72,7 @@ export function refitAssumptions(
       id: `${champion.id}-probe-${weight}`,
       assumptions,
     };
-    const mdape = runBacktests(comps, counties, piTierValues, probe).walkForward.metrics.mdape;
+    const mdape = runBacktests(comps, counties, piTierValues, probe, { methods: ["walk_forward"] }).walkForward.metrics.mdape;
     if (mdape != null && mdape < bestMdape) {
       bestMdape = mdape;
       bestWeight = weight;

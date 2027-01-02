@@ -1,21 +1,23 @@
 import { pct } from "@/lib/farmland/format";
 import { loadDbForPage } from "@/lib/farmland/load-page";
 import { ErrorBanner } from "../ErrorBanner";
+import { JobProgress } from "../JobProgress";
 
 export const dynamic = "force-dynamic";
 
 export default async function ModelsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; job?: string }>;
 }) {
-  const { error } = await searchParams;
+  const { error, job } = await searchParams;
   const loaded = await loadDbForPage();
   const db = loaded.db;
   const versions = db.modelVersions.slice().sort((a, b) => b.version - a.version);
   return (
     <div>
       <ErrorBanner error={error ?? loaded.error ?? undefined} />
+      <JobProgress jobId={job} />
       <p className="text-sm text-muted">Every assumption or method change creates a version. Challengers are backtested on the same sales as the champion. Promotion is refused unless the challenger beats champion walk-forward MdAPE without worse coverage calibration. Prior champion backtests stay in history.</p>
       <form action="/api/admin/farmland/backtest" method="post" className="mt-3">
         <button className="rounded-sm border border-rule px-3 py-1.5 font-sans text-xs" type="submit">Run backtest</button>

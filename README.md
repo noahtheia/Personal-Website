@@ -16,7 +16,7 @@ The live site is served by Vercel. `tradernoah.com` redirects to `https://www.tr
 
 After the migration, expose the `farmland` schema in Supabase Data API settings. `/admin/farmland/health` reports whether the named env vars are set, whether the schema is exposed, and whether `store_snapshot` is readable and writable. Production never writes the local file store.
 
-v2 is a challenger that prices tillable and non-tillable acres separately and calibrates intervals from earlier walk-forward residuals. After deploy, open `/admin/farmland/accuracy` and click **Run backtest**. That registers v2 if needed and re-scores the comps already in the store. Promote stays manual and is refused unless v2 beats the champion on walk-forward MdAPE without worse coverage calibration.
+v2 is a challenger that prices tillable and non-tillable acres separately and calibrates intervals from earlier walk-forward residuals. After deploy, run `supabase/migrations/20270102193000_backtest_jobs.sql`, then open `/admin/farmland/accuracy` and click **Run backtest**. The page polls the job until it finishes. Point arrays are stored in `farmland.backtest_points`; the snapshot keeps summary metrics and the latest run per model. Promote stays manual and is refused unless v2 beats the champion on walk-forward MdAPE without worse coverage calibration.
 
 Setup, env vars, Supabase, GitHub OAuth, and the daily cron are in the pull request for this feature.
 
