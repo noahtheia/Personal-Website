@@ -1,0 +1,31 @@
+name: Farmland sourcing ingest
+
+# Vercel Hobby cron jobs can run only once per day. This workflow calls the
+# CRON_SECRET-protected endpoint more often so November–March checks can run
+# twice a day. The endpoint itself skips sources that are not yet due.
+#
+# Required repository secrets:
+#   CRON_SECRET          same value as the Vercel env var
+#   FARMLAND_CRON_URL    https://www.tradernoah.com
+
+on:
+  schedule:
+    - cron: "20 6,18 * * *"
+  workflow_dispatch:
+
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Call sourcing cron
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          FARMLAND_CRON_URL: ${{ secrets.FARMLAND_CRON_URL }}
+        run: |
+          if [ -z "$CRON_SECRET" ] || [ -z "$FARMLAND_CRON_URL" ]; then
+            echo "Set CRON_SECRET and FARMLAND_CRON_URL repository secrets."
+            exit 1
+          fi
+          curl -fsS -X POST \
+            -H "Authorization: Bearer ${CRON_SECRET}" \
+            "${FARMLAND_CRON_URL%/}/api/cron/farmland-sourcing"

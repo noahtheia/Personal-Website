@@ -73,6 +73,8 @@ export type Comp = {
   url: string | null;
   actualRentPerAcre: number | null;
   tillableAcres?: number | null;
+  /** True when the sale record states a wind, solar, battery, pipeline, pore-space, or tower lease. Not used in champion math. */
+  energyLease?: boolean | null;
 };
 
 export type CountyRef = {

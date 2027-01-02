@@ -2,6 +2,7 @@ import Link from "next/link";
 
 const LINKS = [
   { href: "/admin/farmland", label: "Listings" },
+  { href: "/admin/farmland/sourcing", label: "Sourcing" },
   { href: "/admin/farmland/accuracy", label: "Accuracy" },
   { href: "/admin/farmland/comps", label: "Comps" },
   { href: "/admin/farmland/models", label: "Models" },

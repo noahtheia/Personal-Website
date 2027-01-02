@@ -46,7 +46,7 @@ export const firstMidAdapter: SourceAdapter = {
   label: "First Mid Ag Services",
   listingUrl: /^https?:\/\/(www\.)?firstmidag\.com\/listing\/[^/?#]+/i,
   seedPages: [
-    "https://www.firstmidag.com/farmland-for-sale/",
+    "https://www.firstmidag.com/farms-for-sale/",
     "https://www.firstmidag.com/illinois-farms-for-sale/",
   ],
   discover(html) {

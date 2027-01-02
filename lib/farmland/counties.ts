@@ -16,7 +16,13 @@ const COUNTY_ALIASES: Record<string, string> = {
   "rock island": "Rock Island",
   jodaviess: "Jo Daviess",
   "jo daviess": "Jo Daviess",
+  dekalb: "DeKalb",
 };
+
+export function isIllinoisCounty(name: string | null | undefined): boolean {
+  const county = normalizeCounty(name);
+  return Boolean(county && DRIVE_HOURS[county] != null);
+}
 
 export function normalizeCounty(name: string | null | undefined): string {
   if (!name) return "";
