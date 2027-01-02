@@ -20,7 +20,11 @@ v2 is a challenger that prices tillable and non-tillable acres separately and ca
 
 `/admin/farmland/sourcing` lists newly found Illinois opportunities. Run `supabase/migrations/20270102190000_sourcing.sql` after the original farmland migration. Vercel Hobby can call `/api/cron/farmland-sourcing` once a day. `.github/workflows/farmland-sourcing.yml` calls the same `CRON_SECRET` endpoint twice a day when repository secrets `CRON_SECRET` and `FARMLAND_CRON_URL` are set. Set `FARMLAND_ALERT_EMAIL` only if Resend should email a digest of newly flagged deals.
 
-Power proximity uses a committed lookup in `data/farmland/power-lookup.json`, built from HIFLD substations and transmission lines plus Census 2024 county internal points. Distances are from the county centroid unless a parcel coordinate is known. Near-power is an option-value flag, not part of fair value. Energy-lease and upgrade scenarios sit beside the base IRR and do not change champion model math.
+Power proximity uses a committed lookup in `data/farmland/power-lookup.json`, built from HIFLD substations and transmission lines plus Census 2024 county internal points. Distances are from the county centroid unless a parcel coordinate is known. Near-power is an option-value flag, not part of fair value. Energy income is shown beside the returns, weighted by its odds, and never enters fair value or a bid.
+
+Bids and returns come from `lib/farmland/returns.ts`, with the target and costs in `lib/farmland/underwriting.ts`. The default target is 8% a year over 10 years with no debt, after property tax, management, and insurance, before income tax. The **farm-only bid** is the highest price that earns the target with nothing improved. The **walk-away price** also counts improvements you have entered numbers for: a rent reset, drainage, or a split. Neither goes above as-is value. Change the target on `/admin/farmland/settings`. Settings and per-farm facts are stored as rows in `farmland.sourcing_settings`, so there is no extra migration. They do not change the price models.
+
+Sourcing reads all firms at the same time, pages within a firm one by one at the site's crawl delay, and continues a long list where the last run stopped.
 
 Setup, env vars, Supabase, GitHub OAuth, and the daily cron are in the pull request for this feature.
 

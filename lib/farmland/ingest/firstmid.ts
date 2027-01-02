@@ -1,25 +1,20 @@
 import { normalizeCounty, normalizeSellerType } from "../counties.ts";
-import { htmlToText } from "./http.ts";
+import { firstNumber, NOTES_LIMIT, statedAcres, statedDate, statedLease, statedPi, statedStatus, statedTillable } from "../sourcing/fields.ts";
+import { decodeEntities, listingText } from "./http.ts";
 import type { ParsedListing, SourceAdapter } from "./types.ts";
 
-function num(text: string, re: RegExp): number | null {
-  const m = text.match(re);
-  if (!m) return null;
-  const n = Number(m[1].replace(/,/g, ""));
-  return Number.isFinite(n) ? n : null;
-}
-
 export function parseFirstMid(html: string, url: string): ParsedListing | null {
-  const text = htmlToText(html);
+  const text = listingText(html);
   if (!/Acres:|Farmland/i.test(text)) return null;
-  const title = html.match(/<title>([^<]+)<\/title>/i)?.[1]?.replace(/\s+-\s+First Mid.*$/i, "").trim() ?? url;
+  const title = decodeEntities(html.match(/<title>([^<]+)<\/title>/i)?.[1] ?? url).replace(/\s+-\s+First Mid.*$/i, "").trim();
   const county = normalizeCounty(text.match(/County:\s*([A-Za-z. ]+),\s*IL/i)?.[1] ?? "");
-  const acres = num(text, /Acres:\s*([\d,.]+)/i) ?? num(text, /([\d,.]+)\s*\+\/-\s*acres/i);
-  const tillable = num(text, /([\d,.]+)\s+FSA tillable acres/i) ?? num(text, /([\d,.]+)\s+tillable/i);
-  const pi = num(text, /([\d.]+)\s+soil PI/i) ?? num(text, /PI rating[, ]+([\d.]+)/i);
-  const dateMatch = text.match(/(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{1,2}),\s+(\d{4})/i);
-  const auctionDate = dateMatch ? new Date(`${dateMatch[1]} ${dateMatch[2]}, ${dateMatch[3]} UTC`).toISOString().slice(0, 10) : null;
-  const ask = num(text, /Listing price:\s*\$?([\d,]+)/i);
+  const acres = firstNumber(text, /Acres:\s*(\d[\d,]*(?:\.\d+)?)/i) ?? statedAcres(text);
+  const tillable = statedTillable(text, acres);
+  const pi = statedPi(text);
+  const auctionDate = statedDate(text);
+  const price = firstNumber(text, /Listing price:\s*\$?\s*(\d[\d,]*)/i);
+  // The page may give a total or a per-acre price. Farmland does not sell for over $50,000 an acre.
+  const ask = price == null ? null : price > 50000 ? (acres ? price / acres : null) : price;
   return {
     source: "First Mid",
     url,
@@ -33,11 +28,12 @@ export function parseFirstMid(html: string, url: string): ParsedListing | null {
     sellerName: title,
     auctionDate,
     auctionMethod: /virtual|online/i.test(text) ? "Online" : /auction/i.test(text) ? "Live" : null,
-    askingPricePerAcre: ask && acres ? (ask > 1000 && acres > 0 && ask / acres > 1000 ? ask / acres : ask) : ask,
-    leaseStatus: /open tenancy/i.test(text) ? "Open tenancy" : null,
+    askingPricePerAcre: ask,
+    leaseStatus: statedLease(text),
     landUse: tillable != null && acres != null && tillable / acres < 0.85 ? "mixed" : "cropland",
-    status: "upcoming",
+    status: statedStatus(text) === "sold" ? "sold" : "upcoming",
     motivationFlags: /estate|trust/i.test(title) ? ["estate_trust"] : [],
+    notes: text.slice(0, NOTES_LIMIT),
   };
 }
 

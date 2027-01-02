@@ -9,6 +9,8 @@ export function feedSoldOpportunity(db: FarmlandDb, row: Opportunity): boolean {
   if (row.listingStatus !== "sold" || row.soldPricePerAcre == null || !(row.soldPricePerAcre > 0)) return false;
   const tracked = row.score?.flagged || ["reviewing", "pursue", "bid", "won", "lost"].includes(row.triageStatus);
   if (!tracked) return false;
+  // Without a past sale date the sale would be filed as today's and skew later values.
+  if (!row.auctionDate || row.auctionDate > nowIso().slice(0, 10)) return false;
   const listingId = `src_${row.id}`;
   let listing = db.listings.find((item) => item.id === listingId || (row.originalListingUrl && item.url === row.originalListingUrl));
   if (!listing) {

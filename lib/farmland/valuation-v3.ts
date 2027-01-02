@@ -1,8 +1,7 @@
 import { piTier, regionForCounty } from "./counties.ts";
 import { median } from "./math.ts";
-import { mergeAssumptions } from "./assumptions.ts";
-import { valueAddForListing } from "./value-add.ts";
-import { DEFAULT_UPGRADE_ASSUMPTIONS } from "./upgrade.ts";
+import { energyContext } from "./value-add.ts";
+import { DEFAULT_UNDERWRITING } from "./underwriting.ts";
 import type { Comp, Listing, ValuationResult } from "./types.ts";
 import { valueListingV2 } from "./valuation-v2.ts";
 import type { ValuationContext } from "./valuation.ts";
@@ -126,26 +125,14 @@ export function valueListingV3(listing: Listing, ctx: ValuationContext): Valuati
   const residuals = ctx.skipV3Calibration ? [] : trailingResiduals(pool, ctx);
   const fair = raw != null ? raw * biasFactor(residuals, listing.landUse, listing.auctionDate ?? ctx.asOfDate ?? null) : null;
   const band68 = fair != null ? residualBand(fair, residuals, listing.landUse, 0.68) : null;
-  const modelAssumptions = mergeAssumptions(ctx.model.assumptions);
-  const add = valueAddForListing({
-    listing,
-    fairValuePerAcre: fair,
-    dollarsPerPi: v2.dollarsPerPi,
-    purchasePricePerAcre: listing.askingPricePerAcre ?? fair,
-    assumptions: DEFAULT_UPGRADE_ASSUMPTIONS,
-    holdYears: modelAssumptions.holdYears,
-    appreciation: modelAssumptions.baseAppreciation,
-    closingCostPct: modelAssumptions.closingCostPct,
-    saleCostPct: modelAssumptions.saleCostPct,
-  });
+  const energy = energyContext({ listing });
   const notes = [
     "v3 as-is value blends v2 with PI- and tillable-share-adjusted local comps.",
     "Location precision: county centroid. Parcel, township, section, and address were not on the comp records.",
-    add.power ? `Power: substation ${add.power.substationMiles ?? "—"} mi, line ${add.power.lineMiles ?? "—"} mi, ${add.power.lineClass}. Option value is separate from as-is fair value.` : "Power lookup missing for this county.",
-    add.energyLeases.length
-      ? `Energy lease ${add.energyStage}; capitalized value ${add.energyLeaseValuePerAcre ?? "not stated"} at ${(DEFAULT_UPGRADE_ASSUMPTIONS.energyCapRate * 100).toFixed(0)}%.`
+    energy.power ? `Power: substation ${energy.power.substationMiles ?? "—"} mi, line ${energy.power.lineMiles ?? "—"} mi, ${energy.power.lineClass}. Option value is separate from as-is fair value.` : "Power lookup missing for this county.",
+    energy.energyLeases.length
+      ? `Energy lease ${energy.energyStage}; capitalized value ${energy.energyLeaseValuePerAcre ?? "not stated"} at ${(DEFAULT_UNDERWRITING.energyCapRate * 100).toFixed(0)}%.`
       : "No energy lease stated.",
-    add.upgrade.reasons.length ? `As-improved value ${add.asImprovedPerAcre ?? "—"} stays outside the as-is price.` : "As-improved value equals as-is unless an upgrade input is stated.",
   ];
   return {
     ...v2,
@@ -166,10 +153,8 @@ export function valueListingV3(listing: Listing, ctx: ValuationContext): Valuati
     notes,
     v3: {
       asIsFairValuePerAcre: fair,
-      energyLeaseValuePerAcre: add.energyLeaseValuePerAcre,
-      energyStage: add.energyStage,
-      powerOptionPerAcre: add.powerOptionPerAcre,
-      asImprovedPerAcre: add.asImprovedPerAcre,
+      energyLeaseValuePerAcre: energy.energyLeaseValuePerAcre,
+      energyStage: energy.energyStage,
       locationPrecision: "county",
       piTier: piTier(listing.pi),
     },

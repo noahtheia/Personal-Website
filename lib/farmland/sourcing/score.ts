@@ -1,14 +1,14 @@
 import { driveHours, normalizeCounty, piTier } from "../counties.ts";
-import { grossYield } from "../math.ts";
 import { splitAcres } from "../land.ts";
+import { buildReturnInputs, croplandValue, type DealInputs } from "../return-inputs.ts";
+import { computeReturns } from "../returns.ts";
+import { DEFAULT_UNDERWRITING, type UnderwritingAssumptions } from "../underwriting.ts";
 import type { FarmlandDb, Listing, ModelVersion } from "../types.ts";
 import { valueListing } from "../valuation.ts";
 import { segmentMdapeFor } from "../backtest.ts";
-import { holdIrr } from "../math.ts";
-import { mergeAssumptions } from "../assumptions.ts";
 import { restrictedOwnership } from "./fields.ts";
-import { DEFAULT_UPGRADE_ASSUMPTIONS, type UpgradeAssumptions } from "./upgrade.ts";
-import { valueAddForListing } from "../value-add.ts";
+import { parseClues } from "../clues.ts";
+import { energyContext } from "../value-add.ts";
 import type { Opportunity, OpportunityScore, ParsedOpportunity } from "./types.ts";
 
 const RESTRICTED_NOTE = "Restricted-state ownership rules apply (IA, KS, ND, SD, MN)";
@@ -52,39 +52,74 @@ export function opportunityToListing(row: Opportunity | ParsedOpportunity, id: s
   };
 }
 
-export function scoreOpportunity(row: Opportunity, db: FarmlandDb, model: ModelVersion, now = new Date(), upgradeAssumptions: UpgradeAssumptions = DEFAULT_UPGRADE_ASSUMPTIONS): OpportunityScore {
+/** Size range and crop share from the playbook's buy box. */
+const BUY_BOX = { minAcres: 50, maxAcres: 200, minTillableShare: 0.8 };
+
+export function scoreOpportunity(
+  row: Opportunity,
+  db: FarmlandDb,
+  model: ModelVersion,
+  now = new Date(),
+  underwriting: UnderwritingAssumptions = DEFAULT_UNDERWRITING,
+  deal: DealInputs | null = null,
+): OpportunityScore {
   const listing = opportunityToListing(row, row.id);
-  if (row.overrideRentPerAcre != null) listing.actualRentPerAcre = row.overrideRentPerAcre;
-  const valuation = valueListing(listing, {
+  const context = {
     comps: db.comps,
     counties: db.counties,
     piTierValues: db.piTierValues,
     model,
     segmentMdape: segmentMdapeFor(db.backtests.filter((b) => b.modelVersionId === model.id).at(-1)?.walkForward ?? null, listing),
-  });
-
-  const rent = row.overrideRentPerAcre ?? valuation.expectedRentPerAcre;
+  };
+  const valuation = valueListing(listing, context);
   const split = splitAcres(row.totalAcres, listing.tillableAcres, listing.landUse);
-  const farmRent = rent != null && split.tillableShare != null ? rent * split.tillableShare : null;
+  const cropland = croplandValue(listing, context);
+
+  const text = [row.name, row.notes, row.notesManual].filter(Boolean).join(" ");
+  const clues = parseClues(text);
+  const energy = energyContext({ listing, text, capRate: underwriting.energyCapRate });
+  const returnInputs = buildReturnInputs({
+    listing,
+    fairValuePerAcre: valuation.fairValuePerAcre,
+    croplandValuePerAcre: cropland,
+    counties: db.counties,
+    model,
+    clues,
+    energyDeveloperSigned: energy.energyLeases.some((lease) => lease.type === "solar" || lease.type === "battery"),
+    deal,
+  });
   const ask = row.pricePerAcre;
-  const yieldAtMax = valuation.maxBidPerAcre != null && farmRent != null ? grossYield(farmRent, valuation.maxBidPerAcre) : null;
+  const returns = computeReturns(returnInputs, underwriting, { askingPricePerAcre: ask });
+
   const hours = db.counties.find((c) => normalizeCounty(c.county) === listing.county)?.driveHoursFromChicago ?? driveHours(listing.county);
   const completeness: string[] = [];
+  if (row.totalAcres == null) completeness.push("Missing total acres");
   if (listing.pi == null) completeness.push("Missing PI");
   if (row.tillableAcres == null && row.overrideTillableAcres == null) completeness.push("Missing tillable acres");
   if (row.farmLeaseStatus == null) completeness.push("Missing lease status");
   if (row.pricePerAcre == null && row.soldPricePerAcre == null) completeness.push("No asking or sold price");
 
+  const cautions: string[] = [];
+  if (clues.farmedAcres != null && split.tillableAcres != null && row.overrideTillableAcres == null && clues.farmedAcres < split.tillableAcres * 0.95) {
+    cautions.push(`Only ${clues.farmedAcres} acres are being farmed, but ${split.tillableAcres} are on record as cropland. Returns use the larger figure. Override tillable acres if the rest cannot be farmed.`);
+  }
+  if (clues.crpMentioned) cautions.push(`Some ground is in CRP${clues.crpExpiry ? ` until ${clues.crpExpiry}` : ""}. Its yearly payment replaces crop rent on those acres.`);
+  if (energy.energyCaution) cautions.push("Pore-space or CO2 lease on the title. Read it before bidding.");
+
   const reasons: string[] = [];
   let score = 0;
-  const priceForScreen = ask ?? valuation.fairValuePerAcre;
-  if (priceForScreen != null && valuation.maxBidPerAcre != null && priceForScreen <= valuation.maxBidPerAcre) {
+  const target = `${Math.round(underwriting.targetReturn * 1000) / 10}%`;
+  if (returns.status === "meets") {
     score += 25;
-    reasons.push(ask != null ? "Asking price is at or below the max bid" : "No ask; fair value is at or below the max bid");
-  }
-  if (yieldAtMax != null && yieldAtMax >= 0.04) {
+    reasons.push(`Asking price earns the ${target} target with nothing improved`);
+  } else if (returns.status === "meets with work") {
     score += 15;
-    reasons.push("Gross yield at the max bid is at least 4% on tillable acres");
+    reasons.push(`Asking price earns the ${target} target once the improvements are made`);
+  }
+  const share = split.tillableShare;
+  if (row.totalAcres != null && row.totalAcres >= BUY_BOX.minAcres && row.totalAcres <= BUY_BOX.maxAcres && !split.usedFallback && share != null && share >= BUY_BOX.minTillableShare) {
+    score += 15;
+    reasons.push(`${Math.round(row.totalAcres)} acres and ${Math.round(share * 100)}% tillable fits the buy box`);
   }
   if (row.sellerType === "estate" || row.sellerType === "trust" || row.sellerType === "lender" || row.saleType === "estate" || row.saleType === "foreclosure" || row.saleType === "tax_deed") {
     score += 15;
@@ -115,57 +150,23 @@ export function scoreOpportunity(row: Opportunity, db: FarmlandDb, model: ModelV
   } else {
     reasons.push(RESTRICTED_NOTE);
   }
-
-  const text = [row.name, row.notes, row.notesManual].filter(Boolean).join(" ");
-  const assumptions = mergeAssumptions(model.assumptions);
-  const add = valueAddForListing({
-    listing,
-    text,
-    fairValuePerAcre: valuation.fairValuePerAcre,
-    dollarsPerPi: valuation.dollarsPerPi,
-    purchasePricePerAcre: ask ?? valuation.fairValuePerAcre,
-    assumptions: upgradeAssumptions,
-    holdYears: assumptions.holdYears,
-    appreciation: assumptions.baseAppreciation,
-    closingCostPct: assumptions.closingCostPct,
-    saleCostPct: assumptions.saleCostPct,
-  });
-  const power = add.power;
-  const energyLeases = add.energyLeases;
-  const upgrade = add.upgrade;
-  if (power?.nearPower) {
+  if (energy.power?.nearPower) {
     score += 8;
-    reasons.push(...power.reasons.map((reason) => `${reason} (county centroid; option value, not fair value)`));
+    reasons.push(...energy.power.reasons.map((reason) => `${reason} (from the county center; option value, not fair value)`));
   }
-  if (add.energyUpside) {
+  if (energy.energyUpside) {
     score += 6;
-    reasons.push(`existing ${energyLeases.filter((lease) => lease.type !== "pore_space").map((lease) => lease.type.replace("_", " ")).join(", ")} lease`);
+    reasons.push(`existing ${energy.energyLeases.filter((lease) => lease.type !== "pore_space").map((lease) => lease.type.replace("_", " ")).join(", ")} lease`);
   }
-  if (add.energyCaution) reasons.push("pore-space or CO2 lease: caution, not a score boost");
-  if (upgrade.reasons.length) {
+  const counted = returns.levers.filter((lever) => lever.key !== "discount" && lever.status === "counted");
+  const hasLever = counted.length > 0 || clues.drainage === "needs work" || clues.splitClue != null;
+  if (hasLever) {
     score += 5;
-    reasons.push(...upgrade.reasons);
+    if (clues.drainage === "needs work") reasons.push("The listing points to drainage work");
+    if (clues.splitClue) reasons.push(`Possible split. ${clues.splitClue}`);
+    if (counted.some((lever) => lever.key === "lease")) reasons.push("The current rent is below the market estimate");
   }
 
-  const energyIncome = energyLeases.find((lease) => lease.annualPayment != null && lease.paymentUnit === "acre")?.annualPayment;
-  const baseRent = farmRent;
-  const energyIrr = (income: number | null) => {
-    const price = ask ?? valuation.fairValuePerAcre;
-    if (price == null || baseRent == null || income == null) return null;
-    return holdIrr({
-      pricePerAcre: price,
-      rentPerAcre: baseRent + income,
-      holdYears: assumptions.holdYears,
-      appreciation: assumptions.baseAppreciation,
-      closingCostPct: assumptions.closingCostPct,
-      saleCostPct: assumptions.saleCostPct,
-    });
-  };
-  const solarAcres = energyLeases.find((lease) => lease.type === "solar")?.acresAffected;
-  const illustrativeLow = energyIncome ?? (solarAcres != null && row.totalAcres ? (upgradeAssumptions.solarRentLow * solarAcres) / row.totalAcres : null);
-  const illustrativeHigh = energyIncome ?? (solarAcres != null && row.totalAcres ? (upgradeAssumptions.solarRentHigh * solarAcres) / row.totalAcres : null);
-
-  const discount = ask != null && valuation.fairValuePerAcre ? (valuation.fairValuePerAcre - ask) / valuation.fairValuePerAcre : null;
   return {
     modelVersionId: model.id,
     modelVersion: model.version,
@@ -173,14 +174,13 @@ export function scoreOpportunity(row: Opportunity, db: FarmlandDb, model: ModelV
     fairValuePerAcre: valuation.fairValuePerAcre,
     fairValueLow: valuation.fairValueLow,
     fairValueHigh: valuation.fairValueHigh,
-    expectedRentPerTillableAcre: rent,
-    rentSource: row.overrideRentPerAcre != null ? "Manual rent override" : valuation.rentSource,
-    grossYieldAtAsk: valuation.yieldAtAsking,
-    grossYieldAtMaxBid: yieldAtMax,
-    maxBidPerAcre: valuation.maxBidPerAcre,
-    maxBidTotal: valuation.maxBidTotal,
-    impliedIrr: valuation.irrAtAsking,
-    discountVsFairValue: discount,
+    expectedRentPerTillableAcre: returnInputs.currentRentPerAcre ?? returnInputs.marketRentPerAcre,
+    rentSource: returnInputs.currentRentPerAcre != null ? "Current lease rent" : valuation.rentSource,
+    returnInputs,
+    clues,
+    cautions,
+    returnStatus: returns.status,
+    discountVsFairValue: ask != null && valuation.fairValuePerAcre ? (valuation.fairValuePerAcre - ask) / valuation.fairValuePerAcre : null,
     driveHoursFromChicago: hours,
     completeness,
     worthALook: score,
@@ -194,17 +194,12 @@ export function scoreOpportunity(row: Opportunity, db: FarmlandDb, model: ModelV
       pi: c.pi,
     })),
     modelNotes: valuation.notes,
-    nearPower: power?.nearPower ?? false,
-    power,
-    energyLeases,
-    energyCaution: add.energyCaution,
-    energyLeaseValuePerAcre: add.energyLeaseValuePerAcre,
-    powerOptionPerAcre: add.powerOptionPerAcre,
-    asImprovedPerAcre: add.asImprovedPerAcre,
-    energyIrrLow: energyIrr(illustrativeLow),
-    energyIrrHigh: energyIrr(illustrativeHigh),
-    upgrade,
-    hasEnergyLease: energyLeases.length > 0,
-    upgradeFlag: upgrade.reasons.length > 0,
+    nearPower: energy.power?.nearPower ?? false,
+    power: energy.power,
+    energyLeases: energy.energyLeases,
+    energyCaution: energy.energyCaution,
+    energyLeaseValuePerAcre: energy.energyLeaseValuePerAcre,
+    hasEnergyLease: energy.energyLeases.length > 0,
+    hasLever,
   };
 }

@@ -1,7 +1,7 @@
 import { type NextRequest } from "next/server";
 import { redirectWithError, requireAdminOr401 } from "@/lib/farmland/admin-action";
 import { loadOpportunities, saveOpportunities } from "@/lib/farmland/sourcing/store";
-import { rescoreOpportunity } from "@/lib/farmland/sourcing/run";
+import { rescore } from "@/lib/farmland/sourcing/run";
 import type { TriageStatus } from "@/lib/farmland/sourcing/types";
 
 export const maxDuration = 60;
@@ -31,7 +31,7 @@ export async function POST(req: NextRequest) {
     row.overrideTillableAcres = optionalNumber(form.get("tillable"));
     row.overrideRentPerAcre = optionalNumber(form.get("rent"));
     await saveOpportunities(rows);
-    await rescoreOpportunity(id);
+    await rescore(id);
     return Response.redirect(new URL(`/admin/farmland/sourcing/${id}`, req.url), 303);
   } catch (err) {
     return redirectWithError(req, `/admin/farmland/sourcing/${id}`, err);

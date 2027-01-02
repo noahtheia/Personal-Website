@@ -3,7 +3,11 @@ import { notFound } from "next/navigation";
 import { money, num, pct } from "@/lib/farmland/format";
 import { userFacingError } from "@/lib/farmland/errors";
 import { loadOpportunities } from "@/lib/farmland/sourcing/store";
+import { EMPTY_DEAL } from "@/lib/farmland/return-inputs";
+import { loadDeals, loadUnderwriting } from "@/lib/farmland/sourcing/settings";
+import { DEFAULT_UNDERWRITING } from "@/lib/farmland/underwriting";
 import { ErrorBanner } from "../../ErrorBanner";
+import { priceFromQuery, ReturnPanel } from "../../ReturnPanel";
 
 export const dynamic = "force-dynamic";
 
@@ -12,24 +16,31 @@ export default async function SourcingDetailPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; price?: string }>;
 }) {
   const { id } = await params;
-  const { error } = await searchParams;
+  const { error, price } = await searchParams;
   let row = null;
-  let loadError = error ?? null;
+  let loadError: string | null = null;
+  let assumptions = DEFAULT_UNDERWRITING;
+  let deal = EMPTY_DEAL;
   try {
-    row = (await loadOpportunities()).find((item) => item.id === id) ?? null;
+    const [rows, loaded, deals] = await Promise.all([loadOpportunities(), loadUnderwriting(), loadDeals()]);
+    row = rows.find((item) => item.id === id) ?? null;
+    assumptions = loaded;
+    deal = deals.get(id) ?? EMPTY_DEAL;
   } catch (err) {
     loadError = userFacingError(err);
   }
   if (loadError) return <ErrorBanner error={loadError} />;
   if (!row) notFound();
   const score = row.score;
+  const inputs = score?.returnInputs;
 
   return (
     <div className="grid gap-8 lg:grid-cols-[1.2fr_0.8fr]">
-      <section>
+      <section className="min-w-0">
+        <ErrorBanner error={error} />
         <p className="text-xs text-muted"><Link href="/admin/farmland/sourcing">Sourcing</Link> / {row.county}</p>
         <h2 className="mt-1 font-display text-xl font-semibold">{row.name}</h2>
         <p className="mt-1 text-sm text-muted">{row.sourceName} · {row.listingStatus} · {row.triageStatus}</p>
@@ -57,16 +68,18 @@ export default async function SourcingDetailPage({
               <Item label="Fair value / acre" value={money(score.fairValuePerAcre)} />
               <Item label="Range" value={`${money(score.fairValueLow)} – ${money(score.fairValueHigh)}`} />
               <Item label="Rent / tillable acre" value={money(score.expectedRentPerTillableAcre)} />
-              <Item label="Yield at ask" value={pct(score.grossYieldAtAsk)} />
-              <Item label="Yield at max bid" value={pct(score.grossYieldAtMaxBid)} />
-              <Item label="Max bid / acre" value={money(score.maxBidPerAcre)} />
-              <Item label="Implied IRR" value={pct(score.impliedIrr)} />
               <Item label="Discount vs fair" value={pct(score.discountVsFairValue)} />
             </dl>
             <ul className="mt-3 list-disc pl-5 text-xs">
               {score.reasons.map((reason) => <li key={reason}>{reason}</li>)}
             </ul>
             {score.completeness.length ? <p className="mt-2 text-xs text-muted">{score.completeness.join(" · ")}</p> : null}
+            {score.cautions?.length ? (
+              <ul className="mt-2 list-disc pl-5 text-xs text-[var(--negative)]">{score.cautions.map((item) => <li key={item}>{item}</li>)}</ul>
+            ) : null}
+            {inputs ? (
+              <ReturnPanel farmId={row.id} kind="sourcing" inputs={inputs} assumptions={assumptions} askingPricePerAcre={row.pricePerAcre} testPricePerAcre={priceFromQuery(price)} deal={deal} />
+            ) : <p className="mt-6 text-xs text-muted">Scored before returns were added. Save this farm or run ingest to calculate them.</p>}
             <div className="mt-6">
               <h3 className="font-display text-lg font-semibold">Power proximity</h3>
               <p className="mt-1 text-xs text-muted">Option value only. Not included in fair value. Distances use the county centroid unless parcel coordinates are known.</p>
@@ -82,7 +95,7 @@ export default async function SourcingDetailPage({
             </div>
             <div className="mt-6">
               <h3 className="font-display text-lg font-semibold">Energy leases</h3>
-              <p className="mt-1 text-xs text-muted">Shown beside the base IRR. Missing payments stay blank. Pore-space and CO2 leases are a caution, not a boost.</p>
+              <p className="mt-1 text-xs text-muted">Only leases the listing states. Missing payments stay blank. Pore-space and CO2 leases are a caution, not a boost.</p>
               {score.energyLeases.length ? (
                 <ul className="mt-2 text-xs">
                   {score.energyLeases.map((lease) => (
@@ -90,19 +103,7 @@ export default async function SourcingDetailPage({
                   ))}
                 </ul>
               ) : <p className="mt-2 text-xs text-muted">No energy lease stated on the listing.</p>}
-              <p className="mt-2 text-xs">Energy-lease value / acre: {money(score.energyLeaseValuePerAcre)}. Energy-lease IRR scenario: {pct(score.energyIrrLow)} – {pct(score.energyIrrHigh)}. Base IRR stays {pct(score.impliedIrr)}.</p>
-            </div>
-            <div className="mt-6">
-              <h3 className="font-display text-lg font-semibold">Upgrade potential</h3>
-              <p className="mt-1 text-xs text-muted">Separate from the base IRR. Costs are editable assumptions. Missing listing inputs stay unknown.</p>
-              {score.upgrade ? (
-                <ul className="mt-2 text-xs">
-                  {score.upgrade.items.map((item) => (
-                    <li key={item.key}>{item.label}: {item.status}. {item.note}</li>
-                  ))}
-                </ul>
-              ) : null}
-              <p className="mt-2 text-xs">As-improved / acre: {money(score.asImprovedPerAcre)}. Value-add IRR: {pct(score.upgrade?.valueAddIrr)}. Improvement cost / acre: {money(score.upgrade?.costPerAcre)}. Power option / acre: {money(score.powerOptionPerAcre)}.</p>
+              {score.energyLeaseValuePerAcre != null ? <p className="mt-2 text-xs">Stated lease income is worth about {money(score.energyLeaseValuePerAcre)} an acre at a {pct(assumptions.energyCapRate)} yield. Not in fair value or bids.</p> : null}
             </div>
             {score.compsUsed.length ? (
               <ul className="mt-3 text-xs text-muted">
@@ -126,7 +127,7 @@ export default async function SourcingDetailPage({
           </label>
           <label>PI override<input name="pi" defaultValue={row.overridePi ?? ""} className="mt-1 w-full border px-2 py-1" /></label>
           <label>Tillable acres override<input name="tillable" defaultValue={row.overrideTillableAcres ?? ""} className="mt-1 w-full border px-2 py-1" /></label>
-          <label>Rent / tillable acre override<input name="rent" defaultValue={row.overrideRentPerAcre ?? ""} className="mt-1 w-full border px-2 py-1" /></label>
+          <label>Current lease rent / tillable acre<input name="rent" defaultValue={row.overrideRentPerAcre ?? ""} className="mt-1 w-full border px-2 py-1" /></label>
           <label>Notes<textarea name="notes" defaultValue={row.notesManual ?? ""} className="mt-1 w-full border px-2 py-1" rows={4} /></label>
           <button className="rounded-sm bg-[var(--accent)] px-3 py-1.5 text-white" type="submit">Save and re-score</button>
         </form>

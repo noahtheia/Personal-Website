@@ -14,7 +14,7 @@ import { alertRecipient } from "./alerts.ts";
 import { acresClose, dedupeKey, findDuplicate } from "./dedupe.ts";
 import { statedLease, statedPi, statedTillable } from "./fields.ts";
 import { parseEnergyLeases } from "./energy.ts";
-import { parseUpgradeInputs } from "./upgrade.ts";
+import { parseClues } from "../clues.ts";
 import { powerForCounty } from "../power.ts";
 import { sourceDue } from "./run.ts";
 import { scoreOpportunity } from "./score.ts";
@@ -134,6 +134,7 @@ describe("dedupe, cadence, scoring", () => {
   it("scores a motivated seller and leaves missing PI flagged", () => {
     const model: ModelVersion = {
       id: "mv2",
+      name: "v2",
       version: 2,
       role: "champion",
       method: "v2-tillable",
@@ -198,12 +199,12 @@ describe("dedupe, cadence, scoring", () => {
     assert.equal(unpaid[0]?.acresAffected, 40);
   });
 
-  it("detects stated upgrade clues and leaves unstated drainage unknown", () => {
-    const stated = parseUpgradeInputs("Pattern tiled. CRP expires 2028. Current cash rent $240 per acre.");
-    assert.equal(stated.drainage, "pattern tiled");
+  it("detects stated clues and leaves unstated drainage unknown", () => {
+    const stated = parseClues("Pattern tiled. CRP expires 2028. Current cash rent $240 per acre.");
+    assert.equal(stated.drainage, "tiled");
     assert.equal(stated.crpExpiry, "2028");
     assert.equal(stated.currentRentPerAcre, 240);
-    const missing = parseUpgradeInputs("Good black dirt farm.");
+    const missing = parseClues("Good black dirt farm.");
     assert.equal(missing.drainage, null);
     assert.equal(missing.currentRentPerAcre, null);
   });

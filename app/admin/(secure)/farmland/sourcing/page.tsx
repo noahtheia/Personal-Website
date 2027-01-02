@@ -1,10 +1,13 @@
 import Link from "next/link";
-import { money, num } from "@/lib/farmland/format";
+import { money, num, pct } from "@/lib/farmland/format";
 import { userFacingError } from "@/lib/farmland/errors";
 import { KNOWN_GAPS, SOURCING_ADAPTERS } from "@/lib/farmland/sourcing/adapters";
 import { loadHealth, loadOpportunities } from "@/lib/farmland/sourcing/store";
-import { loadUpgradeAssumptions } from "@/lib/farmland/sourcing/settings";
+import { computeReturns } from "@/lib/farmland/returns";
+import { loadUnderwriting } from "@/lib/farmland/sourcing/settings";
+import { DEFAULT_UNDERWRITING } from "@/lib/farmland/underwriting";
 import { ErrorBanner } from "../ErrorBanner";
+import { RETURN_STATUS } from "../ReturnPanel";
 import { NewSinceVisit } from "./NewSinceVisit";
 
 export const dynamic = "force-dynamic";
@@ -12,16 +15,15 @@ export const dynamic = "force-dynamic";
 export default async function SourcingPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; county?: string; triage?: string; flagged?: string; status?: string; power?: string; energy?: string; upgrade?: string }>;
+  searchParams: Promise<{ error?: string; county?: string; triage?: string; flagged?: string; status?: string; power?: string; energy?: string; lever?: string; target?: string }>;
 }) {
   const q = await searchParams;
   let opportunities: Awaited<ReturnType<typeof loadOpportunities>> = [];
   let health: Awaited<ReturnType<typeof loadHealth>> = [];
   let error = q.error ?? null;
-  const assumptions = await loadUpgradeAssumptions();
+  let assumptions = DEFAULT_UNDERWRITING;
   try {
-    opportunities = await loadOpportunities();
-    health = await loadHealth();
+    [opportunities, health, assumptions] = await Promise.all([loadOpportunities(), loadHealth(), loadUnderwriting()]);
   } catch (err) {
     error = userFacingError(err);
   }
@@ -33,8 +35,14 @@ export default async function SourcingPage({
   if (q.status) rows = rows.filter((row) => row.listingStatus === q.status);
   if (q.power === "1") rows = rows.filter((row) => row.score?.nearPower);
   if (q.energy === "1") rows = rows.filter((row) => row.score?.hasEnergyLease);
-  if (q.upgrade === "1") rows = rows.filter((row) => row.score?.upgradeFlag);
+  if (q.lever === "1") rows = rows.filter((row) => row.score?.hasLever);
+  if (!q.status) rows = rows.filter((row) => row.listingStatus !== "expired" && row.listingStatus !== "sold");
   rows = [...rows].sort((a, b) => (b.score?.worthALook ?? 0) - (a.score?.worthALook ?? 0));
+  let farms = rows.map((row) => ({
+    row,
+    returns: row.score?.returnInputs ? computeReturns(row.score.returnInputs, assumptions, { askingPricePerAcre: row.pricePerAcre }) : null,
+  }));
+  if (q.target === "1") farms = farms.filter(({ returns }) => returns?.status === "meets" || returns?.status === "meets with work");
   const counties = [...new Set(opportunities.map((row) => row.county).filter(Boolean))].sort() as string[];
   const healthById = new Map(health.map((row) => [row.sourceId, row]));
 
@@ -44,7 +52,7 @@ export default async function SourcingPage({
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="font-display text-xl font-semibold">Sourcing</h2>
-          <p className="text-xs text-muted">New Illinois opportunities, scored with the champion model. Missing PI, tillable acres, and lease status stay blank.</p>
+          <p className="text-xs text-muted">Illinois farms for sale. Bids are the most you can pay per acre and still earn {pct(assumptions.targetReturn)} a year before improvements. Farms already sold or expired are hidden unless you pick that status.</p>
         </div>
         <form action="/api/admin/farmland/sourcing/ingest" method="post">
           <button className="rounded-sm bg-[var(--accent)] px-3 py-1.5 font-sans text-xs text-white" type="submit">Run ingest now</button>
@@ -61,18 +69,19 @@ export default async function SourcingPage({
           {["new", "reviewing", "pursue", "pass", "bid", "won", "lost"].map((status) => <option key={status} value={status}>{status}</option>)}
         </select>
         <select name="status" defaultValue={q.status ?? ""} className="border px-2 py-1">
-          <option value="">All listing status</option>
+          <option value="">Open listings</option>
           {["upcoming", "active", "pending", "sold", "expired"].map((status) => <option key={status} value={status}>{status}</option>)}
         </select>
         <label className="flex items-center gap-1"><input type="checkbox" name="flagged" value="1" defaultChecked={q.flagged === "1"} /> Worth a look</label>
         <label className="flex items-center gap-1"><input type="checkbox" name="power" value="1" defaultChecked={q.power === "1"} /> Near power</label>
         <label className="flex items-center gap-1"><input type="checkbox" name="energy" value="1" defaultChecked={q.energy === "1"} /> Energy lease</label>
-        <label className="flex items-center gap-1"><input type="checkbox" name="upgrade" value="1" defaultChecked={q.upgrade === "1"} /> Upgrade potential</label>
+        <label className="flex items-center gap-1"><input type="checkbox" name="lever" value="1" defaultChecked={q.lever === "1"} /> Work to do</label>
+        <label className="flex items-center gap-1"><input type="checkbox" name="target" value="1" defaultChecked={q.target === "1"} /> Meets target</label>
         <button className="border px-2 py-1" type="submit">Filter</button>
       </form>
 
       <div className="overflow-x-auto">
-        <table className="w-full text-left font-sans text-xs">
+        <table className="w-full min-w-[1000px] text-left font-sans text-xs">
           <thead>
             <tr className="border-b text-muted">
               <th className="py-1 pr-2">Score</th>
@@ -80,7 +89,11 @@ export default async function SourcingPage({
               <th className="py-1 pr-2">County</th>
               <th className="py-1 pr-2">Acres</th>
               <th className="py-1 pr-2">Auction</th>
-              <th className="py-1 pr-2">Max bid</th>
+              <th className="py-1 pr-2">Ask</th>
+              <th className="py-1 pr-2">Fair value</th>
+              <th className="py-1 pr-2">Farm-only bid</th>
+              <th className="py-1 pr-2">Return</th>
+              <th className="py-1 pr-2">Target</th>
               <th className="py-1 pr-2">Power</th>
               <th className="py-1 pr-2">Energy</th>
               <th className="py-1 pr-2">Triage</th>
@@ -88,7 +101,7 @@ export default async function SourcingPage({
             </tr>
           </thead>
           <tbody>
-            {rows.map((row) => (
+            {farms.map(({ row, returns }) => (
               <tr key={row.id} className="border-b align-top">
                 <td className="py-1.5 pr-2">{row.score?.worthALook ?? "—"}</td>
                 <td className="py-1.5 pr-2">
@@ -99,7 +112,11 @@ export default async function SourcingPage({
                 <td className="py-1.5 pr-2">{row.county ?? "—"}</td>
                 <td className="py-1.5 pr-2">{num(row.totalAcres, 2)}</td>
                 <td className="py-1.5 pr-2">{row.auctionDate ?? "—"}</td>
-                <td className="py-1.5 pr-2">{money(row.score?.maxBidPerAcre)}</td>
+                <td className="py-1.5 pr-2">{money(row.pricePerAcre)}</td>
+                <td className="py-1.5 pr-2">{money(row.score?.fairValuePerAcre)}</td>
+                <td className="py-1.5 pr-2">{money(returns?.farmOnlyBidPerAcre)}</td>
+                <td className="py-1.5 pr-2">{returns?.ok ? <>{pct(returns.withLevers)}<div className="text-muted">{returns.status === "no price" ? "at fair value" : "at ask"}</div></> : "—"}</td>
+                <td className="py-1.5 pr-2">{returns ? RETURN_STATUS[returns.status] : "Run ingest"}</td>
                 <td className="py-1.5 pr-2">{row.score?.power ? `${row.score.power.substationMiles ?? "—"} mi · ${row.score.power.lineClass}` : "—"}</td>
                 <td className="py-1.5 pr-2">{row.score?.energyLeases?.map((lease) => lease.type.replace("_", " ")).join(", ") || "—"}</td>
                 <td className="py-1.5 pr-2">{row.triageStatus}</td>
@@ -108,34 +125,8 @@ export default async function SourcingPage({
             ))}
           </tbody>
         </table>
-        {rows.length === 0 ? <p className="mt-3 text-xs text-muted">{opportunities.length === 0 ? "No opportunities yet. Run ingest after the sourcing migration." : "No opportunities match these filters."}</p> : null}
+        {farms.length === 0 ? <p className="mt-3 text-xs text-muted">{opportunities.length === 0 ? "No opportunities yet. Run ingest after the sourcing migration." : "No opportunities match these filters."}</p> : null}
       </div>
-
-      <section className="mt-8">
-        <h3 className="font-display text-lg font-semibold">Upgrade and energy assumptions</h3>
-        <p className="mt-1 text-xs text-muted">Editable defaults, not measured costs. ISPFMRA 2026 middle-third rents and solar survey ranges are the starting values.</p>
-        <form action="/api/admin/farmland/sourcing/settings" method="post" className="mt-2 grid grid-cols-2 gap-2 font-sans text-xs sm:grid-cols-4">
-          {([
-            ["tileCostPerAcre", "Tile cost $/ac"],
-            ["limeCostPerAcre", "Lime cost $/ac"],
-            ["conversionCostPerAcre", "Conversion cost $/ac"],
-            ["waterwayCostPerAcre", "Waterway cost $/ac"],
-            ["rentExcellent", "Excellent rent $/ac"],
-            ["rentGood", "Good rent $/ac"],
-            ["rentAverage", "Average rent $/ac"],
-            ["rentFair", "Fair rent $/ac"],
-            ["solarRentLow", "Solar rent low $/ac/yr"],
-            ["solarRentHigh", "Solar rent high $/ac/yr"],
-            ["windRentLow", "Wind rent low $/turbine/yr"],
-            ["windRentHigh", "Wind rent high $/turbine/yr"],
-            ["batteryRentLow", "Battery rent $/ac/yr"],
-            ["energyCapRate", "Energy lease cap rate"],
-          ] as const).map(([key, label]) => (
-            <label key={key}>{label}<input name={key} type="number" step="any" defaultValue={assumptions[key]} className="mt-1 w-full border px-2 py-1" /></label>
-          ))}
-          <button className="border px-2 py-1" type="submit">Save assumptions</button>
-        </form>
-      </section>
 
       <section className="mt-8">
         <h3 className="font-display text-lg font-semibold">Source health</h3>

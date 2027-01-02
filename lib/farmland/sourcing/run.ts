@@ -2,16 +2,17 @@ import { championOf } from "../engine.ts";
 import { newId, nowIso } from "../ids.ts";
 import { politeFetch } from "../ingest/http.ts";
 import { loadDb, saveDb } from "../store.ts";
-import { KNOWN_GAPS, SOURCING_ADAPTERS } from "./adapters.ts";
+import { KNOWN_GAPS, recentFarmersNational, SOURCING_ADAPTERS, withDetail } from "./adapters.ts";
 import { sendFlaggedDigest } from "./alerts.ts";
 import { dedupeKey, findDuplicate } from "./dedupe.ts";
 import { feedSoldOpportunity } from "./feedback.ts";
 import { scoreOpportunity } from "./score.ts";
-import { loadUpgradeAssumptions } from "./settings.ts";
+import { loadDeals, loadUnderwriting } from "./settings.ts";
 import { loadHealth, loadOpportunities, saveHealth, saveOpportunities, saveRun } from "./store.ts";
 import type { Opportunity, ParsedOpportunity, SourceGroup, SourceHealth, SourcingAdapter, SourcingRunSummary } from "./types.ts";
 
-const TIME_BUDGET_MS = 45_000;
+/** Leaves room for one slow page, scoring, and saving inside the 60-second function limit. */
+const TIME_BUDGET_MS = 36_000;
 
 export function sourceDue(group: SourceGroup, lastCheckedAt: string | null, now = new Date()): boolean {
   if (!lastCheckedAt) return true;
@@ -23,10 +24,13 @@ export function sourceDue(group: SourceGroup, lastCheckedAt: string | null, now 
   return ageH >= 144;
 }
 
-function mergeParsed(existing: Opportunity | undefined, parsed: ParsedOpportunity, now: string): Opportunity {
+export function mergeParsed(existing: Opportunity | undefined, parsed: ParsedOpportunity, now: string): Opportunity {
+  // A calendar row has no listing text. It cannot reopen a farm whose own page said it was closed.
+  const closed = existing?.listingStatus === "sold" || (parsed.notes == null && (existing?.listingStatus === "pending" || existing?.listingStatus === "expired"));
+  const listingStatus = existing && closed && (parsed.listingStatus === "upcoming" || parsed.listingStatus === "active") ? existing.listingStatus : parsed.listingStatus;
   const statusHistory = existing?.statusHistory ? [...existing.statusHistory] : [];
-  if (existing && existing.listingStatus !== parsed.listingStatus) {
-    statusHistory.push({ at: now, from: existing.listingStatus, to: parsed.listingStatus });
+  if (existing && existing.listingStatus !== listingStatus) {
+    statusHistory.push({ at: now, from: existing.listingStatus, to: listingStatus });
   }
   const sourceUrls = [...new Set([...(existing?.sourceUrls ?? []), parsed.originalListingUrl])];
   return {
@@ -34,12 +38,16 @@ function mergeParsed(existing: Opportunity | undefined, parsed: ParsedOpportunit
     id: existing?.id ?? newId("opp"),
     dedupeKey: dedupeKey(parsed),
     sourceUrls,
-    tillableAcres: parsed.tillableAcres ?? existing?.tillableAcres ?? null,
+    tillableAcres: parsed.tillableAcres ?? (existing?.tillableAcres || null),
     productivityIndex: parsed.productivityIndex ?? existing?.productivityIndex ?? null,
     farmLeaseStatus: parsed.farmLeaseStatus ?? existing?.farmLeaseStatus ?? null,
     pricePerAcre: parsed.pricePerAcre ?? existing?.pricePerAcre ?? null,
     soldPricePerAcre: parsed.soldPricePerAcre ?? existing?.soldPricePerAcre ?? null,
-    listingStatus: parsed.listingStatus === "upcoming" && existing?.listingStatus === "sold" ? "sold" : parsed.listingStatus,
+    totalAcres: parsed.totalAcres ?? existing?.totalAcres ?? null,
+    auctionDate: parsed.auctionDate ?? existing?.auctionDate ?? null,
+    sellerType: parsed.sellerType ?? existing?.sellerType ?? null,
+    notes: parsed.notes ?? existing?.notes ?? null,
+    listingStatus,
     triageStatus: existing?.triageStatus ?? "new",
     notesManual: existing?.notesManual ?? null,
     overridePi: existing?.overridePi ?? null,
@@ -52,51 +60,99 @@ function mergeParsed(existing: Opportunity | undefined, parsed: ParsedOpportunit
   };
 }
 
-async function collect(adapter: SourcingAdapter, health: SourceHealth | undefined, deadline: number): Promise<{ rows: ParsedOpportunity[]; cursor: string | null }> {
+type Collected = { rows: ParsedOpportunity[]; cursor: string | null };
+
+/** What is left of a list after the saved position. Starts over when the position is unknown or was the last item. */
+export function remainingAfter<T>(items: T[], cursor: string | null, keyOf: (item: T) => string): T[] {
+  const at = cursor ? items.findIndex((item) => keyOf(item) === cursor) : -1;
+  return at < 0 || at === items.length - 1 ? items : items.slice(at + 1);
+}
+
+/** Visit items until the limit or the deadline. Returns the position to continue from, or null once the list is finished. */
+async function visit<T>(items: T[], keyOf: (item: T) => string, opts: { cursor: string | null; limit: number; deadline: number }, each: (item: T) => Promise<void>): Promise<string | null> {
+  const left = remainingAfter(items, opts.cursor, keyOf);
+  let last = opts.cursor;
+  let done = 0;
+  for (const item of left) {
+    if (done >= opts.limit || Date.now() > opts.deadline) break;
+    await each(item);
+    last = keyOf(item);
+    done += 1;
+  }
+  return done >= left.length ? null : last;
+}
+
+/** One bad page is skipped. It must not hide the other listings from the same firm. */
+async function pageOrNull(url: string): Promise<string | null> {
+  try {
+    const page = await politeFetch(url);
+    return page.status < 400 ? page.html : null;
+  } catch {
+    return null;
+  }
+}
+
+async function collect(adapter: SourcingAdapter, health: SourceHealth | undefined, deadline: number): Promise<Collected> {
   const rows: ParsedOpportunity[] = [];
-  let cursor = health?.cursor ?? null;
+  const saved = health?.cursor ?? null;
+  const limit = adapter.detailLimit ?? 8;
+
   if (adapter.sitemapUrls?.length) {
-    const urls: string[] = [];
+    const recent: { url: string; changed: string }[] = [];
     for (const sitemap of adapter.sitemapUrls) {
-      if (Date.now() > deadline) break;
       const page = await politeFetch(sitemap);
       if (page.status >= 400) throw new Error(`HTTP ${page.status} for ${sitemap}`);
-      for (const loc of page.html.matchAll(/<loc>(https:\/\/www\.farmersnational\.com\/real-estate\/properties\/[^<]+)<\/loc>/g)) {
-        urls.push(loc[1]);
-      }
+      recent.push(...recentFarmersNational(page.html));
     }
-    const start = cursor ? Math.max(0, urls.indexOf(cursor) + 1) : 0;
-    const slice = urls.slice(start, start + (adapter.detailLimit ?? 8));
-    for (const url of slice) {
+    recent.sort((a, b) => a.changed.localeCompare(b.changed) || a.url.localeCompare(b.url));
+    const start = saved?.includes("|") ? saved : null;
+    let position = start;
+    for (const item of recent.filter((row) => !position || `${row.changed}|${row.url}` > position).slice(0, limit)) {
       if (Date.now() > deadline) break;
-      const page = await politeFetch(url);
-      cursor = url;
-      if (page.status >= 400 || !adapter.parseDetail) continue;
-      const parsed = adapter.parseDetail(page.html, url);
+      const html = await pageOrNull(item.url);
+      // This position never comes back around, so stop at a failed page and retry it next run. Skip it if it is the first page tried.
+      if (html == null && position !== start) break;
+      position = `${item.changed}|${item.url}`;
+      const parsed = html ? adapter.parseDetail?.(html, item.url) : null;
       if (parsed?.state === "IL" && parsed.county) rows.push(parsed);
     }
-    if (slice.length === 0) cursor = null;
-    return { rows, cursor };
+    return { rows, cursor: position };
   }
 
   const discovered: string[] = [];
+  const indexed: ParsedOpportunity[] = [];
   for (const seed of adapter.seedPages) {
-    if (Date.now() > deadline) break;
     const page = await politeFetch(seed);
     if (page.status >= 400) throw new Error(`HTTP ${page.status} for ${seed}`);
-    if (adapter.parseIndex) rows.push(...adapter.parseIndex(page.html, seed));
+    if (adapter.parseIndex) indexed.push(...adapter.parseIndex(page.html, seed));
     if (adapter.discover) discovered.push(...adapter.discover(page.html, seed));
   }
-  const limit = adapter.detailLimit ?? 8;
-  for (const url of [...new Set(discovered)].slice(0, limit)) {
-    if (Date.now() > deadline) break;
-    if (!adapter.parseDetail) break;
-    const page = await politeFetch(url);
-    if (page.status >= 400) continue;
-    const parsed = adapter.parseDetail(page.html, url);
-    if (parsed?.county && (parsed.state == null || parsed.state === "IL")) rows.push(parsed);
+
+  let cursor: string | null = null;
+  if (indexed.length && adapter.readDetailPages) {
+    const detailed = new Map<ParsedOpportunity, ParsedOpportunity>();
+    cursor = await visit(indexed, (row) => row.originalListingUrl, { cursor: saved, limit, deadline }, async (row) => {
+      const html = await pageOrNull(row.originalListingUrl);
+      if (html) detailed.set(row, withDetail(row, html));
+    });
+    rows.push(...indexed.map((row) => detailed.get(row) ?? row));
+  } else rows.push(...indexed);
+
+  const parseDetail = adapter.parseDetail;
+  if (discovered.length && parseDetail) {
+    cursor = await visit([...new Set(discovered)], (url) => url, { cursor: saved, limit, deadline }, async (url) => {
+      const html = await pageOrNull(url);
+      const parsed = html ? parseDetail(html, url) : null;
+      if (parsed?.county && (parsed.state == null || parsed.state === "IL")) rows.push(parsed);
+    });
   }
-  return { rows, cursor: null };
+  return { rows, cursor };
+}
+
+/** An auction that has passed without a stated price is over, whatever the page still says. */
+export function settleStatus(parsed: ParsedOpportunity, today: string): ParsedOpportunity {
+  const open = parsed.listingStatus === "upcoming" || parsed.listingStatus === "active";
+  return open && parsed.auctionDate && parsed.auctionDate < today ? { ...parsed, listingStatus: "expired" } : parsed;
 }
 
 export async function runSourcing(opts: { trigger: string; force?: boolean; budgetMs?: number } ): Promise<SourcingRunSummary> {
@@ -105,7 +161,7 @@ export async function runSourcing(opts: { trigger: string; force?: boolean; budg
   const now = nowIso();
   const db = await loadDb();
   const champion = championOf(db);
-  const upgradeAssumptions = await loadUpgradeAssumptions();
+  const [underwriting, deals] = await Promise.all([loadUnderwriting(), loadDeals()]);
   let opportunities = await loadOpportunities();
   const healthRows = await loadHealth();
   const health = new Map(healthRows.map((row) => [row.sourceId, row]));
@@ -136,23 +192,32 @@ export async function runSourcing(opts: { trigger: string; force?: boolean; budg
     }
   }
 
-  const due = SOURCING_ADAPTERS.filter((adapter) => opts.force || sourceDue(adapter.group, health.get(adapter.id)?.lastCheckedAt ?? null));
-  due.sort((a, b) => (health.get(a.id)?.lastCheckedAt ?? "").localeCompare(health.get(b.id)?.lastCheckedAt ?? ""));
+  // A half-read list is due again at once. A sitemap position is kept forever, so it does not count as half-read.
+  const due = SOURCING_ADAPTERS.filter((adapter) => opts.force || (!adapter.sitemapUrls && health.get(adapter.id)?.cursor != null) || sourceDue(adapter.group, health.get(adapter.id)?.lastCheckedAt ?? null));
+  // Each firm is a different site with its own crawl delay, so firms are read side by side and pages within a firm one at a time.
+  const fetched = await Promise.all(
+    due.map((adapter) =>
+      collect(adapter, health.get(adapter.id), deadline).then(
+        (collected) => ({ adapter, collected, error: null as unknown }),
+        (error: unknown) => ({ adapter, collected: null, error }),
+      ),
+    ),
+  );
 
-  for (const adapter of due) {
-    if (Date.now() > deadline) {
-      summary.sources.push({ sourceId: adapter.id, status: "skipped", count: 0, error: "Time budget reached; next run continues" });
-      continue;
-    }
+  const today = now.slice(0, 10);
+  for (const { adapter, collected, error } of fetched) {
     const previous = health.get(adapter.id);
     try {
-      const collected = await collect(adapter, previous, deadline);
-      for (const parsed of collected.rows) {
-        if (!parsed.county) continue;
+      if (!collected) throw error;
+      for (const found of collected.rows) {
+        if (!found.county) continue;
+        const parsed = settleStatus(found, today);
         const existing = findDuplicate(opportunities, parsed);
+        // A farm first seen after it sold or expired is not an opportunity.
+        if (!existing && (parsed.listingStatus === "sold" || parsed.listingStatus === "expired")) continue;
         const merged = mergeParsed(existing, parsed, now);
         const wasFlagged = existing?.score?.flagged ?? false;
-        merged.score = scoreOpportunity(merged, db, champion, new Date(), upgradeAssumptions);
+        merged.score = scoreOpportunity(merged, db, champion, new Date(), underwriting, deals.get(merged.id));
         if (merged.score.flagged && !wasFlagged) newlyFlagged.push(merged);
         if (existing) opportunities = opportunities.map((row) => (row.id === existing.id ? merged : row));
         else opportunities.push(merged);
@@ -189,13 +254,19 @@ export async function runSourcing(opts: { trigger: string; force?: boolean; budg
   }
 
   // Expire upcoming rows whose auction date passed and that were not refreshed.
-  const today = now.slice(0, 10);
   opportunities = opportunities.map((row) => {
     if ((row.listingStatus === "upcoming" || row.listingStatus === "active") && row.auctionDate && row.auctionDate < today && row.dateLastChecked < now) {
       return { ...row, listingStatus: "expired", statusHistory: [...row.statusHistory, { at: now, from: row.listingStatus, to: "expired" }] };
     }
     return row;
   });
+
+  // Farms scored before returns existed, or on an earlier champion, are brought up to date without waiting for their page to be read again.
+  for (const row of opportunities) {
+    if ((!row.score?.returnInputs || row.score.modelVersionId !== champion.id) && row.listingStatus !== "sold" && row.listingStatus !== "expired") {
+      row.score = scoreOpportunity(row, db, champion, new Date(), underwriting, deals.get(row.id));
+    }
+  }
 
   await saveOpportunities(opportunities);
   await saveHealth([...health.values()]);
@@ -206,14 +277,12 @@ export async function runSourcing(opts: { trigger: string; force?: boolean; budg
   return summary;
 }
 
-export async function rescoreOpportunity(id: string): Promise<Opportunity> {
-  const db = await loadDb();
+/** Re-score one farm, or every open farm after the return target or costs change. */
+export async function rescore(id?: string): Promise<void> {
+  const [db, rows, underwriting, deals] = await Promise.all([loadDb(), loadOpportunities(), loadUnderwriting(), loadDeals()]);
   const champion = championOf(db);
-  const rows = await loadOpportunities();
-  const row = rows.find((item) => item.id === id);
-  if (!row) throw new Error("Opportunity not found");
-  row.score = scoreOpportunity(row, db, champion, new Date(), await loadUpgradeAssumptions());
-  row.dateLastChecked = nowIso();
+  const targets = rows.filter((row) => (id ? row.id === id : row.listingStatus !== "sold" && row.listingStatus !== "expired"));
+  if (id && targets.length === 0) throw new Error("Opportunity not found");
+  for (const row of targets) row.score = scoreOpportunity(row, db, champion, new Date(), underwriting, deals.get(row.id));
   await saveOpportunities(rows);
-  return row;
 }

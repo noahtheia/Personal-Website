@@ -1,6 +1,7 @@
 import type { PowerProximity } from "../power.ts";
 import type { EnergyLease } from "./energy.ts";
-import type { UpgradeScenario } from "./upgrade.ts";
+import type { ListingClues } from "../clues.ts";
+import type { ReturnInputs, ReturnResult } from "../returns.ts";
 
 export type SourceGroup = "major" | "aggregator" | "local";
 
@@ -62,11 +63,11 @@ export type OpportunityScore = {
   fairValueHigh: number | null;
   expectedRentPerTillableAcre: number | null;
   rentSource: string | null;
-  grossYieldAtAsk: number | null;
-  grossYieldAtMaxBid: number | null;
-  maxBidPerAcre: number | null;
-  maxBidTotal: number | null;
-  impliedIrr: number | null;
+  /** Facts behind the returns, kept so pages can rework them for another price or target. Absent on rows scored before this existed. */
+  returnInputs?: ReturnInputs;
+  clues?: ListingClues;
+  cautions?: string[];
+  returnStatus?: ReturnResult["status"];
   discountVsFairValue: number | null;
   driveHoursFromChicago: number | null;
   completeness: string[];
@@ -80,13 +81,9 @@ export type OpportunityScore = {
   energyLeases: EnergyLease[];
   energyCaution: boolean;
   energyLeaseValuePerAcre: number | null;
-  powerOptionPerAcre: number | null;
-  asImprovedPerAcre: number | null;
-  energyIrrLow: number | null;
-  energyIrrHigh: number | null;
-  upgrade: UpgradeScenario | null;
   hasEnergyLease: boolean;
-  upgradeFlag: boolean;
+  /** The listing points to work an owner could do. */
+  hasLever?: boolean;
 };
 
 export type Opportunity = ParsedOpportunity & {
@@ -137,6 +134,8 @@ export type SourcingAdapter = {
   discover?: (html: string, pageUrl: string) => string[];
   parseDetail?: (html: string, url: string) => ParsedOpportunity | null;
   detailLimit?: number;
+  /** Also open each calendar row's own page, for soil rating, tillable acres, and listing text. */
+  readDetailPages?: boolean;
   /** Collect listing URLs from XML sitemaps instead of HTML seeds. */
   sitemapUrls?: string[];
 };

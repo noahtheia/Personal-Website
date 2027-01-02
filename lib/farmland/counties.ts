@@ -58,7 +58,7 @@ export function normalizeSellerType(raw: string | null | undefined): SellerType 
   if (!s) return "unknown";
   if (s.includes("no sale") || s.includes("no-sale")) return "no_sale";
   if (s.includes("estate") && s.includes("trust")) return "estate_trust";
-  if (s.includes("estate")) return "estate";
+  if (s.includes("estate") || /\b(?:heirs|executor)\b/.test(s)) return "estate";
   if (s.includes("trust")) return "trust";
   if (s.includes("llc") || s.includes("inc") || s.includes("corp")) return "llc";
   if (s.includes("other")) return "other";

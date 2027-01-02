@@ -2,7 +2,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { money, num, pct } from "@/lib/farmland/format";
 import { loadDbForPage } from "@/lib/farmland/load-page";
+import { userFacingError } from "@/lib/farmland/errors";
+import { buildReturnInputs, croplandValue, EMPTY_DEAL, listingClues } from "@/lib/farmland/return-inputs";
+import { loadDeals, loadUnderwriting } from "@/lib/farmland/sourcing/settings";
+import { DEFAULT_UNDERWRITING } from "@/lib/farmland/underwriting";
 import { ErrorBanner } from "../../ErrorBanner";
+import { priceFromQuery, ReturnPanel } from "../../ReturnPanel";
 
 export const dynamic = "force-dynamic";
 
@@ -11,10 +16,10 @@ export default async function ListingDetailPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; price?: string }>;
 }) {
   const { id } = await params;
-  const { error } = await searchParams;
+  const { error, price } = await searchParams;
   const loaded = await loadDbForPage();
   const db = loaded.db;
   if (loaded.error) {
@@ -24,12 +29,33 @@ export default async function ListingDetailPage({
   if (!listing) notFound();
   const champion = db.modelVersions.find((m) => m.role === "champion");
   const valuation = db.valuations.find((v) => v.listingId === listing.id && (!champion || v.modelVersionId === champion.id));
+  let assumptions = DEFAULT_UNDERWRITING;
+  let deal = EMPTY_DEAL;
+  let settingsError: string | null = null;
+  try {
+    const [loadedAssumptions, deals] = await Promise.all([loadUnderwriting(), loadDeals()]);
+    assumptions = loadedAssumptions;
+    deal = deals.get(listing.id) ?? EMPTY_DEAL;
+  } catch (err) {
+    settingsError = userFacingError(err);
+  }
+  const inputs = valuation && champion
+    ? buildReturnInputs({
+        listing,
+        fairValuePerAcre: valuation.fairValuePerAcre,
+        croplandValuePerAcre: croplandValue(listing, { comps: db.comps, counties: db.counties, piTierValues: db.piTierValues, model: champion }),
+        counties: db.counties,
+        model: champion,
+        clues: listingClues(listing),
+        deal,
+      })
+    : null;
   const forward = db.forwardPredictions.filter((p) => p.listingId === listing.id);
 
   return (
     <div className="grid gap-8 lg:grid-cols-[1.2fr_0.8fr]">
-      <section>
-        <ErrorBanner error={error} />
+      <section className="min-w-0">
+        <ErrorBanner error={error ?? settingsError ?? undefined} />
         <p className="text-xs text-muted"><Link href="/admin/farmland">Listings</Link> / {listing.id}</p>
         <h2 className="mt-1 font-display text-xl font-semibold">{listing.name}</h2>
         <p className="mt-1 text-sm text-muted">
@@ -62,46 +88,19 @@ export default async function ListingDetailPage({
               <Item label="$ / PI point" value={num(valuation.dollarsPerPi, 1)} />
               <Item label="Tier value" value={money(valuation.tierValuePerAcre)} />
               <Item label="Expected rent" value={money(valuation.expectedRentPerAcre)} />
-              <Item label="Yield at ask" value={pct(valuation.yieldAtAsking)} />
-              <Item label="Yield at fair" value={pct(valuation.yieldAtFairValue)} />
-              <Item label="Max bid / acre" value={money(valuation.maxBidPerAcre)} />
-              <Item label="Max bid total" value={money(valuation.maxBidTotal)} />
-              <Item label="IRR at ask" value={pct(valuation.irrAtAsking)} />
-              <Item label="IRR at fair" value={pct(valuation.irrAtFairValue)} />
-              <Item label="Screen" value={valuation.flags.pass ? "Pass" : "Fail"} />
             </dl>
             <p className="mt-2 text-xs text-muted">{valuation.dollarsPerPiSource} · {valuation.rentSource}</p>
             {valuation.v3 ? (
               <dl className="mt-3 grid grid-cols-2 gap-2 font-sans text-xs sm:grid-cols-3">
                 <Item label="As-is fair value / acre" value={money(valuation.v3.asIsFairValuePerAcre)} />
                 <Item label="Energy lease value / acre" value={money(valuation.v3.energyLeaseValuePerAcre)} />
-                <Item label="Power option / acre" value={money(valuation.v3.powerOptionPerAcre)} />
-                <Item label="As-improved / acre" value={money(valuation.v3.asImprovedPerAcre)} />
                 <Item label="Location precision" value={valuation.v3.locationPrecision} />
               </dl>
             ) : null}
-            {valuation.flags.reasons.length > 0 ? (
-              <ul className="mt-2 list-disc pl-5 text-xs text-[var(--negative)]">
-                {valuation.flags.reasons.map((r) => <li key={r}>{r}</li>)}
-              </ul>
-            ) : null}
-            {valuation.notes.map((n) => <p key={n} className="mt-1 text-xs text-muted">{n}</p>)}
+            {valuation.flags.inBuyBox ? null : <p className="mt-2 text-xs text-[var(--negative)]">Outside the drive-time limit from Chicago.</p>}
+            {valuation.notes.filter((n) => !/IRR hurdle/.test(n)).map((n) => <p key={n} className="mt-1 text-xs text-muted">{n}</p>)}
 
-            <h4 className="mt-5 font-sans text-xs font-semibold uppercase tracking-wider text-muted">Discount vs appreciation</h4>
-            <table className="mt-2 w-full font-sans text-xs">
-              <thead><tr className="text-muted"><th className="py-1 text-left">Discount</th><th>0% appr.</th><th>3% appr.</th><th>6% appr.</th></tr></thead>
-              <tbody>
-                {[0, 0.05, 0.1, 0.15, 0.2, 0.25].map((d) => (
-                  <tr key={d} className="border-t border-rule">
-                    <td className="py-1">{pct(d, 0)}</td>
-                    {[0, 0.03, 0.06].map((g) => {
-                      const cell = valuation.sensitivity.find((s) => s.discount === d && Math.abs(s.appreciation - g) < 0.001);
-                      return <td key={g} className="py-1 text-center">{pct(cell?.irr)}</td>;
-                    })}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            {inputs ? <ReturnPanel farmId={listing.id} kind="listings" inputs={inputs} assumptions={assumptions} askingPricePerAcre={listing.askingPricePerAcre} testPricePerAcre={priceFromQuery(price)} deal={deal} /> : null}
           </div>
         ) : (
           <p className="mt-6 text-sm text-muted">No valuation yet. Import data or run a revalue from Settings.</p>

@@ -186,8 +186,6 @@ export type ValuationResult = {
     asIsFairValuePerAcre: number | null;
     energyLeaseValuePerAcre: number | null;
     energyStage: "operating" | "option" | null;
-    powerOptionPerAcre: number | null;
-    asImprovedPerAcre: number | null;
     locationPrecision: string;
     piTier: string;
   };
