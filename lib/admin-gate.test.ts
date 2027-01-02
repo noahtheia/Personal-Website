@@ -11,6 +11,7 @@ describe("admin gate", () => {
     assert.equal(isProtectedPath("/api/admin/farmland/import"), true);
     assert.equal(isProtectedPath("/api/cron/farmland"), true);
     assert.equal(isProtectedPath("/api/cron/farmland-sourcing"), true);
+    assert.equal(isProtectedPath("/api/cron/farmland-backtest"), true);
     assert.equal(isProtectedPath("/admin/farmland/sourcing"), true);
     assert.equal(isProtectedPath("/admin/login"), false);
     assert.equal(isAdminLoginPath("/api/admin/auth/github"), true);

@@ -5,8 +5,12 @@
       "schedule": "0 11 * * *"
     },
     {
-      "path": "/api/cron/farmland-sourcing",
+      "path": "/api/cron/farmland-backtest",
       "schedule": "0 12 * * *"
+    },
+    {
+      "path": "/api/cron/farmland-sourcing",
+      "schedule": "0 13 * * *"
     }
   ]
 }

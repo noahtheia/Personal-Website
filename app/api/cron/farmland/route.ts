@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { championOf, refitChallenger, revalueAll, runAndStoreBacktests } from "@/lib/farmland/engine";
+import { championOf, revalueAll } from "@/lib/farmland/engine";
+import { startBacktestJob } from "@/lib/farmland/backtest-job";
 import { logFarmlandError, userFacingError } from "@/lib/farmland/errors";
 import { runIngestion } from "@/lib/farmland/ingest/run";
 import { loadDb, saveDb } from "@/lib/farmland/store";
@@ -24,17 +25,15 @@ export async function POST(req: NextRequest) {
     const db = await loadDb();
     const ingest = await runIngestion(db, { limit: 20 });
     const champion = championOf(db);
-    if (db.comps.length) {
-      for (const model of db.modelVersions) runAndStoreBacktests(db, model);
-      refitChallenger(db);
-    }
     revalueAll(db, champion);
     await saveDb(db);
+    const job = db.comps.length ? await startBacktestJob("backtest") : null;
     return NextResponse.json({
       ok: true,
       ingest,
       listings: db.listings.length,
       comps: db.comps.length,
+      job,
     });
   } catch (err) {
     logFarmlandError("cron", err);

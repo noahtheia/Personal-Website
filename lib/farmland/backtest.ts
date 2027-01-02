@@ -110,6 +110,61 @@ function rentBacktest(comps: Comp[], counties: CountyRef[], model: ModelVersion)
   return summarizeErrors(points, null);
 }
 
+const COUNTY_CAP = 60;
+const REGION_CAP = 120;
+const STATE_CAP = 200;
+
+function sortComps(comps: Comp[]): Comp[] {
+  return comps.slice().sort((a, b) => a.saleDate.localeCompare(b.saleDate) || a.id.localeCompare(b.id));
+}
+
+function pushIndex(map: Map<string, Comp[]>, key: string, comp: Comp) {
+  const list = map.get(key);
+  if (list) list.push(comp);
+  else map.set(key, [comp]);
+}
+
+function recent(list: Comp[] | undefined, cap: number, excludeId?: string): Comp[] {
+  if (!list || list.length === 0) return [];
+  const out: Comp[] = [];
+  for (let i = list.length - 1; i >= 0 && out.length < cap; i--) {
+    if (excludeId && list[i].id === excludeId) continue;
+    out.push(list[i]);
+  }
+  return out;
+}
+
+/** Most recent county, region, and statewide neighbours. Caps keep a 10k-comp run linear. */
+export function neighbourPool(
+  sale: Comp,
+  byCounty: Map<string, Comp[]>,
+  byRegion: Map<string, Comp[]>,
+  statewide: Comp[],
+  excludeId?: string,
+): Comp[] {
+  const county = sale.county;
+  const region = sale.region ?? regionForCounty(sale.county);
+  const picked = new Map<string, Comp>();
+  for (const comp of [
+    ...recent(byCounty.get(county), COUNTY_CAP, excludeId),
+    ...recent(byRegion.get(region), REGION_CAP, excludeId),
+    ...recent(statewide, STATE_CAP, excludeId),
+  ]) {
+    picked.set(comp.id, comp);
+  }
+  return [...picked.values()];
+}
+
+function indexComps(comps: Comp[]) {
+  const byCounty = new Map<string, Comp[]>();
+  const byRegion = new Map<string, Comp[]>();
+  for (const comp of comps) {
+    pushIndex(byCounty, comp.county, comp);
+    pushIndex(byRegion, comp.region ?? regionForCounty(comp.county), comp);
+  }
+  return { byCounty, byRegion };
+}
+
 function runMethod(
   method: BacktestReport["method"],
   comps: Comp[],
@@ -117,16 +172,23 @@ function runMethod(
   piTierValues: PiTierValue[],
   model: ModelVersion,
 ): BacktestReport {
-  const ordered = comps.slice().sort((a, b) => a.saleDate.localeCompare(b.saleDate) || a.id.localeCompare(b.id));
+  const ordered = sortComps(comps);
   const points: BacktestPoint[] = [];
-  const residuals: Residual[] = isV2Model(model) ? walkForwardResiduals(ordered, counties, piTierValues, model) : [];
+  const residuals: Residual[] = [];
+  const priorCounty = new Map<string, Comp[]>();
+  const priorRegion = new Map<string, Comp[]>();
+  const prior: Comp[] = [];
+  const full = method === "leave_one_out" ? indexComps(ordered) : null;
+
   for (const sale of ordered) {
+    const pool = method === "walk_forward"
+      ? neighbourPool(sale, priorCounty, priorRegion, prior)
+      : neighbourPool(sale, full!.byCounty, full!.byRegion, ordered, sale.id);
     const ctx: ValuationContext = {
-      comps: ordered,
+      comps: pool,
       counties,
       piTierValues,
       model,
-      excludeCompIds: method === "leave_one_out" ? new Set([sale.id]) : undefined,
     };
     const listing = listingFromComp(sale);
     if (method === "walk_forward") {
@@ -151,8 +213,19 @@ function runMethod(
         low = band.low;
         high = band.high;
       }
+      residuals.push({
+        saleDate: sale.saleDate,
+        landUse: sale.landUse,
+        nCompsUsed: valuation.compsUsed.length,
+        pctError: (sale.pricePerAcre - valuation.fairValuePerAcre) / valuation.fairValuePerAcre,
+      });
     }
     points.push(pointFrom(sale, valuation.fairValuePerAcre, low, high, valuation.compsUsed.length));
+    if (method === "walk_forward") {
+      prior.push(sale);
+      pushIndex(priorCounty, sale.county, sale);
+      pushIndex(priorRegion, sale.region ?? regionForCounty(sale.county), sale);
+    }
   }
   const scored = method === "walk_forward" ? points.filter((p) => p.nCompsUsed > 0 || p.predicted != null) : points;
   const misses = scored
@@ -172,38 +245,27 @@ function runMethod(
   };
 }
 
-function walkForwardResiduals(
-  ordered: Comp[],
-  counties: CountyRef[],
-  piTierValues: PiTierValue[],
-  model: ModelVersion,
-): Residual[] {
-  const residuals: Residual[] = [];
-  for (const sale of ordered) {
-    const listing = listingFromComp(sale);
-    listing.status = "sold";
-    listing.auctionDate = sale.saleDate;
-    const valuation = valueListing(listing, { comps: ordered, counties, piTierValues, model });
-    if (valuation.fairValuePerAcre == null) continue;
-    residuals.push({
-      saleDate: sale.saleDate,
-      landUse: sale.landUse,
-      nCompsUsed: valuation.compsUsed.length,
-      pctError: (sale.pricePerAcre - valuation.fairValuePerAcre) / valuation.fairValuePerAcre,
-    });
-  }
-  return residuals;
-}
-
 export function runBacktests(
   comps: Comp[],
   counties: CountyRef[],
   piTierValues: PiTierValue[],
   model: ModelVersion,
+  opts?: { methods?: Array<BacktestReport["method"]> },
 ): { walkForward: BacktestReport; leaveOneOut: BacktestReport } {
+  const methods = opts?.methods ?? ["walk_forward", "leave_one_out"];
+  const empty = (method: BacktestReport["method"]): BacktestReport => ({
+    method,
+    modelVersionId: model.id,
+    metrics: summarizeErrors([]),
+    rentMetrics: null,
+    segments: [],
+    misses: [],
+    points: [],
+    trend: [],
+  });
   return {
-    walkForward: runMethod("walk_forward", comps, counties, piTierValues, model),
-    leaveOneOut: runMethod("leave_one_out", comps, counties, piTierValues, model),
+    walkForward: methods.includes("walk_forward") ? runMethod("walk_forward", comps, counties, piTierValues, model) : empty("walk_forward"),
+    leaveOneOut: methods.includes("leave_one_out") ? runMethod("leave_one_out", comps, counties, piTierValues, model) : empty("leave_one_out"),
   };
 }
 
