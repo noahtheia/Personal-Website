@@ -16,7 +16,10 @@ export default async function ModelsPage({
   return (
     <div>
       <ErrorBanner error={error ?? loaded.error ?? undefined} />
-      <p className="text-sm text-muted">Every assumption or method change creates a version. Challengers are backtested on the same sales as the champion.</p>
+      <p className="text-sm text-muted">Every assumption or method change creates a version. Challengers are backtested on the same sales as the champion. Promotion is refused unless the challenger beats champion walk-forward MdAPE without worse coverage calibration. Prior champion backtests stay in history.</p>
+      <form action="/api/admin/farmland/backtest" method="post" className="mt-3">
+        <button className="rounded-sm border border-rule px-3 py-1.5 font-sans text-xs" type="submit">Run backtest</button>
+      </form>
       <form action="/api/admin/farmland/refit" method="post" className="mt-3">
         <button className="rounded-sm border border-rule px-3 py-1.5 font-sans text-xs" type="submit">Refit calibrated parameters as a challenger</button>
       </form>

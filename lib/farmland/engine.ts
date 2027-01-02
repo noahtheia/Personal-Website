@@ -114,6 +114,7 @@ export function recordSaleResult(
       countyMedian: null,
       url: listing.url,
       actualRentPerAcre: listing.actualRentPerAcre,
+      tillableAcres: listing.tillableAcres,
     });
   }
   resolvePrediction(db, listing);
@@ -149,15 +150,62 @@ export function createChallenger(db: FarmlandDb, assumptions: ModelVersion["assu
   return challenger;
 }
 
+export function coverageCalibrationError(coverage: number | null | undefined, claimed = 0.68): number | null {
+  if (coverage == null) return null;
+  return Math.abs(coverage - claimed);
+}
+
+export function challengerBeatsChampion(db: FarmlandDb, challengerId: string): { ok: boolean; reason: string } {
+  const champion = championOf(db);
+  const challenger = db.modelVersions.find((m) => m.id === challengerId);
+  if (!challenger) return { ok: false, reason: "Challenger not found." };
+  const champBt = latestBacktest(db, champion.id)?.walkForward.metrics;
+  const challBt = latestBacktest(db, challenger.id)?.walkForward.metrics;
+  if (!champBt || !challBt || champBt.mdape == null || challBt.mdape == null) {
+    return { ok: false, reason: "Run the backtest for both versions before promoting." };
+  }
+  if (!(challBt.mdape < champBt.mdape)) {
+    return { ok: false, reason: "Challenger walk-forward MdAPE does not beat the champion." };
+  }
+  const champCal = coverageCalibrationError(champBt.intervalCoverage, champBt.claimedCoverage ?? 0.68);
+  const challCal = coverageCalibrationError(challBt.intervalCoverage, challBt.claimedCoverage ?? 0.68);
+  if (champCal != null && challCal != null && challCal > champCal + 1e-9) {
+    return { ok: false, reason: "Challenger interval coverage is less well calibrated than the champion." };
+  }
+  return { ok: true, reason: "Challenger beats champion on walk-forward MdAPE without worse coverage calibration." };
+}
+
 export function promoteChallenger(db: FarmlandDb, modelId: string): ModelVersion {
   const next = db.modelVersions.find((m) => m.id === modelId);
   if (!next) throw new Error("Model version not found");
+  const gate = challengerBeatsChampion(db, modelId);
+  if (!gate.ok) throw new Error(gate.reason);
   for (const model of db.modelVersions) {
     if (model.role === "champion") model.role = "retired";
   }
   next.role = "champion";
   next.promotedAt = nowIso();
   return next;
+}
+
+export function ensureV2Challenger(db: FarmlandDb): ModelVersion {
+  const existing = db.modelVersions.find((m) => m.method === "v2-tillable" && m.role !== "retired");
+  if (existing) return existing;
+  const champion = championOf(db);
+  const version = Math.max(0, ...db.modelVersions.map((m) => m.version)) + 1;
+  const challenger: ModelVersion = {
+    id: newId("mdl"),
+    version,
+    name: "v2 tillable / non-tillable",
+    role: "challenger",
+    method: "v2-tillable",
+    assumptions: { ...champion.assumptions },
+    notes: "Values tillable acres from cropland comps and non-tillable acres from mixed comps. Intervals use walk-forward residual quantiles. Not promoted.",
+    createdAt: nowIso(),
+    promotedAt: null,
+  };
+  db.modelVersions.push(challenger);
+  return challenger;
 }
 
 export function refitChallenger(db: FarmlandDb): ModelVersion {
@@ -173,12 +221,19 @@ export function refitChallenger(db: FarmlandDb): ModelVersion {
   return challenger;
 }
 
+export function runAllBacktests(db: FarmlandDb): void {
+  ensureChampion(db);
+  ensureV2Challenger(db);
+  if (db.comps.length === 0) return;
+  for (const model of db.modelVersions.filter((m) => m.role !== "retired")) {
+    runAndStoreBacktests(db, model);
+  }
+}
+
 export async function revalueAndPersist(): Promise<FarmlandDb> {
   const db = await loadDb();
   const champion = championOf(db);
-  if (db.comps.length > 0) {
-    for (const model of db.modelVersions) runAndStoreBacktests(db, model);
-  }
+  runAllBacktests(db);
   revalueAll(db, champion);
   await saveDb(db);
   return db;

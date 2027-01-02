@@ -9,8 +9,8 @@ export async function POST(req: NextRequest) {
   if (denied) return denied;
   try {
     await revalueAndPersist();
-    return redirectOk(req, "/admin/farmland");
+    return redirectOk(req, "/admin/farmland/accuracy");
   } catch (err) {
-    return redirectWithError(req, "/admin/farmland/settings", err);
+    return redirectWithError(req, "/admin/farmland/accuracy", err);
   }
 }

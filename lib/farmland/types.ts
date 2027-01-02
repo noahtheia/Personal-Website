@@ -72,6 +72,7 @@ export type Comp = {
   countyMedian: number | null;
   url: string | null;
   actualRentPerAcre: number | null;
+  tillableAcres?: number | null;
 };
 
 export type CountyRef = {
