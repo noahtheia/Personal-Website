@@ -71,6 +71,15 @@ export default async function ListingDetailPage({
               <Item label="Screen" value={valuation.flags.pass ? "Pass" : "Fail"} />
             </dl>
             <p className="mt-2 text-xs text-muted">{valuation.dollarsPerPiSource} · {valuation.rentSource}</p>
+            {valuation.v3 ? (
+              <dl className="mt-3 grid grid-cols-2 gap-2 font-sans text-xs sm:grid-cols-3">
+                <Item label="As-is fair value / acre" value={money(valuation.v3.asIsFairValuePerAcre)} />
+                <Item label="Energy lease value / acre" value={money(valuation.v3.energyLeaseValuePerAcre)} />
+                <Item label="Power option / acre" value={money(valuation.v3.powerOptionPerAcre)} />
+                <Item label="As-improved / acre" value={money(valuation.v3.asImprovedPerAcre)} />
+                <Item label="Location precision" value={valuation.v3.locationPrecision} />
+              </dl>
+            ) : null}
             {valuation.flags.reasons.length > 0 ? (
               <ul className="mt-2 list-disc pl-5 text-xs text-[var(--negative)]">
                 {valuation.flags.reasons.map((r) => <li key={r}>{r}</li>)}

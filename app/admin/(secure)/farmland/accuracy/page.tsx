@@ -18,7 +18,7 @@ export default async function AccuracyPage({
   const { error: actionError, job } = await searchParams;
   const { db, error } = await loadDbForPage();
   const champion = db.modelVersions.find((m) => m.role === "champion");
-  const challenger = db.modelVersions.find((m) => m.method === "v2-tillable" && m.role === "challenger")
+  const challenger = db.modelVersions.find((m) => m.method === "v3-knn-calibrated" && m.role === "challenger")
     ?? db.modelVersions.find((m) => m.role === "challenger");
   const bt = champion ? latest(db, champion.id) : null;
   const challBt = challenger ? latest(db, challenger.id) : null;
@@ -75,6 +75,7 @@ export default async function AccuracyPage({
           left={wf}
           right={challBt?.walkForward}
         />
+        {challenger?.method.startsWith("v3") ? <GoLiveBars report={challBt?.walkForward} /> : null}
       </section>
 
       <section>
@@ -150,6 +151,27 @@ export default async function AccuracyPage({
         </table>
       </section>
     </div>
+  );
+}
+
+function GoLiveBars({ report }: { report?: BacktestReport }) {
+  const crop = report?.segments.find((row) => row.dimension === "landUse" && row.segment === "cropland");
+  const months = report?.trend.filter((row) => row.n >= 30) ?? [];
+  const monthBiasOk = months.length > 0 && months.every((row) => row.bias != null && Math.abs(row.bias) <= 0.08);
+  const bars = [
+    ["Cropland bias within ±3%", crop?.bias != null && Math.abs(crop.bias) <= 0.03],
+    ["Cropland MdAPE ≤ 10%", crop?.mdape != null && crop.mdape <= 0.10],
+    ["Cropland within 10% ≥ 50%", crop?.within10 != null && crop.within10 >= 0.50],
+    ["68% interval coverage near 68%", report?.metrics.intervalCoverage != null && Math.abs(report.metrics.intervalCoverage - 0.68) <= 0.05],
+    ["Months with ≥30 sales stay within 8% bias", monthBiasOk],
+  ] as const;
+  return (
+    <ul className="mt-3 font-sans text-xs">
+      {bars.map(([label, pass]) => (
+        <li key={label}>{pass ? "Pass" : "Fail"} · {label}</li>
+      ))}
+      <li className="text-muted">95% band coverage is measured in the v3 evaluation notes. Segments under 30 sales are not scored.</li>
+    </ul>
   );
 }
 
