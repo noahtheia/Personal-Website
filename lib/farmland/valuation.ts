@@ -35,6 +35,8 @@ export type ValuationContext = {
   asOfDate?: string | null;
   excludeCompIds?: Set<string>;
   segmentMdape?: number | null;
+  /** Backtests apply the v3 bias correction themselves from walk-forward residuals. */
+  skipV3Calibration?: boolean;
 };
 
 function dollarsPerPi(comp: Comp): number | null {

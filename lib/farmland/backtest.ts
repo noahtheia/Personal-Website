@@ -193,6 +193,7 @@ function runMethod(
       counties,
       piTierValues,
       model,
+      skipV3Calibration: true,
     };
     const listing = listingFromComp(sale);
     if (method === "walk_forward") {

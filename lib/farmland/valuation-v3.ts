@@ -80,6 +80,39 @@ export function residualBand(predicted: number, residuals: Residual[], landUse: 
   return low <= high ? { low, high } : { low: high, high: low };
 }
 
+const residualCache = new Map<string, Residual[]>();
+
+function trailingResiduals(pool: Comp[], ctx: ValuationContext): Residual[] {
+  const key = `${ctx.model.id}:${pool.length}:${pool.at(-1)?.id ?? ""}`;
+  const cached = residualCache.get(key);
+  if (cached) return cached;
+  const ordered = pool.slice().sort((a, b) => a.saleDate.localeCompare(b.saleDate) || a.id.localeCompare(b.id));
+  const residuals: Residual[] = [];
+  const prior: Comp[] = [];
+  for (const sale of ordered) {
+    const earlier = prior.filter((comp) => comp.saleDate < sale.saleDate);
+    const listing = {
+      id: sale.id,
+      county: sale.county,
+      pi: sale.pi,
+      acres: sale.acres,
+      tillableAcres: sale.tillableAcres ?? null,
+      landUse: sale.landUse,
+      auctionDate: sale.saleDate,
+      status: "sold",
+    } as Listing;
+    const v2 = valueListingV2(listing, { ...ctx, comps: earlier }).fairValuePerAcre;
+    const raw = blendPrice(v2, knnPrice(listing, earlier).price);
+    if (raw != null && sale.pricePerAcre > 0) {
+      const predicted = raw * biasFactor(residuals, sale.landUse, sale.saleDate);
+      residuals.push({ date: sale.saleDate, landUse: sale.landUse, err: (predicted - sale.pricePerAcre) / sale.pricePerAcre });
+    }
+    prior.push(sale);
+  }
+  residualCache.set(key, residuals);
+  return residuals;
+}
+
 function energyFromNotes(listing: Listing): { flag: boolean; payment: number | null; stage: "operating" | "option" | null } {
   const text = `${listing.notes ?? ""} ${listing.windNotes ?? ""} ${listing.leaseStatus ?? ""}`;
   const operating = /\b(wind|solar|battery)\b.{0,40}\b(lease|easement)\b/i.test(text) && !/\boption\b/i.test(text);
@@ -103,9 +136,9 @@ export function valueListingV3(listing: Listing, ctx: ValuationContext): Valuati
   const v2 = valueListingV2(listing, { ...ctx, comps: pool });
   const local = knnPrice(listing, pool);
   const raw = blendPrice(v2.fairValuePerAcre, local.price);
-  // Live calls do not see future sales. Bias uses only comps already in the pool, via a trailing residual pass done by the caller when provided.
-  const fair = raw;
-  const band = fair != null ? { low: fair * 0.88, high: fair * 1.12 } : null;
+  const residuals = ctx.skipV3Calibration ? [] : trailingResiduals(pool, ctx);
+  const fair = raw != null ? raw * biasFactor(residuals, listing.landUse, listing.auctionDate ?? ctx.asOfDate ?? null) : null;
+  const band68 = fair != null ? residualBand(fair, residuals, listing.landUse, 0.68) : null;
   const power = powerForCounty(listing.county);
   const energy = energyFromNotes(listing);
   const leaseValue = energy.payment != null ? energy.payment / ENERGY_CAP_RATE : null;
@@ -124,9 +157,9 @@ export function valueListingV3(listing: Listing, ctx: ValuationContext): Valuati
   return {
     ...v2,
     fairValuePerAcre: fair,
-    fairValueLow: band?.low ?? null,
-    fairValueHigh: band?.high ?? null,
-    confidencePct: 0.12,
+    fairValueLow: band68?.low ?? (fair != null ? fair * 0.88 : null),
+    fairValueHigh: band68?.high ?? (fair != null ? fair * 1.12 : null),
+    confidencePct: band68 && fair ? (band68.high - band68.low) / (2 * fair) : 0.12,
     dollarsPerPiSource: "v3 blend of v2 and local comps",
     compsUsed: local.used.slice(0, 12).map((comp) => ({
       id: comp.id,
