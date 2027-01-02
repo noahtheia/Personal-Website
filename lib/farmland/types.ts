@@ -180,6 +180,15 @@ export type ValuationResult = {
   expectedErrorHigh: number | null;
   compsUsed: CompUsed[];
   notes: string[];
+  v3?: {
+    asIsFairValuePerAcre: number | null;
+    energyLeaseValuePerAcre: number | null;
+    energyStage: "operating" | "option" | null;
+    powerOptionPerAcre: number | null;
+    asImprovedPerAcre: number | null;
+    locationPrecision: string;
+    piTier: string;
+  };
 };
 
 export type ValuationRun = ValuationResult & {

@@ -1,4 +1,4 @@
-import { championOf, ensureV2Challenger, refitChallenger, revalueAll, runAndStoreBacktests } from "./engine.ts";
+import { championOf, ensureV2Challenger, ensureV3Challenger, refitChallenger, revalueAll, runAndStoreBacktests } from "./engine.ts";
 import { newId } from "./ids.ts";
 import { loadDb, saveDb } from "./store.ts";
 import { latestOpenJob, loadJob, persistBacktestRun, saveJob, type BacktestJob } from "./backtest-store.ts";
@@ -29,6 +29,7 @@ export async function advanceBacktestJob(id: string): Promise<BacktestJob> {
   try {
     const db = await loadDb();
     ensureV2Challenger(db);
+    ensureV3Challenger(db);
 
     if (job.kind === "refit" && !job.progress.completed.includes("refit")) {
       job.progress.label = "Refitting challenger";

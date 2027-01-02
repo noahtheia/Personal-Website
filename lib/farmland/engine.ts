@@ -208,6 +208,26 @@ export function ensureV2Challenger(db: FarmlandDb): ModelVersion {
   return challenger;
 }
 
+export function ensureV3Challenger(db: FarmlandDb): ModelVersion {
+  const existing = db.modelVersions.find((m) => m.method === "v3-knn-calibrated" && m.role !== "retired");
+  if (existing) return existing;
+  const champion = championOf(db);
+  const version = Math.max(0, ...db.modelVersions.map((m) => m.version)) + 1;
+  const challenger: ModelVersion = {
+    id: newId("mdl"),
+    version,
+    name: "v3 local comps and bias calibration",
+    role: "challenger",
+    method: "v3-knn-calibrated",
+    assumptions: { ...champion.assumptions },
+    notes: "As-is value blends v2 with local comps, then applies a walk-forward bias correction. Power, energy leases, and upgrade value stay outside the as-is price. Not promoted.",
+    createdAt: nowIso(),
+    promotedAt: null,
+  };
+  db.modelVersions.push(challenger);
+  return challenger;
+}
+
 export function refitChallenger(db: FarmlandDb): ModelVersion {
   const champion = championOf(db);
   const fit = refitAssumptions(champion, db.comps, db.counties, db.piTierValues);
@@ -224,6 +244,7 @@ export function refitChallenger(db: FarmlandDb): ModelVersion {
 export function runAllBacktests(db: FarmlandDb): void {
   ensureChampion(db);
   ensureV2Challenger(db);
+  ensureV3Challenger(db);
   if (db.comps.length === 0) return;
   for (const model of db.modelVersions.filter((m) => m.role !== "retired")) {
     runAndStoreBacktests(db, model);
