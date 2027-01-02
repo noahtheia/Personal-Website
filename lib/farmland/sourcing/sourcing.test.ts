@@ -174,6 +174,10 @@ describe("dedupe, cadence, scoring", () => {
     assert.ok(score.completeness.includes("Missing PI"));
     assert.ok(score.completeness.includes("Missing tillable acres"));
     assert.equal(score.modelVersion, 2);
+    assert.equal(score.modelVersionId, "mv2");
+    const v3 = scoreOpportunity(row, db, { ...model, id: "mv3", version: 3, method: "v3-knn-calibrated" }, new Date("2027-01-02T12:00:00Z"));
+    assert.equal(v3.modelVersionId, "mv3");
+    assert.equal(v3.fairValuePerAcre, score.fairValuePerAcre);
   });
 
   it("reads county power proximity from the committed HIFLD lookup", () => {

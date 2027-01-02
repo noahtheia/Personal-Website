@@ -25,6 +25,7 @@ import type {
   ValuationResult,
 } from "./types.ts";
 import { valueListingV2 } from "./valuation-v2.ts";
+import { valueListingV3 } from "./valuation-v3.ts";
 
 export type ValuationContext = {
   comps: Comp[];
@@ -34,6 +35,8 @@ export type ValuationContext = {
   asOfDate?: string | null;
   excludeCompIds?: Set<string>;
   segmentMdape?: number | null;
+  /** Backtests apply the v3 bias correction themselves from walk-forward residuals. */
+  skipV3Calibration?: boolean;
 };
 
 function dollarsPerPi(comp: Comp): number | null {
@@ -141,6 +144,9 @@ function confidenceBand(
 }
 
 export function valueListing(listing: Listing, ctx: ValuationContext): ValuationResult {
+  if (ctx.model.method === "v3-knn-calibrated" || ctx.model.method.startsWith("v3")) {
+    return valueListingV3(listing, ctx);
+  }
   if (ctx.model.method === "v2-tillable" || ctx.model.method.startsWith("v2")) {
     return valueListingV2(listing, ctx);
   }

@@ -129,6 +129,7 @@ export default async function SourcingPage({
             ["windRentLow", "Wind rent low $/turbine/yr"],
             ["windRentHigh", "Wind rent high $/turbine/yr"],
             ["batteryRentLow", "Battery rent $/ac/yr"],
+            ["energyCapRate", "Energy lease cap rate"],
           ] as const).map(([key, label]) => (
             <label key={key}>{label}<input name={key} type="number" step="any" defaultValue={assumptions[key]} className="mt-1 w-full border px-2 py-1" /></label>
           ))}

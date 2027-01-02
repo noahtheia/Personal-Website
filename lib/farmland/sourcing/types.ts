@@ -79,6 +79,9 @@ export type OpportunityScore = {
   power: PowerProximity | null;
   energyLeases: EnergyLease[];
   energyCaution: boolean;
+  energyLeaseValuePerAcre: number | null;
+  powerOptionPerAcre: number | null;
+  asImprovedPerAcre: number | null;
   energyIrrLow: number | null;
   energyIrrHigh: number | null;
   upgrade: UpgradeScenario | null;

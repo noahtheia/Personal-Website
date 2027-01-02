@@ -27,6 +27,7 @@ export async function POST(req: NextRequest) {
       windRentLow: num(form, "windRentLow"),
       windRentHigh: num(form, "windRentHigh"),
       batteryRentLow: num(form, "batteryRentLow"),
+      energyCapRate: num(form, "energyCapRate"),
     });
     return redirectOk(req, "/admin/farmland/sourcing");
   } catch (err) {

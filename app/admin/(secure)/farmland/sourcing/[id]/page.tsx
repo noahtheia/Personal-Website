@@ -90,7 +90,7 @@ export default async function SourcingDetailPage({
                   ))}
                 </ul>
               ) : <p className="mt-2 text-xs text-muted">No energy lease stated on the listing.</p>}
-              <p className="mt-2 text-xs">Energy-lease IRR scenario: {pct(score.energyIrrLow)} – {pct(score.energyIrrHigh)}. Base IRR stays {pct(score.impliedIrr)}.</p>
+              <p className="mt-2 text-xs">Energy-lease value / acre: {money(score.energyLeaseValuePerAcre)}. Energy-lease IRR scenario: {pct(score.energyIrrLow)} – {pct(score.energyIrrHigh)}. Base IRR stays {pct(score.impliedIrr)}.</p>
             </div>
             <div className="mt-6">
               <h3 className="font-display text-lg font-semibold">Upgrade potential</h3>
@@ -102,7 +102,7 @@ export default async function SourcingDetailPage({
                   ))}
                 </ul>
               ) : null}
-              <p className="mt-2 text-xs">Value-add IRR: {pct(score.upgrade?.valueAddIrr)}. Improvement cost / acre: {money(score.upgrade?.costPerAcre)}.</p>
+              <p className="mt-2 text-xs">As-improved / acre: {money(score.asImprovedPerAcre)}. Value-add IRR: {pct(score.upgrade?.valueAddIrr)}. Improvement cost / acre: {money(score.upgrade?.costPerAcre)}. Power option / acre: {money(score.powerOptionPerAcre)}.</p>
             </div>
             {score.compsUsed.length ? (
               <ul className="mt-3 text-xs text-muted">

@@ -2,6 +2,7 @@ import { piTier, regionForCounty, sizeBucket } from "./counties.ts";
 import { absPctError, pctError, summarizeErrors } from "./metrics.ts";
 import { calibratedInterval, type Residual } from "./intervals.ts";
 import { isV2Model } from "./valuation-v2.ts";
+import { biasFactor, isV3Model, residualBand, type Residual as V3Residual } from "./valuation-v3.ts";
 import { expectedRentPerAcre, listingFromComp, valueListing, type ValuationContext } from "./valuation.ts";
 import type {
   BacktestPoint,
@@ -175,20 +176,24 @@ function runMethod(
   const ordered = sortComps(comps);
   const points: BacktestPoint[] = [];
   const residuals: Residual[] = [];
+  const v3Residuals: V3Residual[] = [];
   const priorCounty = new Map<string, Comp[]>();
   const priorRegion = new Map<string, Comp[]>();
   const prior: Comp[] = [];
   const full = method === "leave_one_out" ? indexComps(ordered) : null;
 
   for (const sale of ordered) {
-    const pool = method === "walk_forward"
-      ? neighbourPool(sale, priorCounty, priorRegion, prior)
-      : neighbourPool(sale, full!.byCounty, full!.byRegion, ordered, sale.id);
+    const pool = isV3Model(model)
+      ? (method === "walk_forward" ? prior.filter((comp) => comp.saleDate < sale.saleDate) : ordered.filter((comp) => comp.id !== sale.id))
+      : method === "walk_forward"
+        ? neighbourPool(sale, priorCounty, priorRegion, prior)
+        : neighbourPool(sale, full!.byCounty, full!.byRegion, ordered, sale.id);
     const ctx: ValuationContext = {
       comps: pool,
       counties,
       piTierValues,
       model,
+      skipV3Calibration: true,
     };
     const listing = listingFromComp(sale);
     if (method === "walk_forward") {
@@ -199,8 +204,22 @@ function runMethod(
       listing.auctionDate = null;
     }
     const valuation = valueListing(listing, ctx);
+    let predicted = valuation.fairValuePerAcre;
+    if (isV3Model(model) && predicted != null) {
+      predicted = predicted * biasFactor(v3Residuals, sale.landUse, sale.saleDate);
+    }
     let low = valuation.fairValueLow;
     let high = valuation.fairValueHigh;
+    if (isV3Model(model) && predicted != null) {
+      const band = residualBand(predicted, v3Residuals, sale.landUse, 0.68);
+      if (band) {
+        low = band.low;
+        high = band.high;
+      }
+      if (predicted > 0) {
+        v3Residuals.push({ date: sale.saleDate, landUse: sale.landUse, err: (predicted - sale.pricePerAcre) / sale.pricePerAcre });
+      }
+    }
     if (isV2Model(model) && valuation.fairValuePerAcre != null) {
       const band = calibratedInterval(
         valuation.fairValuePerAcre,
@@ -220,7 +239,7 @@ function runMethod(
         pctError: (sale.pricePerAcre - valuation.fairValuePerAcre) / valuation.fairValuePerAcre,
       });
     }
-    points.push(pointFrom(sale, valuation.fairValuePerAcre, low, high, valuation.compsUsed.length));
+    points.push(pointFrom(sale, predicted, low, high, valuation.compsUsed.length));
     if (method === "walk_forward") {
       prior.push(sale);
       pushIndex(priorCounty, sale.county, sale);

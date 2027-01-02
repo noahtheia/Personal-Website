@@ -4,12 +4,11 @@ import { splitAcres } from "../land.ts";
 import type { FarmlandDb, Listing, ModelVersion } from "../types.ts";
 import { valueListing } from "../valuation.ts";
 import { segmentMdapeFor } from "../backtest.ts";
-import { powerForCounty } from "../power.ts";
 import { holdIrr } from "../math.ts";
 import { mergeAssumptions } from "../assumptions.ts";
 import { restrictedOwnership } from "./fields.ts";
-import { hasCautionLease, hasUpsideLease, parseEnergyLeases } from "./energy.ts";
-import { buildUpgradeScenario, DEFAULT_UPGRADE_ASSUMPTIONS, type UpgradeAssumptions } from "./upgrade.ts";
+import { DEFAULT_UPGRADE_ASSUMPTIONS, type UpgradeAssumptions } from "./upgrade.ts";
+import { valueAddForListing } from "../value-add.ts";
 import type { Opportunity, OpportunityScore, ParsedOpportunity } from "./types.ts";
 
 const RESTRICTED_NOTE = "Restricted-state ownership rules apply (IA, KS, ND, SD, MN)";
@@ -117,25 +116,11 @@ export function scoreOpportunity(row: Opportunity, db: FarmlandDb, model: ModelV
     reasons.push(RESTRICTED_NOTE);
   }
 
-  const power = powerForCounty(row.county);
-  if (power?.nearPower) {
-    score += 8;
-    reasons.push(...power.reasons.map((reason) => `${reason} (county centroid; option value, not fair value)`));
-  }
   const text = [row.name, row.notes, row.notesManual].filter(Boolean).join(" ");
-  const energyLeases = parseEnergyLeases(text);
-  if (hasUpsideLease(energyLeases)) {
-    score += 6;
-    reasons.push(`existing ${energyLeases.filter((lease) => lease.type !== "pore_space").map((lease) => lease.type.replace("_", " ")).join(", ")} lease`);
-  }
-  if (hasCautionLease(energyLeases)) reasons.push("pore-space or CO2 lease: caution, not a score boost");
-
   const assumptions = mergeAssumptions(model.assumptions);
-  const upgrade = buildUpgradeScenario({
+  const add = valueAddForListing({
+    listing,
     text,
-    pi: listing.pi,
-    acres: row.totalAcres,
-    tillableAcres: listing.tillableAcres,
     fairValuePerAcre: valuation.fairValuePerAcre,
     dollarsPerPi: valuation.dollarsPerPi,
     purchasePricePerAcre: ask ?? valuation.fairValuePerAcre,
@@ -145,6 +130,18 @@ export function scoreOpportunity(row: Opportunity, db: FarmlandDb, model: ModelV
     closingCostPct: assumptions.closingCostPct,
     saleCostPct: assumptions.saleCostPct,
   });
+  const power = add.power;
+  const energyLeases = add.energyLeases;
+  const upgrade = add.upgrade;
+  if (power?.nearPower) {
+    score += 8;
+    reasons.push(...power.reasons.map((reason) => `${reason} (county centroid; option value, not fair value)`));
+  }
+  if (add.energyUpside) {
+    score += 6;
+    reasons.push(`existing ${energyLeases.filter((lease) => lease.type !== "pore_space").map((lease) => lease.type.replace("_", " ")).join(", ")} lease`);
+  }
+  if (add.energyCaution) reasons.push("pore-space or CO2 lease: caution, not a score boost");
   if (upgrade.reasons.length) {
     score += 5;
     reasons.push(...upgrade.reasons);
@@ -200,7 +197,10 @@ export function scoreOpportunity(row: Opportunity, db: FarmlandDb, model: ModelV
     nearPower: power?.nearPower ?? false,
     power,
     energyLeases,
-    energyCaution: hasCautionLease(energyLeases),
+    energyCaution: add.energyCaution,
+    energyLeaseValuePerAcre: add.energyLeaseValuePerAcre,
+    powerOptionPerAcre: add.powerOptionPerAcre,
+    asImprovedPerAcre: add.asImprovedPerAcre,
     energyIrrLow: energyIrr(illustrativeLow),
     energyIrrHigh: energyIrr(illustrativeHigh),
     upgrade,
